@@ -54,7 +54,7 @@ public sealed class LegalConsentService(TerrunDbContext db, TimeProvider clock)
         CancellationToken cancellationToken)
     {
         // Always inserted in the same order so two simultaneous requests wait on each other instead of deadlocking
-        var requestedIds = request.LegalDocumentIds!.Distinct().Order().ToList();
+        var requestedIds = request.LegalDocumentIds.Distinct().Order().ToList();
         var currentIds = (await GetCurrentAsync(cancellationToken)).Select(d => d.Id).ToHashSet();
         if (!requestedIds.All(currentIds.Contains))
         {

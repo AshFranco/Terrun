@@ -14,9 +14,9 @@ internal sealed class AcceptConsentsRequestValidator : AbstractValidator<AcceptC
             .Cascade(CascadeMode.Stop)
             .NotNull()
             .NotEmpty()
-            .Must(ids => ids!.Count <= MaxDocumentsPerRequest)
+            .Must(ids => ids.Count <= MaxDocumentsPerRequest)
             .WithMessage($"At most {MaxDocumentsPerRequest} legal documents can be accepted at once.")
-            .Must(ids => ids!.All(id => id != Guid.Empty))
+            .Must(ids => ids.All(id => id != Guid.Empty))
             .WithMessage("Legal document ids cannot be empty.");
 
         RuleFor(r => r.AppVersion).MaximumLength(AuthRules.AppVersionMaxLength);

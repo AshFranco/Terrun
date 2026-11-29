@@ -146,6 +146,7 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
         {
             var payloads = new object[]
             {
+                new { appVersion = "0.1.0" },
                 new { legalDocumentIds = Array.Empty<Guid>() },
                 new { legalDocumentIds = new[] { Guid.Empty } },
                 new { legalDocumentIds = new[] { Guid.NewGuid() } },

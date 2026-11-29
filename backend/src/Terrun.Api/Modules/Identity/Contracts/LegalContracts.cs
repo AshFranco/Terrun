@@ -12,7 +12,7 @@ public sealed record LegalDocumentResponse(
     DateTimeOffset EffectiveFrom);
 
 public sealed record AcceptConsentsRequest(
-    IReadOnlyList<Guid>? LegalDocumentIds,
+    IReadOnlyList<Guid> LegalDocumentIds,
     string? AppVersion = null);
 
 public sealed record ConsentResponse(
