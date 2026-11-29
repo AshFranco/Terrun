@@ -14,6 +14,17 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — Revisión de CTZ-17 y CTZ-19 (PR #147 y #146)
+- Hecho (#147, CTZ-17): `POST /me/consents` ahora solo acepta las versiones vigentes (una versión superada responde `400`); las peticiones simultáneas del mismo corredor insertan en el mismo orden y reintentan ante el índice único (la prueba nueva encontró un `500` intermitente en la primera versión); `legalDocumentIds` es obligatorio en el contrato (antes salía `null | string[]` en los tipos de la app); contrato en LLD v1.19 (§3.3) y D-39; `schema.d.ts` regenerado con los tres endpoints desde la API local.
+- Hecho (#146, CTZ-19): la prueba de tipos ya no fija la cantidad de códigos de error (fallaba con cada código nuevo); `schema.d.ts` verificado idéntico al que genera QA.
+- Evidencia: 243 pruebas del backend en verde; la prueba de concurrencia corrida varias veces; `lint`, `format:check`, `typecheck` y `test` de la app en verde.
+- Siguiente paso: fusionar #146 y luego #147; tras el despliegue, comprobar los tres endpoints en QA.
+
+## 2026-11-25 — Rowlis — CTZ-17 Endpoints legales vigentes, consentimientos y parámetros públicos
+- Hecho: implementados `GET /api/v1/legal/current` (público, última versión vigente por tipo según `TimeProvider`), `POST /api/v1/me/consents` (autenticado, registra aceptación de versiones vigentes con `method = settings` de forma idempotente sin sobrescribir la evidencia previa exigida por la Ley 172-13) y `GET /api/v1/settings/public` (público, esquema tipado por dominio vía `SystemSettingsReader` filtrando `is_public = true` sin exponer límites antitrampas). Verificado `/health` existente.
+- Evidencia: PR #147; compilación `Release` sin advertencias (`0 warnings`), formato verificado, pruebas del motor (`33/33`), contratos OpenAPI y convenciones en verde, y nuevas suites `LegalEndpointsTests` y `PublicSettingsEndpointTests`.
+- Siguiente paso: revisión y merge del PR #147 en `development` (cierra issue #24, revisa Ashley), y continuar con `CTZ-22`.
+
 ## 2026-11-25 — Rowlis — CTZ-19 Tipos de la app generados desde el OpenAPI de QA
 - Hecho: verificado `/health` = `Healthy` en QA y regenerado `mobile/src/api/schema.d.ts` (1.817 líneas) con `openapi-typescript` desde `https://terrun-api-qa.onrender.com/openapi/v1.json`, incorporando los contratos de autenticación (`CTZ-14`), perfil (`CTZ-16`), errores `ApiProblem` (`CTZ-106`) y actividades (`CTZ-30` a `CTZ-32`). Exportados `ApiProblem` y la unión exhaustiva `ErrorCode` (18 códigos) en `mobile/src/api/index.ts`, con prueba automatizada en `mobile/src/api/index.test.ts` (incluyendo verificación negativa `@ts-expect-error` para códigos fuera del catálogo). Documentado el procedimiento en `README.md` y `mobile/README.md`.
 - Evidencia: PR #146; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` (3 suites, 5 pruebas en verde).
