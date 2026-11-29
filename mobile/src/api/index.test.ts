@@ -8,27 +8,8 @@ describe('OpenAPI generated types', () => {
       traceId: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
     };
 
-    const validCodes: readonly ErrorCode[] = [
-      'VALIDATION_ERROR',
-      'INVALID_CREDENTIALS',
-      'INVALID_TOKEN',
-      'EMAIL_NOT_VERIFIED',
-      'VERIFICATION_CODE_INVALID',
-      'CONSENT_REQUIRED',
-      'FORBIDDEN',
-      'USER_SUSPENDED',
-      'NOT_FOUND',
-      'EMAIL_ALREADY_REGISTERED',
-      'HANDLE_TAKEN',
-      'ACTIVITY_OVERLAP',
-      'CONCURRENCY_CONFLICT',
-      'PAYLOAD_TOO_LARGE',
-      'BBOX_TOO_LARGE',
-      'BUSINESS_RULE_VIOLATION',
-      'RATE_LIMITED',
-      'INTERNAL_ERROR',
-    ];
-
+    // ErrorCode is the closed union of the catalog (LLD §3.4), not a plain string: a code outside it must not compile.
+    // Not listing every code on purpose, so adding one to the backend only needs npm run api:types
     // @ts-expect-error An undeclared error code outside the OpenAPI catalog must fail compilation
     const invalidCode: ErrorCode = 'UNKNOWN_ERROR_CODE';
 
@@ -38,7 +19,6 @@ describe('OpenAPI generated types', () => {
     const sampleSummaryPeriod: components['schemas']['SummaryPeriod'] = 'week';
 
     expect(problem.code).toBe('HANDLE_TAKEN');
-    expect(validCodes).toHaveLength(18);
     expect(invalidCode).toBeDefined();
     expect(sampleSummaryPeriod).toBe('week');
     expectTypeMarker<MeGetSuccess>();
