@@ -2,7 +2,7 @@
 
 > **Sprint en curso: S1 — Cuenta, perfil y prueba de GPS** · del sábado 14 al viernes 20 de noviembre de 2026
 > **Weekly:** viernes 20 de noviembre · **Hito:** GPS en segundo plano funcionando con la pantalla bloqueada en Android, viernes 20 de noviembre
-> **Última actualización:** 25/11/2026 — Rowlis
+> **Última actualización:** 29/11/2026 — Ashley
 
 Tablero: [Terrun — Backlog y Sprints](https://github.com/users/AshFranco/projects/4) · columnas Pendiente / En curso / En revisión / Hecha.
 
@@ -20,14 +20,15 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **CTZ-14** Registro, verificación de correo, login, refresh rotativo y logout. *Depende de CTZ-13. Bloquea CTZ-15, CTZ-16 y CTZ-23.* *En revisión (PR #124).*
 - 👀 **CTZ-16** `GET /me` y `PATCH /me/profile`. *Depende de CTZ-14. Bloquea CTZ-19 y CTZ-24.* *En revisión (PR #138); contrato en LLD §3.3 (v1.12, D-32). Pendientes: #135, #136, #137.*
 - 👀 **CTZ-106** Respuestas de error en el OpenAPI (`ApiProblem` + `[ApiError]`, D-33). *En revisión (PR #139). Va antes de CTZ-19 para que los tipos traigan la forma del error (issue #136).*
-- 👀 **CTZ-19** OpenAPI publicado y tipos de la app (`npm run api:types`), con Rowlis. *Depende de CTZ-16, CTZ-106 y CTZ-08.* *En revisión (PR #146).*
+- 👀 **CTZ-19** OpenAPI publicado y tipos de la app (`npm run api:types`), con Rowlis. *Mergeado (PR #146); falta verificación de QA.*
 - 👀 **CTZ-32** (S2) `GET`/`PATCH`/`DELETE /activities/{id}`, `/route`, `/splits`, `/me/activities` y `/me/summary` (D-38). *En revisión (PR #145). Desbloquea CTZ-34, CTZ-35 y CTZ-36. Issue #41.*
 - 👀 **CTZ-31b** (S2) Métricas oficiales, splits, ruta simplificada, calorías, MT-05 y recorte de terceros en el motor (D-37). *En revisión (PR #144). Activa en producción el procesamiento. Issue #40.*
 - 👀 **CTZ-31a** (S2) Limpieza de GPS y antitrampas: motor puro, etapa `CleaningStep`, `activity_review` y casos MT en `docs/qa/04-CASOS/` (D-36). *En revisión (PR #143). La etapa se activa con CTZ-31b. Issue #39.*
 - 👀 **CTZ-104** (S2) Programador de trabajos: `job_run`, `POST /internal/jobs/run`, cola en memoria, barrido al arrancar y `jobs.yml` cada hora (D-35). *En revisión (PR #141). Issue #122.*
 - 👀 **CTZ-30** (S2) Tablas M3/M4 y `POST /activities` idempotente, con límite de puntos y sin superposición (D-34). *En revisión (PR #140). Bloquea CTZ-31a, CTZ-32 y CTZ-34 (Jorge). Issue #38.*
+- 🔄 **CTZ-40** (S3) Tablas de M5 (conquista) y motor de territorio: densificación, sub-celdas H3, máscara y conquista permanente 5/7; reversión al borrar (D-40). *Issue #49. Bloquea CTZ-41, CTZ-50 y CTZ-51.*
 - ⬜ **CTZ-105** Foto de perfil: bucket R2 y `POST /me/photo/upload-url` (issue #135). *Sprint por decidir (Diana). La necesita CTZ-24.*
-- Revisar los PR de backend de Rowlis: CTZ-15 y CTZ-17.
+- Revisar los PR de backend de Rowlis: CTZ-15 (CTZ-17 ya revisado y mergeado, PR #147).
 
 ### Diana — Product Owner
 - ✅ **CTZ-27** Términos y política de privacidad v1.0 en `docs/producto/legal/`. *Mergeado (PR #128), revisado por Ashley; vigencia del 17/11 cargada en la semilla (D-29).*
@@ -44,10 +45,10 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ **CTZ-08** Esqueleto de la app Expo + TypeScript + Expo Router + lint + Jest. *Mergeado (PR #131, D-30).*
 - ⬜ **CTZ-09** Configuración de GPS y MapLibre, con Jorge. *Viene de S0. Depende de CTZ-08.*
 - ⬜ **CTZ-22** Navegación, cliente API y sesión en `SecureStore` con refresh automático. *Depende de CTZ-08 y CTZ-19. Bloquea CTZ-23.*
-- 👀 **CTZ-17** `/legal/current`, `/me/consents` y `/settings/public` (revisa Ashley). *En revisión (PR #147, issue #24).*
+- 👀 **CTZ-17** `/legal/current`, `/me/consents` y `/settings/public` (revisa Ashley). *Mergeado (PR #147, D-39); verificado en QA por Ashley, falta verificación de QA.*
 - ⬜ **CTZ-23** Pantallas P-01 a P-04 contra QA. *Depende de CTZ-22 y CTZ-14.*
 - ⬜ **CTZ-24** Pantalla P-17 perfil propio. *Depende de CTZ-16 (la foto queda para CTZ-105).*
-- 👀 **CTZ-19** Tipos de la app desde el OpenAPI, con Ashley. *En revisión (PR #146, issue #26).*
+- 👀 **CTZ-19** Tipos de la app desde el OpenAPI, con Ashley. *Mergeado (PR #146); `schema.d.ts` ya trae CTZ-17.*
 - ⬜ **CTZ-15** (P1) Recuperar y restablecer contraseña (revisa Ashley). *Depende de CTZ-14.*
 - ⬜ **CTZ-23b** (P1) Pantalla P-05 recuperar contraseña. *Depende de CTZ-23 y CTZ-15.*
 

@@ -11,6 +11,7 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
 {
     public const string TerritoryZoneResolution = "territory.zone_resolution";
     public const string TerritoryConquestThreshold = "territory.conquest_threshold";
+    public const string TerritoryDensifyStepM = "territory.densify_step_m";
     public const string ActivityMaxPoints = "activity.max_points";
     public const string ActivityMaxDurationHours = "activity.max_duration_h";
     public const string ActivityAutoPauseSpeedMps = "activity.auto_pause_speed_mps";

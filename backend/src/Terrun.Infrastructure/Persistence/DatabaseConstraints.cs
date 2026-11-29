@@ -7,4 +7,9 @@ public static class DatabaseConstraints
 
     // D-34: created with SQL in the migration, because EF cannot express an EXCLUDE constraint
     public const string ActivityNoOverlap = "ex_activity_user_id_time";
+
+    // LLD §4.2 (CTZ-40): a sub-cell is visited once per activity, and a zone is conquered once per runner
+    public const string CellVisitActivityCellUnique = "uk_cell_visit_activity_id_cell_h3";
+
+    public const string ConquestUserZoneUnique = "uk_conquest_user_id_zone_h3";
 }

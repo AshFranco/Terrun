@@ -7,6 +7,7 @@ Cada caso MT del LLD §9 tiene aquí su entrada, el cálculo paso a paso y el re
 - **Coordenadas inventadas** (estándares §6): origen en `lat 10.0, lon -60.0`, en medio del mar Caribe. Los puntos avanzan hacia el norte por el meridiano, porque ahí la distancia de Haversine es exactamente `R × Δφ` y el cálculo a mano es directo.
 - **Radio de la Tierra:** `R = 6.371.008,8 m` (radio medio de la IUGG). Para avanzar `d` metros al norte: `Δlat = d / R × 180 / π` grados.
 - **Parámetros:** los de la semilla de `system_setting` (LLD §2.4): `anticheat.max_accuracy_m = 30`, `anticheat.max_jump_m = 200`, `anticheat.jump_window_s = 5`, `anticheat.max_speed_kmh = 25`, `anticheat.min_pace_s_per_km = 150`, `anticheat.max_invalid_distance_pct = 20` `activity.auto_pause_speed_mps = 0,5` (umbral de "en movimiento"), `anticheat.min_duration_s = 180`, `privacy.route_trim_m = 200` y `calories.default_weight_kg = 70`.
+- **Celdas H3 (MT-06 a MT-08, MT-18):** no se calculan a mano; la referencia es la librería oficial `h3-py` 4.5.1, independiente del motor (D-40).
 - **Velocidad de un tramo:** `v = d / Δt` en m/s; en km/h, `v × 3,6`.
 
 ## Casos
@@ -22,3 +23,7 @@ Cada caso MT del LLD §9 tiene aquí su entrada, el cálculo paso a paso y el re
 | MT-05 | CTZ-31b | [MT-05.md](MT-05.md) | `MetricsStepTests.Upload_ActivityOf2Minutes_IsProcessedWithoutTerritory` |
 | MT-15 | CTZ-31b | [MT-15.md](MT-15.md) | `MetricsCalculatorTests.Calculate_RunOf5Point4Km_HasFiveFullSplitsAndAPartialOf400Meters` |
 | MT-21 | CTZ-31b (motor) y CTZ-32 (lectura) | [MT-21.md](MT-21.md) | `RouteTrimmerTests` |
+| MT-06 | CTZ-40 | [MT-06.md](MT-06.md) | `TerritoryTracerTests.Trace_RouteThroughSubCells1023_TouchesFourSubCellsOfZoneZ` |
+| MT-07 | CTZ-40 (XP con CTZ-51) | [MT-07.md](MT-07.md) | `TerritoryTracerTests.Trace_SecondRouteAddingSubCell4_CompletesFiveOfSevenWithMt06` |
+| MT-08 | CTZ-40 | [MT-08.md](MT-08.md) | `TerritoryTracerTests.Trace_RepeatingTheRouteOfMt07_LeavesTheMaskUnchanged` |
+| MT-18 | CTZ-40 | [MT-18.md](MT-18.md) | `H3GridTests.Locate_PointWhoseGeometricZoneIsTheNeighbor_BelongsToTheParentOfItsSubCell` |

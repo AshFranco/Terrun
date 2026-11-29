@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Platform.Services;
 using Terrun.Domain.Activities;
+using Terrun.Engine.Territory;
 using Terrun.Engine.Tracks;
 using Terrun.Infrastructure.Persistence;
 
@@ -28,6 +29,13 @@ public sealed class ProcessingSettings(SystemSettingsReader settings, TerrunDbCo
         SystemSettingsReader.CaloriesDefaultWeightKg,
     ];
 
+    private static readonly string[] _territoryKeys =
+    [
+        SystemSettingsReader.TerritoryZoneResolution,
+        SystemSettingsReader.TerritoryDensifyStepM,
+        SystemSettingsReader.TerritoryConquestThreshold,
+    ];
+
     public async Task<CleaningRules> CleaningRulesAsync(CancellationToken cancellationToken)
     {
         var values = await settings.GetNumbersAsync(_cleaningKeys, cancellationToken);
@@ -39,6 +47,15 @@ public sealed class ProcessingSettings(SystemSettingsReader settings, TerrunDbCo
             MovingSpeedMps: values[SystemSettingsReader.ActivityAutoPauseSpeedMps],
             MinPaceSPerKm: values[SystemSettingsReader.AntiCheatMinPaceSPerKm],
             MaxInvalidDistancePct: values[SystemSettingsReader.AntiCheatMaxInvalidDistancePct]);
+    }
+
+    public async Task<TerritoryRules> TerritoryRulesAsync(CancellationToken cancellationToken)
+    {
+        var values = await settings.GetNumbersAsync(_territoryKeys, cancellationToken);
+        return new TerritoryRules(
+            ZoneResolution: (int)values[SystemSettingsReader.TerritoryZoneResolution],
+            DensifyStepM: values[SystemSettingsReader.TerritoryDensifyStepM],
+            ConquestThreshold: (int)values[SystemSettingsReader.TerritoryConquestThreshold]);
     }
 
     // The weight comes from the profile, or calories.default_weight_kg when the runner has none
