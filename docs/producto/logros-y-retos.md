@@ -65,3 +65,14 @@ Todos son retos globales (`club_id = null`, `is_active = true`). La columna `dur
 - **Movimiento reducido:** si el sistema operativo tiene activa la preferencia de reducir movimiento, las celebraciones al desbloquear un logro o completar un reto deben mostrarse sin animaciones bruscas ni destellos.
 - **Avisos legibles sin perderse:** las notificaciones de logro desbloqueado deben quedar consultables en la bandeja (`P-27`) y en `P-24`, evitando depender solo de un *toast* efímero que desaparezca antes de que el usuario o un lector de pantalla termine de leerlo.
 - **Valor básico intacto:** ninguna medalla ni reto condiciona el acceso a las funciones básicas de trackeo, métricas o conquista de zonas.
+
+---
+
+## 5. Notas para la semilla (`CTZ-70`)
+
+Agregadas en la revisión de Ashley (29/11/2026):
+
+- **`started_before_hour`** se mide en la hora local del juego (`America/Santo_Domingo`, AST), igual que el resumen por periodo (D-38) y los trabajos programados (D-35). `Al alba` = la actividad empezó antes de las 7:00 a. m. AST.
+- **`challenge.created_by`** es obligatorio en el esquema: la semilla usa la cuenta administradora del sistema que cree `CTZ-70`, no la de una persona del equipo.
+- **Fechas de los retos:** la semilla fija `starts_at` al cargar el catálogo y `ends_at = starts_at + duration_days`; `duration_days` no es una columna.
+- **Validado contra el esquema:** 20 `code` únicos y todos los textos dentro de los largos de `LLD §2.3`; las 9 métricas de los logros están entre las de `LLD §4.4` y las 3 de los retos en el enum `challenge_metric`.
