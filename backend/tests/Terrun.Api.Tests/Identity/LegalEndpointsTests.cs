@@ -168,6 +168,72 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
         }
     }
 
+    [Fact]
+    public async Task AcceptConsents_SupersededVersionStillInEffect_Returns400OnLegalDocumentIds()
+    {
+        var session = await _app.RegisterOkAsync(AuthTestApp.NewEmail());
+        var token = session.GetProperty("accessToken").GetString()!;
+        var newTermsId = Guid.CreateVersion7();
+        await InsertLegalDocumentAsync(newTermsId, LegalDocumentType.Terms, "1.1-supersedes", _app.Clock.GetUtcNow());
+
+        try
+        {
+            var response = await PostConsentsAsync(token, new { legalDocumentIds = new[] { _seededTermsId } });
+            var problem = await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal("VALIDATION_ERROR", problem.GetProperty("code").GetString());
+            Assert.True(problem.GetProperty("errors").TryGetProperty("legalDocumentIds", out _));
+        }
+        finally
+        {
+            await DeleteLegalDocumentAsync(newTermsId);
+        }
+    }
+
+    [Fact]
+    public async Task AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument()
+    {
+        var session = await _app.RegisterOkAsync(AuthTestApp.NewEmail());
+        var token = session.GetProperty("accessToken").GetString()!;
+        var userId = session.GetProperty("user").GetProperty("id").GetGuid();
+        var newTermsId = Guid.CreateVersion7();
+        var newPrivacyId = Guid.CreateVersion7();
+        await InsertLegalDocumentAsync(newTermsId, LegalDocumentType.Terms, "1.1-race", _app.Clock.GetUtcNow());
+        await InsertLegalDocumentAsync(newPrivacyId, LegalDocumentType.Privacy, "1.1-race", _app.Clock.GetUtcNow());
+
+        try
+        {
+            // Different subsets of the same documents: a request that loses the race on one document must still save the other
+            var payloads = new[]
+            {
+                new[] { newTermsId, newPrivacyId },
+                [newTermsId],
+                [newPrivacyId],
+                [newPrivacyId, newTermsId],
+                [newTermsId],
+                [newPrivacyId],
+            };
+            var responses = await Task.WhenAll(payloads.Select(ids => PostConsentsAsync(token, new { legalDocumentIds = ids })));
+
+            Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+            for (var i = 0; i < payloads.Length; i++)
+            {
+                var consents = await responses[i].Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+                Assert.Equal(payloads[i].Length, consents.GetArrayLength());
+            }
+
+            var newRows = await _app.QueryAsync(db => db.Consents
+                .CountAsync(c => c.UserId == userId && (c.LegalDocumentId == newTermsId || c.LegalDocumentId == newPrivacyId), AuthTestApp.Ct));
+            Assert.Equal(2, newRows);
+        }
+        finally
+        {
+            await DeleteLegalDocumentAsync(newTermsId);
+            await DeleteLegalDocumentAsync(newPrivacyId);
+        }
+    }
+
     private Task<HttpResponseMessage> PostConsentsAsync(string token, object body)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/me/consents")

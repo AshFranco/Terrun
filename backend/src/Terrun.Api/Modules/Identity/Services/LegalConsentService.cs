@@ -45,41 +45,51 @@ public sealed class LegalConsentService(TerrunDbContext db, TimeProvider clock)
         return currentIds;
     }
 
-    // CTZ-17 (LLD §3.2): records acceptance of new legal versions from settings without overwriting prior evidence
+    // CTZ-17 (LLD §3.2, D-39): records acceptance of the current legal versions from settings without overwriting prior
+    // evidence. A superseded version is rejected even if it is in effect: accepting it would not cover the current text
     public async Task<IReadOnlyList<ConsentResponse>> AcceptAsync(
         Guid userId,
         AcceptConsentsRequest request,
         IPAddress? ip,
         CancellationToken cancellationToken)
     {
-        var requestedIds = request.LegalDocumentIds!.Distinct().ToList();
-        var now = clock.GetUtcNow();
-        var effectiveCount = await db.LegalDocuments.AsNoTracking()
-            .CountAsync(d => requestedIds.Contains(d.Id) && d.EffectiveFrom <= now, cancellationToken);
-        if (effectiveCount != requestedIds.Count)
+        // Always inserted in the same order so two simultaneous requests wait on each other instead of deadlocking
+        var requestedIds = request.LegalDocumentIds!.Distinct().Order().ToList();
+        var currentIds = (await GetCurrentAsync(cancellationToken)).Select(d => d.Id).ToHashSet();
+        if (!requestedIds.All(currentIds.Contains))
         {
             throw new FieldValidationException(
                 "legalDocumentIds",
-                "One or more legal documents do not exist or are not yet in effect.");
+                "Only the legal documents currently in effect can be accepted.");
         }
 
-        var alreadyAcceptedIds = await db.Consents.AsNoTracking()
-            .Where(c => c.UserId == userId && requestedIds.Contains(c.LegalDocumentId))
-            .Select(c => c.LegalDocumentId)
-            .ToHashSetAsync(cancellationToken);
-
-        var newDocumentIds = requestedIds.Where(id => !alreadyAcceptedIds.Contains(id)).ToList();
-        if (newDocumentIds.Count > 0)
+        // A unique violation means another request of the same runner saved some of these documents at the same time.
+        // This batch was rolled back whole, so the missing ones are computed again; after three collisions it gives up
+        const int maxAttempts = 3;
+        for (var attempt = 1; ; attempt++)
         {
-            Record(userId, newDocumentIds, ConsentMethod.Settings, NormalizeOptionalText(request.AppVersion), ip);
-            await SaveConsentsAsync(cancellationToken);
+            var alreadyAcceptedIds = await db.Consents.AsNoTracking()
+                .Where(c => c.UserId == userId && requestedIds.Contains(c.LegalDocumentId))
+                .Select(c => c.LegalDocumentId)
+                .ToHashSetAsync(cancellationToken);
+            var newDocumentIds = requestedIds.Where(id => !alreadyAcceptedIds.Contains(id)).ToList();
+            if (newDocumentIds.Count == 0)
+            {
+                break;
+            }
+
+            Record(userId, newDocumentIds, ConsentMethod.Settings, request.AppVersion, ip);
+            if (await TrySaveConsentsAsync(rethrow: attempt == maxAttempts, cancellationToken))
+            {
+                break;
+            }
         }
 
         return await (
             from consent in db.Consents.AsNoTracking()
             join document in db.LegalDocuments.AsNoTracking() on consent.LegalDocumentId equals document.Id
             where consent.UserId == userId && requestedIds.Contains(consent.LegalDocumentId)
-            orderby document.Type, document.EffectiveFrom
+            orderby document.Type
             select new ConsentResponse(
                 consent.LegalDocumentId,
                 document.Type,
@@ -108,20 +118,22 @@ public sealed class LegalConsentService(TerrunDbContext db, TimeProvider clock)
         }
     }
 
-    // Two identical retries arriving together: the unique index keeps the first evidence row and this request reads it back
-    private async Task SaveConsentsAsync(CancellationToken cancellationToken)
+    // False when another request saved one of the same consents first (unique index); its pending rows are discarded
+    private async Task<bool> TrySaveConsentsAsync(bool rethrow, CancellationToken cancellationToken)
     {
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+            return true;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        catch (DbUpdateException exception) when (!rethrow && exception.InnerException is PostgresException
         {
             SqlState: PostgresErrorCodes.UniqueViolation,
             ConstraintName: _consentUniqueConstraint,
         })
         {
             db.ChangeTracker.Clear();
+            return false;
         }
     }
 
