@@ -20,6 +20,12 @@ Formato:
 - Evidencia: 243 pruebas del backend en verde; la prueba de concurrencia corrida varias veces; `lint`, `format:check`, `typecheck` y `test` de la app en verde.
 - Siguiente paso: fusionar #146 y luego #147; tras el despliegue, comprobar los tres endpoints en QA.
 
+## 2026-11-27 — Diana — CTZ-37 Catálogo inicial de logros y retos
+- Hecho: definido el catálogo inicial de 20 logros (`achievement`) y 3 retos globales (`challenge`) en `docs/producto/logros-y-retos.md`, validado contra el esquema de `LLD §2.3` y las 9 métricas soportadas en `LLD §4.4` (con diseño motivacional *White Hat*, tono inclusivo sin sesgo de velocidad y criterios de accesibilidad para `P-24`/`P-25`); actualizado `docs/producto/README.md`.
+- Evidencia: rama `docs/CTZ-37-catalogo-logros-retos` → `development`, `docs/producto/logros-y-retos.md`.
+- Decisiones: ninguna nueva.
+- Siguiente paso: revisión de Ashley y carga en el seed de `CTZ-70`.
+
 ## 2026-11-25 — Rowlis — CTZ-17 Endpoints legales vigentes, consentimientos y parámetros públicos
 - Hecho: implementados `GET /api/v1/legal/current` (público, última versión vigente por tipo según `TimeProvider`), `POST /api/v1/me/consents` (autenticado, registra aceptación de versiones vigentes con `method = settings` de forma idempotente sin sobrescribir la evidencia previa exigida por la Ley 172-13) y `GET /api/v1/settings/public` (público, esquema tipado por dominio vía `SystemSettingsReader` filtrando `is_public = true` sin exponer límites antitrampas). Verificado `/health` existente.
 - Evidencia: PR #147; compilación `Release` sin advertencias (`0 warnings`), formato verificado, pruebas del motor (`33/33`), contratos OpenAPI y convenciones en verde, y nuevas suites `LegalEndpointsTests` y `PublicSettingsEndpointTests`.
