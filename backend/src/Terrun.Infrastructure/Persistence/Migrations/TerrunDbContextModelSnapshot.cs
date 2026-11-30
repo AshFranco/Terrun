@@ -625,7 +625,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                             Id = new Guid("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e01"),
                             EffectiveFrom = new DateTimeOffset(new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Type = LegalDocumentType.Terms,
-                            Url = "https://github.com/AshFranco/Terrun/blob/main/docs/producto/legal/terminos-v1.0.md",
+                            Url = "https://github.com/AshFranco/Terrun/blob/HEAD/docs/producto/legal/terminos-v1.0.md",
                             Version = "1.0"
                         },
                         new
@@ -633,7 +633,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                             Id = new Guid("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e02"),
                             EffectiveFrom = new DateTimeOffset(new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Type = LegalDocumentType.Privacy,
-                            Url = "https://github.com/AshFranco/Terrun/blob/main/docs/producto/legal/privacidad-v1.0.md",
+                            Url = "https://github.com/AshFranco/Terrun/blob/HEAD/docs/producto/legal/privacidad-v1.0.md",
                             Version = "1.0"
                         });
                 });
