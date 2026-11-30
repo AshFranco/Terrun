@@ -26,9 +26,9 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 Mergeadas en S1 y S2, esperando la verificación de QA: **CTZ-13**, **CTZ-14**, **CTZ-16**, **CTZ-106**, **CTZ-19** (con Rowlis), **CTZ-30**, **CTZ-104**, **CTZ-31a**, **CTZ-31b**, **CTZ-32**.
 - ⛔ **CTZ-94** (S6) Barrios. *Bloqueada por CTZ-93 (Diana): faltan los límites de los 6 barrios.*
 - 👀 **CTZ-105** Foto de perfil (PR #159, D-50): **funcionando en QA con R2** (bucket `terrun-photos-qa`, acceso público por r2.dev); subida real verificada el 30/11. Falta la verificación de QA. La necesita CTZ-24.
-- 👀 **CTZ-53** (S4) Producción (D-51): `terrun-api-prod` en línea (https://terrun-api-prod.onrender.com, `Healthy`) sobre el proyecto de Neon `terrun-prod`; bucket R2 `terrun-photos`; procedimiento en `docs/06-PRODUCCION.md`. *Falta: llaves de R2 de producción, correo y la primera liberación de `development` a `main`.*
+- 👀 **CTZ-53** (S4) Producción (D-51): `terrun-api-prod` en línea (https://terrun-api-prod.onrender.com, `Healthy`) sobre el proyecto de Neon `terrun-prod`; bucket R2 `terrun-photos`; procedimiento en `docs/06-PRODUCCION.md`. R2 y correo (Resend) cargados. *Falta solo la primera liberación de `development` a `main` (D-27).*
 - ⬜ **CTZ-63** (S4, con Jorge) Perfiles EAS e instalador. *Depende de que la app exista.*
-- ⬜ Configurar **Resend** (`terrun-info.com`) en QA para que el correo salga de verdad: lo necesitan la verificación de correo y CTZ-15.
+- ✅ **Resend** configurado en QA y producción: dominio `terrun-info.com` verificado (DKIM, SPF en `send`, DMARC `p=none`), envío por `smtp.resend.com:2587` desde `no-reply@terrun-info.com`.
 - ⬜ Revisar los PR de backend de Rowlis: **CTZ-15**, **CTZ-52**, **CTZ-69**, **CTZ-42**.
 - ✅ Check `mobile` obligatorio en `development` y `main` (D-49). ⬜ Pedir al front que atienda las 10 alertas de Dependabot (todas de `mobile/package-lock.json`).
 
@@ -39,7 +39,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ CTZ-25, CTZ-26, CTZ-27 y CTZ-37 (catálogo de logros y retos, ya cargado en el backend).
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- ➡️ 🔄 **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-52). **Es el hito del 20/11, sin cumplir.** Bloquea CTZ-29 y CTZ-33. *Dependencias, `app.json` y `eas.json` (perfil `preview`) en la rama `chore/CTZ-20-location-deps`; falta la pantalla de prueba y la prueba de 1 hora.*
+- ➡️ 🔄 **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Es el hito del 20/11, sin cumplir.** Bloquea CTZ-29 y CTZ-33. *Dependencias, `app.json` y `eas.json` (perfil `preview`) en la rama `chore/CTZ-20-location-deps`; falta la pantalla de prueba y la prueba de 1 hora.*
 - ➡️ ⬜ **CTZ-09** Configuración de `expo-location` + `TaskManager` y MapLibre, con Rowlis.
 - ➡️ ⬜ **CTZ-33** (S2) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano.
 - ➡️ ⬜ **CTZ-34** (S2) Cola de subida con reintentos y P-09 (el backend devuelve `xpEarned`, `newZones` y el territorio de la actividad).
@@ -47,7 +47,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⬜ **CTZ-43** (S3) Capa de hexágonos en P-07 (`/zones?bbox=` listo).
 - ⬜ **CTZ-44** (S3) P-13 detalle de zona (`/zones/{h3}` trae las 7 sub-celdas dibujables).
 - ⬜ **CTZ-46** (S3, con Rowlis) P-06 permisos y onboarding.
-- ➡️ ⬜ **CTZ-10** Sistema de diseño y wireframes P-01 a P-09.
+- ➡️ 👀 **CTZ-10** Sistema de diseño y wireframes P-01 a P-09 (D-52). *En revisión (PR #160): tokens, botón, tarjeta y campo de texto; los wireframes van por pantalla.*
 - ➡️ ⬜ **CTZ-35** (S2, con Rowlis) P-10, P-11 y P-12.
 
 ### Rowlis — Front y apoyo puntual en Backend

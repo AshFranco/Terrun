@@ -1,0 +1,106 @@
+import React, { useMemo } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  type GestureResponderEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+
+import { layout, opacity, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+
+/** Press feedback that does not depend on color: the button shrinks slightly. */
+const PRESSED_SCALE = 0.97;
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+
+export type ButtonProps = {
+  /** Already-translated text: callers pass `t('...')`. */
+  label: string;
+  onPress: (event: GestureResponderEvent) => void;
+  variant?: ButtonVariant;
+  disabled?: boolean;
+  /** Shows a spinner, keeps the label for screen readers and ignores presses. */
+  loading?: boolean;
+  accessibilityHint?: string;
+  fullWidth?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+};
+
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  loading = false,
+  accessibilityHint,
+  fullWidth = false,
+  style,
+  testID,
+}: ButtonProps): React.JSX.Element {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const inactive = disabled || loading;
+  const labelColor = variant === 'primary' ? colors.brand.onPrimary : variantText(variant, colors);
+
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      disabled={inactive}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      style={({ pressed }) => [
+        styles.base,
+        styles[variant],
+        fullWidth && styles.fullWidth,
+        pressed && !inactive && styles.pressed,
+        disabled && styles.disabled,
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={labelColor} testID={testID ? `${testID}-spinner` : undefined} />
+      ) : (
+        <Text style={[styles.label, { color: labelColor }]} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+function variantText(variant: Exclude<ButtonVariant, 'primary'>, colors: ColorPalette): string {
+  return variant === 'secondary' ? colors.text.primary : colors.brand.primary;
+}
+
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    base: {
+      minHeight: layout.minTouchTargetSize,
+      minWidth: layout.minTouchTargetSize,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'flex-start',
+    },
+    primary: { backgroundColor: colors.brand.primary },
+    secondary: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: colors.border.strong,
+    },
+    ghost: { backgroundColor: 'transparent', paddingHorizontal: spacing.md },
+    fullWidth: { alignSelf: 'stretch' },
+    pressed: { transform: [{ scale: PRESSED_SCALE }] },
+    disabled: { opacity: opacity.disabled },
+    label: { ...typography.scale.titleMd },
+  });
+}
