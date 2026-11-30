@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — CTZ-40 Motor de territorio (conquista)
+- Hecho: tablas `zone`, `cell_visit`, `zone_progress` (con `visited_cells` generada) y `conquest` (migración `AddTerritoryConquestTables`); motor puro `Terrun.Engine/Territory` (`H3Grid`, `TerritoryTracer`, `ZoneMask`) con `pocketken.H3` 4.5.0.1; etapa `TerritoryStep` (orden 300) que guarda visitas, máscara y conquistas, y llena `activity.new_zones`, `user_stats.zones_conquered` y `zone.total_conquerors`; borrar una actividad revierte su territorio (§4.5). D-40, LLD v1.20. Casos MT-06, MT-07, MT-08 y MT-18 en `docs/qa/04-CASOS/` con referencia de `h3-py`.
+- Decisiones de la usuaria: el XP de la conquista va en CTZ-51; solo las tablas de la conquista (dominio con CTZ-50, barrios con CTZ-94).
+- Evidencia: `pocketken.H3` igual a `h3-py` en 2.000 puntos; 280 pruebas en verde (motor 63, cobertura del motor 98,8 % de líneas y 89,8 % de ramas); migración aplicada en una rama temporal de Neon copiada de `qa` (PostGIS 3.3.10) y borrada.
+- Siguiente paso: PR de CTZ-40 y, tras el merge, comprobar en QA una carrera que conquiste; después CTZ-41 (endpoints del mapa).
+
 ## 2026-11-29 — Ashley — Revisión de CTZ-17 y CTZ-19 (PR #147 y #146)
 - Hecho (#147, CTZ-17): `POST /me/consents` ahora solo acepta las versiones vigentes (una versión superada responde `400`); las peticiones simultáneas del mismo corredor insertan en el mismo orden y reintentan ante el índice único (la prueba nueva encontró un `500` intermitente en la primera versión); `legalDocumentIds` es obligatorio en el contrato (antes salía `null | string[]` en los tipos de la app); contrato en LLD v1.19 (§3.3) y D-39; `schema.d.ts` regenerado con los tres endpoints desde la API local.
 - Hecho (#146, CTZ-19): la prueba de tipos ya no fija la cantidad de códigos de error (fallaba con cada código nuevo); `schema.d.ts` verificado idéntico al que genera QA.

@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.19
+version: 1.20
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.20 | 29/11/2026 | Motor de territorio (CTZ-40, D-40): tablas `zone`, `cell_visit`, `zone_progress` y `conquest`; librería H3 del motor; `visit_date` en hora AST; `conquest.activity_id` nulo si se borra la actividad; reversión al borrar (§4.5); `activity.new_zones` | Ashley |
 | 1.19 | 29/11/2026 | Documentos legales, consentimientos y parámetros públicos (CTZ-17, D-39): contrato de `/legal/current`, `POST /me/consents` (solo versiones vigentes, idempotente y sin pisar la evidencia) y `/settings/public` tipado por dominio | Ashley, Rowlis |
 | 1.18 | 25/11/2026 | Lectura y edición de actividades (CTZ-32, D-38): contrato de `/activities/{id}`, `/route`, `/splits`, `/me/activities`, `/me/summary`, `PATCH` y `DELETE`; visibilidad provisional de `followers`; recálculo de calorías al cambiar el tipo | Ashley |
 | 1.17 | 24/11/2026 | Métricas oficiales (CTZ-31b, D-37): duración de los splits, tabla MET fuera de rango y caminata, ruta de una sola línea, `status_reason = too_short` (MT-05), recorte de terceros en el motor (`RouteTrimmer`) y etapas activas en producción | Ashley |
@@ -178,7 +179,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `neighborhood_ruler` | `neighborhood_id uuid`, `ruler_id uuid null`, `zones_owned int`, `ruler_since timestamptz`, `recalculated_at`, `version int` | PK/FK `neighborhood_id`; índice (`ruler_id`) |
 | `cell_visit` | `id bigint identity`, `user_id uuid`, `activity_id uuid`, `zone_h3 bigint`, `cell_h3 bigint` (res 10), `position smallint` (0–6), `visit_date date` | UK (`activity_id`, `cell_h3`); índices (`zone_h3`, `visit_date`), (`user_id`, `zone_h3`); base del cálculo de dominio |
 | `zone_progress` | `user_id uuid`, `zone_h3 bigint`, `cell_mask smallint` (bits 0–6), `visited_cells smallint` (columna generada: bits en 1), `first_visit_at`, `last_visit_at` | PK (`user_id`, `zone_h3`); CHECK `cell_mask` entre 0 y 127 |
-| `conquest` | `id uuid`, `user_id uuid`, `zone_h3 bigint`, `activity_id uuid`, `conquered_at` | UK (`user_id`, `zone_h3`): una conquista por usuario y zona |
+| `conquest` | `id uuid`, `user_id uuid`, `zone_h3 bigint`, `activity_id uuid null` (la actividad que completó el umbral; nulo si se borró y la zona sigue conquistada), `conquered_at` | UK (`user_id`, `zone_h3`): una conquista por usuario y zona |
 | `zone_ownership` | `zone_h3 bigint`, `owner_id uuid null`, `owner_club_id uuid null`, `owner_points int`, `owned_since timestamptz`, `recalculated_at`, `version int` | PK/FK `zone_h3`; índice (`owner_id`); `version` para concurrencia optimista |
 | `zone_event` | `id bigint identity`, `zone_h3 bigint`, `type zone_event_type` (ownership_gained, stolen, defended, lost_inactivity, ruler_gained, ruler_lost), `user_id uuid null`, `previous_owner_id uuid null`, `activity_id uuid null`, `points int`, `occurred_at` | Índices (`zone_h3`, `occurred_at` desc), (`previous_owner_id`) |
 
@@ -676,6 +677,16 @@ applyTerritory(activity):
 
 **Por qué se usa el índice y no la geometría:** las 7 hijas H3 de un hexágono no cubren exactamente al padre. Por eso la zona de un punto se obtiene con `cellToParent` de su sub-celda y no con una intersección geométrica. Así cada sub-celda pertenece a una única zona, sin ambigüedad.
 
+Notas de la implementación (CTZ-40, D-40):
+
+- **Librería H3:** `pocketken.H3` 4.5.0.1 (Apache 2.0), un puerto en C# de H3 v4, dentro del proyecto puro `Terrun.Engine` (`Territory/`: `H3Grid`, `TerritoryTracer`, `ZoneMask`). Se comparó con la librería oficial `h3-py` 4.5.1 en 2.000 puntos (Santo Domingo y todo el mundo): misma sub-celda, zona, posición y vértices.
+- **Tramos:** solo los válidos de la limpieza (§4.1); un tramo inválido, un punto descartado y el salto entre dos segmentos (pausa) no suman territorio. La interpolación es lineal en latitud y longitud, con un paso de `territory.densify_step_m`, e incluye los dos extremos de cada tramo.
+- **Etapa `TerritoryStep`** (orden 300, entre las métricas y `StatsStep`): solo corre si la actividad sigue `pending` y es elegible (no `in_review` ni `too_short`, MT-05). Guarda en `activity.new_zones` las zonas conquistadas por primera vez (P-09, MT-07) y suma `user_stats.zones_conquered` y `zone.total_conquerors`.
+- **`visit_date`:** el día de inicio de la actividad en el calendario del juego (`America/Santo_Domingo`), el mismo de `/me/summary` y de los trabajos.
+- **`zone`:** se crea la primera vez que una ruta la toca, con su hexágono y su centro calculados por el motor; `city`, `country` y el barrio llegan con CTZ-94.
+- **Concurrencia:** los cambios de territorio de un mismo corredor (procesar y borrar) van de uno en uno con `pg_advisory_xact_lock` por corredor; la máscara se actualiza con un `UPSERT` que hace `OR`, y la conquista con `ON CONFLICT DO NOTHING` sobre (`user_id`, `zone_h3`), así que nunca se cuenta dos veces.
+- **Lo que queda para después:** el dominio de 30 días (`recalculateOwnership`, `zone_ownership`, `zone_event`) entra con CTZ-50; el XP de la conquista, con CTZ-51 (referencia `conquest:<zona>`, que también se otorgará a las conquistas que ya existan).
+
 ## 4.3 Dominio de una zona
 
 ```text
@@ -730,7 +741,7 @@ Un **trabajo nocturno** (`NightlyOwnershipJob`, 03:00 hora de Santo Domingo) rec
 
 ## 4.5 Eliminación de una actividad o de una cuenta
 
-- **Actividad:** se borran sus visitas; se recalcula el `cell_mask` de `zone_progress` en las zonas afectadas a partir de las visitas restantes; si la zona queda por debajo del umbral, se elimina la conquista; se recalcula el dominio; se revierte su XP con transacciones de tipo `adjustment`.
+- **Actividad:** se borran sus visitas; se recalcula el `cell_mask` de `zone_progress` en las zonas afectadas a partir de las visitas restantes; si la zona queda por debajo del umbral, se elimina la conquista; se recalcula el dominio; se revierte su XP con transacciones de tipo `adjustment`. Desde CTZ-40 se hacen las tres primeras partes (también `first_visit_at` y `last_visit_at`, y se descuentan `user_stats.zones_conquered` y `zone.total_conquerors`); si otras actividades siguen cubriendo el umbral, la conquista se conserva con `activity_id` nulo. El dominio se recalcula con CTZ-50 y el XP con CTZ-51.
 - **Cuenta:** `status = deleted` y revocación inmediata de las sesiones. `AccountDeletionJob` elimina en 24 h las actividades, puntos, visitas, progreso, conquistas, datos sociales y notificaciones del usuario; recalcula el dominio de sus zonas y anonimiza el registro de `app_user` (el correo se reemplaza por un hash) para conservar la integridad de la auditoría.
 
 # 5. App móvil: diseño detallado
@@ -892,7 +903,7 @@ Cada caso se calcula a mano y se documenta con su entrada y su resultado esperad
 | MT-04 | Ritmo promedio de 2:10 min/km durante 20 min | Actividad `in_review` |
 | MT-05 | Actividad de 2 min | Procesada, sin territorio |
 | MT-06 | Ruta que recorre 4 sub-celdas de una zona | `in_progress` 4/7, sin conquista |
-| MT-07 | Segunda actividad que suma 1 sub-celda nueva a la zona de MT-06 | Conquista (5/7), +50 XP, `newZones = 1` |
+| MT-07 | Segunda actividad que suma 1 sub-celda nueva a la zona de MT-06 | Conquista (5/7), +50 XP (con CTZ-51), `newZones = 1` |
 | MT-08 | Repetir exactamente la misma ruta de MT-07 | Sin conquista nueva; la máscara no cambia |
 | MT-09 | Subir dos veces la misma actividad (mismo `clientId`) | Una sola actividad, sin efectos duplicados |
 | MT-10 | El usuario B supera los puntos de A en una zona dominada por A | Evento `stolen`, dueño = B, notificación a A, +40 XP para B |

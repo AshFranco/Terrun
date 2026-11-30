@@ -1389,6 +1389,195 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.ToTable("user_stats", (string)null);
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<long>("CellH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cell_h3");
+
+                    b.Property<short>("Position")
+                        .HasColumnType("smallint")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateOnly>("VisitDate")
+                        .HasColumnType("date")
+                        .HasColumnName("visit_date");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cell_visit");
+
+                    b.HasIndex("ActivityId", "CellH3")
+                        .IsUnique()
+                        .HasDatabaseName("uk_cell_visit_activity_id_cell_h3");
+
+                    b.HasIndex("UserId", "ZoneH3")
+                        .HasDatabaseName("ix_cell_visit_user_id_zone_h3");
+
+                    b.HasIndex("ZoneH3", "VisitDate")
+                        .HasDatabaseName("ix_cell_visit_zone_h3_visit_date");
+
+                    b.ToTable("cell_visit", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cell_visit_position", "position BETWEEN 0 AND 6");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.Conquest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset>("ConqueredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conquered_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conquest");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_conquest_activity_id");
+
+                    b.HasIndex("ZoneH3")
+                        .HasDatabaseName("ix_conquest_zone_h3");
+
+                    b.HasIndex("UserId", "ConqueredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_conquest_user_id_conquered_at");
+
+                    b.HasIndex("UserId", "ZoneH3")
+                        .IsUnique()
+                        .HasDatabaseName("uk_conquest_user_id_zone_h3");
+
+                    b.ToTable("conquest", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.Zone", b =>
+                {
+                    b.Property<long>("H3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("h3");
+
+                    b.Property<Point>("Center")
+                        .IsRequired()
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("center");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("country")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Polygon>("Polygon")
+                        .IsRequired()
+                        .HasColumnType("geography (polygon, 4326)")
+                        .HasColumnName("polygon");
+
+                    b.Property<int>("TotalConquerors")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("total_conquerors");
+
+                    b.HasKey("H3")
+                        .HasName("pk_zone");
+
+                    b.HasIndex("Polygon")
+                        .HasDatabaseName("ix_zone_polygon");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Polygon"), "gist");
+
+                    b.ToTable("zone", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_zone_total_conquerors", "total_conquerors >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneProgress", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.Property<short>("CellMask")
+                        .HasColumnType("smallint")
+                        .HasColumnName("cell_mask");
+
+                    b.Property<DateTimeOffset>("FirstVisitAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_visit_at");
+
+                    b.Property<DateTimeOffset>("LastVisitAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_visit_at");
+
+                    b.Property<short>("VisitedCells")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("smallint")
+                        .HasColumnName("visited_cells")
+                        .HasComputedColumnSql("bit_count(cell_mask::integer::bit(7))::smallint", true);
+
+                    b.HasKey("UserId", "ZoneH3")
+                        .HasName("pk_zone_progress");
+
+                    b.HasIndex("ZoneH3")
+                        .HasDatabaseName("ix_zone_progress_zone_h3");
+
+                    b.ToTable("zone_progress", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_zone_progress_cell_mask", "cell_mask BETWEEN 0 AND 127");
+                        });
+                });
+
             modelBuilder.Entity("Terrun.Domain.Activities.Activity", b =>
                 {
                     b.HasOne("Terrun.Domain.Equipment.Shoe", null)
@@ -1571,6 +1760,70 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_stats_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cell_visit_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cell_visit_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cell_visit_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.Conquest", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conquest_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conquest_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conquest_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneProgress", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_progress_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_progress_zone_zone_h3");
                 });
 #pragma warning restore 612, 618
         }

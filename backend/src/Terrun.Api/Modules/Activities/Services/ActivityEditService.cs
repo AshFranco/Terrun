@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Activities.Contracts;
 using Terrun.Api.Modules.Activities.Processing;
+using Terrun.Api.Modules.Territory.Services;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Errors;
 using Terrun.Engine.Tracks;
@@ -10,7 +11,11 @@ namespace Terrun.Api.Modules.Activities.Services;
 
 // RF-18 (CTZ-32, P-12): only the owner edits or deletes an activity. Someone who can see it but is not the owner gets 403;
 // someone who cannot even see it gets 404, the same as a missing activity (LLD §3.4, §7.2)
-public sealed class ActivityEditService(TerrunDbContext db, ProcessingSettings processing, ActivityQueryService queries)
+public sealed class ActivityEditService(
+    TerrunDbContext db,
+    ProcessingSettings processing,
+    ActivityQueryService queries,
+    TerritoryLedger territory)
 {
     public async Task<ActivityResponse> UpdateAsync(Guid viewerId, Guid activityId, UpdateActivityRequest request, CancellationToken cancellationToken)
     {
@@ -62,6 +67,10 @@ public sealed class ActivityEditService(TerrunDbContext db, ProcessingSettings p
         if (activity.Status == ActivityStatus.Processed)
         {
             await SubtractFromTotalsAsync(activity, cancellationToken);
+
+            // LLD §4.5 (CTZ-40): its sub-cells leave the masks and a zone that falls below the threshold is no longer conquered
+            var rules = await processing.TerritoryRulesAsync(cancellationToken);
+            await territory.RevertAsync(activity.UserId, activity.Id, rules.ConquestThreshold, cancellationToken);
         }
 
         await db.Activities.Where(a => a.Id == activityId).ExecuteDeleteAsync(cancellationToken);

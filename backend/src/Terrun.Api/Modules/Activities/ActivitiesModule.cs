@@ -13,10 +13,11 @@ public static class ActivitiesModule
         services.AddScoped<ActivityEditService>();
 
         // LLD §4.1 and §6. The cleaning and the metrics go live together, so no activity is processed without its
-        // metrics (D-36); territory and progression add their own stages later
+        // metrics (D-36); territory goes live with CTZ-40 (D-40) and the progression adds its stages later
         services.AddScoped<ProcessingSettings>();
         services.AddScoped<IActivityProcessingStep, CleaningStep>();
         services.AddScoped<IActivityProcessingStep, MetricsStep>();
+        services.AddScoped<IActivityProcessingStep, TerritoryStep>();
         services.AddScoped<IActivityProcessingStep, StatsStep>();
         services.AddSingleton<ActivityQueue>();
         services.AddScoped<ActivityProcessor>();

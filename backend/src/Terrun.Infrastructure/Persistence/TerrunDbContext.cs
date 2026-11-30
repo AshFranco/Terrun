@@ -5,6 +5,7 @@ using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Platform;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence;
 
@@ -47,6 +48,14 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<ActivityReview> ActivityReviews => Set<ActivityReview>();
+
+    public DbSet<Zone> Zones => Set<Zone>();
+
+    public DbSet<CellVisit> CellVisits => Set<CellVisit>();
+
+    public DbSet<ZoneProgress> ZoneProgress => Set<ZoneProgress>();
+
+    public DbSet<Conquest> Conquests => Set<Conquest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

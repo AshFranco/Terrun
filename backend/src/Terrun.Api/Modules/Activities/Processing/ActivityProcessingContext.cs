@@ -20,4 +20,7 @@ public sealed class ActivityProcessingContext(Activity activity, TerrunDbContext
 
     // LLD §4.1 step 3: an activity in review or shorter than anticheat.min_duration_s adds no territory (MT-05)
     public bool IsEligibleForTerritory { get; set; } = true;
+
+    // Set by the territory stage (CTZ-40): zones this activity conquered for the first time, for P-09 and the XP (CTZ-51)
+    public IReadOnlyList<long> NewZones { get; set; } = [];
 }
