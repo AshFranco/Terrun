@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — CTZ-53 Producción
+- Hecho: proyecto de Neon `terrun-prod` (Postgres 16, us-east-1, base `terrun`, PostGIS 3.3.10); servicio `terrun-api-prod` en Render desde `main` con `Production`, claves propias generadas sin mostrarse y secreto `JOBS_KEY_PROD` en GitHub; bucket R2 `terrun-photos` con acceso público; `jobs.yml` despierta QA y producción (producción se salta hasta la primera liberación); procedimiento de liberación y vuelta atrás en `docs/06-PRODUCCION.md`; LLD v1.31.
+- Evidencia: primer deploy `live` con el commit de `main` (3fe018f); `/health` → `Healthy`; `/swagger` → 404; `__EFMigrationsHistory` con las 2 migraciones de `main`; actionlint sin errores en `jobs.yml`.
+- Decisiones: D-51.
+- Siguiente paso: llaves de R2 de producción (panel de Cloudflare + script); correo con Resend; primera liberación `development` → `main` cuando QA verifique.
+
 ## 2026-11-30 — Ashley — CTZ-105 R2 en QA y errores del bucket
 - Hecho: R2 activado en la cuenta de Cloudflare (plan gratis: 10 GB, 1 M escrituras y 10 M lecturas por mes); bucket `terrun-photos-qa` (ENAM) con acceso público r2.dev; token de R2 limitado a ese bucket; variables `R2__*` cargadas en Render QA con un script que no muestra las llaves. Arreglo: si el bucket rechaza las llaves o no responde, la API responde `503 SERVICE_UNAVAILABLE` en vez de `500`, y `DELETE /me/photo` igual quita la foto del perfil.
 - Evidencia: prueba real en QA: URL de subida 200 → PUT a R2 200 → otro tamaño 403 → confirmar 200 → URL pública 200 con los mismos bytes → quitar 204 → URL pública 404. 3 pruebas nuevas (llaves inválidas, bucket caído, borrar con bucket caído) que fallan con el código anterior.

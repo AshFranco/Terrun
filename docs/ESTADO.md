@@ -26,7 +26,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 Mergeadas en S1 y S2, esperando la verificación de QA: **CTZ-13**, **CTZ-14**, **CTZ-16**, **CTZ-106**, **CTZ-19** (con Rowlis), **CTZ-30**, **CTZ-104**, **CTZ-31a**, **CTZ-31b**, **CTZ-32**.
 - ⛔ **CTZ-94** (S6) Barrios. *Bloqueada por CTZ-93 (Diana): faltan los límites de los 6 barrios.*
 - 👀 **CTZ-105** Foto de perfil (PR #159, D-50): **funcionando en QA con R2** (bucket `terrun-photos-qa`, acceso público por r2.dev); subida real verificada el 30/11. Falta la verificación de QA. La necesita CTZ-24.
-- ⬜ **CTZ-53** (S4) Producción: Render `prod` + Neon `main`. *Falta crear las cuentas de producción.*
+- 👀 **CTZ-53** (S4) Producción (D-51): `terrun-api-prod` en línea (https://terrun-api-prod.onrender.com, `Healthy`) sobre el proyecto de Neon `terrun-prod`; bucket R2 `terrun-photos`; procedimiento en `docs/06-PRODUCCION.md`. *Falta: llaves de R2 de producción, correo y la primera liberación de `development` a `main`.*
 - ⬜ **CTZ-63** (S4, con Jorge) Perfiles EAS e instalador. *Depende de que la app exista.*
 - ⬜ Configurar **Resend** (`terrun-info.com`) en QA para que el correo salga de verdad: lo necesitan la verificación de correo y CTZ-15.
 - ⬜ Revisar los PR de backend de Rowlis: **CTZ-15**, **CTZ-52**, **CTZ-69**, **CTZ-42**.
@@ -77,7 +77,6 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 | 20/11 | Sin GPS en segundo plano probado (CTZ-20) | Jorge (CTZ-33), Jaime (CTZ-29, CTZ-39, CTZ-49, CTZ-82), demo de Diana (CTZ-47) | Jorge |
 | 20/11 | Sin navegación ni sesión en la app (CTZ-22) | Todas las pantallas de Rowlis y Jorge | Rowlis |
 | 30/11 | Sin límites de barrios (CTZ-93) | CTZ-94 (Ashley), CTZ-95 (Jorge y Rowlis) | Diana |
-| 30/11 | Sin cuentas de producción | CTZ-53 (Ashley) | Ashley |
 
 ## Avance del sprint S3
 

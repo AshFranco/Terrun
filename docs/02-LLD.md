@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.30
+version: 1.31
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.31 | 30/11/2026 | Producción (CTZ-53, D-51): `terrun-api-prod` + proyecto Neon `terrun-prod`, trabajos programados en los dos ambientes | Ashley |
 | 1.30 | 30/11/2026 | Foto (CTZ-105): `503` también cuando R2 rechaza las llaves o no responde | Ashley |
 | 1.29 | 30/11/2026 | Foto de perfil (CTZ-105, D-50): `POST /me/photo/upload-url`, `PUT` y `DELETE /me/photo`, error `503 SERVICE_UNAVAILABLE`, variables `R2__PublicBaseUrl`, `R2__Region` y `Photos__*` | Ashley |
 | 1.28 | 30/11/2026 | Check `mobile` obligatorio en `main` y `development` (D-49) | Ashley |
@@ -894,7 +895,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | `TokenCleanupJob` | Primera corrida de cada día | Borra refresh tokens y tokens de verificación vencidos (un refresh revocado pero no vencido se conserva para detectar su reutilización, §7.1) |
 
 - **Pruebas de campo y demo (RNF-08):** antes de empezar se despierta la API con `GET /health`; la app ya reintenta las subidas pendientes (CTZ-34), así que un arranque en frío no pierde datos.
-- **Producción (S4):** proyecto de Neon aparte (`terrun-prod`), con su propia cuota de cómputo, y servicio propio en Render. Con un despertar por hora, cada servicio usa cerca de 180 de las 750 horas gratis de la cuenta.
+- **Producción (CTZ-53, D-51):** proyecto de Neon aparte (`terrun-prod`), con su propia cuota de cómputo, y servicio propio en Render (`terrun-api-prod`). El mismo `jobs.yml` despierta los dos ambientes (variables `JOBS_API_URL`/`JOBS_API_URL_PROD`, secretos `JOBS_KEY`/`JOBS_KEY_PROD`); producción se salta mientras su variable no exista. Con un despertar por hora, cada servicio usa cerca de 180 de las 750 horas gratis de la cuenta.
 - **Implementación:** cada trabajo registra su inicio, su fin y sus errores en el log estructurado y en `job_run`.
 
 # 7. Seguridad detallada
@@ -954,7 +955,7 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 | `RateLimiting__PerCallerPerMinute`, `RateLimiting__AuthPerIpPerMinute` | Límites de tasa del §3.1 (100 y 10 por defecto) |
 | `Limits__MaxRequestBodyBytes` | Tamaño máximo del cuerpo de una solicitud (2 MB por defecto, §7.3) |
 
-Ambientes desplegados (D-21): QA en Render (`terrun-api-qa`, https://terrun-api-qa.onrender.com, se despliega solo con cada merge a `main`) sobre la rama `qa` de Neon; la rama `main` de Neon queda para producción.
+Ambientes desplegados (D-21, D-27, D-51): QA en Render (`terrun-api-qa`, https://terrun-api-qa.onrender.com, se despliega con cada merge a `development`) sobre la rama `qa` del proyecto de Neon `terrun`; producción en Render (`terrun-api-prod`, https://terrun-api-prod.onrender.com, se despliega con cada merge a `main`, `Production` sin Swagger) sobre el proyecto de Neon `terrun-prod`. Liberación y vuelta atrás: `docs/06-PRODUCCION.md`.
 
 - **Logs:** JSON en consola con el logger nativo de .NET (en `Development`, texto legible), con el `TraceId` de cada solicitud en el contexto y una línea por solicitud con método, ruta, estado y duración, sin la query string ni el cuerpo. El `traceId` de las respuestas de error es el mismo que el del log (D-24).
 - **Salud:** `/health` comprueba la API y la BD; Render la usa como health check.
