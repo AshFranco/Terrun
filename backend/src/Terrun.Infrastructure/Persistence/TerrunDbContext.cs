@@ -71,6 +71,14 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
 
     public DbSet<PushTicket> PushTickets => Set<PushTicket>();
 
+    public DbSet<Achievement> Achievements => Set<Achievement>();
+
+    public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+
+    public DbSet<ChallengeParticipant> ChallengeParticipants => Set<ChallengeParticipant>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // LLD §2.1

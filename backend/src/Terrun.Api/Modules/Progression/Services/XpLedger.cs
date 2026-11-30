@@ -15,6 +15,8 @@ public sealed class XpLedger(TerrunDbContext db, ProgressionSettings settings)
     public const string OwnershipPrefix = "ownership:";
     public const string StealPrefix = "steal:";
     public const string RevertPrefix = "revert:";
+    public const string AchievementPrefix = "achievement:";
+    public const string ChallengePrefix = "challenge:";
 
     public async Task<bool> GrantAsync(Guid userId, XpReason reason, int amount, string reference, Guid? activityId, CancellationToken cancellationToken)
     {
@@ -95,13 +97,33 @@ public sealed class XpLedger(TerrunDbContext db, ProgressionSettings settings)
             RETURNING user_id, amount
             """).ToListAsync(cancellationToken);
 
-        foreach (var runner in distances.Concat(conquests).Concat(events).GroupBy(g => g.UserId))
+        // CTZ-70: medals and completed challenges already recorded whose XP is missing
+        var medals = await db.Database.SqlQuery<GrantRow>(
+            $"""
+            INSERT INTO xp_transaction (user_id, reason, amount, activity_id, reference)
+            SELECT u.user_id, 'achievement'::xp_reason, a.xp, u.activity_id, {AchievementPrefix} || a.id
+            FROM user_achievement u JOIN achievement a ON a.id = u.achievement_id
+            WHERE a.xp > 0
+            ON CONFLICT (user_id, reason, reference) DO NOTHING
+            RETURNING user_id, amount
+            """).ToListAsync(cancellationToken);
+        var challenges = await db.Database.SqlQuery<GrantRow>(
+            $"""
+            INSERT INTO xp_transaction (user_id, reason, amount, activity_id, reference)
+            SELECT p.user_id, 'challenge'::xp_reason, c.xp, NULL, {ChallengePrefix} || c.id
+            FROM challenge_participant p JOIN challenge c ON c.id = p.challenge_id
+            WHERE p.completed_at IS NOT NULL AND c.xp > 0
+            ON CONFLICT (user_id, reason, reference) DO NOTHING
+            RETURNING user_id, amount
+            """).ToListAsync(cancellationToken);
+
+        foreach (var runner in distances.Concat(conquests).Concat(events).Concat(medals).Concat(challenges).GroupBy(g => g.UserId))
         {
             await AddToTotalAsync(runner.Key, runner.Sum(g => g.Amount), cancellationToken);
         }
 
         await FixLevelsAsync(cancellationToken);
-        return distances.Count + conquests.Count + events.Count;
+        return distances.Count + conquests.Count + events.Count + medals.Count + challenges.Count;
     }
 
     private async Task AddToTotalAsync(Guid userId, int amount, CancellationToken cancellationToken)

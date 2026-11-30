@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.26
+version: 1.27
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.27 | 30/11/2026 | Logros, rachas y retos (CTZ-70, D-47): semilla de CTZ-37, `GamificationStep`, rachas por semana ISO (AST), retos recurrentes (`challenge.recurrence_days`, `created_by` nulo = sistema), endpoints de `/achievements` y `/challenges`, logros en el muro y avisos | Ashley |
 | 1.26 | 30/11/2026 | Muro (CTZ-61, D-46): `GET /feed` de la comunidad mientras no exista «seguir» (actividades, conquistas, dominios y robos), recorte de 200 m compartido con `/route`, perfiles privados fuera de la vista de terceros en toda la API e índices del muro | Ashley |
 | 1.25 | 29/11/2026 | Notificaciones (CTZ-62, D-45): tablas `push_device`, `notification` y `push_ticket`; aviso `zone_stolen`; contrato de `/me/devices` y `/me/notifications`; `PushDispatchJob` con recibos de Expo; preferencias que silencian el push | Ashley |
 | 1.24 | 29/11/2026 | XP y niveles (CTZ-51, D-44): tabla `xp_transaction`, curva de niveles (se empieza en 1), referencias únicas, etapa `ProgressionStep`, reversión al borrar, `XpReconciliationJob` y `GET /me/xp` | Ashley |
@@ -213,7 +214,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `xp_transaction` | `id bigint identity`, `user_id uuid`, `reason xp_reason` (distance, conquest, ownership, steal, achievement, challenge, adjustment), `amount int` (negativo en un `adjustment`), `activity_id uuid null`, `reference varchar(80)` (`activity:<id>`, `conquest:<id>`, `ownership:<evento>`, `steal:<evento>`, `revert:<transacción>`), `created_at` | UK (`user_id`, `reason`, `reference`) → no se otorga dos veces lo mismo |
 | `achievement` | `id uuid`, `code varchar(40)`, `name varchar(60)`, `description varchar(200)`, `icon text`, `category achievement_category` (distance, territory, consistency, social, special), `rule jsonb`, `xp int`, `is_active bool`, `sort_order smallint` | UK `code`; ejemplo de `rule`: `{"metric":"zones_conquered","threshold":10}` |
 | `user_achievement` | `user_id uuid`, `achievement_id uuid`, `earned_at`, `activity_id uuid null` | PK (`user_id`, `achievement_id`) |
-| `challenge` | `id uuid`, `title varchar(80)`, `description varchar(500)`, `metric challenge_metric` (distance_m, activities, zones_conquered, zones_owned), `goal numeric(12,2)`, `starts_at`, `ends_at`, `xp int`, `club_id uuid null`, `created_by uuid`, `is_active bool` | CHECK `ends_at > starts_at`; `club_id` nulo = reto global |
+| `challenge` | `id uuid`, `title varchar(80)`, `description varchar(500)`, `metric challenge_metric` (distance_m, activities, zones_conquered, zones_owned), `goal numeric(12,2)`, `starts_at`, `ends_at`, `xp int`, `club_id uuid null`, `created_by uuid null` (nulo = la semilla del sistema), `is_active bool`, `recurrence_days smallint null` (D-47: al terminar se abre la siguiente edición) | CHECK `ends_at > starts_at`, `goal > 0`; `club_id` nulo = reto global |
 | `challenge_participant` | `challenge_id uuid`, `user_id uuid`, `progress numeric(12,2)`, `joined_at`, `completed_at` | PK (`challenge_id`, `user_id`) |
 
 ### M9 — Rankings
@@ -440,8 +441,8 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | PUT | `/admin/users/{id}/role` | adm | Cambia el rol | P1 |
 | GET | `/admin/settings` | adm | Lista los parámetros del sistema | P0 |
 | PUT | `/admin/settings/{key}` | adm | Cambia un parámetro (auditado) | P0 |
-| GET / POST / PUT / DELETE | `/admin/achievements[/{id}]` | adm | Administra el catálogo de logros | P1 |
-| GET / POST / PUT / DELETE | `/admin/challenges[/{id}]` | adm | Administra los retos | P1 |
+| GET / POST / PUT / DELETE | `/admin/achievements[/{id}]` | adm | Administra el catálogo de logros (sin historia en el backlog; el catálogo de CTZ-37 se carga por semilla, D-47) | P1 |
+| GET / POST / PUT / DELETE | `/admin/challenges[/{id}]` | adm | Administra los retos (sin historia en el backlog; los retos de la semilla se renuevan solos, D-47) | P1 |
 | GET | `/admin/audit-log` | adm | Consulta la auditoría (filtros por usuario, acción y fecha) | P1 |
 | POST | `/admin/legal` | adm | Publica una nueva versión de un documento legal | P1 |
 | POST | `/admin/neighborhoods/import` | adm | Carga límites de barrios (GeoJSON) y reasigna las zonas existentes | P1 |
@@ -590,7 +591,8 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **GET `/zones/{h3}/events?limit=`** (P-13, CTZ-54): `[{ type, user: { id, handle } | null, previousOwner: { id, handle } | null, points, occurredAt }]`, del más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto).
 - **GET `/me/xp?limit=&cursor=`** (P-24, CTZ-57; D-44): `{ totalXp, level, currentLevelXp, nextLevelXp, items: [{ reason, amount, activityId, createdAt }], nextCursor }`, del movimiento más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto); `cursor` = el `nextCursor` anterior. La barra de progreso va de `currentLevelXp` a `nextLevelXp`.
 - **Notificaciones (CTZ-62, D-45; P-06, P-27, CTZ-64, CTZ-65):** `POST /me/devices` (`{ expoToken: "ExponentPushToken[…]", platform: "android" | "ios" }`) → `204`; si el token era de otra cuenta, pasa al corredor actual y se reactiva. `DELETE /me/devices/{token}` (token codificado en la URL) → `204`, idempotente, solo borra el del corredor. `GET /me/notifications?limit=&cursor=` → `{ items: [{ id, type, title, body, data, readAt, createdAt }], nextCursor }`, de la más reciente a la más antigua; `data` es el enlace interno (`{ type: "zone_stolen", h3, zoneEventId }` abre P-13). `GET /me/notifications/unread-count` → `{ count }`. `POST /me/notifications/{id}/read` → `204` (idempotente; `404` si no es del corredor) y `POST /me/notifications/read-all` → `204`. El push lleva el mismo `data` más `notificationId`.
-- **GET `/feed?limit=&cursor=`** (P-14, CTZ-65; CTZ-61, D-46): el muro de la comunidad mientras no exista `follow`. Trae las actividades `processed` propias (de cualquier visibilidad), las `processed` y `public` de corredores sin perfil privado, y todas las conquistas, dominios ganados y robos (el territorio es público, §7.2). `{ items: [{ id, kind, occurredAt, runner: { id, handle }, activity, zone, previousOwner }], nextCursor }`, del más reciente al más antiguo; `kind` = `activity` (con `activity: { id, type, title, distanceM, movingTimeS, avgPaceSPerKm, newZones, xpEarned, route }`), `conquest`, `ownership_gained` o `zone_stolen` (con `zone: { h3, center }` y, en un robo, `previousOwner`). La `route` es la misma de `/activities/{id}/route`: completa para el dueño y sin los primeros ni los últimos `privacy.route_trim_m` metros para los demás. `limit` de 1 a 50 (20 por defecto). Las coronas de barrio (CTZ-94) y los logros (CTZ-70) serán nuevos `kind` de la misma lista.
+- **GET `/feed?limit=&cursor=`** (P-14, CTZ-65; CTZ-61, D-46): el muro de la comunidad mientras no exista `follow`. Trae las actividades `processed` propias (de cualquier visibilidad), las `processed` y `public` de corredores sin perfil privado, y todas las conquistas, dominios ganados y robos (el territorio es público, §7.2). `{ items: [{ id, kind, occurredAt, runner: { id, handle }, activity, zone, previousOwner }], nextCursor }`, del más reciente al más antiguo; `kind` = `achievement` (con `achievement: { code, name, icon, xp }`; de un perfil privado solo lo ve su dueño, CTZ-70), `activity` (con `activity: { id, type, title, distanceM, movingTimeS, avgPaceSPerKm, newZones, xpEarned, route }`), `conquest`, `ownership_gained` o `zone_stolen` (con `zone: { h3, center }` y, en un robo, `previousOwner`). La `route` es la misma de `/activities/{id}/route`: completa para el dueño y sin los primeros ni los últimos `privacy.route_trim_m` metros para los demás. `limit` de 1 a 50 (20 por defecto). Las coronas de barrio (CTZ-94) serán un nuevo `kind` de la misma lista.
+- **Logros y retos (CTZ-70, D-47; P-16, P-24, P-25, P-26, CTZ-72):** `GET /achievements` → el catálogo activo con mi estado: `[{ code, name, description, icon, category, xp, isEarned, earnedAt, progress, target }]` (`progress` nulo para los logros de una sola actividad como «antes de las 7:00»; para «una salida de N km», mi actividad más larga). `GET /users/{id}/achievements` → `[{ code, name, icon, category, earnedAt }]`; vacío si el perfil es privado y no soy yo; `404` si no existe. `GET /challenges?status=active|upcoming|finished` (por defecto `active`) → `[{ id, title, description, metric, goal, startsAt, endsAt, xp, status, participants, mine: { progress, joinedAt, completedAt } | null }]`. `GET /challenges/{id}` → uno de esos. `POST /challenges/{id}/enrollment` → `200` con el reto (repetir no duplica; `422 BUSINESS_RULE_VIOLATION` si ya terminó). `DELETE /challenges/{id}/enrollment` → `204` (`422` si ya lo completé). `GET /challenges/{id}/standings` → hasta 50 `[{ rank, runnerId, handle, progress, completedAt }]`, primero los que completaron; los perfiles privados solo se ven a sí mismos.
 - **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
 
 ## 3.4 Catálogo de errores
@@ -767,7 +769,7 @@ Un **trabajo nocturno** (`NightlyOwnershipJob`, 03:00 hora de Santo Domingo) rec
 
 - **XP:** cada otorgamiento inserta un `xp_transaction` con una `reference` única por corredor y motivo, lo que impide duplicarlo. `user_stats.total_xp` y `level` se actualizan en la misma transacción.
 - **Nivel (D-44):** `1 +` el mayor `n` tal que `base × n^exponent ≤ total_xp` (parámetro `xp.level_curve`), con cada umbral redondeado hacia arriba a XP enteros. Se empieza en nivel 1; con la semilla: nivel 2 a los 100 XP, 3 a los 283, 4 a los 520, 5 a los 800 y 10 a los 2.700 (MT-17).
-- **Racha:** semanas ISO consecutivas (en la zona horaria del usuario) con al menos una actividad procesada. Se rompe si una semana completa termina sin actividad.
+- **Racha:** semanas ISO consecutivas (en el calendario del juego, AST; D-47) con al menos una actividad procesada. Se rompe si una semana completa termina sin actividad.
 - **Récords:** ventana deslizante sobre la distancia acumulada para encontrar el menor tiempo en 1, 5, 10, 21,0975 y 42,195 km; `longest` = la mayor distancia.
 - **Logros:** después de cada actividad se evalúan las reglas `jsonb` de los logros activos que el usuario todavía no tiene. Métricas soportadas: `total_distance_m`, `activity_distance_m`, `total_activities`, `zones_conquered`, `zones_owned`, `total_steals`, `streak_weeks`, `started_before_hour` y `level`.
 - **Retos:** la actividad suma al `progress` de cada participación activa cuya ventana la contiene. Al llegar a la `goal` se fija `completed_at`, se otorga el XP y se notifica.
@@ -779,6 +781,14 @@ Notas de la implementación (CTZ-51, D-44):
 - **Borrar una actividad** (§4.5, MT-13): se revierten su XP de distancia y el de las conquistas que se pierden, con un `adjustment` negativo (`revert:<transacción>`); el XP de dominio y de robo se conserva porque esos eventos ocurrieron.
 - **`XpReconciliationJob`** (03:30 AST): paga lo que falte (lo ganado antes de CTZ-51 y lo que un fallo haya saltado) y corrige los niveles si cambia `xp.level_curve`. Es seguro repetirlo.
 - **Fuera de CTZ-51:** las rachas (`current_streak_weeks`, `StreakJob`) y los logros y retos van con CTZ-70; los récords, con CTZ-75 (P2).
+
+Notas de la implementación (CTZ-70, D-47):
+
+- **Etapa `GamificationStep`** (orden 950, después de `StatsStep`): recalcula la racha, el progreso de los retos y los logros del corredor, y guarda `activity.xp_earned` con todo lo que ganó la actividad. Una actividad `in_review` no cuenta.
+- **Racha:** semanas ISO de lunes a domingo en el calendario del juego (AST; no hay zona horaria por usuario). Se recalcula desde las actividades procesadas al procesar, al borrar y en `StreakJob`; sigue viva durante una semana sin actividad todavía y se rompe cuando una semana completa termina vacía.
+- **Logros:** cada logro se gana una vez (`user_achievement`), paga su XP (referencia `achievement:<id>`), avisa (`achievement`) y sale en el muro. La revisión se repite mientras haya logros nuevos (el XP puede subir el nivel). `activity_distance_m` y `started_before_hour` (hora de inicio en AST) solo se cumplen justo después de esa actividad; los demás también se revisan cada día en la conciliación. Borrar una actividad no quita logros.
+- **Retos:** cuenta una actividad que empezó dentro de la ventana y después de inscribirse. `distance_m` suma la distancia, `activities` cuenta, `zones_conquered` cuenta las conquistas de la ventana y `zones_owned` toma las zonas dominadas actuales. Llegar a la meta fija `completed_at` una vez, paga el XP (`challenge:<id>`) y avisa (`challenge_completed`); completar no se deshace. Borrar una actividad recalcula los retos abiertos. Se puede abandonar mientras no se haya completado.
+- **Retos recurrentes:** `ChallengeCloseJob` cierra los vencidos y, si tienen `recurrence_days`, abre la siguiente edición desde el final de la anterior (saltando las que ya habrían terminado) y avisa (`challenge_new`) a quienes participaban.
 
 ## 4.5 Eliminación de una actividad o de una cuenta
 
@@ -861,10 +871,10 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | `ActivityProcessorJob` | Al subir una actividad, al arrancar y en cada corrida horaria (rezagadas) | Ejecuta §4.1 sobre las actividades `pending` |
 | `PushDispatchJob` | Después de procesar una actividad y en cada corrida horaria (reintentos) | Envía las notificaciones sin `push_sent_at` a Expo Push (lotes de 100, filas bloqueadas con `FOR UPDATE SKIP LOCKED`); hasta 5 intentos; consulta los recibos de los envíos de hace más de 15 min y desactiva los tokens `DeviceNotRegistered` (D-45) |
 | `NightlyOwnershipJob` | Primera corrida después de las 03:00 (AST) | Recalcula todas las zonas con dueño, así una noche sin correr no deja territorio sin perder (D-43) |
-| `XpReconciliationJob` | Primera corrida después de las 03:30 (AST) | Paga el XP que falte y corrige los niveles (D-44) |
+| `XpReconciliationJob` | Primera corrida después de las 03:30 (AST) | Paga el XP que falte (también de logros y retos), corrige los niveles y desbloquea los logros ganados sin actividad (D-44, D-47) |
 | `StreakJob` | Primera corrida después del lunes 00:10 | Cierra la semana y actualiza las rachas |
 | `LeaderboardSnapshotJob` | Primera corrida después del lunes 00:05 y del día 1 de cada mes | Guarda el ranking del periodo cerrado |
-| `ChallengeCloseJob` | Cada corrida horaria | Cierra los retos vencidos y notifica los resultados |
+| `ChallengeCloseJob` | Cada corrida horaria | Cierra los retos vencidos y abre la siguiente edición de los recurrentes, avisando a sus participantes (D-47) |
 | `AccountDeletionJob` | Cada corrida horaria | Ejecuta las eliminaciones de cuenta pendientes (§4.5), dentro de las 24 h |
 | `TokenCleanupJob` | Primera corrida de cada día | Borra refresh tokens y tokens de verificación vencidos (un refresh revocado pero no vencido se conserva para detectar su reutilización, §7.1) |
 
@@ -997,11 +1007,11 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `report` | `/reports` | `/admin/reports` | P-33, ADM |
 | `club` | `/clubs` | `/clubs`, `/clubs/{id}`, `/me/clubs` | P-20, P-21, P-22 |
 | `club_member` | `/clubs/{id}/members*` | `/clubs/{id}/members`, dominio de club, `/leaderboards?scope=club` | P-21, P-23 |
-| `xp_transaction` | `ActivityProcessorJob`, `NightlyOwnershipJob`, `XpReconciliationJob`, `DELETE /activities/{id}`, `ChallengeCloseJob` | `/me/xp`, `/activities/{id}` (`xpEarned`) | P-09, P-24 |
-| `achievement` | `/admin/achievements` | `/achievements` | P-24 |
-| `user_achievement` | `ActivityProcessorJob` | `/achievements`, `/users/{id}/achievements` | P-09, P-16, P-24 |
-| `challenge` | `/admin/challenges` | `/challenges`, `/challenges/{id}` | P-25, P-26 |
-| `challenge_participant` | `/challenges/{id}/enrollment`, `ActivityProcessorJob` | `/challenges/{id}`, `/challenges/{id}/standings` | P-25, P-26 |
+| `xp_transaction` | `ActivityProcessorJob` (distancia, territorio, logros y retos), `NightlyOwnershipJob`, `XpReconciliationJob`, `DELETE /activities/{id}` | `/me/xp`, `/activities/{id}` (`xpEarned`) | P-09, P-24 |
+| `achievement` | Semilla (CTZ-70), `/admin/achievements` (sin historia) | `/achievements` | P-24 |
+| `user_achievement` | `ActivityProcessorJob`, `XpReconciliationJob` | `/achievements`, `/users/{id}/achievements`, `/feed` | P-09, P-14, P-16, P-24 |
+| `challenge` | Semilla (CTZ-70), `ChallengeCloseJob` (ediciones), `/admin/challenges` (P2) | `/challenges`, `/challenges/{id}` | P-25, P-26 |
+| `challenge_participant` | `/challenges/{id}/enrollment`, `ActivityProcessorJob`, `DELETE /activities/{id}` (recálculo) | `/challenges/{id}`, `/challenges/{id}/standings` | P-25, P-26 |
 | `leaderboard_snapshot` | `LeaderboardSnapshotJob` | `/leaderboards/history` | P-23 |
 | `push_device` | `/me/devices` | `PushDispatchJob` | P-06 |
 | `push_ticket` | `PushDispatchJob` | `PushDispatchJob` (recibos) | — |

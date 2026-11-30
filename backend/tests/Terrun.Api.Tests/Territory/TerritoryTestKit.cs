@@ -38,9 +38,11 @@ internal static class TerritoryTestKit
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     // Uploads a route through the given sub-cell centers at 2 m/s and returns the activity id
-    public static async Task<Guid> UploadAsync(AuthTestApp app, string token, (double Lat, double Lon)[] centers, int hoursAgo, int[] positions)
+    public static Task<Guid> UploadAsync(AuthTestApp app, string token, (double Lat, double Lon)[] centers, int hoursAgo, int[] positions) =>
+        UploadAtAsync(app, token, centers, new DateTimeOffset(app.Clock.GetUtcNow().UtcDateTime, TimeSpan.Zero).AddHours(-hoursAgo), positions);
+
+    public static async Task<Guid> UploadAtAsync(AuthTestApp app, string token, (double Lat, double Lon)[] centers, DateTimeOffset startedAt, int[] positions)
     {
-        var startedAt = new DateTimeOffset(app.Clock.GetUtcNow().UtcDateTime, TimeSpan.Zero).AddHours(-hoursAgo);
         var seconds = new double[positions.Length];
         for (var i = 1; i < positions.Length; i++)
         {

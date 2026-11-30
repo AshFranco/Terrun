@@ -30,8 +30,10 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.4")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "achievement_category", new[] { "consistency", "distance", "social", "special", "territory" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_status", new[] { "failed", "in_review", "pending", "processed", "processing", "rejected" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_type", new[] { "jog", "run", "walk" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "challenge_metric", new[] { "activities", "distance_m", "zones_conquered", "zones_owned" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "consent_method", new[] { "registration", "settings" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "device_platform", new[] { "android", "ios" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
@@ -1571,6 +1573,526 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.ToTable("user_stats", (string)null);
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Progression.Achievement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<AchievementCategory>("Category")
+                        .HasColumnType("achievement_category")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("icon");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rule");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sort_order");
+
+                    b.Property<int>("Xp")
+                        .HasColumnType("integer")
+                        .HasColumnName("xp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_achievement");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_achievement_code");
+
+                    b.ToTable("achievement", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_achievement_xp", "xp >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000001"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "first_footprint",
+                            Description = "Completaste tu primera actividad en Terrun. Toda ruta empieza aquí.",
+                            Icon = "footsteps-outline",
+                            IsActive = true,
+                            Name = "Primera huella",
+                            Rule = "{\"metric\":\"total_activities\",\"threshold\":1}",
+                            SortOrder = (short)1,
+                            Xp = 50
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000002"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "steady_pulse",
+                            Description = "Cinco salidas registradas: ya estás construyendo tu propio ritmo.",
+                            Icon = "pulse-outline",
+                            IsActive = true,
+                            Name = "Pulso constante",
+                            Rule = "{\"metric\":\"total_activities\",\"threshold\":5}",
+                            SortOrder = (short)2,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000003"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "unstoppable_habit",
+                            Description = "Quince actividades completadas. Moverte ya es parte de tu semana.",
+                            Icon = "repeat-outline",
+                            IsActive = true,
+                            Name = "Hábito en marcha",
+                            Rule = "{\"metric\":\"total_activities\",\"threshold\":15}",
+                            SortOrder = (short)3,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000004"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "two_week_spark",
+                            Description = "Dos semanas seguidas saliendo al menos una vez. Tu constancia se nota.",
+                            Icon = "flame-outline",
+                            IsActive = true,
+                            Name = "Doble semana activa",
+                            Rule = "{\"metric\":\"streak_weeks\",\"threshold\":2}",
+                            SortOrder = (short)4,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000005"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "golden_month",
+                            Description = "Cuatro semanas consecutivas en movimiento, a tu ritmo y sin rendirte.",
+                            Icon = "calendar-outline",
+                            IsActive = true,
+                            Name = "Mes de oro",
+                            Rule = "{\"metric\":\"streak_weeks\",\"threshold\":4}",
+                            SortOrder = (short)5,
+                            Xp = 250
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000006"),
+                            Category = AchievementCategory.Territory,
+                            Code = "first_territory",
+                            Description = "Conquistaste tu primera zona (5 de 7 sub-celdas). Ya dejaste marca en el mapa.",
+                            Icon = "flag-outline",
+                            IsActive = true,
+                            Name = "Bandera plantada",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":1}",
+                            SortOrder = (short)6,
+                            Xp = 50
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000007"),
+                            Category = AchievementCategory.Territory,
+                            Code = "neighborhood_trail",
+                            Description = "Cinco zonas conquistadas: empiezas a conocer cada esquina de tu sector.",
+                            Icon = "map-outline",
+                            IsActive = true,
+                            Name = "Rutas del barrio",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":5}",
+                            SortOrder = (short)7,
+                            Xp = 150
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000008"),
+                            Category = AchievementCategory.Territory,
+                            Code = "urban_compass",
+                            Description = "Quince zonas en tu historial. Ninguna calle te detiene.",
+                            Icon = "compass-outline",
+                            IsActive = true,
+                            Name = "Brújula urbana",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":15}",
+                            SortOrder = (short)8,
+                            Xp = 300
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000009"),
+                            Category = AchievementCategory.Territory,
+                            Code = "city_atlas",
+                            Description = "Treinta zonas conquistadas: convertiste la ciudad en tu propio tablero.",
+                            Icon = "globe-outline",
+                            IsActive = true,
+                            Name = "Atlas viviente",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":30}",
+                            SortOrder = (short)9,
+                            Xp = 500
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000010"),
+                            Category = AchievementCategory.Territory,
+                            Code = "home_turf",
+                            Description = "Tomaste el dominio activo de tu primera zona en los últimos 30 días.",
+                            Icon = "shield-outline",
+                            IsActive = true,
+                            Name = "Cancha propia",
+                            Rule = "{\"metric\":\"zones_owned\",\"threshold\":1}",
+                            SortOrder = (short)10,
+                            Xp = 75
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000011"),
+                            Category = AchievementCategory.Territory,
+                            Code = "sector_bastion",
+                            Description = "Dominas cinco zonas a la vez. Tu presencia manda en el mapa.",
+                            Icon = "shield-checkmark-outline",
+                            IsActive = true,
+                            Name = "Bastión del sector",
+                            Rule = "{\"metric\":\"zones_owned\",\"threshold\":5}",
+                            SortOrder = (short)11,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000012"),
+                            Category = AchievementCategory.Territory,
+                            Code = "territory_shift",
+                            Description = "Superaste la marca reciente de otra persona y tomaste el dominio de su zona.",
+                            Icon = "swap-horizontal-outline",
+                            IsActive = true,
+                            Name = "Cambio de mando",
+                            Rule = "{\"metric\":\"total_steals\",\"threshold\":1}",
+                            SortOrder = (short)12,
+                            Xp = 75
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000013"),
+                            Category = AchievementCategory.Territory,
+                            Code = "bold_challenger",
+                            Description = "Cinco dominios disputados y ganados con esfuerzo propio en la calle.",
+                            Icon = "trophy-outline",
+                            IsActive = true,
+                            Name = "Espíritu retador",
+                            Rule = "{\"metric\":\"total_steals\",\"threshold\":5}",
+                            SortOrder = (short)13,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000014"),
+                            Category = AchievementCategory.Distance,
+                            Code = "five_k_milestone",
+                            Description = "Recorriste 5 km en una sola salida, a tu propio paso.",
+                            Icon = "ribbon-outline",
+                            IsActive = true,
+                            Name = "Meta 5K",
+                            Rule = "{\"metric\":\"activity_distance_m\",\"threshold\":5000}",
+                            SortOrder = (short)14,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000015"),
+                            Category = AchievementCategory.Distance,
+                            Code = "ten_k_milestone",
+                            Description = "Alcanzaste los 10 km en una misma actividad. Gran resistencia.",
+                            Icon = "medal-outline",
+                            IsActive = true,
+                            Name = "Horizonte 10K",
+                            Rule = "{\"metric\":\"activity_distance_m\",\"threshold\":10000}",
+                            SortOrder = (short)15,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000016"),
+                            Category = AchievementCategory.Distance,
+                            Code = "half_marathon_feat",
+                            Description = "Completaste la distancia de medio maratón (21,1 km) en una sola jornada.",
+                            Icon = "star-outline",
+                            IsActive = true,
+                            Name = "Espíritu 21K",
+                            Rule = "{\"metric\":\"activity_distance_m\",\"threshold\":21097}",
+                            SortOrder = (short)16,
+                            Xp = 400
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000017"),
+                            Category = AchievementCategory.Distance,
+                            Code = "distance_25k",
+                            Description = "Sumaste 25 km acumulados explorando tus calles.",
+                            Icon = "trail-sign-outline",
+                            IsActive = true,
+                            Name = "Veinticinco en ruta",
+                            Rule = "{\"metric\":\"total_distance_m\",\"threshold\":25000}",
+                            SortOrder = (short)17,
+                            Xp = 150
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000018"),
+                            Category = AchievementCategory.Distance,
+                            Code = "distance_100k",
+                            Description = "¡100 km acumulados en Terrun! Cada kilómetro cuenta en tu historia.",
+                            Icon = "diamond-outline",
+                            IsActive = true,
+                            Name = "Centenario urbano",
+                            Rule = "{\"metric\":\"total_distance_m\",\"threshold\":100000}",
+                            SortOrder = (short)18,
+                            Xp = 350
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000019"),
+                            Category = AchievementCategory.Special,
+                            Code = "dawn_patrol",
+                            Description = "Saliste antes de las 7:00 a. m. mientras la ciudad apenas despertaba.",
+                            Icon = "sunny-outline",
+                            IsActive = true,
+                            Name = "Al alba",
+                            Rule = "{\"metric\":\"started_before_hour\",\"threshold\":7}",
+                            SortOrder = (short)19,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000020"),
+                            Category = AchievementCategory.Special,
+                            Code = "rising_legend",
+                            Description = "Alcanzaste el nivel 5 sumando constancia, distancia y territorio.",
+                            Icon = "trending-up-outline",
+                            IsActive = true,
+                            Name = "Ascenso nivel 5",
+                            Rule = "{\"metric\":\"level\",\"threshold\":5}",
+                            SortOrder = (short)20,
+                            Xp = 200
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.Challenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("ClubId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("club_id");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<decimal>("Goal")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("goal");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<ChallengeMetric>("Metric")
+                        .HasColumnType("challenge_metric")
+                        .HasColumnName("metric");
+
+                    b.Property<short?>("RecurrenceDays")
+                        .HasColumnType("smallint")
+                        .HasColumnName("recurrence_days");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("Xp")
+                        .HasColumnType("integer")
+                        .HasColumnName("xp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_challenge");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_challenge_created_by");
+
+                    b.HasIndex("IsActive", "EndsAt")
+                        .HasDatabaseName("ix_challenge_is_active_ends_at");
+
+                    b.ToTable("challenge", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_challenge_ends_after_starts", "ends_at > starts_at");
+
+                            t.HasCheckConstraint("ck_challenge_goal", "goal > 0");
+
+                            t.HasCheckConstraint("ck_challenge_recurrence_days", "recurrence_days IS NULL OR recurrence_days > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-100000000001"),
+                            Description = "Registra 4 actividades válidas caminando, trotando o corriendo en 2 semanas. Sin importar la velocidad, lo que cuenta es salir.",
+                            EndsAt = new DateTimeOffset(new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Goal = 4.00m,
+                            IsActive = true,
+                            Metric = ChallengeMetric.Activities,
+                            RecurrenceDays = (short)14,
+                            StartsAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Title = "Desafío de Arranque: 4 salidas a tu ritmo",
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-100000000002"),
+                            Description = "Descubre calles nuevas y conquista 5 zonas completas (5 de 7 sub-celdas) durante el mes.",
+                            EndsAt = new DateTimeOffset(new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Goal = 5.00m,
+                            IsActive = true,
+                            Metric = ChallengeMetric.ZonesConquered,
+                            RecurrenceDays = (short)30,
+                            StartsAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Title = "Exploración de Barrio: 5 zonas nuevas",
+                            Xp = 300
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-100000000003"),
+                            Description = "Acumula 25 km en un mes sumando todas tus salidas. Ideal para construir fondo y constancia.",
+                            EndsAt = new DateTimeOffset(new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Goal = 25000.00m,
+                            IsActive = true,
+                            Metric = ChallengeMetric.DistanceM,
+                            RecurrenceDays = (short)30,
+                            StartsAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Title = "Travesía Urbana: 25 km acumulados",
+                            Xp = 350
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.ChallengeParticipant", b =>
+                {
+                    b.Property<Guid>("ChallengeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("challenge_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<decimal>("Progress")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("progress");
+
+                    b.HasKey("ChallengeId", "UserId")
+                        .HasName("pk_challenge_participant");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_challenge_participant_user_id");
+
+                    b.HasIndex("ChallengeId", "Progress")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_challenge_participant_challenge_id_progress");
+
+                    b.ToTable("challenge_participant", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.UserAchievement", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("AchievementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("achievement_id");
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset>("EarnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("earned_at");
+
+                    b.HasKey("UserId", "AchievementId")
+                        .HasName("pk_user_achievement");
+
+                    b.HasIndex("AchievementId")
+                        .HasDatabaseName("ix_user_achievement_achievement_id");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_user_achievement_activity_id");
+
+                    b.HasIndex("EarnedAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_user_achievement_earned_at");
+
+                    b.ToTable("user_achievement", (string)null);
+                });
+
             modelBuilder.Entity("Terrun.Domain.Progression.XpTransaction", b =>
                 {
                     b.Property<long>("Id")
@@ -2137,6 +2659,55 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_stats_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.Challenge", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_challenge_app_user_created_by");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.ChallengeParticipant", b =>
+                {
+                    b.HasOne("Terrun.Domain.Progression.Challenge", null)
+                        .WithMany()
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_challenge_participant_challenge_challenge_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_challenge_participant_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.UserAchievement", b =>
+                {
+                    b.HasOne("Terrun.Domain.Progression.Achievement", null)
+                        .WithMany()
+                        .HasForeignKey("AchievementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_achievement_achievement_achievement_id");
+
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_achievement_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_achievement_app_user_user_id");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Progression.XpTransaction", b =>

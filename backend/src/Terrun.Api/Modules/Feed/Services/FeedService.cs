@@ -20,6 +20,7 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
     private const string _activityKind = "activity";
     private const string _conquestKind = "conquest";
     private const string _eventKind = "event";
+    private const string _achievementKind = "achievement";
 
     public async Task<FeedPage> PageAsync(Guid viewerId, FeedQuery query, CancellationToken cancellationToken)
     {
@@ -31,6 +32,7 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
         candidates.AddRange(await ActivitiesAsync(viewerId, cursor, take, trimM, cancellationToken));
         candidates.AddRange(await ConquestsAsync(cursor, take, cancellationToken));
         candidates.AddRange(await ZoneEventsAsync(cursor, take, cancellationToken));
+        candidates.AddRange(await AchievementsAsync(viewerId, cursor, take, cancellationToken));
 
         var ordered = candidates
             .Where(i => cursor is not { } c || IsAfter(i, c))
@@ -51,7 +53,7 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
             .Where(a => a.Status == ActivityStatus.Processed)
             .Where(a => a.UserId == viewerId
                 || (a.Visibility == Visibility.Public && !db.Profiles.Any(p => p.UserId == a.UserId && p.IsPrivate)));
-        var rows = await Window(visible, a => a.EndedAt, a => a.Id, cursor, take)
+        var rows = await Window(visible, a => a.EndedAt, q => q.ThenByDescending(a => a.Id), cursor, take)
             .Join(db.Profiles, a => a.UserId, p => p.UserId, (a, p) => new
             {
                 a.Id,
@@ -81,7 +83,7 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
 
     private async Task<List<FeedItem>> ConquestsAsync(FeedCursor? cursor, int take, CancellationToken cancellationToken)
     {
-        var rows = await Window(db.Conquests.AsNoTracking(), c => c.ConqueredAt, c => c.Id, cursor, take)
+        var rows = await Window(db.Conquests.AsNoTracking(), c => c.ConqueredAt, q => q.ThenByDescending(c => c.Id), cursor, take)
             .Join(db.Profiles, c => c.UserId, p => p.UserId, (c, p) => new { c.Id, c.UserId, p.Handle, c.ZoneH3, c.ConqueredAt })
             .ToListAsync(cancellationToken);
         return [.. rows.Select(c => new FeedItem(
@@ -99,7 +101,7 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
         var events = db.ZoneEvents.AsNoTracking()
             .Where(e => e.UserId != null && (e.Type == ZoneEventType.OwnershipGained || e.Type == ZoneEventType.Stolen));
         var rows = await (
-            from e in Window(events, e => e.OccurredAt, e => e.Id, cursor, take)
+            from e in Window(events, e => e.OccurredAt, q => q.ThenByDescending(e => e.Id), cursor, take)
             join runner in db.Profiles on e.UserId equals runner.UserId
             join previous in db.Profiles on e.PreviousOwnerId equals previous.UserId into previousOwners
             from previous in previousOwners.DefaultIfEmpty()
@@ -125,26 +127,48 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
             e.Type == ZoneEventType.Stolen && e.PreviousId is { } id ? new FeedRunner(id, e.PreviousHandle!) : null))];
     }
 
+    // CTZ-70: medals unlocked; the ones of a private profile are shown only to its owner (§7.2, D-46)
+    private async Task<List<FeedItem>> AchievementsAsync(Guid viewerId, FeedCursor? cursor, int take, CancellationToken cancellationToken)
+    {
+        var visible = db.UserAchievements.AsNoTracking()
+            .Where(u => u.UserId == viewerId || !db.Profiles.Any(p => p.UserId == u.UserId && p.IsPrivate));
+        var rows = await (
+            from u in Window(visible, u => u.EarnedAt, q => q.ThenByDescending(u => u.UserId).ThenByDescending(u => u.AchievementId), cursor, take)
+            join a in db.Achievements on u.AchievementId equals a.Id
+            join p in db.Profiles on u.UserId equals p.UserId
+            select new { u.UserId, u.AchievementId, u.EarnedAt, p.Handle, a.Code, a.Name, a.Icon, a.Xp })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new FeedItem(
+            $"{_achievementKind}:{r.UserId:N}{r.AchievementId:N}",
+            FeedItemKind.Achievement,
+            r.EarnedAt,
+            new FeedRunner(r.UserId, r.Handle),
+            Activity: null,
+            Zone: null,
+            PreviousOwner: null,
+            new FeedAchievement(r.Code, r.Name, r.Icon, r.Xp)))];
+    }
+
     // The rows at the cursor's instant and the `take` before it (or the newest `take` without a cursor). The SQL order is
     // the same as the item order in memory (time, then id, both descending): uuid ordering in PostgreSQL is the order of
     // their hexadecimal ("N"), and event ids are zero-padded, so a tie at the boundary never drops the wrong row
-    private static IQueryable<T> Window<T, TKey>(
+    private static IQueryable<T> Window<T>(
         IQueryable<T> source,
         Expression<Func<T, DateTimeOffset>> time,
-        Expression<Func<T, TKey>> id,
+        Func<IOrderedQueryable<T>, IOrderedQueryable<T>> tieBreak,
         FeedCursor? cursor,
         int take)
     {
         if (cursor is not { } c)
         {
-            return source.OrderByDescending(time).ThenByDescending(id).Take(take);
+            return tieBreak(source.OrderByDescending(time)).Take(take);
         }
 
         var parameter = time.Parameters[0];
         var at = Expression.Constant(c.OccurredAt);
         var equal = Expression.Lambda<Func<T, bool>>(Expression.Equal(time.Body, at), parameter);
         var before = Expression.Lambda<Func<T, bool>>(Expression.LessThan(time.Body, at), parameter);
-        return source.Where(equal).Concat(source.Where(before).OrderByDescending(time).ThenByDescending(id).Take(take));
+        return source.Where(equal).Concat(tieBreak(source.Where(before).OrderByDescending(time)).Take(take));
     }
 
     private static bool IsAfter(FeedItem item, FeedCursor cursor) =>

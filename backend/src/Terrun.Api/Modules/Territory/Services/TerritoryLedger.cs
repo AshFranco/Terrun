@@ -348,6 +348,5 @@ public sealed class TerritoryLedger(
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.ZonesConquered, s => s.ZonesConquered + count), cancellationToken);
     }
 
-    private Task LockRunnerAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"territory:" + userId}, 0))", cancellationToken);
+    private Task LockRunnerAsync(Guid userId, CancellationToken cancellationToken) => RunnerLock.AcquireAsync(db, userId, cancellationToken);
 }

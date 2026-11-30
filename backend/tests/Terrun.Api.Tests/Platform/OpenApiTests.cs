@@ -110,6 +110,11 @@ public sealed class OpenApiTests
         Assert.True(paths.TryGetProperty("/api/v1/me/owned-zones", out _));
         Assert.Equal(["limit", "cursor"], paths.GetProperty("/api/v1/feed").GetProperty("get").GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
         Assert.True(paths.TryGetProperty("/api/v1/me/devices", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/achievements", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/users/{id}/achievements", out _));
+        Assert.Equal(["status"], paths.GetProperty("/api/v1/challenges").GetProperty("get").GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
+        Assert.True(paths.GetProperty("/api/v1/challenges/{id}/enrollment").GetProperty("post").GetProperty("responses").TryGetProperty("422", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/challenges/{id}/standings", out _));
         Assert.True(paths.TryGetProperty("/api/v1/me/devices/{token}", out _));
         Assert.True(paths.TryGetProperty("/api/v1/me/notifications/unread-count", out _));
         Assert.True(paths.GetProperty("/api/v1/me/notifications/{id}/read").GetProperty("post").GetProperty("responses").TryGetProperty("404", out _));

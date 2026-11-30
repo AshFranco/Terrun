@@ -4,9 +4,9 @@ using Terrun.Domain.Progression;
 
 namespace Terrun.Api.Modules.Activities.Processing;
 
-// LLD §4.1 step 5 and §4.4 (CTZ-51): pays the XP of the valid distance and stores in activity.xp_earned everything this
-// activity earned (distance, plus the conquests, dominions and steals the territory stage already paid), for P-09.
-// An activity in review earns nothing until a moderator approves it. Streaks and achievements arrive with CTZ-70
+// LLD §4.1 step 5 and §4.4 (CTZ-51): pays the XP of the valid distance. activity.xp_earned is stored at the end by
+// GamificationStep (CTZ-70), once medals and challenges are paid too. An activity in review earns nothing until a
+// moderator approves it
 public sealed class ProgressionStep(ProgressionSettings settings, XpLedger xp) : IActivityProcessingStep
 {
     public int Order => 800;
@@ -27,6 +27,5 @@ public sealed class ProgressionStep(ProgressionSettings settings, XpLedger xp) :
             XpLedger.ActivityPrefix + activity.Id,
             activity.Id,
             cancellationToken);
-        activity.XpEarned = await xp.EarnedByActivityAsync(activity.Id, cancellationToken);
     }
 }

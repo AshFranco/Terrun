@@ -48,15 +48,16 @@ public sealed class NotificationTests(MigratedDatabaseFixture database) : IAsync
         await RunAsync(_b.Token, zone, 36, TestZone.AllSubCells);
 
         var inbox = await GetAsync(_a.Token, "/api/v1/me/notifications");
-        var alert = Assert.Single(inbox.GetProperty("items").EnumerateArray());
+        // Only the steal: the medals of the first run (CTZ-70) are checked in GamificationTests
+        var alert = Assert.Single(inbox.GetProperty("items").EnumerateArray(), n => n.GetProperty("type").GetString() == "zone_stolen");
         await DispatchAsync();
-        var push = Assert.Single(_app.Push.Messages, m => m.To == tokenA);
+        var push = Assert.Single(_app.Push.Messages, m => m.To == tokenA && m.Data["type"] == "zone_stolen");
 
         Assert.Equal("zone_stolen", alert.GetProperty("type").GetString());
         Assert.Equal(NotificationTexts.ZoneStolenTitle, alert.GetProperty("title").GetString());
         Assert.Equal(zone.Hex, alert.GetProperty("data").GetProperty("h3").GetString());
-        Assert.Equal(1, (await GetAsync(_a.Token, "/api/v1/me/notifications/unread-count")).GetProperty("count").GetInt32());
-        Assert.Equal(0, (await GetAsync(_b.Token, "/api/v1/me/notifications")).GetProperty("items").GetArrayLength());
+        Assert.Equal(inbox.GetProperty("items").GetArrayLength(), (await GetAsync(_a.Token, "/api/v1/me/notifications/unread-count")).GetProperty("count").GetInt32());
+        Assert.DoesNotContain((await GetAsync(_b.Token, "/api/v1/me/notifications")).GetProperty("items").EnumerateArray(), n => n.GetProperty("type").GetString() == "zone_stolen");
         Assert.Equal((NotificationTexts.ZoneStolenTitle, zone.Hex), (push.Title, push.Data["h3"]));
         Assert.Equal(alert.GetProperty("id").GetString(), push.Data["notificationId"]);
         Assert.NotNull(await PushSentAtAsync(Guid.Parse(alert.GetProperty("id").GetString()!)));

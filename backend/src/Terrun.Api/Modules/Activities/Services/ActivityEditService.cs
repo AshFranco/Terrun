@@ -17,7 +17,9 @@ public sealed class ActivityEditService(
     ProcessingSettings processing,
     ActivityQueryService queries,
     TerritoryLedger territory,
-    XpLedger xp)
+    XpLedger xp,
+    StreakService streaks,
+    ChallengeProgressService challenges)
 {
     public async Task<ActivityResponse> UpdateAsync(Guid viewerId, Guid activityId, UpdateActivityRequest request, CancellationToken cancellationToken)
     {
@@ -68,6 +70,7 @@ public sealed class ActivityEditService(
             .SingleAsync(cancellationToken);
         if (activity.Status == ActivityStatus.Processed)
         {
+            await Platform.RunnerLock.AcquireAsync(db, activity.UserId, cancellationToken);
             await SubtractFromTotalsAsync(activity, cancellationToken);
 
             // LLD §4.5 (CTZ-40): its sub-cells leave the masks and a zone that falls below the threshold is no longer conquered
@@ -79,6 +82,15 @@ public sealed class ActivityEditService(
         }
 
         await db.Activities.Where(a => a.Id == activityId).ExecuteDeleteAsync(cancellationToken);
+
+        // CTZ-70: the streak and the progress of open challenges are recalculated without it (medals and completed
+        // challenges are not taken back, D-47)
+        if (activity.Status == ActivityStatus.Processed)
+        {
+            await streaks.RecalculateAsync(activity.UserId, current: null, cancellationToken);
+            await challenges.RecalculateAsync(activity.UserId, current: null, cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
     }
 
