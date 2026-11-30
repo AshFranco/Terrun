@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { layout, opacity, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   /** Visible label, already translated. Also the field's accessibility label. */
@@ -89,7 +89,7 @@ function createStyles(colors: ColorPalette) {
     inputFocused: { borderWidth: 2, borderColor: colors.brand.primary },
     inputError: { borderWidth: 2, borderColor: colors.text.primary },
     // Not `elevated`: the strong border only reaches 3:1 on primary and surface.
-    inputDisabled: { color: colors.text.secondary, borderStyle: 'dashed' },
+    inputDisabled: { opacity: opacity.disabled, color: colors.text.secondary },
     message: { ...typography.scale.caption, color: colors.text.secondary },
     errorMessage: { ...typography.scale.label, color: colors.text.primary },
   });

@@ -13,16 +13,20 @@ import { radius, spacing, useTheme, type ColorPalette } from '@/theme';
 /** Press feedback that does not depend on color: the card shrinks slightly. */
 const PRESSED_SCALE = 0.98;
 
-export type CardProps = {
+type CardBaseProps = {
   children: React.ReactNode;
   /** `raised` sits on top of another surface (a card inside a sheet, for example). */
   elevation?: 'surface' | 'raised';
-  /** Makes the whole card a button; then `accessibilityLabel` is required. */
-  onPress?: (event: GestureResponderEvent) => void;
-  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
+
+/** A pressable card is a button, so it must say what it opens (`docs/04-ESTANDARES-DESARROLLO.md` §5). */
+export type CardProps = CardBaseProps &
+  (
+    | { onPress?: undefined; accessibilityLabel?: undefined }
+    | { onPress: (event: GestureResponderEvent) => void; accessibilityLabel: string }
+  );
 
 export function Card({
   children,

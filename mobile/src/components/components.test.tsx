@@ -3,7 +3,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import * as ReactNative from 'react-native';
 
-import { colorPalettes } from '@/theme';
+import { colorPalettes, opacity } from '@/theme';
 
 import { Button } from './Button';
 import { Card } from './Card';
@@ -50,18 +50,17 @@ describe('Button', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  // The system scheme is ignored until the shared layouts follow it (followSystemScheme).
   it.each(['dark', 'light'] as const)(
-    'uses the accent with onPrimary text in %s mode',
+    'uses the dark accent with onPrimary text when the system is %s',
     (scheme) => {
       useScheme(scheme);
       render(<Button label="Correr" onPress={jest.fn()} testID="run" />);
 
       expect(flatStyle(screen.getByTestId('run')).backgroundColor).toBe(
-        colorPalettes[scheme].brand.primary,
+        colorPalettes.dark.brand.primary,
       );
-      expect(flatStyle(screen.getByText('Correr')).color).toBe(
-        colorPalettes[scheme].brand.onPrimary,
-      );
+      expect(flatStyle(screen.getByText('Correr')).color).toBe(colorPalettes.dark.brand.onPrimary);
     },
   );
 });
@@ -89,6 +88,12 @@ describe('Card', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Ver actividad' }));
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not compile as a button without an accessibility label', () => {
+    // @ts-expect-error onPress requires accessibilityLabel (checked by `npm run typecheck`).
+    const unlabelled = <Card onPress={jest.fn()}>{null}</Card>;
+    expect(unlabelled).toBeTruthy();
   });
 });
 
@@ -128,5 +133,16 @@ describe('TextField', () => {
     const style = flatStyle(screen.getByTestId('name'));
     expect(style.borderWidth).toBe(2);
     expect(style.borderColor).toBe(colorPalettes.dark.brand.primary);
+  });
+
+  it('dims a disabled field with the disabled opacity and secondary text', () => {
+    render(<TextField label="Correo" editable={false} testID="locked" />);
+
+    const input = screen.getByTestId('locked');
+    const style = flatStyle(input);
+    expect(style.opacity).toBe(opacity.disabled);
+    expect(style.color).toBe(colorPalettes.dark.text.secondary);
+    expect(style.borderStyle).toBeUndefined();
+    expect(input.props.accessibilityState).toMatchObject({ disabled: true });
   });
 });

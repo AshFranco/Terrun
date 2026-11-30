@@ -14,5 +14,5 @@ export {
   uppercaseTracking,
 } from './tokens';
 export type { ColorPalette, ColorSchemeName, TextStyleToken } from './tokens';
-export { resolveColorScheme, useTheme } from './useTheme';
+export { followSystemScheme, resolveColorScheme, useTheme } from './useTheme';
 export type { Theme } from './useTheme';

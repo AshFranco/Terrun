@@ -8,11 +8,18 @@ export type Theme = {
 };
 
 /**
- * Dark is the primary scheme: anything other than an explicit light system setting gets dark.
- * `app.json` uses `userInterfaceStyle: "automatic"`, so the system setting reaches the app.
+ * Stays false until the root and tab layouts (shared files) use `useTheme()` and the status bar
+ * follows the scheme. Until then a phone in light mode would mix light screens with dark bars,
+ * so every component keeps the dark palette, as the app did before CTZ-10.
  */
-export function resolveColorScheme(systemScheme: string | null | undefined): ColorSchemeName {
-  return systemScheme === 'light' ? 'light' : 'dark';
+export const followSystemScheme = false;
+
+/** Dark is the primary scheme: anything other than an explicit light system setting gets dark. */
+export function resolveColorScheme(
+  systemScheme: string | null | undefined,
+  followSystem: boolean = followSystemScheme,
+): ColorSchemeName {
+  return followSystem && systemScheme === 'light' ? 'light' : 'dark';
 }
 
 export function useTheme(): Theme {

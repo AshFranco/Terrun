@@ -1,4 +1,11 @@
-import { colorPalettes, colors, resolveColorScheme, typography, uppercaseTracking } from '@/theme';
+import {
+  colorPalettes,
+  colors,
+  followSystemScheme,
+  resolveColorScheme,
+  typography,
+  uppercaseTracking,
+} from '@/theme';
 
 function relativeLuminance(hex: string): number {
   const linear = (start: number): number => {
@@ -56,11 +63,16 @@ it('the default colors export is the dark palette', () => {
 });
 
 describe('resolveColorScheme', () => {
-  it('uses dark unless the system explicitly asks for light', () => {
-    expect(resolveColorScheme('light')).toBe('light');
-    expect(resolveColorScheme('dark')).toBe('dark');
-    expect(resolveColorScheme(null)).toBe('dark');
-    expect(resolveColorScheme(undefined)).toBe('dark');
+  it('when following the system, uses dark unless it explicitly asks for light', () => {
+    expect(resolveColorScheme('light', true)).toBe('light');
+    expect(resolveColorScheme('dark', true)).toBe('dark');
+    expect(resolveColorScheme(null, true)).toBe('dark');
+    expect(resolveColorScheme(undefined, true)).toBe('dark');
+  });
+
+  it('stays dark until the shared layouts follow the scheme', () => {
+    expect(followSystemScheme).toBe(false);
+    expect(resolveColorScheme('light')).toBe('dark');
   });
 });
 
