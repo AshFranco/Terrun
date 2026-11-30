@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Jorge — CTZ-20 Cambios pedidos en la revisión de #166
+- Hecho: (1) si Android detiene el servicio a mitad de la prueba, la pantalla muestra «Interrumpida» y ofrece Detener (no Iniciar); Detener cierra la sesión con `serviceAliveAtStop: false` y deja exportarla; iniciar otra prueba con una sin exportar pide confirmación («Iniciar y borrar la prueba anterior»); (2) la tarea de ubicación se define en `mobile/index.ts`, nuevo `main` de `package.json`, antes de `expo-router/entry`; (3) los puntos recientes pasan por `normalizePoints` (sin claves repetidas). Claves nuevas dentro de `gpsProbe` en un commit aparte de `es.json`. D-53 indica quién aprobó qué: la parte técnica, Ashley (#163); la duración de 1 h, pendiente de Diana. El informe suma la columna «Servicio activo al detener».
+- Evidencia: typecheck, lint, formato y pruebas en verde con la caché vacía; `entry.test.ts` falla si se quita el import de la tarea en `index.ts` (comprobado); `npx expo export --platform android` genera el bundle con `index.ts` como entrada.
+- El build de EAS lanzado antes de estos cambios (a68b23d7) no sirve para la prueba de 1 hora: no tiene estos arreglos.
+- Siguiente paso: nuevo build `preview` con estos cambios; Rowlis revisa las claves nuevas de `es.json`; aviso al grupo del cambio de `main` en `package.json` (archivo compartido).
+
 ## 2026-11-30 — Jorge — CTZ-20 Pantalla de prueba del GPS e informe
 - Hecho: en `mobile/src/recording/probe/`, tarea de ubicación con la configuración de LLD §5.1 (precisión máxima, 2 s o 5 m, servicio en primer plano con notificación), almacenamiento con un archivo por lote (un cierre forzado no pierde lo recibido), análisis de la prueba (puntos, hueco máximo y su hora, huecos de más de 10 s, distancia de referencia, precisión mediana) y exportación en JSON por el menú de compartir. La pantalla reemplaza el marcador de la pestaña Trackear (P-08) solo con `EXPO_PUBLIC_ENABLE_GPS_PROBE` (perfil `preview`). Bloque `gpsProbe` al final de `es.json`, en un commit aparte: decisión de Jorge, pendiente de revisión de Rowlis. Plantilla del informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`, con los resultados vacíos.
 - Arreglo de CTZ-10 en su propio commit `fix(theme)`: `typography.tabularNumbers` no se podía usar en un estilo y `Button` acepta `accessibilityLabel`. Pendiente de revisión de Rowlis y Ashley.

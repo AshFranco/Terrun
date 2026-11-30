@@ -18,6 +18,7 @@ La app pide la ubicación como dice LLD §5.1: precisión máxima, **cada 2 s o 
 
 - **Hueco máximo:** el silencio más largo y la hora en que empezó (`summary.maxGapStartedAt` del archivo), para cruzarlo con lo que hacía quien probaba (un semáforo, una parada).
 - **Huecos de más de 10 s:** cuántas veces el teléfono estuvo más de 10 s sin enviar ubicación.
+- **Servicio activo al detener** (`session.serviceAliveAtStop`): `false` significa que Android detuvo el servicio antes de que se tocara Detener. Es la señal más directa de que la prueba falló.
 - Un hueco largo **mientras se corría** indica que el sistema congeló o mató el servicio. Un hueco largo **parado** puede ser el filtro de 5 m.
 
 ## Cómo hacer la prueba
@@ -26,7 +27,7 @@ La app pide la ubicación como dice LLD §5.1: precisión máxima, **cada 2 s o 
 2. Cargar el teléfono a más del 80 % y anotar si está en modo de ahorro de batería. **No** cambiar la optimización de batería de Android para la app: la pantalla la registra tal como está, y es la situación real de un corredor.
 3. Abrir la app → pestaña **Trackear** → **Iniciar**. Aceptar el permiso de ubicación (**Mientras se usa la app** basta). Debe aparecer la notificación "Terrun · Prueba de GPS".
 4. Bloquear la pantalla, guardar el teléfono y **correr o caminar 1 hora** sin abrir la app.
-5. Desbloquear, tocar **Detener** y luego **Exportar puntos**. Enviar el archivo `terrun-gps-probe-AAAAMMDDHHMM.json` a Jorge (WhatsApp o correo).
+5. Desbloquear, tocar **Detener** y luego **Exportar puntos**. Si la pantalla dice **Interrumpida**, Android detuvo el servicio durante la prueba: tocar igualmente **Detener** y exportar, porque ese archivo es justo la evidencia del fallo. **No** tocar "Iniciar y borrar la prueba anterior" antes de exportar. Enviar el archivo `terrun-gps-probe-AAAAMMDDHHMM.json` a Jorge (WhatsApp o correo).
 6. Jorge copia los datos del archivo en la tabla de abajo y guarda el archivo junto a la evidencia del sprint (no en el repositorio: contiene ubicaciones reales).
 
 El archivo trae `session` (inicio, fin, batería, optimización, teléfono), `summary` (los valores de la tabla), `taskErrors` (errores del servicio) y `points` (todos los puntos con hora, coordenadas y precisión). `runtime` debe decir `bare` (build de EAS); si dice `storeClient`, la prueba se hizo en Expo Go y no vale.
@@ -35,9 +36,9 @@ El archivo trae `session` (inicio, fin, batería, optimización, teléfono), `su
 
 Una fila por teléfono y prueba. **Real / emulador** dice si fue un teléfono físico o un emulador de Android Studio; un emulador sirve para comprobar que la pantalla funciona, no para el veredicto.
 
-| Fecha | Quién la hizo | Real / emulador | Marca | Modelo | Android | Optimización de batería | Duración (min) | Puntos recibidos | Hueco máximo (s) | Huecos > 10 s | Batería inicial (%) | Batería final (%) | Errores del servicio | Resultado |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | | | | | | |
+| Fecha | Quién la hizo | Real / emulador | Marca | Modelo | Android | Optimización de batería | Duración (min) | Puntos recibidos | Hueco máximo (s) | Huecos > 10 s | Batería inicial (%) | Batería final (%) | Errores del servicio | Servicio activo al detener | Resultado |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | | | | | | | | |
 
 ## iOS
 
