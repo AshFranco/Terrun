@@ -27,7 +27,8 @@
           "isIosBackgroundLocationEnabled": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

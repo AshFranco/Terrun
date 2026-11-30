@@ -17,6 +17,50 @@
       "profile": "Pestaña de mi perfil"
     }
   },
+  "auth": {
+    "loadingSession": "Cargando tu sesión…",
+    "welcome": {
+      "badge": "Territorio en juego",
+      "title": "Cada carrera suma territorio",
+      "subtitle": "Recorre tu ciudad, conquista zonas hexagonales y defiende tu dominio cada semana.",
+      "registerButton": "Crear cuenta",
+      "loginButton": "Iniciar sesión"
+    },
+    "login": {
+      "title": "Iniciar sesión",
+      "subtitle": "Accede con tu correo y contraseña para sincronizar tus carreras y zonas.",
+      "backToWelcome": "Volver al inicio"
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "subtitle": "Regístrate para empezar a conquistar hexágonos en tu ciudad.",
+      "backToWelcome": "Volver al inicio"
+    }
+  },
+  "errors": {
+    "VALIDATION_ERROR": "Revisa los campos marcados e inténtalo de nuevo.",
+    "INVALID_CREDENTIALS": "Correo o contraseña incorrectos.",
+    "INVALID_TOKEN": "Tu sesión venció. Vuelve a iniciar sesión.",
+    "EMAIL_NOT_VERIFIED": "Debes verificar tu correo electrónico antes de continuar.",
+    "VERIFICATION_CODE_INVALID": "El código de verificación no es válido, venció o superó el límite de intentos.",
+    "CONSENT_REQUIRED": "Debes aceptar los términos y la política de privacidad vigentes.",
+    "FORBIDDEN": "No tienes permiso para realizar esta acción.",
+    "USER_SUSPENDED": "Tu cuenta está suspendida. Escribe a soporte si crees que se trata de un error.",
+    "NOT_FOUND": "No encontramos lo que buscabas o ya no está disponible.",
+    "EMAIL_ALREADY_REGISTERED": "Este correo ya está registrado. Inicia sesión o usa otro.",
+    "HANDLE_TAKEN": "Ese @handle ya está ocupado. Prueba con otro.",
+    "ACTIVITY_OVERLAP": "Esta actividad se superpone en horario con otra carrera tuya.",
+    "CONCURRENCY_CONFLICT": "Los datos cambiaron mientras editabas. Actualiza e inténtalo de nuevo.",
+    "PAYLOAD_TOO_LARGE": "El envío supera el tamaño máximo permitido.",
+    "BBOX_TOO_LARGE": "Acerca el mapa para cargar las zonas de esta área.",
+    "BUSINESS_RULE_VIOLATION": "No se puede completar esta acción con el estado actual.",
+    "RATE_LIMITED": "Demasiadas solicitudes seguidas. Espera un momento e inténtalo de nuevo.",
+    "RATE_LIMITED_SECONDS": "Demasiadas solicitudes seguidas. Espera {{seconds}} s e inténtalo de nuevo.",
+    "INTERNAL_ERROR": "Ocurrió un problema inesperado. Código de soporte: {{traceId}}",
+    "INTERNAL_ERROR_NO_TRACE": "Ocurrió un problema inesperado. Inténtalo de nuevo en unos minutos.",
+    "SERVICE_UNAVAILABLE": "El servicio no está disponible temporalmente. Inténtalo en unos minutos.",
+    "NETWORK_ERROR": "No pudimos conectar con el servidor. Revisa tu conexión a internet."
+  },
   "screens": {
     "map": {
       "title": "Mapa de territorio",

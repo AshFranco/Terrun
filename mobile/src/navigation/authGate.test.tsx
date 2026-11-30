@@ -1,0 +1,88 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { Text } from 'react-native';
+
+import { sessionStore } from '@/state';
+
+import WelcomeScreen from '../../app/(auth)/welcome';
+import { AuthNavigationGate } from './AuthNavigationGate';
+import { resolveAuthRedirect } from './authGate';
+
+const mockReplace = jest.fn();
+const mockPush = jest.fn();
+let mockSegments: string[] = ['(tabs)', 'map'];
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({
+    replace: mockReplace,
+    push: mockPush,
+  }),
+  useSegments: () => mockSegments,
+}));
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+describe('resolveAuthRedirect', () => {
+  it('never redirects while session state is hydrating', () => {
+    expect(resolveAuthRedirect('hydrating', ['(tabs)', 'map'], 'none')).toBeNull();
+  });
+
+  it('sends first-time or manually signed-out users to /(auth)/welcome', () => {
+    expect(resolveAuthRedirect('unauthenticated', ['(tabs)', 'map'], 'none')).toBe(
+      '/(auth)/welcome',
+    );
+    expect(resolveAuthRedirect('unauthenticated', ['(tabs)', 'profile'], 'manual')).toBe(
+      '/(auth)/welcome',
+    );
+    expect(resolveAuthRedirect('unauthenticated', ['(auth)', 'login'], 'none')).toBeNull();
+  });
+
+  it('sends runners whose refresh token expired directly to /(auth)/login', () => {
+    expect(resolveAuthRedirect('unauthenticated', ['(tabs)', 'map'], 'expired')).toBe(
+      '/(auth)/login',
+    );
+  });
+
+  it('redirects authenticated runners out of (auth) except /(auth)/verify-email (P-04)', () => {
+    expect(resolveAuthRedirect('authenticated', ['(auth)', 'login'], 'none')).toBe('/(tabs)/map');
+    expect(resolveAuthRedirect('authenticated', ['(auth)', 'welcome'], 'none')).toBe('/(tabs)/map');
+    expect(resolveAuthRedirect('authenticated', ['(auth)', 'verify-email'], 'none')).toBeNull();
+    expect(resolveAuthRedirect('authenticated', ['(tabs)', 'map'], 'none')).toBeNull();
+  });
+});
+
+describe('AuthNavigationGate and WelcomeScreen', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    mockPush.mockClear();
+    mockSegments = ['(tabs)', 'map'];
+  });
+
+  it('redirects protected routes to /(auth)/login when session expires', async () => {
+    await sessionStore.getState().clearSession('expired');
+
+    render(
+      <AuthNavigationGate>
+        <Text>Protected content</Text>
+      </AuthNavigationGate>,
+    );
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/(auth)/login');
+    });
+  });
+
+  it('renders localized WelcomeScreen actions and navigates to register and login', () => {
+    render(<WelcomeScreen />);
+
+    fireEvent.press(screen.getByTestId('welcome-register-button'));
+    expect(mockPush).toHaveBeenCalledWith('/(auth)/register');
+
+    fireEvent.press(screen.getByTestId('welcome-login-button'));
+    expect(mockPush).toHaveBeenCalledWith('/(auth)/login');
+  });
+});

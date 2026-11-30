@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Rowlis — CTZ-22 Navegación protegida, cliente API y sesión en SecureStore
+- Hecho: instaladas `expo-secure-store`, `zustand` y `@tanstack/react-query` (SDK 54). Implementado `sessionStore` (`mobile/src/state/sessionStore.ts`) sobre `SecureStore` con hidratación segura y limpieza de refresh vencidos; `ApiError` y `NetworkError` (`mobile/src/api/errors.ts`) con traducciones exhaustivas en `mobile/src/i18n/es.json` para los 19 códigos de `ErrorCode` (guarda en tiempo de compilación), soporte de `Retry-After` en `429` y `traceId` en `500` sin mostrar `detail`; cliente HTTP `createApiClient` (`mobile/src/api/client.ts`) con rotación *single-flight* en `401 INVALID_TOKEN`, preservación de sesión ante cortes de red y `logout`; y guardia `AuthNavigationGate` con grupo `(auth)` (`welcome`, `login`, `register`) y migración de `app/_layout.tsx` y `app/(tabs)/_layout.tsx` a `useTheme()`. Revisado y aprobado también el PR #166 de Jorge (`es.json` y ajustes compartidos).
+- Evidencia: `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (9 suites, 64 pruebas, 21 nuevas).
+- Decisiones: D-54.
+- Siguiente paso: abrir PR de `feat/CTZ-22-navigation-api-client-session` contra `development` (cierra issue #29; toca archivos compartidos `package.json`, `app.json`, `app/_layout.tsx` y `app/(tabs)/_layout.tsx`) y continuar con `CTZ-23` y `CTZ-24`.
+
 ## 2026-11-30 — Jorge — CTZ-20 Dependencias y build de prueba del GPS
 - Hecho: lectura de CTZ-20 (backlog, LLD §5.1, HLD RNF-02, D-18) y de la documentación y el código de `expo-location` para SDK 54. En la rama `chore/CTZ-20-location-deps` (archivos compartidos, PR propio): `expo-location`, `expo-task-manager`, `expo-file-system`, `expo-sharing`, `expo-battery` y `expo-font` con `npx expo install`; plugin de `expo-location` en `app.json` (servicio en primer plano, sin ubicación en segundo plano); `eas.json` nuevo con el perfil `preview` (APK interno).
 - Hallazgos: (1) Expo Go no permite servicios en primer plano en Android, así que hace falta un build nativo; (2) un *development build* carga el código desde Metro y no sirve para una prueba de 1 hora lejos de la computadora: se usa `preview`; (3) `development` ya traía `expo-font@58` duplicado por `@expo/vector-icons@15.1.1`, que podía romper el build nativo; `expo-font ~14.0.12` lo corrige (expo-doctor 18/18); (4) CTZ-20 pide 30 min y RNF-02 pide 1 hora: se prueba 1 hora.

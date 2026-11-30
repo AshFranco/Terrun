@@ -51,7 +51,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ➡️ ⬜ **CTZ-35** (S2, con Rowlis) P-10, P-11 y P-12.
 
 ### Rowlis — Front y apoyo puntual en Backend
-- ➡️ ⬜ **CTZ-22** Navegación, cliente API y sesión en `SecureStore`. **Bloquea todas sus pantallas.**
+- 🔄 **CTZ-22** Navegación `(auth)`/`(tabs)`, cliente API tipado y sesión en `SecureStore` con refresh *single-flight* (D-54, issue #29). **Bloquea todas sus pantallas.**
 - ➡️ ⬜ **CTZ-23** Pantallas P-01 a P-04 (bienvenida, registro, login, verificar correo).
 - ➡️ ⬜ **CTZ-24** Pantalla P-17 perfil propio (foto lista en QA, LLD §3.3; reducir la imagen a ~512 px y 100–200 KB antes de subirla para no gastar el plan gratis de R2).
 - ➡️ ⬜ **CTZ-36** (S2) P-15 mi perfil con estadísticas.
