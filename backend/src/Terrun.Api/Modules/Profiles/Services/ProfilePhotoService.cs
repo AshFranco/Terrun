@@ -106,7 +106,7 @@ public sealed partial class ProfilePhotoService(
         {
             await storage.DeleteAsync(key, cancellationToken);
         }
-        catch (HttpRequestException exception)
+        catch (ServiceUnavailableException exception)
         {
             LogDeleteFailed(logger, exception);
         }

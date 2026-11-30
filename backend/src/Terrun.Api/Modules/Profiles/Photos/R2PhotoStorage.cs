@@ -30,29 +30,45 @@ public sealed class R2PhotoStorage(HttpClient http, IOptions<R2Options> options,
 
     public async Task<StoredPhoto?> FindAsync(string key, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Head, Presign(HttpMethod.Head, key));
-        using var response = await http.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-        {
-            return null;
-        }
-
-        response.EnsureSuccessStatusCode();
-        return new StoredPhoto(response.Content.Headers.ContentLength ?? 0, response.Content.Headers.ContentType?.MediaType);
+        using var response = await SendAsync(HttpMethod.Head, key, cancellationToken);
+        return response.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : new StoredPhoto(response.Content.Headers.ContentLength ?? 0, response.Content.Headers.ContentType?.MediaType);
     }
 
     // Deleting a key that is not there succeeds too (S3 answers 204), so retrying is safe
     public async Task DeleteAsync(string key, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Delete, Presign(HttpMethod.Delete, key));
-        using var response = await http.SendAsync(request, cancellationToken);
-        if (response.StatusCode != HttpStatusCode.NotFound)
-        {
-            response.EnsureSuccessStatusCode();
-        }
+        using var _ = await SendAsync(HttpMethod.Delete, key, cancellationToken);
     }
 
     public Uri? PublicUrl(string key) => new($"{Settings.PublicBaseUrl!.AbsoluteUri.TrimEnd('/')}/{key}");
+
+    // A bucket that rejects the keys (wrong R2__* values), answers with an error or does not answer is a problem of the
+    // server, not of the request: 503 with a stable code instead of 500 (CTZ-105). 404 is a normal answer
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string key, CancellationToken cancellationToken)
+    {
+        HttpResponseMessage response;
+        try
+        {
+            using var request = new HttpRequestMessage(method, Presign(method, key));
+            response = await http.SendAsync(request, cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException
+            || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new ServiceUnavailableException("Photo storage did not answer.", exception);
+        }
+
+        if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return response;
+        }
+
+        var status = (int)response.StatusCode;
+        response.Dispose();
+        throw new ServiceUnavailableException($"Photo storage answered {status} to {method.Method}.");
+    }
 
     private Uri Presign(HttpMethod method, string key) =>
         S3RequestSigner.Presign(method, ObjectUri(key), new Dictionary<string, string>(), _serverRequestLifetime, clock.GetUtcNow(), Credentials);

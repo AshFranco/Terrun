@@ -25,7 +25,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 Adelantadas de S4 a S6, mergeadas y verificadas en QA por Ashley: **CTZ-50** dominio de 30 días y robos (PR #152), **CTZ-51** XP y niveles (PR #153), **CTZ-62** notificaciones (PR #154), **CTZ-61** muro (PR #155), **CTZ-70** logros, rachas y retos (PR #156).
 - 👀 Mergeadas en S1 y S2, esperando la verificación de QA: **CTZ-13**, **CTZ-14**, **CTZ-16**, **CTZ-106**, **CTZ-19** (con Rowlis), **CTZ-30**, **CTZ-104**, **CTZ-31a**, **CTZ-31b**, **CTZ-32**.
 - ⛔ **CTZ-94** (S6) Barrios. *Bloqueada por CTZ-93 (Diana): faltan los límites de los 6 barrios.*
-- 👀 **CTZ-105** Foto de perfil (issue #135, D-50): código, contrato y pruebas listos (contra un servidor S3 real). *Para que funcione en QA falta crear la cuenta y el bucket público de Cloudflare R2 y cargar `R2__*` en Render; mientras tanto `/me/photo*` responde 503. La necesita CTZ-24.*
+- 👀 **CTZ-105** Foto de perfil (PR #159, D-50): **funcionando en QA con R2** (bucket `terrun-photos-qa`, acceso público por r2.dev); subida real verificada el 30/11. Falta la verificación de QA. La necesita CTZ-24.
 - ⬜ **CTZ-53** (S4) Producción: Render `prod` + Neon `main`. *Falta crear las cuentas de producción.*
 - ⬜ **CTZ-63** (S4, con Jorge) Perfiles EAS e instalador. *Depende de que la app exista.*
 - ⬜ Configurar **Resend** (`terrun-info.com`) en QA para que el correo salga de verdad: lo necesitan la verificación de correo y CTZ-15.
@@ -53,7 +53,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Rowlis — Front y apoyo puntual en Backend
 - ➡️ ⬜ **CTZ-22** Navegación, cliente API y sesión en `SecureStore`. **Bloquea todas sus pantallas.**
 - ➡️ ⬜ **CTZ-23** Pantallas P-01 a P-04 (bienvenida, registro, login, verificar correo).
-- ➡️ ⬜ **CTZ-24** Pantalla P-17 perfil propio (contrato de la foto listo en LLD §3.3, CTZ-105; en QA responde 503 hasta que exista R2).
+- ➡️ ⬜ **CTZ-24** Pantalla P-17 perfil propio (foto lista en QA, LLD §3.3; reducir la imagen a ~512 px y 100–200 KB antes de subirla para no gastar el plan gratis de R2).
 - ➡️ ⬜ **CTZ-36** (S2) P-15 mi perfil con estadísticas.
 - ➡️ ⬜ **CTZ-15** (P1, backend) Recuperar y restablecer contraseña (revisa Ashley).
 - ➡️ ⬜ **CTZ-23b** (P1) Pantalla P-05.
@@ -77,7 +77,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 | 20/11 | Sin GPS en segundo plano probado (CTZ-20) | Jorge (CTZ-33), Jaime (CTZ-29, CTZ-39, CTZ-49, CTZ-82), demo de Diana (CTZ-47) | Jorge |
 | 20/11 | Sin navegación ni sesión en la app (CTZ-22) | Todas las pantallas de Rowlis y Jorge | Rowlis |
 | 30/11 | Sin límites de barrios (CTZ-93) | CTZ-94 (Ashley), CTZ-95 (Jorge y Rowlis) | Diana |
-| 30/11 | Sin cuentas de R2 y de producción | CTZ-105, CTZ-53 (Ashley) | Ashley |
+| 30/11 | Sin cuentas de producción | CTZ-53 (Ashley) | Ashley |
 
 ## Avance del sprint S3
 
