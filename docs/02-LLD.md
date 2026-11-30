@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.29
+version: 1.30
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.30 | 30/11/2026 | Foto (CTZ-105): `503` también cuando R2 rechaza las llaves o no responde | Ashley |
 | 1.29 | 30/11/2026 | Foto de perfil (CTZ-105, D-50): `POST /me/photo/upload-url`, `PUT` y `DELETE /me/photo`, error `503 SERVICE_UNAVAILABLE`, variables `R2__PublicBaseUrl`, `R2__Region` y `Photos__*` | Ashley |
 | 1.28 | 30/11/2026 | Check `mobile` obligatorio en `main` y `development` (D-49) | Ashley |
 | 1.27 | 30/11/2026 | Logros, rachas y retos (CTZ-70, D-47): semilla de CTZ-37, `GamificationStep`, rachas por semana ISO (AST), retos recurrentes (`challenge.recurrence_days`, `created_by` nulo = sistema), endpoints de `/achievements` y `/challenges`, logros en el muro y avisos | Ashley |
@@ -547,7 +548,7 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 3. **PUT `/me/photo`** `{ "key": "profiles/.../....jpg" }` → `200 OK` con el cuerpo de `GET /me`. La API exige que la clave sea del propio usuario y del formato de arriba, y revisa el archivo en el bucket (que exista, tipo permitido, tamaño ≤ máximo; si no cumple, lo borra). Solo entonces `profile.photo_url` guarda la **clave** y se borra la foto anterior del bucket. Repetir la misma clave no cambia nada.
 - **DELETE `/me/photo`** → `204` (también si no había foto): quita la foto del perfil y borra el archivo.
 - `photoUrl` en las respuestas = `R2__PublicBaseUrl` + `/` + clave (bucket público con caché de Cloudflare, §7.2: la foto la ve todo el mundo, también en perfiles privados).
-- Errores: `400 VALIDATION_ERROR` (tipo o tamaño no permitido; clave ajena, inventada, sin archivo o con un archivo que no es imagen), `401` sin token, `503 SERVICE_UNAVAILABLE` si R2 no está configurado.
+- Errores: `400 VALIDATION_ERROR` (tipo o tamaño no permitido; clave ajena, inventada, sin archivo o con un archivo que no es imagen), `401` sin token, `503 SERVICE_UNAVAILABLE` si R2 no está configurado, rechaza las llaves o no responde. `DELETE /me/photo` quita la foto del perfil aunque el bucket falle (el archivo queda).
 
 **Lectura y edición de actividades** (CTZ-32, D-38)
 
@@ -630,7 +631,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 | 422 | `BUSINESS_RULE_VIOLATION` | Regla violada (por ejemplo, quitar al último admin de un club) |
 | 429 | `RATE_LIMITED` | Demasiadas solicitudes |
 | 500 | `INTERNAL_ERROR` | Error no controlado (con `traceId` para soporte) |
-| 503 | `SERVICE_UNAVAILABLE` | Falta un servicio externo que la operación necesita (por ejemplo, R2 sin configurar para la foto, CTZ-105) |
+| 503 | `SERVICE_UNAVAILABLE` | Falta o falla un servicio externo que la operación necesita (por ejemplo, R2 sin configurar, con llaves inválidas o sin responder, CTZ-105) |
 
 # 4. Algoritmos
 

@@ -264,6 +264,51 @@ public sealed class ProfilePhotoTests(MigratedDatabaseFixture database, S3Fixtur
         Assert.Equal("SERVICE_UNAVAILABLE", (await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("code").GetString());
     }
 
+    // The bucket rejects the keys (wrong R2__* in Render) or does not answer: a server problem, 503 and not 500
+    [Theory]
+    [InlineData("R2:SecretKey", "wrong-secret")]
+    [InlineData("R2:Endpoint", "http://127.0.0.1:1")]
+    public async Task SetPhoto_StorageRejectsOrDoesNotAnswer_Returns503(string setting, string value)
+    {
+        var settings = s3.Settings;
+        settings[setting] = value;
+        await using var app = new AuthTestApp(database, settings: settings);
+        var register = await app.RegisterAsync(AuthTestApp.NewEmail());
+        var token = (await register.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("accessToken").GetString()!;
+        using var me = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");
+        me.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var userId = (await (await app.Client.SendAsync(me, AuthTestApp.Ct)).Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("user").GetProperty("id").GetGuid();
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/me/photo")
+        {
+            Content = JsonContent.Create(new { key = $"profiles/{userId:N}/{Guid.NewGuid():N}.jpg" }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await app.Client.SendAsync(request, AuthTestApp.Ct);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("SERVICE_UNAVAILABLE", (await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("code").GetString());
+    }
+
+    // Removing the photo does not depend on the bucket: the profile is cleared even if the old file cannot be deleted
+    [Fact]
+    public async Task DeletePhoto_StorageRejects_StillClearsTheProfile()
+    {
+        var token = await RegisterAsync();
+        var key = await UploadAndConfirmAsync(token);
+        var settings = s3.Settings;
+        settings["R2:SecretKey"] = "wrong-secret";
+        await using var brokenStorage = new AuthTestApp(database, settings: settings);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/me/photo");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await brokenStorage.Client.SendAsync(request, AuthTestApp.Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await MeAsync(token)).GetProperty("profile").GetProperty("photoUrl").ValueKind);
+        Assert.NotNull(await FindAsync(key));
+    }
+
     private async Task<string> UploadAndConfirmAsync(string token)
     {
         var target = await UploadUrlAsync(token, "image/jpeg", _jpeg.Length);

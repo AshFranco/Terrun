@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — CTZ-105 R2 en QA y errores del bucket
+- Hecho: R2 activado en la cuenta de Cloudflare (plan gratis: 10 GB, 1 M escrituras y 10 M lecturas por mes); bucket `terrun-photos-qa` (ENAM) con acceso público r2.dev; token de R2 limitado a ese bucket; variables `R2__*` cargadas en Render QA con un script que no muestra las llaves. Arreglo: si el bucket rechaza las llaves o no responde, la API responde `503 SERVICE_UNAVAILABLE` en vez de `500`, y `DELETE /me/photo` igual quita la foto del perfil.
+- Evidencia: prueba real en QA: URL de subida 200 → PUT a R2 200 → otro tamaño 403 → confirmar 200 → URL pública 200 con los mismos bytes → quitar 204 → URL pública 404. 3 pruebas nuevas (llaves inválidas, bucket caído, borrar con bucket caído) que fallan con el código anterior.
+- Siguiente paso: QA verifica CTZ-105; el front reduce la foto antes de subirla (aviso al equipo sobre el plan gratis).
+
 ## 2026-11-30 — Ashley — CTZ-105 Foto de perfil
 - Hecho: `POST /me/photo/upload-url` (URL prefirmada PUT de 5 min que firma tipo y tamaño exacto, clave nueva `profiles/{userId}/{uuid}.ext`), `PUT /me/photo` (confirma revisando el archivo en el bucket; borra la foto anterior) y `DELETE /me/photo`; `photoUrl` = `R2__PublicBaseUrl` + clave. Firma SigV4 propia; sin R2 configurado responde `503 SERVICE_UNAVAILABLE` (código nuevo). LLD v1.29 (§3.2, §3.3, §3.4, §4.5, §7.3, §8, §10) y tipos de la app regenerados.
 - Evidencia: 453 pruebas en verde. `S3RequestSignerTests` reproduce el ejemplo oficial de AWS; `ProfilePhotoTests` (23) sube de verdad a un servidor S3 que valida firmas (Versity Gateway en contenedor; las imágenes de MinIO ya no están disponibles): el bucket rechaza otro tamaño, otro tipo, otra clave y una URL vencida. Mutaciones (no firmar el tamaño, no validar el dueño de la clave, no borrar la foto anterior) → cada una la detecta una prueba.
