@@ -9,6 +9,8 @@ const session: ProbeSession = {
   batteryEnd: 0.85,
   batteryOptimizationEnabled: true,
   device: { platform: 'android', osVersion: '14 (API 34)', brand: 'samsung', model: 'SM-A146M' },
+  serviceAliveAtStop: true,
+  exportedAt: null,
 };
 
 function batch(...seconds: number[]): string {

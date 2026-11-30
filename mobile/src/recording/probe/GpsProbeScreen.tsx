@@ -8,11 +8,12 @@ import { Card } from '@/components/Card';
 import { t, type TranslationKey } from '@/i18n';
 import { spacing, typography, uppercaseTracking, useTheme, type ColorPalette } from '@/theme';
 
-import { analyzeProbe, type ProbePoint, type ProbeSummary } from './probeAnalysis';
+import { analyzeProbe, normalizePoints, type ProbePoint, type ProbeSummary } from './probeAnalysis';
 import { RECENT_POINTS_SHOWN, SCREEN_REFRESH_MS } from './probeConfig';
 import { formatBatteryPercent, formatClockTime, formatDecimal } from './probeFormat';
 import {
   buildReport,
+  markExported,
   readPoints,
   readSession,
   readTaskErrors,
@@ -21,8 +22,15 @@ import {
 } from './probeStorage';
 import { isProbeRunning, startProbe, stopProbe, type StartProbeFailure } from './probeTask';
 
+/**
+ * - `interrupted`: a run was never stopped but the service is no longer running, so Android
+ *   stopped it. The screen offers Stop (to close and export it), never Start.
+ * - `stopped`: the last run is closed and can be exported.
+ */
+export type ProbePhase = 'idle' | 'recording' | 'interrupted' | 'stopped';
+
 type ProbeState = {
-  running: boolean;
+  phase: ProbePhase;
   session: ProbeSession | null;
   summary: ProbeSummary | null;
   recentPoints: ProbePoint[];
@@ -30,7 +38,7 @@ type ProbeState = {
 };
 
 const EMPTY_STATE: ProbeState = {
-  running: false,
+  phase: 'idle',
   session: null,
   summary: null,
   recentPoints: [],
@@ -44,29 +52,54 @@ const FAILURE_MESSAGES: Record<StartProbeFailure | 'shareUnavailable', Translati
   shareUnavailable: 'gpsProbe.errors.shareUnavailable',
 };
 
+export function probePhase(running: boolean, session: ProbeSession | null): ProbePhase {
+  if (running) {
+    return 'recording';
+  }
+  if (!session) {
+    return 'idle';
+  }
+  return session.endedAt === null ? 'interrupted' : 'stopped';
+}
+
+const STATUS_KEYS: Record<ProbePhase, TranslationKey> = {
+  idle: 'gpsProbe.status.idle',
+  recording: 'gpsProbe.status.recording',
+  interrupted: 'gpsProbe.status.interrupted',
+  stopped: 'gpsProbe.status.idle',
+};
+
 async function loadProbeState(): Promise<ProbeState> {
   const running = await isProbeRunning();
   const session = readSession();
+  const phase = probePhase(running, session);
   if (!session) {
-    return { ...EMPTY_STATE, running };
+    return { ...EMPTY_STATE, phase };
   }
   const { points } = readPoints();
   const endedAt = session.endedAt ?? Date.now();
-  const sorted = [...points].sort((a, b) => b.timestamp - a.timestamp);
   return {
-    running,
+    phase,
     session,
     summary: analyzeProbe(points, { startedAt: session.startedAt, endedAt }),
-    recentPoints: sorted.slice(0, RECENT_POINTS_SHOWN),
+    // Normalized first: the OS can deliver the same fix twice, and the timestamp is the list key.
+    recentPoints: normalizePoints(points).reverse().slice(0, RECENT_POINTS_SHOWN),
     taskErrorCount: readTaskErrors().length,
   };
+}
+
+function enabledDisabled(value: boolean | null): string {
+  if (value === null) {
+    return t('gpsProbe.values.unknown');
+  }
+  return t(value ? 'gpsProbe.values.yes' : 'gpsProbe.values.no');
 }
 
 function yesNo(value: boolean | null): string {
   if (value === null) {
     return t('gpsProbe.values.unknown');
   }
-  return t(value ? 'gpsProbe.values.yes' : 'gpsProbe.values.no');
+  return t(value ? 'gpsProbe.values.affirmative' : 'gpsProbe.values.negative');
 }
 
 /**
@@ -150,10 +183,15 @@ export function GpsProbeScreen(): React.JSX.Element {
       mimeType: 'application/json',
       dialogTitle: t('gpsProbe.actions.export'),
     });
+    markExported();
+    await refresh();
   };
 
-  const { session, summary } = state;
-  const canExport = session !== null && session.endedAt !== null && !state.running;
+  const { phase, session, summary } = state;
+  const showStop = phase === 'recording' || phase === 'interrupted';
+  const canExport = phase === 'stopped';
+  // Starting a new run deletes the previous one, so an unexported run is announced first.
+  const unexportedRun = phase === 'stopped' && session?.exportedAt === null;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -163,11 +201,19 @@ export function GpsProbeScreen(): React.JSX.Element {
       <Text style={styles.body}>{t('gpsProbe.intro')}</Text>
 
       <Text style={styles.status} accessibilityLiveRegion="polite">
-        {t(state.running ? 'gpsProbe.status.recording' : 'gpsProbe.status.idle')}
+        {t(STATUS_KEYS[phase])}
       </Text>
 
+      {unexportedRun ? (
+        <Card>
+          <Text style={styles.error} accessibilityRole="alert">
+            {t('gpsProbe.warnings.unexported')}
+          </Text>
+        </Card>
+      ) : null}
+
       <View style={styles.actions}>
-        {state.running ? (
+        {showStop ? (
           <Button
             label={t('gpsProbe.actions.stop')}
             onPress={handleStop}
@@ -176,8 +222,9 @@ export function GpsProbeScreen(): React.JSX.Element {
           />
         ) : (
           <Button
-            label={t('gpsProbe.actions.start')}
+            label={t(unexportedRun ? 'gpsProbe.actions.startAnyway' : 'gpsProbe.actions.start')}
             onPress={handleStart}
+            variant={unexportedRun ? 'secondary' : 'primary'}
             loading={busy}
             fullWidth
           />
@@ -229,9 +276,14 @@ export function GpsProbeScreen(): React.JSX.Element {
           </Text>
           <Text style={styles.detail}>
             {t('gpsProbe.summary.batteryOptimization', {
-              value: yesNo(session.batteryOptimizationEnabled),
+              value: enabledDisabled(session.batteryOptimizationEnabled),
             })}
           </Text>
+          {session.serviceAliveAtStop === null ? null : (
+            <Text style={styles.metric}>
+              {t('gpsProbe.summary.serviceAlive', { value: yesNo(session.serviceAliveAtStop) })}
+            </Text>
+          )}
           <Text style={styles.detail}>
             {t('gpsProbe.summary.device', {
               brand: session.device.brand ?? t('gpsProbe.values.unknown'),

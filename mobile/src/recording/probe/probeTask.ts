@@ -15,8 +15,9 @@ import {
 
 /**
  * Background location task for the GPS probe (CTZ-20, D-53).
- * The task must be defined at module scope so it exists whenever the JS runtime starts, including
- * when Android restarts it for the foreground service; this module is imported by the record tab.
+ * The task must be defined in the global scope of the bundle so it exists whenever the JS runtime
+ * starts, including when Android relaunches it in the background without mounting any screen.
+ * That is why `mobile/index.ts` imports this module before `expo-router/entry`.
  */
 export const GPS_PROBE_TASK = 'terrun-gps-probe';
 
@@ -117,6 +118,8 @@ export async function startProbe(notification: ProbeNotification): Promise<Start
     batteryEnd: null,
     batteryOptimizationEnabled: await readBatteryOptimization(),
     device: currentDevice(),
+    serviceAliveAtStop: null,
+    exportedAt: null,
   });
 
   try {
@@ -135,12 +138,22 @@ export async function startProbe(notification: ProbeNotification): Promise<Start
   }
 }
 
+/**
+ * Closes the run. Also works when Android already stopped the service: the session is closed
+ * with `serviceAliveAtStop: false` so the interrupted run can still be exported.
+ */
 export async function stopProbe(): Promise<void> {
-  if (await isProbeRunning()) {
+  const serviceAlive = await isProbeRunning();
+  if (serviceAlive) {
     await Location.stopLocationUpdatesAsync(GPS_PROBE_TASK);
   }
   const session = readSession();
   if (session && session.endedAt === null) {
-    writeSession({ ...session, endedAt: Date.now(), batteryEnd: await readBatteryLevel() });
+    writeSession({
+      ...session,
+      endedAt: Date.now(),
+      batteryEnd: await readBatteryLevel(),
+      serviceAliveAtStop: serviceAlive,
+    });
   }
 }

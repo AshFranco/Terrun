@@ -24,6 +24,13 @@ export type ProbeSession = {
   /** Android battery optimization ("doze") for the app: a common cause of background gaps. */
   batteryOptimizationEnabled: boolean | null;
   device: ProbeDevice;
+  /**
+   * Whether the location service was still running when the tester tapped Stop. `false` means
+   * Android stopped it during the run: the key evidence of CTZ-20. Null while recording.
+   */
+  serviceAliveAtStop: boolean | null;
+  /** When the run was last exported, so starting a new run does not silently delete it. */
+  exportedAt: number | null;
 };
 
 export type ProbeTaskError = { at: number; message: string };
@@ -144,6 +151,13 @@ export function readSession(): ProbeSession | null {
     return JSON.parse(file.textSync()) as ProbeSession;
   } catch {
     return null;
+  }
+}
+
+export function markExported(): void {
+  const session = readSession();
+  if (session) {
+    writeSession({ ...session, exportedAt: Date.now() });
   }
 }
 
