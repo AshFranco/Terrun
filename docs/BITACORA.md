@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — Correo (Resend) y R2 de producción
+- Hecho: dominio `terrun-info.com` verificado en Resend (registros DKIM `resend._domainkey`, CNAME `send` y `rsend`, DMARC `p=none` en el DNS de Squarespace; el SPF de Google de la raíz no se tocó); variables `Email__*` en QA y producción (`smtp.resend.com`, puerto 2587, remitente `no-reply@terrun-info.com`, una API key por ambiente); llaves de R2 de producción (token limitado a `terrun-photos`). Todo cargado con scripts que no muestran las llaves.
+- Evidencia: registro en QA con `delivered+…@resend.dev` → 201 y sin errores de SMTP en los logs; variables verificadas por nombre y largo en Render; producción `Healthy` tras el redespliegue.
+- Siguiente paso: primera liberación `development` → `main` cuando QA verifique lo integrado; revisar el MX de la raíz (`ipnz74i5v1rm8q65.dom.`), que no parece un servidor de correo válido para `privacidad@` y `soporte@`.
+
 ## 2026-11-30 — Ashley — CTZ-53 Producción
 - Hecho: proyecto de Neon `terrun-prod` (Postgres 16, us-east-1, base `terrun`, PostGIS 3.3.10); servicio `terrun-api-prod` en Render desde `main` con `Production`, claves propias generadas sin mostrarse y secreto `JOBS_KEY_PROD` en GitHub; bucket R2 `terrun-photos` con acceso público; `jobs.yml` despierta QA y producción (producción se salta hasta la primera liberación); procedimiento de liberación y vuelta atrás en `docs/06-PRODUCCION.md`; LLD v1.31.
 - Evidencia: primer deploy `live` con el commit de `main` (3fe018f); `/health` → `Healthy`; `/swagger` → 404; `__EFMigrationsHistory` con las 2 migraciones de `main`; actionlint sin errores en `jobs.yml`.
