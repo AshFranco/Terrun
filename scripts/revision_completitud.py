@@ -48,10 +48,16 @@ def seccion_criterios(historia):
 
 
 def filas_lld_con(claves):
+    # Filas de tabla y también viñetas y líneas de algoritmos (§4 escribe las reglas en viñetas, no en tablas)
     salida = []
+    seccion = ""
     for linea in LLD.read_text(encoding="utf-8").splitlines():
-        if linea.startswith("|") and any(k in linea for k in claves):
-            salida.append(linea)
+        if linea.startswith("#"):
+            seccion = linea.strip("# ").strip()
+            continue
+        es_regla = linea.startswith(("|", "- ", "  ")) or (linea and not linea.startswith(("```", ">")))
+        if es_regla and any(k in linea for k in claves):
+            salida.append(f"[{seccion}] {linea.strip()}")
     return salida
 
 
@@ -82,7 +88,7 @@ def main():
             print(f"\n### {h}\n{backlog[h]}\n{seccion_criterios(h)}")
 
     if claves:
-        print(f"\n{'=' * 100}\n## 3. LLD (§2, §3, §5.2, §6, §10) — filas que mencionan: {', '.join(claves)}\n{'=' * 100}")
+        print(f"\n{'=' * 100}\n## 3. LLD (todas las secciones: tablas, viñetas y algoritmos) — líneas que mencionan: {', '.join(claves)}\n{'=' * 100}")
         for linea in filas_lld_con(claves):
             print(linea)
 

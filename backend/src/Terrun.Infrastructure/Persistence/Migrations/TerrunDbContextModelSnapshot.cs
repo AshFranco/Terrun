@@ -11,6 +11,7 @@ using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Progression;
 using Terrun.Domain.Territory;
 using Terrun.Infrastructure.Persistence;
 
@@ -42,6 +43,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_role", new[] { "admin", "moderator", "runner" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_status", new[] { "active", "deleted", "suspended" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "visibility", new[] { "followers", "private", "public" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "xp_reason", new[] { "achievement", "adjustment", "challenge", "conquest", "distance", "ownership", "steal" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "zone_event_type", new[] { "defended", "lost_inactivity", "ownership_gained", "ruler_gained", "ruler_lost", "stolen" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
@@ -1099,7 +1101,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         new
                         {
                             Key = "xp.level_curve",
-                            Description = "XP for level n = base * n^exponent",
+                            Description = "Level n + 1 starts at base * n^exponent XP, rounded up; everyone starts at level 1",
                             IsPublic = true,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "{\"base\":100,\"exponent\":1.5}"
@@ -1405,6 +1407,60 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasName("pk_user_stats");
 
                     b.ToTable("user_stats", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.XpTransaction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<XpReason>("Reason")
+                        .HasColumnType("xp_reason")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("reference");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_xp_transaction");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_xp_transaction_activity_id");
+
+                    b.HasIndex("UserId", "Id")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_xp_transaction_user_id_id");
+
+                    b.HasIndex("UserId", "Reason", "Reference")
+                        .IsUnique()
+                        .HasDatabaseName("uk_xp_transaction_user_id_reason_reference");
+
+                    b.ToTable("xp_transaction", (string)null);
                 });
 
             modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>
@@ -1880,6 +1936,22 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_stats_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.XpTransaction", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_xp_transaction_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_xp_transaction_app_user_user_id");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>

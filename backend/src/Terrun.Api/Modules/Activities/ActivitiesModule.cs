@@ -18,6 +18,7 @@ public static class ActivitiesModule
         services.AddScoped<IActivityProcessingStep, CleaningStep>();
         services.AddScoped<IActivityProcessingStep, MetricsStep>();
         services.AddScoped<IActivityProcessingStep, TerritoryStep>();
+        services.AddScoped<IActivityProcessingStep, ProgressionStep>();
         services.AddScoped<IActivityProcessingStep, StatsStep>();
         services.AddSingleton<ActivityQueue>();
         services.AddScoped<ActivityProcessor>();

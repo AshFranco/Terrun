@@ -5,6 +5,7 @@ using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Platform;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Progression;
 using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence;
@@ -60,6 +61,8 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
     public DbSet<ZoneOwnership> ZoneOwnerships => Set<ZoneOwnership>();
 
     public DbSet<ZoneEvent> ZoneEvents => Set<ZoneEvent>();
+
+    public DbSet<XpTransaction> XpTransactions => Set<XpTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

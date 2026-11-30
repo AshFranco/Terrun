@@ -3,6 +3,7 @@ using Terrun.Api.Modules.Activities;
 using Terrun.Api.Modules.Identity;
 using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Profiles;
+using Terrun.Api.Modules.Progression;
 using Terrun.Api.Modules.Territory;
 using Terrun.Api.Web;
 using Terrun.Infrastructure;
@@ -21,6 +22,7 @@ builder.AddIdentityModule();
 builder.Services.AddProfilesModule();
 builder.Services.AddActivitiesModule();
 builder.Services.AddTerritoryModule();
+builder.Services.AddProgressionModule();
 builder.AddJobsModule();
 
 var app = builder.Build();

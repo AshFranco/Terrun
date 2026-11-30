@@ -13,7 +13,8 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
     [
         "activity", "activity_review", "app_user", "audit_log", "cell_visit", "conquest", "consent", "external_login", "gps_point",
         "job_run", "legal_document", "personal_record", "privacy_zone", "profile", "refresh_token", "shoe", "split",
-        "system_setting", "user_preference", "user_stats", "verification_token", "zone", "zone_event", "zone_ownership", "zone_progress",
+        "system_setting", "user_preference", "user_stats", "verification_token", "xp_transaction", "zone", "zone_event", "zone_ownership",
+        "zone_progress",
     ];
 
     private static readonly string[] _publicSettings =
@@ -23,7 +24,7 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
     ];
 
     [Fact]
-    public async Task Migrate_EmptyDatabase_CreatesTheTablesOfM1M2M3M4M5M13AndAuditLog()
+    public async Task Migrate_EmptyDatabase_CreatesTheTablesOfM1M2M3M4M5M8M13AndAuditLog()
     {
         await using var scope = database.CreateScope();
         var db = MigratedDatabaseFixture.Db(scope);

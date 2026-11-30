@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.23
+version: 1.24
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.24 | 29/11/2026 | XP y niveles (CTZ-51, D-44): tabla `xp_transaction`, curva de niveles (se empieza en 1), referencias únicas, etapa `ProgressionStep`, reversión al borrar, `XpReconciliationJob` y `GET /me/xp` | Ashley |
 | 1.23 | 29/11/2026 | Dominio de 30 días (CTZ-50, D-43): tablas `zone_ownership` y `zone_event`, recálculo al procesar y al borrar, `NightlyOwnershipJob`, zonas en riesgo (`territory.at_risk_days`, `territory.at_risk_margin`), `GET /zones/{h3}/events` y `GET /me/owned-zones`; `subCells` en `/zones/{h3}` y `territory` en `/activities/{id}` (P-09 y P-13) | Ashley |
 | 1.22 | 29/11/2026 | Números estrictos en el JSON (D-42): un número escrito como texto responde `400` y el OpenAPI tipa los números solo como `number` | Ashley |
 | 1.21 | 29/11/2026 | Mapa y territorio (CTZ-41, D-41): contrato de `/zones?bbox=`, `/zones/{h3}`, `/me/territory` y `/me/conquests`; límite del bbox por área; zona como índice H3 en hexadecimal | Ashley |
@@ -207,7 +208,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
-| `xp_transaction` | `id bigint identity`, `user_id uuid`, `reason xp_reason` (distance, conquest, ownership, steal, achievement, challenge, adjustment), `amount int`, `activity_id uuid null`, `reference text`, `created_at` | UK (`user_id`, `reason`, `reference`) → no se otorga dos veces lo mismo |
+| `xp_transaction` | `id bigint identity`, `user_id uuid`, `reason xp_reason` (distance, conquest, ownership, steal, achievement, challenge, adjustment), `amount int` (negativo en un `adjustment`), `activity_id uuid null`, `reference varchar(80)` (`activity:<id>`, `conquest:<id>`, `ownership:<evento>`, `steal:<evento>`, `revert:<transacción>`), `created_at` | UK (`user_id`, `reason`, `reference`) → no se otorga dos veces lo mismo |
 | `achievement` | `id uuid`, `code varchar(40)`, `name varchar(60)`, `description varchar(200)`, `icon text`, `category achievement_category` (distance, territory, consistency, social, special), `rule jsonb`, `xp int`, `is_active bool`, `sort_order smallint` | UK `code`; ejemplo de `rule`: `{"metric":"zones_conquered","threshold":10}` |
 | `user_achievement` | `user_id uuid`, `achievement_id uuid`, `earned_at`, `activity_id uuid null` | PK (`user_id`, `achievement_id`) |
 | `challenge` | `id uuid`, `title varchar(80)`, `description varchar(500)`, `metric challenge_metric` (distance_m, activities, zones_conquered, zones_owned), `goal numeric(12,2)`, `starts_at`, `ends_at`, `xp int`, `club_id uuid null`, `created_by uuid`, `is_active bool` | CHECK `ends_at > starts_at`; `club_id` nulo = reto global |
@@ -268,7 +269,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `xp.conquest` | 50 | XP por zona conquistada |
 | `xp.ownership` | 30 | XP por obtener el dominio |
 | `xp.steal` | 40 | XP por robar una zona |
-| `xp.level_curve` | {"base":100,"exponent":1.5} | XP para el nivel n = base × n^exponent |
+| `xp.level_curve` | {"base":100,"exponent":1.5} | Curva de niveles: el nivel n + 1 empieza en base × n^exponent XP, redondeado hacia arriba; se empieza en nivel 1 (D-44); público |
 | `calories.default_weight_kg` | 70 | Peso cuando el perfil no lo tiene |
 | `map.max_zones_per_bbox` | 2000 | Máximo de zonas por consulta del mapa |
 | `privacy.route_trim_m` | 200 | Metros que se ocultan al inicio y al final de una ruta vista por terceros (§7.2); público para que la app lo muestre en sus textos |
@@ -584,6 +585,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **Dominio (CTZ-50, D-43):** el estado sigue este orden: `owned_by_me`, `owned_by_other`, `conquered`, `in_progress`, `free`. `owner` = `{ id, handle, points }` del dueño (público, §7.2). `pointsExpireOn` solo se le muestra al dueño: es el día en que su punto más antiguo sale de la ventana (el primer día en que puede perder la zona por inactividad).
 - **Zona en riesgo** (`/me/territory.zonesAtRisk`, `isAtRisk`): sus puntos empiezan a vencer en `territory.at_risk_days` días o menos, o el segundo corredor está a `territory.at_risk_margin` puntos o menos.
 - **GET `/zones/{h3}/events?limit=`** (P-13, CTZ-54): `[{ type, user: { id, handle } | null, previousOwner: { id, handle } | null, points, occurredAt }]`, del más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto).
+- **GET `/me/xp?limit=&cursor=`** (P-24, CTZ-57; D-44): `{ totalXp, level, currentLevelXp, nextLevelXp, items: [{ reason, amount, activityId, createdAt }], nextCursor }`, del movimiento más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto); `cursor` = el `nextCursor` anterior. La barra de progreso va de `currentLevelXp` a `nextLevelXp`.
 - **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
 
 ## 3.4 Catálogo de errores
@@ -656,7 +658,7 @@ Notas de la limpieza y el veredicto (CTZ-31a, D-36):
 
 Notas de las métricas (CTZ-31b, D-37):
 
-- Las etapas activas en producción son `CleaningStep` (orden 100), `MetricsStep` (orden 200) y `StatsStep` (orden 900); las dos primeras entraron juntas (D-36). Una actividad `in_review` también recibe sus métricas, para que la revise un moderador.
+- Las etapas activas en producción son `CleaningStep` (orden 100), `MetricsStep` (orden 200), `TerritoryStep` (orden 300, CTZ-40), `ProgressionStep` (orden 800, CTZ-51) y `StatsStep` (orden 900); las dos primeras entraron juntas (D-36). Una actividad `in_review` también recibe sus métricas, para que la revise un moderador.
 - `StatsStep` suma cada actividad `processed` a `user_stats` (`total_distance_m`, `total_time_s` con el tiempo en movimiento, `total_activities` y `last_activity_at`), dentro de la misma transacción, así que nunca cuenta dos veces. Una actividad `in_review` no suma hasta que se apruebe. Eliminar una actividad (CTZ-32) y aprobar una revisión tienen que ajustar estos totales. XP, nivel y rachas siguen en CTZ-51.
 - `elapsed_time_s = ended_at − started_at` (incluye las pausas); `moving_time_s` y el ritmo, solo los tramos válidos en movimiento; `max_speed_mps`, el tramo válido más rápido.
 - *Splits*: la duración de un kilómetro es la de sus tramos válidos, así que una pausa entre segmentos no lo vuelve más lento; su `elevation_m` es el cambio neto de la altitud suavizada (nulo si el teléfono no dio altitud). Los cortes se interpolan dentro del tramo que cruza cada 1000 m.
@@ -703,7 +705,7 @@ Notas de la implementación (CTZ-40, D-40):
 - **`visit_date`:** el día de inicio de la actividad en el calendario del juego (`America/Santo_Domingo`), el mismo de `/me/summary` y de los trabajos.
 - **`zone`:** se crea la primera vez que una ruta la toca, con su hexágono y su centro calculados por el motor; `city`, `country` y el barrio llegan con CTZ-94.
 - **Concurrencia:** los cambios de territorio de un mismo corredor (procesar y borrar) van de uno en uno con `pg_advisory_xact_lock` por corredor; la máscara se actualiza con un `UPSERT` que hace `OR`, y la conquista con `ON CONFLICT DO NOTHING` sobre (`user_id`, `zone_h3`), así que nunca se cuenta dos veces.
-- **Lo que queda para después:** el dominio de 30 días (`recalculateOwnership`, `zone_ownership`, `zone_event`) entra con CTZ-50; el XP de la conquista, con CTZ-51 (referencia `conquest:<zona>`, que también se otorgará a las conquistas que ya existan).
+- **Lo que queda para después:** el dominio de 30 días (`recalculateOwnership`, `zone_ownership`, `zone_event`) entra con CTZ-50; el XP de la conquista lo paga CTZ-51 (referencia `conquest:<id>`; las anteriores las pagó la conciliación, D-44).
 
 ## 4.3 Dominio de una zona
 
@@ -737,7 +739,7 @@ Notas de la implementación (CTZ-50, D-43):
 - **Cuándo se recalcula:** en la etapa de territorio, para cada zona que tocó la actividad; al borrar una actividad (§4.5), para sus zonas; y en `NightlyOwnershipJob`, para **todas las zonas con dueño** (no solo las que vencen ese día), así una noche sin correr no deja territorio sin perder. Una zona sin dueño no puede ganarlo solo porque venzan puntos.
 - **Concurrencia:** se bloquea la fila de `zone_ownership` (`FOR UPDATE`) y las zonas se recorren en orden ascendente; la segunda actividad cuenta las visitas de la primera cuando esta confirma.
 - **Eventos:** `ownership_gained`, `stolen` (también cuando el cambio viene del trabajo nocturno o de un borrado), `lost_inactivity` y `defended` (una actividad del dueño en una zona que conserva). `user_stats.zones_owned` y `total_steals` se ajustan con cada cambio.
-- **Lo que queda para después:** la notificación `zone_stolen` la crea CTZ-62 a partir de `zone_event`; los +40 XP del robo y los +30 del dominio, CTZ-51 (referencias `steal:<evento>` y `ownership:<evento>`); `owner_club_id`, CTZ-69; el rey o reina del barrio, CTZ-94.
+- **Lo que queda para después:** la notificación `zone_stolen` la crea CTZ-62 a partir de `zone_event`; los +40 XP del robo y los +30 del dominio los paga CTZ-51 al registrar el evento (referencias `steal:<evento>` y `ownership:<evento>`, D-44); `owner_club_id`, CTZ-69; el rey o reina del barrio, CTZ-94.
 
 **Rey o reina del barrio.** Cada vez que una zona cambia de dueño se recalcula su barrio:
 
@@ -758,12 +760,20 @@ Un **trabajo nocturno** (`NightlyOwnershipJob`, 03:00 hora de Santo Domingo) rec
 
 ## 4.4 Progresión
 
-- **XP:** cada otorgamiento inserta un `xp_transaction` con una `reference` única (por ejemplo, `conquest:<zone>`), lo que impide duplicarlo. `user_stats.total_xp` se actualiza en la misma transacción.
-- **Nivel:** el mayor `n` tal que `base × n^exponent ≤ total_xp` (parámetro `xp.level_curve`).
+- **XP:** cada otorgamiento inserta un `xp_transaction` con una `reference` única por corredor y motivo, lo que impide duplicarlo. `user_stats.total_xp` y `level` se actualizan en la misma transacción.
+- **Nivel (D-44):** `1 +` el mayor `n` tal que `base × n^exponent ≤ total_xp` (parámetro `xp.level_curve`), con cada umbral redondeado hacia arriba a XP enteros. Se empieza en nivel 1; con la semilla: nivel 2 a los 100 XP, 3 a los 283, 4 a los 520, 5 a los 800 y 10 a los 2.700 (MT-17).
 - **Racha:** semanas ISO consecutivas (en la zona horaria del usuario) con al menos una actividad procesada. Se rompe si una semana completa termina sin actividad.
 - **Récords:** ventana deslizante sobre la distancia acumulada para encontrar el menor tiempo en 1, 5, 10, 21,0975 y 42,195 km; `longest` = la mayor distancia.
 - **Logros:** después de cada actividad se evalúan las reglas `jsonb` de los logros activos que el usuario todavía no tiene. Métricas soportadas: `total_distance_m`, `activity_distance_m`, `total_activities`, `zones_conquered`, `zones_owned`, `total_steals`, `streak_weeks`, `started_before_hour` y `level`.
 - **Retos:** la actividad suma al `progress` de cada participación activa cuya ventana la contiene. Al llegar a la `goal` se fija `completed_at`, se otorga el XP y se notifica.
+
+Notas de la implementación (CTZ-51, D-44):
+
+- **Qué paga XP y cuándo:** distancia válida (`floor(distance_m × xp.per_km / 1000)`, referencia `activity:<id>`) en `ProgressionStep`; conquista (`xp.conquest`, `conquest:<id>`) al insertar la conquista; dominio ganado (`xp.ownership`, `ownership:<evento>`) y robo (`xp.steal`, `steal:<evento>`, sin el +30 del dominio) al registrar el evento, también cuando viene del trabajo nocturno o de un borrado. Una actividad `in_review` no gana XP hasta que se apruebe.
+- **`activity.xp_earned`:** la suma de los movimientos con su `activity_id` (P-09).
+- **Borrar una actividad** (§4.5, MT-13): se revierten su XP de distancia y el de las conquistas que se pierden, con un `adjustment` negativo (`revert:<transacción>`); el XP de dominio y de robo se conserva porque esos eventos ocurrieron.
+- **`XpReconciliationJob`** (03:30 AST): paga lo que falte (lo ganado antes de CTZ-51 y lo que un fallo haya saltado) y corrige los niveles si cambia `xp.level_curve`. Es seguro repetirlo.
+- **Fuera de CTZ-51:** las rachas (`current_streak_weeks`, `StreakJob`) y los logros y retos van con CTZ-70; los récords, con CTZ-75 (P2).
 
 ## 4.5 Eliminación de una actividad o de una cuenta
 
@@ -846,6 +856,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | `ActivityProcessorJob` | Al subir una actividad, al arrancar y en cada corrida horaria (rezagadas) | Ejecuta §4.1 sobre las actividades `pending` |
 | `PushDispatchJob` | Después de procesar una actividad y en cada corrida horaria (reintentos) | Envía las notificaciones sin `push_sent_at` a Expo Push; desactiva los tokens inválidos; hasta 5 intentos |
 | `NightlyOwnershipJob` | Primera corrida después de las 03:00 (AST) | Recalcula todas las zonas con dueño, así una noche sin correr no deja territorio sin perder (D-43) |
+| `XpReconciliationJob` | Primera corrida después de las 03:30 (AST) | Paga el XP que falte y corrige los niveles (D-44) |
 | `StreakJob` | Primera corrida después del lunes 00:10 | Cierra la semana y actualiza las rachas |
 | `LeaderboardSnapshotJob` | Primera corrida después del lunes 00:05 y del día 1 de cada mes | Guarda el ranking del periodo cerrado |
 | `ChallengeCloseJob` | Cada corrida horaria | Cierra los retos vencidos y notifica los resultados |
@@ -929,7 +940,7 @@ Cada caso se calcula a mano y se documenta con su entrada y su resultado esperad
 | MT-04 | Ritmo promedio de 2:10 min/km durante 20 min | Actividad `in_review` |
 | MT-05 | Actividad de 2 min | Procesada, sin territorio |
 | MT-06 | Ruta que recorre 4 sub-celdas de una zona | `in_progress` 4/7, sin conquista |
-| MT-07 | Segunda actividad que suma 1 sub-celda nueva a la zona de MT-06 | Conquista (5/7), +50 XP (con CTZ-51), `newZones = 1` |
+| MT-07 | Segunda actividad que suma 1 sub-celda nueva a la zona de MT-06 | Conquista (5/7), +50 XP, `newZones = 1` |
 | MT-08 | Repetir exactamente la misma ruta de MT-07 | Sin conquista nueva; la máscara no cambia |
 | MT-09 | Subir dos veces la misma actividad (mismo `clientId`) | Una sola actividad, sin efectos duplicados |
 | MT-10 | El usuario B supera los puntos de A en una zona dominada por A | Evento `stolen`, dueño = B, notificación a A, +40 XP para B |
@@ -981,7 +992,7 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `report` | `/reports` | `/admin/reports` | P-33, ADM |
 | `club` | `/clubs` | `/clubs`, `/clubs/{id}`, `/me/clubs` | P-20, P-21, P-22 |
 | `club_member` | `/clubs/{id}/members*` | `/clubs/{id}/members`, dominio de club, `/leaderboards?scope=club` | P-21, P-23 |
-| `xp_transaction` | `ActivityProcessorJob`, `ChallengeCloseJob` | `/me/xp` | P-09, P-24 |
+| `xp_transaction` | `ActivityProcessorJob`, `NightlyOwnershipJob`, `XpReconciliationJob`, `DELETE /activities/{id}`, `ChallengeCloseJob` | `/me/xp`, `/activities/{id}` (`xpEarned`) | P-09, P-24 |
 | `achievement` | `/admin/achievements` | `/achievements` | P-24 |
 | `user_achievement` | `ActivityProcessorJob` | `/achievements`, `/users/{id}/achievements` | P-09, P-16, P-24 |
 | `challenge` | `/admin/challenges` | `/challenges`, `/challenges/{id}` | P-25, P-26 |

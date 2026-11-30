@@ -12,4 +12,7 @@ public static class DatabaseConstraints
     public const string CellVisitActivityCellUnique = "uk_cell_visit_activity_id_cell_h3";
 
     public const string ConquestUserZoneUnique = "uk_conquest_user_id_zone_h3";
+
+    // LLD §2.3 (CTZ-51): XP is never paid twice for the same thing
+    public const string XpTransactionUnique = "uk_xp_transaction_user_id_reason_reference";
 }

@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — CTZ-51 XP y niveles
+- Hecho: tabla `xp_transaction` (enum `xp_reason`, referencia única por corredor y motivo); motor `Terrun.Engine/Progression` (`LevelCurve`, `XpRules`); `XpLedger` paga la conquista al insertarla, el dominio y el robo al registrar el evento (también desde el trabajo nocturno), y la distancia en la nueva etapa `ProgressionStep` (orden 800), que llena `activity.xp_earned`; borrar una actividad revierte su distancia y las conquistas que pierde; `XpReconciliationJob` (03:30 AST) paga lo anterior a CTZ-51 y corrige niveles; `GET /me/xp` con nivel, umbrales y movimientos. D-44, LLD v1.24; caso MT-17.
+- Decisión de la usuaria: se empieza en nivel 1 y cada umbral de la curva sube un nivel (2 a los 100 XP, 3 a los 283).
+- Revisión de completitud desde el inicio con `scripts/revision_completitud.py`, ampliado para leer también las viñetas del LLD (antes solo tablas, por eso no veía §4.4).
+- Evidencia: 373 pruebas en verde (nuevas: `LevelCurveTests`, `XpRulesTests`, `XpTests`); la conciliación corrida dos veces no paga dos veces.
+- Siguiente paso: PR de CTZ-51; luego CTZ-70 (logros, rachas y retos) o lo que priorice la usuaria.
+
 ## 2026-11-29 — Ashley — CTZ-50 Dominio de 30 días
 - Hecho: tablas `zone_ownership` y `zone_event` (migración `AddZoneOwnershipAndEvents`, enum `zone_event_type`, parámetros `territory.at_risk_days` y `territory.at_risk_margin`); juez puro `OwnershipJudge`; recálculo al procesar, al borrar y en `NightlyOwnershipJob` (03:00 AST, todas las zonas con dueño); `user_stats.zones_owned` y `total_steals`; mapa y ficha con dueño, `owned_by_me` / `owned_by_other` y `pointsExpireOn` (solo para el dueño); `/me/territory` con dominadas y en riesgo; nuevos `GET /zones/{h3}/events` y `GET /me/owned-zones`. D-43, LLD v1.23; casos MT-10, MT-11 y MT-12 en `docs/qa/04-CASOS/`.
 - Decisiones de la usuaria: el robo queda en `zone_event` (notificación con CTZ-62, XP con CTZ-51); en riesgo = vence en 7 días o el segundo a 2 puntos o menos.

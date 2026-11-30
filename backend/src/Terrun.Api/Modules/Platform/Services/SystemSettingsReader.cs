@@ -27,6 +27,10 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
     public const string AntiCheatMinPaceSPerKm = "anticheat.min_pace_s_per_km";
     public const string AntiCheatMaxInvalidDistancePct = "anticheat.max_invalid_distance_pct";
     public const string AntiCheatMinDurationS = "anticheat.min_duration_s";
+    public const string XpPerKm = "xp.per_km";
+    public const string XpConquest = "xp.conquest";
+    public const string XpOwnership = "xp.ownership";
+    public const string XpSteal = "xp.steal";
     public const string XpLevelCurve = "xp.level_curve";
     public const string CaloriesDefaultWeightKg = "calories.default_weight_kg";
     public const string PrivacyRouteTrimM = "privacy.route_trim_m";
