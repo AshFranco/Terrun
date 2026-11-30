@@ -16,7 +16,19 @@
       "package": "com.terrun.app",
       "edgeToEdgeEnabled": true
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Terrun usa tu ubicación para registrar tus carreras y las zonas que recorres.",
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      "expo-font"
+    ],
     "experiments": {
       "typedRoutes": true
     },
