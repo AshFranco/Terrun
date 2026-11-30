@@ -14,6 +14,14 @@ Formato:
 
 ---
 
+## 2026-11-30 — Jorge — CTZ-20 Dependencias y build de prueba del GPS
+- Hecho: lectura de CTZ-20 (backlog, LLD §5.1, HLD RNF-02, D-18) y de la documentación y el código de `expo-location` para SDK 54. En la rama `chore/CTZ-20-location-deps` (archivos compartidos, PR propio): `expo-location`, `expo-task-manager`, `expo-file-system`, `expo-sharing`, `expo-battery` y `expo-font` con `npx expo install`; plugin de `expo-location` en `app.json` (servicio en primer plano, sin ubicación en segundo plano); `eas.json` nuevo con el perfil `preview` (APK interno).
+- Hallazgos: (1) Expo Go no permite servicios en primer plano en Android, así que hace falta un build nativo; (2) un *development build* carga el código desde Metro y no sirve para una prueba de 1 hora lejos de la computadora: se usa `preview`; (3) `development` ya traía `expo-font@58` duplicado por `@expo/vector-icons@15.1.1`, que podía romper el build nativo; `expo-font ~14.0.12` lo corrige (expo-doctor 18/18); (4) CTZ-20 pide 30 min y RNF-02 pide 1 hora: se prueba 1 hora.
+- Evidencia: `npx expo-doctor` 18/18; permisos Android resultantes (`expo config --type introspect`): `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, sin `ACCESS_BACKGROUND_LOCATION`; typecheck, lint, formato y pruebas en verde.
+- Decisiones: D-52.
+- Pendiente (aplazado): PR de Saira, Tabler y StatusBar (CTZ-10); el icono `alert-circle` del error de `TextField` espera a Tabler.
+- Siguiente paso: PR de dependencias (avisar al grupo; puede chocar con CTZ-09 de Rowlis en `package.json`, el lock y los plugins de `app.json`). Jorge corre `eas login` y `eas build --profile preview --platform android`. Después, la pantalla de prueba en `feat/CTZ-20-background-gps-poc` y el informe en `docs/qa/`.
+
 ## 2026-11-30 — Ashley — CTZ-53 Producción
 - Hecho: proyecto de Neon `terrun-prod` (Postgres 16, us-east-1, base `terrun`, PostGIS 3.3.10); servicio `terrun-api-prod` en Render desde `main` con `Production`, claves propias generadas sin mostrarse y secreto `JOBS_KEY_PROD` en GitHub; bucket R2 `terrun-photos` con acceso público; `jobs.yml` despierta QA y producción (producción se salta hasta la primera liberación); procedimiento de liberación y vuelta atrás en `docs/06-PRODUCCION.md`; LLD v1.31.
 - Evidencia: primer deploy `live` con el commit de `main` (3fe018f); `/health` → `Healthy`; `/swagger` → 404; `__EFMigrationsHistory` con las 2 migraciones de `main`; actionlint sin errores en `jobs.yml`.
