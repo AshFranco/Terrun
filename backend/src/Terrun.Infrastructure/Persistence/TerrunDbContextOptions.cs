@@ -4,6 +4,7 @@ using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
+using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
 using Terrun.Domain.Progression;
 using Terrun.Domain.Territory;
@@ -31,7 +32,9 @@ internal static class TerrunDbContextOptions
             .MapEnum<RecordType>("record_type")
             .MapEnum<ReviewStatus>("review_status")
             .MapEnum<ZoneEventType>("zone_event_type")
-            .MapEnum<XpReason>("xp_reason"))
+            .MapEnum<XpReason>("xp_reason")
+            .MapEnum<DevicePlatform>("device_platform")
+            .MapEnum<NotificationType>("notification_type"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection

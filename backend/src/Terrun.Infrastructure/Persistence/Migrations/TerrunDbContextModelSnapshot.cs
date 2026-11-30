@@ -10,6 +10,7 @@ using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
+using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
 using Terrun.Domain.Progression;
 using Terrun.Domain.Territory;
@@ -32,9 +33,11 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_status", new[] { "failed", "in_review", "pending", "processed", "processing", "rejected" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_type", new[] { "jog", "run", "walk" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "consent_method", new[] { "registration", "settings" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "device_platform", new[] { "android", "ios" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "legal_document_type", new[] { "privacy", "terms" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "login_provider", new[] { "apple", "google" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "notification_type", new[] { "achievement", "challenge_completed", "challenge_new", "club", "comment", "follow_request", "kudos", "neighborhood_ruler_gained", "neighborhood_ruler_lost", "new_follower", "system", "zone_owned", "zone_stolen" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "record_type", new[] { "half_marathon", "km1", "km10", "km5", "longest", "marathon" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "review_status", new[] { "approved", "pending", "rejected" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sex", new[] { "female", "male", "other", "undisclosed" });
@@ -849,6 +852,160 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_audit_log_user_id_occurred_at");
 
                     b.ToTable("audit_log", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
+                    b.Property<short>("PushAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("push_attempts");
+
+                    b.Property<DateTimeOffset?>("PushSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("push_sent_at");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.Property<NotificationType>("Type")
+                        .HasColumnType("notification_type")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notification");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_notification_push_pending")
+                        .HasFilter("push_sent_at IS NULL");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_notification_user_id_unread")
+                        .HasFilter("read_at IS NULL");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_notification_user_id_created_at");
+
+                    b.ToTable("notification", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("ExpoToken")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("expo_token");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<DevicePlatform>("Platform")
+                        .HasColumnType("device_platform")
+                        .HasColumnName("platform");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_device");
+
+                    b.HasIndex("ExpoToken")
+                        .IsUnique()
+                        .HasDatabaseName("uk_push_device_expo_token");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_push_device_user_id")
+                        .HasFilter("is_active");
+
+                    b.ToTable("push_device", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushTicket", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_ticket");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_push_ticket_created_at");
+
+                    b.HasIndex("DeviceId")
+                        .HasDatabaseName("ix_push_ticket_device_id");
+
+                    b.ToTable("push_ticket", (string)null);
                 });
 
             modelBuilder.Entity("Terrun.Domain.Platform.JobRun", b =>
@@ -1887,6 +2044,36 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_audit_log_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.Notification", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_notification_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushDevice", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_push_device_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushTicket", b =>
+                {
+                    b.HasOne("Terrun.Domain.Notifications.PushDevice", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_push_ticket_push_device_device_id");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Platform.SystemSetting", b =>

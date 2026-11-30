@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — CTZ-62 Notificaciones
+- Hecho: tablas `push_device`, `notification` y `push_ticket` (enums `device_platform` y `notification_type`); aviso `zone_stolen` al registrar un robo (MT-10); `POST`/`DELETE /me/devices`, `GET /me/notifications` (cursor), `/unread-count`, `/{id}/read` y `/read-all`; `PushDispatcher` (Expo Push en lotes de 100, `FOR UPDATE SKIP LOCKED`, 5 intentos, preferencias `notify_*`) después de cada actividad y en `PushDispatchJob` (cada hora), que además revisa los recibos de Expo y desactiva tokens muertos. D-45, LLD v1.25.
+- Revisión de completitud al empezar y al cerrar: la de cierre encontró que Expo informa la mayoría de los `DeviceNotRegistered` en el recibo y no en el ticket; se agregó `push_ticket` y la consulta de recibos para cumplir de verdad "tokens inválidos se desactivan".
+- Evidencia: 387 pruebas en verde (nuevas: `NotificationTests`, 14); la prueba de dos envíos simultáneos falla si se quita el `FOR UPDATE SKIP LOCKED` (comprobado) y pasa con él. Ninguna prueba llama a Expo (`CapturingPushSender`).
+- Siguiente paso: PR de CTZ-62; en QA no hay teléfonos registrados todavía (llega con CTZ-55/CTZ-64), así que el push real se verificará con la app.
+
 ## 2026-11-29 — Ashley — CTZ-51 XP y niveles
 - Hecho: tabla `xp_transaction` (enum `xp_reason`, referencia única por corredor y motivo); motor `Terrun.Engine/Progression` (`LevelCurve`, `XpRules`); `XpLedger` paga la conquista al insertarla, el dominio y el robo al registrar el evento (también desde el trabajo nocturno), y la distancia en la nueva etapa `ProgressionStep` (orden 800), que llena `activity.xp_earned`; borrar una actividad revierte su distancia y las conquistas que pierde; `XpReconciliationJob` (03:30 AST) paga lo anterior a CTZ-51 y corrige niveles; `GET /me/xp` con nivel, umbrales y movimientos. D-44, LLD v1.24; caso MT-17.
 - Decisión de la usuaria: se empieza en nivel 1 y cada umbral de la curva sube un nivel (2 a los 100 XP, 3 a los 283).
