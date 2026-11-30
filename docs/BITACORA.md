@@ -29,6 +29,11 @@ Formato:
 - Pendiente (aplazado): PR de Saira, Tabler y StatusBar (CTZ-10); el icono `alert-circle` del error de `TextField` espera a Tabler.
 - Siguiente paso: PR de dependencias (avisar al grupo; puede chocar con CTZ-09 de Rowlis en `package.json`, el lock y los plugins de `app.json`). Jorge corre `eas login` y `eas build --profile preview --platform android`. Después, la pantalla de prueba en `feat/CTZ-20-background-gps-poc` y el informe en `docs/qa/`.
 
+## 2026-11-30 — Ashley — Corrección: el MX de `terrun-info.com` está bien
+- Hecho: se revisó el aviso de la entrada "Correo (Resend) y R2 de producción". El MX es `1 smtp.google.com.` (Google Workspace) y coincide con el SPF de la raíz (`include:_spf.google.com`); lo responden igual los servidores de Squarespace, 1.1.1.1 y 8.8.8.8. El valor `ipnz74i5v1rm8q65.dom.` venía del DNS local de la máquina de Ashley, que pasa por un filtro de red que reescribe respuestas. No hay nada que cambiar.
+- Evidencia: `dig MX terrun-info.com @nsb1.squarespacedns.com` → `1 smtp.google.com.`
+- Siguiente paso: ninguno. Para diagnosticar DNS, consultar siempre un resolvedor público o el servidor autoritativo.
+
 ## 2026-11-30 — Jorge — CTZ-10 Sistema de diseño base (tokens y componentes)
 - Hecho: valores de la marca en `mobile/src/theme/tokens.ts` sin cambiar la forma de los exports (`colors`, `spacing`, `typography`, `radius`, `layout`); los layouts compartidos siguen compilando sin tocarlos. Paletas `darkColors` y `lightColors` con la misma forma (`colors` es la oscura) y hook `useTheme()`. Nuevos: `typography.scale` (6 estilos), `typography.fontFamily` (un nombre de Saira por peso), `tabularNumbers`, `motion`, `opacity` e `icon`. Componentes `Button` (principal, secundario y fantasma; deshabilitado y cargando), `Card` (normal y como botón, con `accessibilityLabel` obligatorio por tipos) y `TextField` (etiqueta, ayuda, error y deshabilitado con `opacity.disabled`) en `mobile/src/components`.
 - Cambios visibles: el teal y el coral pasan al cian. `spacing` (4–32) y `typography.size` (11–34) cambian de valor con los mismos nombres (`spacing.md` 16 → 12); el layout de pestañas de Rowlis se ve distinto y debe revisarlo.
