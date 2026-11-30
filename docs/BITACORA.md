@@ -19,6 +19,7 @@ Formato:
 - Decisiones de la usuaria: el robo queda en `zone_event` (notificación con CTZ-62, XP con CTZ-51); en riesgo = vence en 7 días o el segundo a 2 puntos o menos.
 - Evidencia: 332 pruebas en verde; prueba de concurrencia (dos actividades de dos corredores procesadas a la vez en la misma zona, 5 rondas) repetida 4 veces sin fallos; las pruebas del territorio ahora usan zonas propias (`TestZone.Fresh`) para no depender de otras pruebas.
 - Revisión de completitud (criterios de Diana en `docs/producto/criterios-S2-S3.md`, HLD y LLD §10): faltaban para CTZ-44 la geometría de las 7 sub-celdas en `/zones/{h3}` y el territorio de la actividad en `/activities/{id}` (P-09, solo para el dueño), y la prueba de RNF-04 (p95 < 500 ms de `/me/territory`, `/me/conquests` y `/me/owned-zones`). Agregados con sus pruebas; 338 en verde.
+- Segunda revisión, con `scripts/revision_completitud.py` (nuevo, en la guía §5 paso 7): faltaban `docs/qa/04-CASOS/MT-13.md` (lo pide CTZ-48 de Rangelis), una prueba del estado `conquered` en la API, y tres textos del LLD que no reflejaban lo implementado (§6 trabajo nocturno, §2.3 bloqueo de `zone_ownership`, §4.5 borrado de cuenta). Corregidos; 339 pruebas en verde; cobertura del motor 99,0 % de líneas y 91,7 % de ramas.
 - Siguiente paso: PR de CTZ-50 (después de #150 y de la rama de D-42); luego CTZ-51 (XP y niveles).
 
 ## 2026-11-29 — Ashley — CTZ-41 Endpoints del mapa y del territorio

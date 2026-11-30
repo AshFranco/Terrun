@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Terrun.Api.Modules.Activities.Processing;
@@ -105,6 +106,24 @@ public sealed class OwnershipTests(MigratedDatabaseFixture database) : IAsyncLif
 
         Assert.Equal((_b.Id, 7), ((await OwnershipAsync(zone)).OwnerId, (await OwnershipAsync(zone)).OwnerPoints));
         Assert.Equal(_a.Id, Assert.Single(await EventsAsync(zone, ZoneEventType.Stolen)).PreviousOwnerId);
+    }
+
+    // RF-19: a conquest is permanent, the dominion is not. A run of 32 days ago conquers the zone, but its points are
+    // already out of the 30-day window, so nobody owns it and the map shows it as conquered
+    [Fact]
+    public async Task Detail_ConqueredZoneWithoutPointsInTheWindow_IsShownAsConquered()
+    {
+        var zone = TestZone.Fresh();
+        await RunAsync(_a, zone, 32 * 24, TestZone.AllSubCells);
+
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/zones/{zone.Hex}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _a.Token);
+        var detail = await (await _app.Client.SendAsync(request, Ct)).Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(Ct);
+
+        Assert.Equal("conquered", detail.GetProperty("status").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, detail.GetProperty("owner").ValueKind);
+        Assert.Equal(0, detail.GetProperty("top").GetArrayLength());
+        Assert.Null((await OwnershipAsync(zone)).OwnerId);
     }
 
     // LLD §4.5 and MT-13: deleting the activity that gave B the lead (4 + 7 = 11 over A's 7) leaves B with 4, so A takes

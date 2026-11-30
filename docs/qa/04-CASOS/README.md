@@ -29,4 +29,5 @@ Cada caso MT del LLD §9 tiene aquí su entrada, el cálculo paso a paso y el re
 | MT-10 | CTZ-50 (XP y aviso con CTZ-51/62) | [MT-10.md](MT-10.md) | `OwnershipTests.Run_ChallengerOvertakesTheOwner_StealsTheZone` |
 | MT-11 | CTZ-50 | [MT-11.md](MT-11.md) | `OwnershipTests.Run_ChallengerTiesTheOwner_OwnerKeepsTheZone` |
 | MT-12 | CTZ-50 | [MT-12.md](MT-12.md) | `OwnershipTests.NightlyJob_OwnerPointsLeftTheWindow_LosesTheZoneForInactivity` |
+| MT-13 | CTZ-40 y CTZ-50 (XP con CTZ-51) | [MT-13.md](MT-13.md) | `TerritoryStepTests.Delete_ActivityThatConquered_RebuildsTheMaskAndUndoesTheConquest` |
 | MT-18 | CTZ-40 | [MT-18.md](MT-18.md) | `H3GridTests.Locate_PointWhoseGeometricZoneIsTheNeighbor_BelongsToTheParentOfItsSubCell` |
