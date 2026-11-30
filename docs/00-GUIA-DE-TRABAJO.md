@@ -8,7 +8,7 @@ Este archivo define **cómo trabaja el equipo** y es la primera lectura obligato
 - Stack: app **React Native + Expo (TypeScript)** en `mobile/`; API **.NET 10 + EF Core** en `backend/`; **PostgreSQL + PostGIS**.
 - Asignatura: Construcción de Software. Sprints semanales de **viernes a viernes**, con weekly cada viernes.
 - **Congelamiento de código: miércoles 6 de enero de 2027.** Entrega final: **miércoles 20 de enero de 2027**.
-- Diseño completo en `docs/01-HLD.md` y `docs/02-LLD.md` (42 tablas, 117 operaciones de API, 34 pantallas).
+- Diseño completo en `docs/01-HLD.md` y `docs/02-LLD.md` (42 tablas, 119 operaciones de API, 34 pantallas).
 
 ## 2. Mapa de documentos
 
@@ -99,7 +99,7 @@ Después de la weekly, cuando Ashley pida "planifica el siguiente sprint":
 ## 8. Reglas no negociables
 
 1. **Autoría humana.** Los commits y PR los firman las personas. Prohibido `Co-authored-by` de herramientas de IA y firmas tipo "Generated with…". Lo bloquean el hook `commit-msg` y la CI.
-2. **Nadie hace push directo a `main` ni a `development`.** Todo entra por PR a `development` con los checks `autoria`, `integridad` y `backend` en verde; la revisión se pide siempre pero no bloquea el merge, y los cambios en `.github/` solo los hace Ashley (D-20). A `main` solo llega un PR desde `development`, cuando lo integrado se verificó en QA (D-27).
+2. **Nadie hace push directo a `main` ni a `development`.** Todo entra por PR a `development` con los checks `autoria`, `integridad`, `backend` y `mobile` en verde (D-49); la revisión se pide siempre pero no bloquea el merge, y los cambios en `.github/` solo los hace Ashley (D-20). A `main` solo llega un PR desde `development`, cuando lo integrado se verificó en QA (D-27).
 3. **El contrato de API vive en `docs/02-LLD.md` §3** y los tipos de la app se generan desde el OpenAPI. No se escriben a mano.
 4. **Ningún parámetro del juego en el código** (umbral 5, 30 días, 25 km/h, XP…): todo sale de `system_setting`.
 5. **El servidor siempre recalcula.** La app muestra; el backend decide la distancia oficial, la conquista y el dominio.

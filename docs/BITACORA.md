@@ -19,9 +19,28 @@ Formato:
 - Cambios visibles: el teal y el coral pasan al cian. `spacing` (4–32) y `typography.size` (11–34) cambian de valor con los mismos nombres (`spacing.md` 16 → 12); el layout de pestañas de Rowlis se ve distinto y debe revisarlo.
 - Hallazgos de la revisión de completitud: (1) los layouts compartidos siguen fijos en oscuro, así que seguir el esquema del sistema mezclaría pantallas claras con barras oscuras: `followSystemScheme = false` mantiene todo oscuro, como antes de CTZ-10, hasta el PR de layouts; (2) `border.strong` oscuro sobre `background.elevated` da 2,98:1, así que un campo no va sobre `elevated`; (3) el manual no trae un color de error: el error se marca con borde grueso y mensaje con rol de alerta; (4) P-02 (registro, CTZ-23) necesita aceptar los términos y no hay casilla de verificación en el sistema de diseño: se propone a Diana como componente nuevo.
 - Evidencia: `npm run typecheck`, `lint`, `format:check` y `test` en verde: 43 pruebas, 38 nuevas. `tokens.test.ts` comprueba AA del texto y 3:1 de bordes y gráficos del mapa en los dos modos.
-- Decisiones: D-48 (marca aprobada por Diana; `brand.onPrimary`, `border.strong`, ajustes del modo claro y escalas de `spacing` y `typography.size` pendientes de validar; fecha y captura por adjuntar).
+- Decisiones: D-51 (marca aprobada por Diana; `brand.onPrimary`, `border.strong`, ajustes del modo claro y escalas de `spacing` y `typography.size` pendientes de validar; fecha y captura por adjuntar).
 - Pendiente (aplazado por Ashley hasta después del tracker y el mapa): PR de archivos compartidos con `@expo-google-fonts/saira` + `expo-font` (activar `brandFontEnabled`), `@tabler/icons-react-native` + `react-native-svg` (iconos de pestañas y el icono `alert-circle` junto al error de `TextField`, que no se añadió porque Tabler no está instalado), `StatusBar` según el esquema, migrar los layouts a `useTheme()` y activar `followSystemScheme`.
-- Siguiente paso: abrir el PR de esta parte contra `development` cuando Ashley lo pida. Los wireframes de P-01 a P-09 se entregan por pantalla, a pedido. Después, CTZ-20.
+- Siguiente paso: PR #160 en revisión (Rowlis revisa su layout de pestañas por el cambio de escalas). Los wireframes de P-01 a P-09 se entregan por pantalla, a pedido. Después, CTZ-20.
+
+## 2026-11-30 — Ashley — CTZ-105 Foto de perfil
+- Hecho: `POST /me/photo/upload-url` (URL prefirmada PUT de 5 min que firma tipo y tamaño exacto, clave nueva `profiles/{userId}/{uuid}.ext`), `PUT /me/photo` (confirma revisando el archivo en el bucket; borra la foto anterior) y `DELETE /me/photo`; `photoUrl` = `R2__PublicBaseUrl` + clave. Firma SigV4 propia; sin R2 configurado responde `503 SERVICE_UNAVAILABLE` (código nuevo). LLD v1.29 (§3.2, §3.3, §3.4, §4.5, §7.3, §8, §10) y tipos de la app regenerados.
+- Evidencia: 453 pruebas en verde. `S3RequestSignerTests` reproduce el ejemplo oficial de AWS; `ProfilePhotoTests` (23) sube de verdad a un servidor S3 que valida firmas (Versity Gateway en contenedor; las imágenes de MinIO ya no están disponibles): el bucket rechaza otro tamaño, otro tipo, otra clave y una URL vencida. Mutaciones (no firmar el tamaño, no validar el dueño de la clave, no borrar la foto anterior) → cada una la detecta una prueba.
+- Decisiones: D-50.
+- Siguiente paso: Ashley crea la cuenta y el bucket público de R2 y carga `R2__*` en Render; Diana agrega la fila de CTZ-105 en `docs/03-BACKLOG.md`; QA verifica.
+
+## 2026-11-30 — Ashley — Check `mobile` obligatorio
+- Hecho: `mobile` pasa a ser check requerido en `development` y `main` (antes solo `autoria`, `integridad` y `backend`); guía §8, `CONTRIBUTING.md` y LLD §1 (v1.28) actualizados. PR #157 (estado del S3 y enlaces legales) mergeado y verificado en QA: `/api/v1/legal/current` devuelve los enlaces `blob/HEAD` y ambos abren (200).
+- Evidencia: `gh api .../required_status_checks` → `["autoria","backend","integridad","mobile"]`.
+- Decisiones: D-49.
+- Siguiente paso: que el front atienda las 10 alertas de Dependabot de `mobile/package-lock.json`.
+
+## 2026-11-30 — Ashley — Scrum Master: estado del S3, cierre de S1 y S2, enlaces legales
+- Hecho: `docs/ESTADO.md` rehecho para el S3 (28/11 – 4/12) con tareas por persona, arrastres de S1 y S2, bloqueos y avance; `docs/sprints/S1.md` cerrado con el resultado real (10 de 23; hito GPS del 20/11 no cumplido); `S2.md` y `S3.md` creados. Las partes de la weekly (lo que se dijo, demo y retrospectiva) quedan para completar.
+- Hallazgo y arreglo: los enlaces de `/legal/current` apuntaban a `blob/main`, donde no están los textos legales (404 en QA) → ahora apuntan a `blob/HEAD`, con migración para las filas ya sembradas (D-48).
+- Evidencia: suite completa 391 de 394 en verde; las 3 que fallaron (`Upload_ShoeOfAnotherRunner…`, `Get_NotPublicActivityOfAnotherRunner…`, `AcceptConsents_SimultaneousOverlapping…`) pasan solas, son intermitentes y no tocan lo cambiado. `MigrationTests` y `LegalEndpointsTests` 14/14.
+- Decisiones: D-48.
+- Siguiente paso: PR de esta rama; cuentas de R2 y producción (CTZ-105, CTZ-53); seguimiento de CTZ-93 con Diana.
 
 ## 2026-11-30 — Ashley — CTZ-70 Logros, rachas y retos
 - Hecho: tablas `achievement`, `user_achievement`, `challenge` (con `recurrence_days`) y `challenge_participant` con la semilla de CTZ-37 (20 logros, 3 retos recurrentes desde el 1-dic); motor `StreakCalculator` y `AchievementRule`; etapa `GamificationStep` (racha, progreso de retos, logros y `xp_earned`); `StreakJob` (lunes 00:10) y `ChallengeCloseJob` (cada hora, abre la siguiente edición); `GET /achievements`, `GET /users/{id}/achievements`, `GET /challenges`, `GET /challenges/{id}`, `POST`/`DELETE /challenges/{id}/enrollment`, `GET /challenges/{id}/standings`; logros en el muro y avisos `achievement`, `challenge_completed` y `challenge_new`. D-47, LLD v1.27.

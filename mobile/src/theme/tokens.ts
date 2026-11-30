@@ -1,5 +1,5 @@
 /**
- * Design tokens for the mobile app (CTZ-10, `docs/DECISIONES.md` D-48).
+ * Design tokens for the mobile app (CTZ-10, `docs/DECISIONES.md` D-51).
  * Screens never use raw colors, font sizes or spacing values (`docs/04-ESTANDARES-DESARROLLO.md` §5).
  *
  * `colors` is the dark palette (the primary scheme) and keeps its original shape, so files that
