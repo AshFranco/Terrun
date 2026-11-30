@@ -32,3 +32,23 @@ export {
 } from './client';
 
 export { createAppQueryClient, queryClient } from './queryClient';
+
+export {
+  fetchCurrentLegalDocuments,
+  legalDocumentsQueryKey,
+  loginWithPassword,
+  meQueryKey,
+  registerAccount,
+  resendVerificationEmail,
+  useCurrentLegalDocumentsQuery,
+  useLoginMutation,
+  useRegisterMutation,
+  useResendVerificationMutation,
+  useVerifyEmailMutation,
+  verifyEmailCode,
+  type LegalDocument,
+  type LoginInput,
+  type RegisterInput,
+  type ResendVerificationInput,
+  type VerifyEmailInput,
+} from './auth';

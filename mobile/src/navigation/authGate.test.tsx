@@ -1,7 +1,9 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Text } from 'react-native';
 
+import { createAppQueryClient } from '@/api';
 import { sessionStore } from '@/state';
 
 import WelcomeScreen from '../../app/(auth)/welcome';
@@ -77,12 +79,22 @@ describe('AuthNavigationGate and WelcomeScreen', () => {
   });
 
   it('renders localized WelcomeScreen actions and navigates to register and login', () => {
-    render(<WelcomeScreen />);
+    const qc = createAppQueryClient();
+    qc.setDefaultOptions({ queries: { retry: false, gcTime: 0 } });
+    qc.setQueryData(['legal', 'current'], []);
+
+    const view = render(
+      <QueryClientProvider client={qc}>
+        <WelcomeScreen />
+      </QueryClientProvider>,
+    );
 
     fireEvent.press(screen.getByTestId('welcome-register-button'));
     expect(mockPush).toHaveBeenCalledWith('/(auth)/register');
 
     fireEvent.press(screen.getByTestId('welcome-login-button'));
     expect(mockPush).toHaveBeenCalledWith('/(auth)/login');
+    view.unmount();
+    qc.clear();
   });
 });
