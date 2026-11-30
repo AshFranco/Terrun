@@ -97,4 +97,24 @@ public sealed class H3GridTests
 
         Assert.Equal(12.2998, estimate, 3);
     }
+
+    // h3-py: child_pos_to_cell(Z, 10, 3) = 8a5f5e716b9ffff, first vertex (10.001180708789384, -59.999132870363916)
+    [Fact]
+    public void SubCellBoundary_Position3OfZoneZ_IsTheHexagonOfThatSubCell()
+    {
+        var boundary = H3Grid.SubCellBoundary(ZoneZ.H3, 3);
+
+        Assert.Equal(6, boundary.Count);
+        Assert.Equal(10.001180708789384, boundary[0].Lat, 9);
+        Assert.Equal(-59.999132870363916, boundary[0].Lon, 9);
+        Assert.Equal(new SubCell(ZoneZ.H3, ZoneZ.SubCellH3[3], 3), H3Grid.Locate(ZoneZ.Center[3].Lat, ZoneZ.Center[3].Lon, ZoneZ.Resolution));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(7)]
+    public void SubCellBoundary_PositionOutsideZeroToSix_Throws(int position)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => H3Grid.SubCellBoundary(ZoneZ.H3, position));
+    }
 }

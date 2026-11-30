@@ -25,6 +25,15 @@ public static class H3Grid
     public static IReadOnlyList<GeoPoint> ZoneBoundary(long zoneH3) =>
         [.. FromLong(zoneH3).GetCellBoundaryVertices().Select(v => new GeoPoint(v.LatitudeDegrees, v.LongitudeDegrees))];
 
+    // RF-21 (P-13): the hexagon of sub-cell 0..6 of a zone, so the app draws the 7 sub-cells without an H3 library
+    public static IReadOnlyList<GeoPoint> SubCellBoundary(long zoneH3, int position)
+    {
+        _ = ZoneMask.Bit(position);
+        var zone = FromLong(zoneH3);
+        var cell = zone.ChildPosToCell(position, zone.Resolution + 1);
+        return [.. cell.GetCellBoundaryVertices().Select(v => new GeoPoint(v.LatitudeDegrees, v.LongitudeDegrees))];
+    }
+
     public static GeoPoint ZoneCenter(long zoneH3)
     {
         var center = FromLong(zoneH3).ToLatLng();

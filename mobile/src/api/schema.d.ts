@@ -2245,15 +2245,27 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             processedAt: null | string;
+            territory: null | components["schemas"]["ActivityTerritoryResponse"];
         };
         /** @enum {unknown} */
         ActivityStatus: "pending" | "processing" | "processed" | "in_review" | "rejected" | "failed";
+        ActivityTerritoryResponse: {
+            zones: components["schemas"]["ActivityZoneResponse"][];
+        };
         /** @enum {unknown} */
         ActivityType: "run" | "jog" | "walk" | null;
         ActivityUploadResponse: {
             /** Format: uuid */
             id: string;
             status: components["schemas"]["ActivityStatus"];
+        };
+        ActivityZoneResponse: {
+            h3: string;
+            /** Format: int32 */
+            cellMask: number | string;
+            /** Format: int32 */
+            cellsVisited: number | string;
+            isNewConquest: boolean;
         };
         /** @description Error in RFC 7807 format. The app translates `code` into a Spanish message (LLD §3.4). */
         ApiProblem: {
@@ -2525,6 +2537,12 @@ export interface components {
             /** Format: double */
             elevationM: null | number | string;
         };
+        SubCellResponse: {
+            /** Format: int32 */
+            position: number | string;
+            geometry: components["schemas"]["ZoneGeometry"];
+            isVisited: boolean;
+        };
         /** @enum {unknown} */
         SummaryPeriod: "week" | "month" | "year";
         SummaryResponse: {
@@ -2587,6 +2605,7 @@ export interface components {
         ZoneDetailResponse: {
             h3: string;
             geometry: components["schemas"]["ZoneGeometry"];
+            subCells: components["schemas"]["SubCellResponse"][];
             center: (number | string)[];
             status: components["schemas"]["ZoneStatus"];
             myProgress: components["schemas"]["ZoneProgressResponse"];

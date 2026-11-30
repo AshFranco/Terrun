@@ -111,6 +111,66 @@ public sealed class TerritoryEndpointsTests(MigratedDatabaseFixture database) : 
         Assert.Equal(7, detail.GetProperty("geometry").GetProperty("coordinates")[0].GetArrayLength());
     }
 
+    // CTZ-44 (P-13): the 7 sub-cells come with their hexagon and whether the runner visited them (mask 1,0,2,3 = 15)
+    [Fact]
+    public async Task Detail_ZoneInProgress_ListsTheSevenSubCellsWithTheirGeometryAndVisits()
+    {
+        var zone = TestZone.Fresh();
+        await RunAsync(zone, hoursAgo: 34, 1, 0, 2, 0, 3);
+
+        var subCells = (await GetJsonAsync($"/api/v1/zones/{zone.Hex}")).GetProperty("subCells").EnumerateArray().ToList();
+
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6], subCells.Select(c => c.GetProperty("position").GetInt32()));
+        Assert.Equal([true, true, true, true, false, false, false], subCells.Select(c => c.GetProperty("isVisited").GetBoolean()));
+        Assert.All(subCells, c => Assert.Equal(7, c.GetProperty("geometry").GetProperty("coordinates")[0].GetArrayLength()));
+    }
+
+    // CTZ-44 (P-09): the zones of the activity, the sub-cells it added and the zone it conquered; only for the owner
+    [Fact]
+    public async Task ActivityDetail_Owner_SeesTheZonesAndSubCellsOfTheActivityAndOthersDoNot()
+    {
+        var zone = TestZone.Fresh();
+        var first = await RunAsync(zone, hoursAgo: 34, 1, 0, 2, 0, 3);
+        var second = await RunAsync(zone, hoursAgo: 32, 0, 4, 0, 4);
+
+        var firstZone = Assert.Single((await GetJsonAsync($"/api/v1/activities/{first.Id}")).GetProperty("territory").GetProperty("zones").EnumerateArray());
+        var secondZone = Assert.Single((await GetJsonAsync($"/api/v1/activities/{second.Id}")).GetProperty("territory").GetProperty("zones").EnumerateArray());
+
+        Assert.Equal((zone.Hex, 15, 4, false), ZoneOf(firstZone));
+        Assert.Equal((zone.Hex, 17, 2, true), ZoneOf(secondZone));
+
+        var patch = new HttpRequestMessage(HttpMethod.Patch, $"/api/v1/activities/{second.Id}") { Content = JsonContent.Create(new { visibility = "public" }) };
+        patch.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+        Assert.Equal(HttpStatusCode.OK, (await _app.Client.SendAsync(patch, Ct)).StatusCode);
+        await using var other = new AuthTestApp(database);
+        var otherToken = (await other.RegisterOkAsync(AuthTestApp.NewEmail())).GetProperty("accessToken").GetString()!;
+
+        var seenByOther = await GetJsonAsync($"/api/v1/activities/{second.Id}", otherToken);
+
+        Assert.Equal(JsonValueKind.Null, seenByOther.GetProperty("territory").ValueKind);
+    }
+
+    // RNF-04: the territory of the profile and the map answer in less than 500 ms (p95)
+    [Fact]
+    public async Task MyTerritoryAndConquests_RunnerWithSeveralZones_AnswerUnder500MsAtP95()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            await RunAsync(TestZone.Fresh(), hoursAgo: 60 - (i * 2), TestZone.AllSubCells);
+        }
+
+        var times = new List<TimeSpan>();
+        foreach (var url in Enumerable.Repeat(new[] { "/api/v1/me/territory", "/api/v1/me/conquests", "/api/v1/me/owned-zones" }, 20).SelectMany(u => u))
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            await GetJsonAsync(url);
+            times.Add(clock.Elapsed);
+        }
+
+        var p95 = times.Order().ElementAt((int)Math.Ceiling(times.Count * 0.95) - 1);
+        Assert.True(p95 < TimeSpan.FromMilliseconds(500), $"p95 = {p95}");
+    }
+
     // P-15: an owned zone is at risk when its points start to expire within territory.at_risk_days (7) days
     [Fact]
     public async Task MyTerritory_ConqueredOwnedInProgressAndAtRisk_CountsEachZone()
@@ -299,6 +359,9 @@ public sealed class TerritoryEndpointsTests(MigratedDatabaseFixture database) : 
 
     private static DateOnly DayOf(DateTimeOffset instant) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById("America/Santo_Domingo")).DateTime);
+
+    private static (string, int, int, bool) ZoneOf(JsonElement zone) =>
+        (zone.GetProperty("h3").GetString()!, zone.GetProperty("cellMask").GetInt32(), zone.GetProperty("cellsVisited").GetInt32(), zone.GetProperty("isNewConquest").GetBoolean());
 
     private static (string, Guid) ItemOf(JsonElement page)
     {

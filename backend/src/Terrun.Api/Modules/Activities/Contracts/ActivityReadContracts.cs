@@ -36,7 +36,14 @@ public sealed record ActivityResponse(
     string? Device,
     string? AppVersion,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? ProcessedAt);
+    DateTimeOffset? ProcessedAt,
+    ActivityTerritoryResponse? Territory);
+
+// CTZ-44 (P-09): the zones this activity touched, the sub-cells it visited in each (bit n = sub-cell n) and whether it
+// conquered the zone. Only for the owner: the zones near the start and the end would reveal what the 200 m trim hides
+public sealed record ActivityTerritoryResponse(IReadOnlyList<ActivityZoneResponse> Zones);
+
+public sealed record ActivityZoneResponse(string H3, int CellMask, int CellsVisited, bool IsNewConquest);
 
 public sealed record SplitResponse(short Number, decimal DistanceM, int DurationS, int PaceSPerKm, decimal? ElevationM);
 

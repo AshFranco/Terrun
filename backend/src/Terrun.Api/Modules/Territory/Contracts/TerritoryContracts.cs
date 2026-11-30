@@ -47,9 +47,13 @@ public sealed record ZoneFeatureCollection(string Type, IReadOnlyList<ZoneFeatur
 // RF-21 (P-13): the 7 sub-cells of the zone for the runner; bit n of cellMask = sub-cell n
 public sealed record ZoneProgressResponse(int CellMask, int VisitedCells, int ConquestThreshold);
 
+// RF-21 (P-13): one of the 7 sub-cells, with its hexagon, so the app draws them without an H3 library
+public sealed record SubCellResponse(int Position, ZoneGeometry Geometry, bool IsVisited);
+
 public sealed record ZoneDetailResponse(
     string H3,
     ZoneGeometry Geometry,
+    IReadOnlyList<SubCellResponse> SubCells,
     double[] Center,
     ZoneStatus Status,
     ZoneProgressResponse MyProgress,

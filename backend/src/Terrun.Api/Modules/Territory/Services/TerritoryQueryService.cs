@@ -106,12 +106,15 @@ public sealed class TerritoryQueryService(TerrunDbContext db, SystemSettingsRead
         var boundary = H3Grid.ZoneBoundary(zoneH3);
         var center = H3Grid.ZoneCenter(zoneH3);
         var visited = progress?.VisitedCells ?? 0;
+        var mask = progress?.CellMask ?? 0;
         return new ZoneDetailResponse(
             H3Grid.ToHex(zoneH3),
-            new ZoneGeometry(ZoneGeometry.PolygonType, [[.. boundary.Append(boundary[0]).Select(p => new[] { p.Lon, p.Lat })]]),
+            Polygon(boundary),
+            [.. Enumerable.Range(0, H3Grid.SubCellsPerZone)
+                .Select(position => new SubCellResponse(position, Polygon(H3Grid.SubCellBoundary(zoneH3, position)), (mask & ZoneMask.Bit(position)) != 0))],
             [center.Lon, center.Lat],
             StatusOf(userId, owner?.Id, visited, conqueredAt is not null),
-            new ZoneProgressResponse(progress?.CellMask ?? 0, visited, rules.ConquestThreshold),
+            new ZoneProgressResponse(mask, visited, rules.ConquestThreshold),
             conqueredAt,
             totalConquerors,
             owner,
@@ -291,6 +294,10 @@ public sealed class TerritoryQueryService(TerrunDbContext db, SystemSettingsRead
         : isConquered ? ZoneStatus.Conquered
         : visited > 0 ? ZoneStatus.InProgress
         : ZoneStatus.Free;
+
+    // GeoJSON polygon: [lon, lat], closed (the first vertex repeated at the end)
+    private static ZoneGeometry Polygon(IReadOnlyList<Terrun.Engine.Tracks.GeoPoint> boundary) =>
+        new(ZoneGeometry.PolygonType, [[.. boundary.Append(boundary[0]).Select(p => new[] { p.Lon, p.Lat })]]);
 
     private static ZoneGeometry ToGeometry(Polygon polygon) =>
         new(ZoneGeometry.PolygonType, [[.. polygon.ExteriorRing.Coordinates.Select(c => new[] { c.X, c.Y })]]);
