@@ -70,6 +70,7 @@ public sealed class ActivityEditService(
             .SingleAsync(cancellationToken);
         if (activity.Status == ActivityStatus.Processed)
         {
+            await Platform.RunnerLock.AcquireAsync(db, activity.UserId, cancellationToken);
             await SubtractFromTotalsAsync(activity, cancellationToken);
 
             // LLD §4.5 (CTZ-40): its sub-cells leave the masks and a zone that falls below the threshold is no longer conquered

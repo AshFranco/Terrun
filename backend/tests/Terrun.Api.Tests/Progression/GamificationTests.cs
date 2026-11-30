@@ -81,6 +81,42 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
         Assert.Single(await _app.QueryAsync(db => db.UserAchievements.Where(u => u.UserId == _a.Id && u.AchievementId == Guid.Parse("7e70a000-0000-4000-8000-000000000001")).ToListAsync(Ct)));
     }
 
+    // Two activities of the same runner processed at once (the queue and the hourly job): each medal and each challenge is
+    // paid and alerted once. Short activities (no territory) so the lock of the territory stage does not serialize them
+    [Fact]
+    public async Task Process_TwoActivitiesAtOnce_UnlockAndCompleteOnlyOnce()
+    {
+        await using var app = new AuthTestApp(database, Activities.ActivityTestServices.RemoveQueueWorker);
+
+        // Everyone registers before the clock moves: tokens are issued with the test clock but validated with the real one
+        var runners = new List<(Guid, string)>();
+        for (var i = 0; i < 4; i++)
+        {
+            var session = await app.RegisterOkAsync(AuthTestApp.NewEmail());
+            runners.Add((session.GetProperty("user").GetProperty("id").GetGuid(), session.GetProperty("accessToken").GetString()!));
+        }
+
+        foreach (var (userId, token) in runners)
+        {
+            var challenge = await AddChallengeAsync(ChallengeMetric.Activities, goal: 1, app);
+            var enroll = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/challenges/{challenge}/enrollment");
+            enroll.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            await app.Client.SendAsync(enroll, Ct);
+
+            // Small clock steps: the access token lives 15 minutes of the test clock
+            app.Clock.Advance(TimeSpan.FromMinutes(1));
+            var first = await TerritoryTestKit.UploadAsync(app, token, TestZone.Fresh().Centers, 0, [1, 0]);
+            app.Clock.Advance(TimeSpan.FromMinutes(2));
+            var second = await TerritoryTestKit.UploadAsync(app, token, TestZone.Fresh().Centers, 0, [1, 0]);
+            await Task.WhenAll(ProcessAsync(app, first), ProcessAsync(app, second));
+
+            Assert.Equal(1, await app.QueryAsync(db => db.Notifications.CountAsync(n => n.UserId == userId && n.Type == NotificationType.Achievement, Ct)));
+            Assert.Equal(1, await app.QueryAsync(db => db.Notifications.CountAsync(n => n.UserId == userId && n.Type == NotificationType.ChallengeCompleted, Ct)));
+            Assert.Equal(50 + 123, await app.QueryAsync(db => db.XpTransactions
+                .Where(t => t.UserId == userId && (t.Reason == XpReason.Achievement || t.Reason == XpReason.Challenge)).SumAsync(t => t.Amount, Ct)));
+        }
+    }
+
     // "Al alba": an activity that started before 07:00 in the game calendar (06:00 AST = 10:00 UTC)
     [Fact]
     public async Task Run_StartedAtSixInTheMorning_UnlocksDawnPatrol()
@@ -240,10 +276,12 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
     }
 
     // A challenge of its own for each test, active around the test clock
-    private Task<Guid> AddChallengeAsync(ChallengeMetric metric, decimal goal, int endedDaysAgo = -1, short days = 7, string? title = null) =>
-        _app.QueryAsync(async db =>
+    private Task<Guid> AddChallengeAsync(ChallengeMetric metric, decimal goal, AuthTestApp app) => AddChallengeAsync(metric, goal, app: app, endedDaysAgo: -1);
+
+    private Task<Guid> AddChallengeAsync(ChallengeMetric metric, decimal goal, int endedDaysAgo = -1, short days = 7, string? title = null, AuthTestApp? app = null) =>
+        (app ?? _app).QueryAsync(async db =>
         {
-            var now = _app.Clock.GetUtcNow();
+            var now = (app ?? _app).Clock.GetUtcNow();
             var challenge = new Challenge
             {
                 Id = Guid.CreateVersion7(),
@@ -260,6 +298,12 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
             await db.SaveChangesAsync(Ct);
             return challenge.Id;
         });
+
+    private static async Task ProcessAsync(AuthTestApp app, Guid activityId)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        Assert.True(await scope.ServiceProvider.GetRequiredService<Terrun.Api.Modules.Activities.Processing.ActivityProcessor>().ProcessAsync(activityId, Ct));
+    }
 
     private async Task RunJobAsync<T>()
         where T : Terrun.Api.Jobs.IScheduledJob
