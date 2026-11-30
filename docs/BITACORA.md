@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — CTZ-105 Foto de perfil
+- Hecho: `POST /me/photo/upload-url` (URL prefirmada PUT de 5 min que firma tipo y tamaño exacto, clave nueva `profiles/{userId}/{uuid}.ext`), `PUT /me/photo` (confirma revisando el archivo en el bucket; borra la foto anterior) y `DELETE /me/photo`; `photoUrl` = `R2__PublicBaseUrl` + clave. Firma SigV4 propia; sin R2 configurado responde `503 SERVICE_UNAVAILABLE` (código nuevo). LLD v1.29 (§3.2, §3.3, §3.4, §4.5, §7.3, §8, §10) y tipos de la app regenerados.
+- Evidencia: 453 pruebas en verde. `S3RequestSignerTests` reproduce el ejemplo oficial de AWS; `ProfilePhotoTests` (23) sube de verdad a un servidor S3 que valida firmas (Versity Gateway en contenedor; las imágenes de MinIO ya no están disponibles): el bucket rechaza otro tamaño, otro tipo, otra clave y una URL vencida. Mutaciones (no firmar el tamaño, no validar el dueño de la clave, no borrar la foto anterior) → cada una la detecta una prueba.
+- Decisiones: D-50.
+- Siguiente paso: Ashley crea la cuenta y el bucket público de R2 y carga `R2__*` en Render; Diana agrega la fila de CTZ-105 en `docs/03-BACKLOG.md`; QA verifica.
+
 ## 2026-11-30 — Ashley — Check `mobile` obligatorio
 - Hecho: `mobile` pasa a ser check requerido en `development` y `main` (antes solo `autoria`, `integridad` y `backend`); guía §8, `CONTRIBUTING.md` y LLD §1 (v1.28) actualizados. PR #157 (estado del S3 y enlaces legales) mergeado y verificado en QA: `/api/v1/legal/current` devuelve los enlaces `blob/HEAD` y ambos abren (200).
 - Evidencia: `gh api .../required_status_checks` → `["autoria","backend","integridad","mobile"]`.

@@ -45,6 +45,7 @@ internal sealed class DomainExceptionHandler(IProblemDetailsService problemDetai
         UnauthorizedException e => (StatusCodes.Status401Unauthorized, e.Code, e.Message),
         BusinessRuleException e => (StatusCodes.Status422UnprocessableEntity, e.Code, e.Message),
         PayloadTooLargeException e => (StatusCodes.Status413PayloadTooLarge, e.Code, e.Message),
+        ServiceUnavailableException e => (StatusCodes.Status503ServiceUnavailable, e.Code, e.Message),
         DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, ErrorCodes.ConcurrencyConflict, null),
         BadHttpRequestException e when e.StatusCode == StatusCodes.Status413PayloadTooLarge =>
             (e.StatusCode, ErrorCodes.PayloadTooLarge, null),

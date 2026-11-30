@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.28
+version: 1.29
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.29 | 30/11/2026 | Foto de perfil (CTZ-105, D-50): `POST /me/photo/upload-url`, `PUT` y `DELETE /me/photo`, error `503 SERVICE_UNAVAILABLE`, variables `R2__PublicBaseUrl`, `R2__Region` y `Photos__*` | Ashley |
 | 1.28 | 30/11/2026 | Check `mobile` obligatorio en `main` y `development` (D-49) | Ashley |
 | 1.27 | 30/11/2026 | Logros, rachas y retos (CTZ-70, D-47): semilla de CTZ-37, `GamificationStep`, rachas por semana ISO (AST), retos recurrentes (`challenge.recurrence_days`, `created_by` nulo = sistema), endpoints de `/achievements` y `/challenges`, logros en el muro y avisos | Ashley |
 | 1.26 | 30/11/2026 | Muro (CTZ-61, D-46): `GET /feed` de la comunidad mientras no exista «seguir» (actividades, conquistas, dominios y robos), recorte de 200 m compartido con `/route`, perfiles privados fuera de la vista de terceros en toda la API e índices del muro | Ashley |
@@ -321,7 +322,9 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 |---|---|---|---|---|
 | GET | `/me` | aut | Usuario, perfil, preferencias y estadísticas propias | P0 |
 | PATCH | `/me/profile` | aut | Actualiza el perfil | P0 |
-| POST | `/me/photo/upload-url` | aut | URL firmada de R2 para subir la foto | P1 |
+| POST | `/me/photo/upload-url` | aut | URL firmada de R2 para subir la foto (tipo y tamaño fijos) | P1 |
+| PUT | `/me/photo` | aut | Confirma la foto subida (la API la revisa en el bucket) | P1 |
+| DELETE | `/me/photo` | aut | Quita la foto del perfil y del bucket | P1 |
 | PUT | `/me/preferences` | aut | Actualiza las preferencias | P0 |
 | GET | `/me/privacy-zones` | aut | Lista las zonas de privacidad | P1 |
 | POST | `/me/privacy-zones` | aut | Crea una zona de privacidad | P1 |
@@ -451,7 +454,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/health` | pub | Salud de la API y de la base de datos | P0 |
 | POST | `/internal/jobs/run` | clave | Ejecuta los trabajos programados vencidos; lo llama GitHub Actions cada hora con `X-Jobs-Key` (§6, D-25). Fuera de `/api/v1` y de Swagger | P0 |
 
-**Total: 117 operaciones** (109 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
+**Total: 119 operaciones** (111 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
 
 ## 3.3 Ejemplos de contrato
 
@@ -534,8 +537,17 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 **PATCH `/me/profile`** (CTZ-16, D-32): *JSON merge patch* (RFC 7396). Un campo que no viene queda igual; un `null` explícito (o un texto en blanco) borra un campo opcional. Campos: `displayName`, `handle`, `bio`, `city`, `country`, `birthDate`, `sex`, `weightKg`, `heightCm`, `isPrivate`. Responde `200 OK` con el mismo cuerpo de `GET /me`.
 
 - `displayName`: hasta 60 caracteres, no se puede borrar. `handle`: mismas reglas del registro, no se puede borrar; puede cambiarse cuando esté libre y cada cambio queda en `audit_log` (`handle_changed`). `bio` hasta 300 y `city` hasta 80 caracteres. `country`: ISO 3166-1 alfa-2 (se guarda en mayúsculas). `birthDate`: desde 1900 y con 18 años cumplidos (D-28). `sex`: `female`, `male`, `other` o `undisclosed`, no se puede borrar. `weightKg`: de 25 a 300 con hasta 2 decimales. `heightCm`: de 100 a 250. `isPrivate`: no se puede borrar.
-- La foto **no** se cambia aquí: llega con `/me/photo/upload-url` (P1), para no aceptar URL externas. Un `photoUrl` en el cuerpo se ignora.
+- La foto **no** se cambia aquí: llega con `/me/photo/upload-url` y `PUT /me/photo` (CTZ-105), para no aceptar URL externas. Un `photoUrl` en el cuerpo se ignora.
 - Errores: `400 VALIDATION_ERROR` (con `errors` por campo), `409 HANDLE_TAKEN`, `401` sin token.
+
+**Foto de perfil** (CTZ-105, D-50): la app sube la imagen directo al bucket de R2; la API nunca recibe los bytes.
+
+1. **POST `/me/photo/upload-url`** `{ "contentType": "image/jpeg", "sizeBytes": 183402 }` → `200 OK` `{ uploadUrl, method: "PUT", headers: { "Content-Type", "Content-Length" }, key, expiresAt }`. `contentType`: `image/jpeg`, `image/png` o `image/webp`; `sizeBytes` de 1 a `Photos__MaxBytes` (5 MB). La URL vale `Photos__UploadUrlMinutes` (5 min), sirve solo para la clave `profiles/{userId}/{uuid}.{jpg|png|webp}` (una nueva en cada subida) y lleva firmados el tipo y el tamaño exacto: el bucket rechaza (`403`) otro tipo, otro tamaño, otra clave o una URL vencida.
+2. La app hace `PUT uploadUrl` con esas cabeceras y la imagen como cuerpo.
+3. **PUT `/me/photo`** `{ "key": "profiles/.../....jpg" }` → `200 OK` con el cuerpo de `GET /me`. La API exige que la clave sea del propio usuario y del formato de arriba, y revisa el archivo en el bucket (que exista, tipo permitido, tamaño ≤ máximo; si no cumple, lo borra). Solo entonces `profile.photo_url` guarda la **clave** y se borra la foto anterior del bucket. Repetir la misma clave no cambia nada.
+- **DELETE `/me/photo`** → `204` (también si no había foto): quita la foto del perfil y borra el archivo.
+- `photoUrl` en las respuestas = `R2__PublicBaseUrl` + `/` + clave (bucket público con caché de Cloudflare, §7.2: la foto la ve todo el mundo, también en perfiles privados).
+- Errores: `400 VALIDATION_ERROR` (tipo o tamaño no permitido; clave ajena, inventada, sin archivo o con un archivo que no es imagen), `401` sin token, `503 SERVICE_UNAVAILABLE` si R2 no está configurado.
 
 **Lectura y edición de actividades** (CTZ-32, D-38)
 
@@ -618,6 +630,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 | 422 | `BUSINESS_RULE_VIOLATION` | Regla violada (por ejemplo, quitar al último admin de un club) |
 | 429 | `RATE_LIMITED` | Demasiadas solicitudes |
 | 500 | `INTERNAL_ERROR` | Error no controlado (con `traceId` para soporte) |
+| 503 | `SERVICE_UNAVAILABLE` | Falta un servicio externo que la operación necesita (por ejemplo, R2 sin configurar para la foto, CTZ-105) |
 
 # 4. Algoritmos
 
@@ -794,7 +807,7 @@ Notas de la implementación (CTZ-70, D-47):
 ## 4.5 Eliminación de una actividad o de una cuenta
 
 - **Actividad:** se borran sus visitas; se recalcula el `cell_mask` de `zone_progress` en las zonas afectadas a partir de las visitas restantes; si la zona queda por debajo del umbral, se elimina la conquista; se recalcula el dominio; se revierte su XP con transacciones de tipo `adjustment`. Desde CTZ-40 se hacen las tres primeras partes (también `first_visit_at` y `last_visit_at`, y se descuentan `user_stats.zones_conquered` y `zone.total_conquerors`); si otras actividades siguen cubriendo el umbral, la conquista se conserva con `activity_id` nulo. El dominio se recalcula con CTZ-50 y el XP con CTZ-51.
-- **Cuenta:** `status = deleted` y revocación inmediata de las sesiones. `AccountDeletionJob` elimina en 24 h las actividades, puntos, visitas, progreso, conquistas, datos sociales y notificaciones del usuario; recalcula el dominio de sus zonas (con `zone_event` y `user_stats.zones_owned` de los nuevos dueños), descuenta `zone.total_conquerors` de sus conquistas y anonimiza el registro de `app_user` (el correo se reemplaza por un hash) para conservar la integridad de la auditoría.
+- **Cuenta:** `status = deleted` y revocación inmediata de las sesiones. `AccountDeletionJob` elimina en 24 h las actividades, puntos, visitas, progreso, conquistas, datos sociales, notificaciones y la foto de perfil del bucket (CTZ-105) del usuario; recalcula el dominio de sus zonas (con `zone_event` y `user_stats.zones_owned` de los nuevos dueños), descuenta `zone.total_conquerors` de sus conquistas y anonimiza el registro de `app_user` (el correo se reemplaza por un hash) para conservar la integridad de la auditoría.
 
 # 5. App móvil: diseño detallado
 
@@ -913,6 +926,7 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 ## 7.3 Otros controles
 
 - Validación de todas las entradas (FluentValidation) y límites de tamaño de los cuerpos (2 MB en general, 8 MB para `POST /activities`).
+- Fotos (CTZ-105, D-50): solo claves del propio bucket, nunca URL externas; la URL de subida vive 5 min, sirve para una sola clave nueva y lleva firmados el tipo y el tamaño y la API revisa el archivo antes de aceptarlo. Las llaves de R2 viven solo en Render.
 - CORS cerrado (la app nativa no lo necesita; Swagger solo en QA).
 - Cabeceras de seguridad; HSTS en producción.
 - Los logs no registran coordenadas, tokens ni contraseñas.
@@ -929,7 +943,8 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 | `Apple__ClientId`, `Apple__TeamId` | Validación de Sign in with Apple |
 | `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUsername`, `Email__SmtpPassword`, `Email__Sender`, `Email__SenderName` | Envío por SMTP con cualquier proveedor (D-26). Sin `Email__SmtpHost` no se envían correos: en `Development` el código aparece en el log y en los demás ambientes solo se registra que no se envió |
 | `Expo__AccessToken` | Envío de push; opcional, solo si el proyecto de Expo exige "enhanced push security" (D-45) |
-| `R2__Endpoint`, `R2__AccessKey`, `R2__SecretKey`, `R2__Bucket` | Almacenamiento de fotos |
+| `R2__Endpoint`, `R2__AccessKey`, `R2__SecretKey`, `R2__Bucket`, `R2__PublicBaseUrl`, `R2__Region` | Fotos de perfil (CTZ-105, D-50). `R2__Endpoint` = `https://<cuenta>.r2.cloudflarestorage.com`; `R2__PublicBaseUrl` = dirección pública del bucket (r2.dev o dominio propio); `R2__Region` = `auto` por defecto. Sin los cinco primeros, los endpoints de la foto responden `503` y el resto de la API funciona |
+| `Photos__MaxBytes`, `Photos__UploadUrlMinutes` | Tamaño máximo de la foto (5 MB) y vigencia de la URL de subida (5 min) |
 | `Jobs__Key` | Clave de al menos 32 caracteres que exige `POST /internal/jobs/run` (§6); **secreta**, en Render y como secreto `JOBS_KEY` del repositorio. Sin ella la API arranca, pero no ejecuta trabajos programados. El workflow `jobs.yml` también necesita la variable de repositorio `JOBS_API_URL` |
 | `Jobs__Key` | Clave que exige `POST /internal/jobs/run`; la misma va como secreto en GitHub Actions (§6) |
 | `ASPNETCORE_ENVIRONMENT` | `Development` en local, `Staging` en QA (con Swagger) y `Production` en producción (sin Swagger) |
@@ -984,7 +999,7 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `verification_token` | `/auth/register`, `/auth/forgot-password`, `/auth/resend-verification` | `/auth/verify-email`, `/auth/reset-password` | P-04, P-05 |
 | `legal_document` | `/admin/legal` | `/legal/current` | P-01, P-02, P-32 |
 | `consent` | `/auth/register`, `/me/consents` | `/me`, `/me/export` | P-02, P-32 |
-| `profile` | `/auth/register`, `PATCH /me/profile`, `/me/photo/upload-url` | `/me`, `/users/{id}`, `/users?search=` | P-15, P-16, P-17, P-19 |
+| `profile` | `/auth/register`, `PATCH /me/profile`, `/me/photo/upload-url`, `PUT`/`DELETE /me/photo` | `/me`, `/users/{id}`, `/users?search=` | P-15, P-16, P-17, P-19 |
 | `user_preference` | `PUT /me/preferences` | `/me`, `ActivityProcessorJob` (visibilidad por defecto), `PushDispatchJob` | P-08, P-30 |
 | `privacy_zone` | `/me/privacy-zones` | `/activities/{id}/route`, `/feed` | P-31, P-11 |
 | `user_stats` | `ActivityProcessorJob`, `StreakJob` | `/me`, `/users/{id}`, `/leaderboards` | P-15, P-16, P-23, P-24 |

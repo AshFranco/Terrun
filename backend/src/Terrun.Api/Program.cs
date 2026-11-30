@@ -21,7 +21,7 @@ builder.Services.AddApiOpenApi();
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddPlatformModule();
 builder.AddIdentityModule();
-builder.Services.AddProfilesModule();
+builder.Services.AddProfilesModule(builder.Configuration);
 builder.Services.AddActivitiesModule();
 builder.Services.AddTerritoryModule();
 builder.Services.AddProgressionModule();

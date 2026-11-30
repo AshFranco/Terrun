@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Terrun.Api.Modules.Identity.Validators;
 using Terrun.Api.Modules.Profiles.Contracts;
+using Terrun.Api.Modules.Profiles.Photos;
 using Terrun.Api.Modules.Profiles.Validators;
 using Terrun.Domain.Errors;
 using Terrun.Domain.Profiles;
@@ -11,7 +12,7 @@ using Terrun.Infrastructure.Persistence;
 namespace Terrun.Api.Modules.Profiles.Services;
 
 // RF-07: the runner reads and edits their own profile. Every query filters by the caller's id, taken from the token
-public sealed class ProfileService(TerrunDbContext db)
+public sealed class ProfileService(TerrunDbContext db, IPhotoStorage photoStorage)
 {
     private const string _handleUniqueConstraint = "uk_profile_handle";
 
@@ -65,7 +66,15 @@ public sealed class ProfileService(TerrunDbContext db)
                     stats.LastActivityAt)))
             .SingleOrDefaultAsync(cancellationToken);
 
-        return me ?? throw new NotFoundException("The account has no profile.");
+        if (me is null)
+        {
+            throw new NotFoundException("The account has no profile.");
+        }
+
+        // CTZ-105: the table keeps the key of our bucket; the app gets the public address
+        return me.Profile.PhotoUrl is { } key
+            ? me with { Profile = me.Profile with { PhotoUrl = photoStorage.PublicUrl(key)?.AbsoluteUri } }
+            : me;
     }
 
     public async Task<MeResponse> UpdateProfileAsync(Guid userId, UpdateProfileRequest request, IPAddress? ip, CancellationToken cancellationToken)
