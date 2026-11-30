@@ -54,6 +54,22 @@ public sealed class ApiConventionsTests : IAsyncDisposable
         Assert.True(errors.TryGetProperty("distanceM", out _));
     }
 
+    // D-42: a number written as text is rejected, so the OpenAPI can type numbers as numbers only
+    [Fact]
+    public async Task PostValidated_NumberWrittenAsText_ReturnsValidationErrorOnTheField()
+    {
+        using var client = CreateClient();
+
+        var response = await client.PostAsync(
+            $"{_probe}/validated",
+            new StringContent("""{"email":"runner@example.test","distanceM":"5"}""", Encoding.UTF8, "application/json"),
+            Ct);
+        var problem = await ReadProblemAsync(response);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(problem.GetProperty("errors").TryGetProperty("distanceM", out _));
+    }
+
     [Fact]
     public async Task PostValidated_MalformedJson_ReturnsValidationError()
     {

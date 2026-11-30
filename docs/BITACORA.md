@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — Números estrictos en el JSON de la API (D-42)
+- Hecho: `JsonNumberHandling.Strict` en la API; el OpenAPI ya no tipa los números como `number | string` y `mobile/src/api/schema.d.ts` regenerado (0 apariciones de `number | string`). LLD v1.22 (§3.1).
+- Evidencia: pruebas nuevas (`PostValidated_NumberWrittenAsText_…` y `GetOpenApiDocument_AnyNumber_IsTypedOnlyAsANumber`) que fallan sin el cambio y pasan con él; `typecheck`, `lint` y pruebas de la app en verde.
+- Siguiente paso: PR después de fusionar #150 (esta rama sale de la de CTZ-41).
+
 ## 2026-11-29 — Ashley — CTZ-41 Endpoints del mapa y del territorio
 - Hecho: `GET /zones?bbox=` (GeoJSON con el estado para el corredor), `GET /zones/{h3}` (máscara, conquista, conquistadores y top 5 de 30 días), `GET /me/territory` y `GET /me/conquests` (cursor). Motor: `H3Grid.ToHex`, `TryParseZone` y `EstimateZonesInBox`. D-41, LLD v1.21. Tipos de la app regenerados.
 - Evidencia: 314 pruebas en verde (34 nuevas: `TerritoryEndpointsTests`, `H3GridTests` y OpenAPI); unas 2.000 zonas en el bbox responden en menos de 1 s (RNF-05); bbox de 1° × 1° → `422 BBOX_TOO_LARGE`.
