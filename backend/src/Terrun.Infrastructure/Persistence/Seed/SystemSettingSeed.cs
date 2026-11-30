@@ -39,7 +39,7 @@ internal static class SystemSettingSeed
         Setting("xp.conquest", "50", "XP per conquered zone"),
         Setting("xp.ownership", "30", "XP for gaining the ownership of a zone"),
         Setting("xp.steal", "40", "XP for stealing a zone"),
-        Setting("xp.level_curve", """{"base":100,"exponent":1.5}""", "XP for level n = base * n^exponent", isPublic: true),
+        Setting("xp.level_curve", """{"base":100,"exponent":1.5}""", "Level n + 1 starts at base * n^exponent XP, rounded up; everyone starts at level 1", isPublic: true),
         Setting("calories.default_weight_kg", "70", "Weight used when the profile has none, in kg"),
         Setting("map.max_zones_per_bbox", "2000", "Maximum zones per map query"),
         Setting("privacy.route_trim_m", "200", "Meters hidden at the start and at the end of a route seen by other users", isPublic: true, updatedAt: _routeTrimAddedAt),

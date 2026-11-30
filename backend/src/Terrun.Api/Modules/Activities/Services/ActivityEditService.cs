@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Activities.Contracts;
 using Terrun.Api.Modules.Activities.Processing;
+using Terrun.Api.Modules.Progression.Services;
 using Terrun.Api.Modules.Territory.Services;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Errors;
@@ -15,7 +16,8 @@ public sealed class ActivityEditService(
     TerrunDbContext db,
     ProcessingSettings processing,
     ActivityQueryService queries,
-    TerritoryLedger territory)
+    TerritoryLedger territory,
+    XpLedger xp)
 {
     public async Task<ActivityResponse> UpdateAsync(Guid viewerId, Guid activityId, UpdateActivityRequest request, CancellationToken cancellationToken)
     {
@@ -70,7 +72,10 @@ public sealed class ActivityEditService(
 
             // LLD §4.5 (CTZ-40): its sub-cells leave the masks and a zone that falls below the threshold is no longer conquered
             var rules = await processing.TerritoryRulesAsync(cancellationToken);
-            await territory.RevertAsync(activity.UserId, activity.Id, rules.ConquestThreshold, cancellationToken);
+            var lostConquests = await territory.RevertAsync(activity.UserId, activity.Id, rules.ConquestThreshold, cancellationToken);
+
+            // LLD §4.5 and MT-13 (CTZ-51): its distance XP and the XP of the conquests it lost go back
+            await xp.RevertActivityAsync(activity.UserId, activity.Id, lostConquests, cancellationToken);
         }
 
         await db.Activities.Where(a => a.Id == activityId).ExecuteDeleteAsync(cancellationToken);

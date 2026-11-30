@@ -462,6 +462,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/xp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["XpResponse"];
+                        "application/json": components["schemas"]["XpResponse"];
+                        "text/json": components["schemas"]["XpResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -2599,8 +2675,31 @@ export interface components {
         };
         /** @enum {unknown} */
         Visibility: "public" | "followers" | "private";
+        XpMovement: {
+            reason: components["schemas"]["XpReason"];
+            /** Format: int32 */
+            amount: number;
+            /** Format: uuid */
+            activityId: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         XpPublicSettings: {
             levelCurve: components["schemas"]["LevelCurvePublicSettings"];
+        };
+        /** @enum {unknown} */
+        XpReason: "distance" | "conquest" | "ownership" | "steal" | "achievement" | "challenge" | "adjustment";
+        XpResponse: {
+            /** Format: int32 */
+            totalXp: number;
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            currentLevelXp: number;
+            /** Format: int32 */
+            nextLevelXp: number;
+            items: components["schemas"]["XpMovement"][];
+            nextCursor: null | string;
         };
         ZoneDetailResponse: {
             h3: string;

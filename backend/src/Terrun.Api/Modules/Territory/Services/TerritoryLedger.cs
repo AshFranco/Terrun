@@ -3,7 +3,9 @@ using NetTopologySuite;
 using NetTopologySuite.Geometries;
 using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Platform.Services;
+using Terrun.Api.Modules.Progression.Services;
 using Terrun.Domain.Activities;
+using Terrun.Domain.Progression;
 using Terrun.Domain.Territory;
 using Terrun.Engine.Territory;
 using Terrun.Infrastructure.Persistence;
@@ -13,7 +15,12 @@ namespace Terrun.Api.Modules.Territory.Services;
 // LLD §4.2 and §4.5 (CTZ-40, D-40): writes what a route conquers and takes it back when the activity is deleted. Always
 // inside the caller's transaction. The territory changes of one runner go one at a time (advisory lock on the runner),
 // so a deletion that recalculates a mask never misses the visits of an activity being processed at the same moment
-public sealed class TerritoryLedger(TerrunDbContext db, SystemSettingsReader settings, TimeProvider clock)
+public sealed class TerritoryLedger(
+    TerrunDbContext db,
+    SystemSettingsReader settings,
+    TimeProvider clock,
+    XpLedger xp,
+    ProgressionSettings progression)
 {
     private const int _wgs84Srid = 4326;
 
@@ -98,12 +105,28 @@ public sealed class TerritoryLedger(TerrunDbContext db, SystemSettingsReader set
             """)
             .ToListAsync(cancellationToken);
         await AddConquerorsAsync(userId, [.. conquered], +1, cancellationToken);
+
+        // LLD §4.2 and §4.4 (CTZ-51): +xp.conquest for each new conquest, once (reference conquest:<id>)
+        if (conquered.Count > 0)
+        {
+            var rules = await progression.XpRulesAsync(cancellationToken);
+            var ids = await db.Conquests.AsNoTracking()
+                .Where(c => c.UserId == userId && conquered.Contains(c.ZoneH3))
+                .Select(c => c.Id)
+                .ToListAsync(cancellationToken);
+            foreach (var id in ids)
+            {
+                await xp.GrantAsync(userId, XpReason.Conquest, rules.Conquest, XpLedger.ConquestPrefix + id, activityId, cancellationToken);
+            }
+        }
+
         return conquered;
     }
 
     // LLD §4.5: called before the activity row is deleted (its visits go with it, on cascade). Rebuilds the masks of the
     // zones it touched from the remaining visits and takes back the conquests that fall below the threshold (MT-13)
-    public async Task RevertAsync(Guid userId, Guid activityId, int conquestThreshold, CancellationToken cancellationToken)
+    // Returns the conquests it took back, so their XP is reverted too (CTZ-51)
+    public async Task<IReadOnlyList<Guid>> RevertAsync(Guid userId, Guid activityId, int conquestThreshold, CancellationToken cancellationToken)
     {
         await LockRunnerAsync(userId, cancellationToken);
         var zones = await db.CellVisits.AsNoTracking()
@@ -113,7 +136,7 @@ public sealed class TerritoryLedger(TerrunDbContext db, SystemSettingsReader set
             .ToArrayAsync(cancellationToken);
         if (zones.Length == 0)
         {
-            return;
+            return [];
         }
 
         await db.CellVisits.Where(v => v.ActivityId == activityId).ExecuteDeleteAsync(cancellationToken);
@@ -139,18 +162,16 @@ public sealed class TerritoryLedger(TerrunDbContext db, SystemSettingsReader set
             """,
             cancellationToken);
 
-        var lost = await db.Database.SqlQuery<long>(
-            $"""
-            DELETE FROM conquest c
-            WHERE c.user_id = {userId} AND c.zone_h3 = ANY({zones})
-              AND NOT EXISTS (
-                  SELECT 1 FROM zone_progress p
-                  WHERE p.user_id = c.user_id AND p.zone_h3 = c.zone_h3 AND p.visited_cells >= {conquestThreshold})
-            RETURNING c.zone_h3 AS "Value"
-            """)
+        var lost = await db.Conquests.AsNoTracking()
+            .Where(c => c.UserId == userId && zones.Contains(c.ZoneH3)
+                && !db.ZoneProgress.Any(p => p.UserId == c.UserId && p.ZoneH3 == c.ZoneH3 && p.VisitedCells >= conquestThreshold))
+            .Select(c => new { c.Id, c.ZoneH3 })
             .ToListAsync(cancellationToken);
-        await AddConquerorsAsync(userId, [.. lost], -1, cancellationToken);
+        var lostIds = lost.Select(c => c.Id).ToList();
+        await db.Conquests.Where(c => lostIds.Contains(c.Id)).ExecuteDeleteAsync(cancellationToken);
+        await AddConquerorsAsync(userId, [.. lost.Select(c => c.ZoneH3)], -1, cancellationToken);
         await RecalculateOwnershipAsync(zones, activity: null, cancellationToken);
+        return lostIds;
     }
 
     // LLD §4.3 (CTZ-50, D-43): the nightly job recalculates every zone that has an owner, so points that leave the window
@@ -228,15 +249,16 @@ public sealed class TerritoryLedger(TerrunDbContext db, SystemSettingsReader set
                 _ => ZoneEventType.LostInactivity,
             };
             var eventActivity = activity is not null && activity.UserId == verdict.OwnerId ? activity.Id : (Guid?)null;
-            await AddEventAsync(zone, type, verdict.OwnerId, current.OwnerId, eventActivity, verdict.OwnerPoints, now, cancellationToken);
+            var eventId = await AddEventAsync(zone, type, verdict.OwnerId, current.OwnerId, eventActivity, verdict.OwnerPoints, now, cancellationToken);
+            await PayOwnershipXpAsync(type, verdict.OwnerId, eventId, eventActivity, cancellationToken);
             await MoveOwnedZoneAsync(current.OwnerId, verdict.OwnerId, isSteal: verdict.Change == OwnershipChange.Stolen, cancellationToken);
         }
     }
 
-    private Task AddEventAsync(
+    private async Task<long> AddEventAsync(
         long zone, ZoneEventType type, Guid? userId, Guid? previousOwnerId, Guid? activityId, int points, DateTimeOffset at, CancellationToken cancellationToken)
     {
-        db.ZoneEvents.Add(new ZoneEvent
+        var zoneEvent = new ZoneEvent
         {
             ZoneH3 = zone,
             Type = type,
@@ -245,8 +267,26 @@ public sealed class TerritoryLedger(TerrunDbContext db, SystemSettingsReader set
             ActivityId = activityId,
             Points = points,
             OccurredAt = at,
-        });
-        return db.SaveChangesAsync(cancellationToken);
+        };
+        db.ZoneEvents.Add(zoneEvent);
+        await db.SaveChangesAsync(cancellationToken);
+        return zoneEvent.Id;
+    }
+
+    // LLD §4.3 and §4.4 (CTZ-51): +xp.ownership when the zone is gained, +xp.steal when it is stolen (MT-10); also when
+    // the change comes from the nightly job or a deletion. Once per event
+    private async Task PayOwnershipXpAsync(ZoneEventType type, Guid? ownerId, long eventId, Guid? activityId, CancellationToken cancellationToken)
+    {
+        if (ownerId is not { } owner || type is not (ZoneEventType.OwnershipGained or ZoneEventType.Stolen))
+        {
+            return;
+        }
+
+        var rules = await progression.XpRulesAsync(cancellationToken);
+        var (reason, amount, prefix) = type == ZoneEventType.Stolen
+            ? (XpReason.Steal, rules.Steal, XpLedger.StealPrefix)
+            : (XpReason.Ownership, rules.Ownership, XpLedger.OwnershipPrefix);
+        await xp.GrantAsync(owner, reason, amount, prefix + eventId, activityId, cancellationToken);
     }
 
     // user_stats.zones_owned of both runners and total_steals of the one who stole (P-15, rankings of CTZ-42)
