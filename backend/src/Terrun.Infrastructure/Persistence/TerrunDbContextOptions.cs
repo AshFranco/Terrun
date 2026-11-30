@@ -34,7 +34,9 @@ internal static class TerrunDbContextOptions
             .MapEnum<ZoneEventType>("zone_event_type")
             .MapEnum<XpReason>("xp_reason")
             .MapEnum<DevicePlatform>("device_platform")
-            .MapEnum<NotificationType>("notification_type"))
+            .MapEnum<NotificationType>("notification_type")
+            .MapEnum<AchievementCategory>("achievement_category")
+            .MapEnum<ChallengeMetric>("challenge_metric"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection

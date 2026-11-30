@@ -12,6 +12,13 @@ public static class ProgressionModule
         services.AddScoped<XpLedger>();
         services.AddScoped<XpQueryService>();
         services.AddScoped<IScheduledJob, XpReconciliationJob>();
+        services.AddScoped<StreakService>();
+        services.AddScoped<AchievementService>();
+        services.AddScoped<AchievementQueryService>();
+        services.AddScoped<ChallengeProgressService>();
+        services.AddScoped<ChallengeService>();
+        services.AddScoped<IScheduledJob, StreakJob>();
+        services.AddScoped<IScheduledJob, ChallengeCloseJob>();
 
         return services;
     }

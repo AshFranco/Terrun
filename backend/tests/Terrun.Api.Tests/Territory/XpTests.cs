@@ -41,14 +41,16 @@ public sealed class XpTests(MigratedDatabaseFixture database) : IAsyncLifetime
         var activity = await TerritoryTestKit.RunAsync(_app, _a.Token, zone.Centers, 40, TestZone.AllSubCells);
         var distanceXp = (int)Math.Floor((double)activity.DistanceM!.Value * 10 / 1000);
 
-        var movements = await MovementsAsync(_a.Id);
+        // Medals (CTZ-70) are checked in GamificationTests
+        var movements = (await MovementsAsync(_a.Id)).Where(m => m.Reason != XpReason.Achievement).ToList();
+        var medalXp = (await MovementsAsync(_a.Id)).Where(m => m.Reason == XpReason.Achievement).Sum(m => m.Amount);
 
         Assert.Equal(
             [(XpReason.Distance, distanceXp), (XpReason.Conquest, 50), (XpReason.Ownership, 30)],
             movements.Select(m => (m.Reason, m.Amount)).Order());
         Assert.All(movements, m => Assert.Equal(activity.Id, m.ActivityId));
-        Assert.Equal(distanceXp + 80, activity.XpEarned);
-        Assert.Equal(distanceXp + 80, await TotalXpAsync(_a.Id));
+        Assert.Equal(distanceXp + 80 + medalXp, activity.XpEarned);
+        Assert.Equal(distanceXp + 80 + medalXp, await TotalXpAsync(_a.Id));
     }
 
     // MT-10: B steals the zone from A: +40 XP of the steal for B; A keeps what it earned
@@ -109,8 +111,7 @@ public sealed class XpTests(MigratedDatabaseFixture database) : IAsyncLifetime
         await RunReconciliationAsync();
 
         Assert.Equal(expected, await TotalXpAsync(_a.Id));
-        Assert.Equal(3, (await MovementsAsync(_a.Id)).Count);
-        Assert.Equal(expected >= 100 ? 2 : 1, await LevelAsync(_a.Id));
+        Assert.Equal(new Terrun.Engine.Progression.LevelCurve(100, 1.5).LevelFor(expected), await LevelAsync(_a.Id));
     }
 
     // P-24 and CTZ-57: the level and the bar to the next one come from the curve of the seed (D-44)
@@ -126,8 +127,10 @@ public sealed class XpTests(MigratedDatabaseFixture database) : IAsyncLifetime
         var total = page1.GetProperty("totalXp").GetInt32();
 
         Assert.Equal(await TotalXpAsync(_a.Id), total);
-        Assert.Equal(total >= 100 ? 2 : 1, page1.GetProperty("level").GetInt32());
-        Assert.Equal((100, 283), (page1.GetProperty("currentLevelXp").GetInt32(), page1.GetProperty("nextLevelXp").GetInt32()));
+        var curve = new Terrun.Engine.Progression.LevelCurve(100, 1.5);
+        var level = curve.LevelFor(total);
+        Assert.Equal(level, page1.GetProperty("level").GetInt32());
+        Assert.Equal((curve.XpForLevel(level), curve.XpForLevel(level + 1)), (page1.GetProperty("currentLevelXp").GetInt32(), page1.GetProperty("nextLevelXp").GetInt32()));
         Assert.Equal(2, page1.GetProperty("items").GetArrayLength());
         // Two runs in two new zones: distance + conquest + ownership each = 6 movements, 2 per page
         Assert.Equal(2, page2.GetProperty("items").GetArrayLength());

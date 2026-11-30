@@ -20,6 +20,7 @@ public static class ActivitiesModule
         services.AddScoped<IActivityProcessingStep, TerritoryStep>();
         services.AddScoped<IActivityProcessingStep, ProgressionStep>();
         services.AddScoped<IActivityProcessingStep, StatsStep>();
+        services.AddScoped<IActivityProcessingStep, GamificationStep>();
         services.AddSingleton<ActivityQueue>();
         services.AddScoped<ActivityProcessor>();
         services.AddScoped<IScheduledJob, ActivityProcessorJob>();

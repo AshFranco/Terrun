@@ -8,4 +8,16 @@ public static class NotificationTexts
 
     public static string ZoneStolenBody(string thiefHandle) =>
         $"@{thiefHandle} ahora domina una de tus zonas. ¡Sal a correr y recupérala!";
+
+    public const string AchievementTitle = "¡Nuevo logro!";
+
+    public static string AchievementBody(string name, int xp) => $"Desbloqueaste «{name}» (+{xp} XP).";
+
+    public const string ChallengeCompletedTitle = "¡Reto completado!";
+
+    public static string ChallengeCompletedBody(string title, int xp) => $"Completaste «{title}» (+{xp} XP).";
+
+    public const string ChallengeNewTitle = "Nuevo reto";
+
+    public static string ChallengeNewBody(string title) => $"Empezó una nueva edición de «{title}». ¡Inscríbete!";
 }

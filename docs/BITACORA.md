@@ -14,6 +14,14 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — CTZ-70 Logros, rachas y retos
+- Hecho: tablas `achievement`, `user_achievement`, `challenge` (con `recurrence_days`) y `challenge_participant` con la semilla de CTZ-37 (20 logros, 3 retos recurrentes desde el 1-dic); motor `StreakCalculator` y `AchievementRule`; etapa `GamificationStep` (racha, progreso de retos, logros y `xp_earned`); `StreakJob` (lunes 00:10) y `ChallengeCloseJob` (cada hora, abre la siguiente edición); `GET /achievements`, `GET /users/{id}/achievements`, `GET /challenges`, `GET /challenges/{id}`, `POST`/`DELETE /challenges/{id}/enrollment`, `GET /challenges/{id}/standings`; logros en el muro y avisos `achievement`, `challenge_completed` y `challenge_new`. D-47, LLD v1.27.
+- Decisión de la usuaria: retos recurrentes. CTZ-93 (límites de barrios) queda para Diana; CTZ-94 espera esa entrega.
+- Hallazgo: la conciliación diaria no reponía el XP perdido de logros y retos → corregido.
+- Evidencia: 428 pruebas en verde (nuevas: `GamificationTests`, `StreakCalculatorTests`, `AchievementRuleTests`).
+- Para Diana (CTZ-93, issue #55): OpenStreetMap solo tiene el punto de cada barrio (Naco tiene algunos polígonos catastrales o postales; Serrallés no aparece) y la capa oficial de barrios de la ONE del Censo 2010 es de acceso restringido. Pistas: anexo I de la Ordenanza 18-2025 del ADN (plan de desarrollo urbano de los sectores, en adn.gob.do), el documento del ADN «Barrios y sub-barrios del Distrito Nacional» y los mapas por barrio de citypopulation.de.
+- Siguiente paso: PR de CTZ-70; CTZ-94 cuando Diana entregue CTZ-93.
+
 ## 2026-11-30 — Ashley — CTZ-61 Muro de actividad
 - Hecho: `GET /feed` (comunidad mientras no exista «seguir»): actividades propias y públicas, conquistas, dominios y robos, con cursor por (hora, id); `RouteView` compartido con `/activities/{id}/route` para el recorte de 200 m; perfiles privados fuera de la vista de terceros en toda la API (`ActivityVisibility`); índices del muro (migración `AddFeedIndexes`). D-46, LLD v1.26.
 - Decisión de la usuaria: muro de la comunidad pública.
