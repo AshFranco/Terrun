@@ -33,6 +33,9 @@ internal sealed class ActivityConfiguration : IEntityTypeConfiguration<Activity>
         builder.HasIndex(a => a.CreatedAt).HasFilter("status = 'pending'").HasDatabaseName("ix_activity_pending_created_at");
         builder.HasIndex(a => a.Route).HasMethod("gist");
 
+        // The community feed (CTZ-61): processed activities, newest first
+        builder.HasIndex(a => a.EndedAt).IsDescending().HasFilter("status = 'processed'").HasDatabaseName("ix_activity_processed_ended_at");
+
         builder.ToTable(table => table.HasCheckConstraint("ck_activity_ended_after_started", "ended_at > started_at"));
         builder.HasOne<AppUser>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Shoe>().WithMany().HasForeignKey(a => a.ShoeId).OnDelete(DeleteBehavior.SetNull);

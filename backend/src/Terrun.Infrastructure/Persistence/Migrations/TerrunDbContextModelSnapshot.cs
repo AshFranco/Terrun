@@ -193,6 +193,11 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_activity_pending_created_at")
                         .HasFilter("status = 'pending'");
 
+                    b.HasIndex("EndedAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_activity_processed_ended_at")
+                        .HasFilter("status = 'processed'");
+
                     b.HasIndex("Route")
                         .HasDatabaseName("ix_activity_route");
 
@@ -1702,6 +1707,10 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.HasIndex("ActivityId")
                         .HasDatabaseName("ix_conquest_activity_id");
 
+                    b.HasIndex("ConqueredAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_conquest_conquered_at");
+
                     b.HasIndex("ZoneH3")
                         .HasDatabaseName("ix_conquest_zone_h3");
 
@@ -1813,6 +1822,11 @@ namespace Terrun.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ActivityId")
                         .HasDatabaseName("ix_zone_event_activity_id");
+
+                    b.HasIndex("OccurredAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_zone_event_feed_occurred_at")
+                        .HasFilter("type IN ('ownership_gained', 'stolen')");
 
                     b.HasIndex("PreviousOwnerId")
                         .HasDatabaseName("ix_zone_event_previous_owner_id");

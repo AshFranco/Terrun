@@ -17,7 +17,7 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
     public async Task<ActivityResponse> GetAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
         var activity = await (
-            from a in db.Activities.AsNoTracking().Where(ActivityVisibility.VisibleTo(viewerId))
+            from a in db.Activities.AsNoTracking().Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles))
             join p in db.Profiles.AsNoTracking() on a.UserId equals p.UserId
             where a.Id == activityId
             select new ActivityResponse(
@@ -80,31 +80,18 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
     public async Task<RouteResponse> GetRouteAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
         var activity = await db.Activities.AsNoTracking()
-            .Where(ActivityVisibility.VisibleTo(viewerId))
+            .Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles))
             .Where(a => a.Id == activityId)
             .Select(a => new { a.UserId, a.Route })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotFound();
         var trimM = await settings.GetAsync<int>(SystemSettingsReader.PrivacyRouteTrimM, cancellationToken);
-        if (activity.Route is null)
-        {
-            return new RouteResponse(RouteResponse.FeatureType, null, new RouteProperties(IsTrimmed: false, trimM));
-        }
-
-        IReadOnlyList<GeoPoint> points = [.. activity.Route.Coordinates.Select(c => new GeoPoint(c.Y, c.X))];
-        var isOwner = activity.UserId == viewerId;
-        if (!isOwner)
-        {
-            points = RouteTrimmer.TrimForOthers(points, trimM);
-        }
-
-        var geometry = points.Count >= 2 ? new RouteGeometry(RouteGeometry.LineStringType, [.. points.Select(p => new[] { p.Lon, p.Lat })]) : null;
-        return new RouteResponse(RouteResponse.FeatureType, geometry, new RouteProperties(IsTrimmed: !isOwner, trimM));
+        return RouteView.For(activity.Route, activity.UserId == viewerId, trimM);
     }
 
     public async Task<IReadOnlyList<SplitResponse>> GetSplitsAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
-        if (!await db.Activities.Where(ActivityVisibility.VisibleTo(viewerId)).AnyAsync(a => a.Id == activityId, cancellationToken))
+        if (!await db.Activities.Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles)).AnyAsync(a => a.Id == activityId, cancellationToken))
         {
             throw NotFound();
         }

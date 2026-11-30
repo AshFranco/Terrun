@@ -1992,6 +1992,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FeedPage"];
+                        "application/json": components["schemas"]["FeedPage"];
+                        "text/json": components["schemas"]["FeedPage"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities": {
         parameters: {
             query?: never;
@@ -2791,7 +2867,7 @@ export interface components {
             zones: components["schemas"]["ActivityZoneResponse"][];
         };
         /** @enum {unknown} */
-        ActivityType: "run" | "jog" | "walk" | null;
+        ActivityType: "run" | "jog" | "walk";
         ActivityUploadResponse: {
             /** Format: uuid */
             id: string;
@@ -2879,6 +2955,48 @@ export interface components {
         };
         /** @enum {unknown} */
         DevicePlatform: "android" | "ios";
+        FeedActivity: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["ActivityType"];
+            title: null | string;
+            /** Format: double */
+            distanceM: null | number;
+            /** Format: int32 */
+            movingTimeS: null | number;
+            /** Format: int32 */
+            avgPaceSPerKm: null | number;
+            /** Format: int16 */
+            newZones: number;
+            /** Format: int32 */
+            xpEarned: number;
+            route: components["schemas"]["RouteResponse"];
+        };
+        FeedItem: {
+            id: string;
+            kind: components["schemas"]["FeedItemKind"];
+            /** Format: date-time */
+            occurredAt: string;
+            runner: components["schemas"]["FeedRunner"];
+            activity: null | components["schemas"]["FeedActivity"];
+            zone: null | components["schemas"]["FeedZone"];
+            previousOwner: null | components["schemas"]["FeedRunner"];
+        };
+        /** @enum {unknown} */
+        FeedItemKind: "activity" | "conquest" | "ownership_gained" | "zone_stolen";
+        FeedPage: {
+            items: components["schemas"]["FeedItem"][];
+            nextCursor: null | string;
+        };
+        FeedRunner: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+        };
+        FeedZone: {
+            h3: string;
+            center: number[];
+        };
         GpsPointRequest: {
             /** Format: int32 */
             seq: number;

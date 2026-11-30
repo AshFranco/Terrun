@@ -1,0 +1,55 @@
+using Microsoft.AspNetCore.Mvc;
+using Terrun.Api.Modules.Activities.Contracts;
+using Terrun.Domain.Activities;
+
+namespace Terrun.Api.Modules.Feed.Contracts;
+
+// LLD §3.3 (M6, CTZ-61, D-46; P-14, CTZ-65): the community feed. Neighborhood crowns (CTZ-94) and achievements (CTZ-70)
+// will be new kinds of the same list
+public enum FeedItemKind
+{
+    Activity,
+    Conquest,
+    OwnershipGained,
+    ZoneStolen,
+}
+
+// LLD §7.2: of another runner only the @handle is shown in the feed
+public sealed record FeedRunner(Guid Id, string Handle);
+
+public sealed record FeedZone(string H3, double[] Center);
+
+// Route: complete for the owner, without the first and last privacy.route_trim_m meters for anyone else (MT-21)
+public sealed record FeedActivity(
+    Guid Id,
+    ActivityType Type,
+    string? Title,
+    decimal? DistanceM,
+    int? MovingTimeS,
+    int? AvgPaceSPerKm,
+    short NewZones,
+    int XpEarned,
+    RouteResponse Route);
+
+public sealed record FeedItem(
+    string Id,
+    FeedItemKind Kind,
+    DateTimeOffset OccurredAt,
+    FeedRunner Runner,
+    FeedActivity? Activity,
+    FeedZone? Zone,
+    FeedRunner? PreviousOwner);
+
+public sealed record FeedPage(IReadOnlyList<FeedItem> Items, string? NextCursor);
+
+public sealed class FeedQuery
+{
+    public const int DefaultLimit = 20;
+    public const int MaxLimit = 50;
+
+    [FromQuery(Name = "limit")]
+    public int Limit { get; set; } = DefaultLimit;
+
+    [FromQuery(Name = "cursor")]
+    public string? Cursor { get; set; }
+}

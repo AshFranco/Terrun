@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.25
+version: 1.26
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.26 | 30/11/2026 | Muro (CTZ-61, D-46): `GET /feed` de la comunidad mientras no exista «seguir» (actividades, conquistas, dominios y robos), recorte de 200 m compartido con `/route`, perfiles privados fuera de la vista de terceros en toda la API e índices del muro | Ashley |
 | 1.25 | 29/11/2026 | Notificaciones (CTZ-62, D-45): tablas `push_device`, `notification` y `push_ticket`; aviso `zone_stolen`; contrato de `/me/devices` y `/me/notifications`; `PushDispatchJob` con recibos de Expo; preferencias que silencian el push | Ashley |
 | 1.24 | 29/11/2026 | XP y niveles (CTZ-51, D-44): tabla `xp_transaction`, curva de niveles (se empieza en 1), referencias únicas, etapa `ProgressionStep`, reversión al borrar, `XpReconciliationJob` y `GET /me/xp` | Ashley |
 | 1.23 | 29/11/2026 | Dominio de 30 días (CTZ-50, D-43): tablas `zone_ownership` y `zone_event`, recálculo al procesar y al borrar, `NightlyOwnershipJob`, zonas en riesgo (`territory.at_risk_days`, `territory.at_risk_margin`), `GET /zones/{h3}/events` y `GET /me/owned-zones`; `subCells` en `/zones/{h3}` y `territory` en `/activities/{id}` (P-09 y P-13) | Ashley |
@@ -334,7 +335,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/activities/{id}` | aut | Detalle, estado del procesamiento y resultados | P0 |
 | PATCH | `/activities/{id}` | aut | Edita título, descripción, tipo, visibilidad y zapatilla (dueño) | P0 |
 | DELETE | `/activities/{id}` | aut | Elimina la actividad y recalcula su territorio (dueño) | P0 |
-| GET | `/activities/{id}/route` | aut | Ruta en GeoJSON; para terceros sin los primeros ni los últimos `privacy.route_trim_m` metros ni los puntos en sus zonas de privacidad (§7.2) | P0 |
+| GET | `/activities/{id}/route` | aut | Ruta en GeoJSON; para terceros sin los primeros ni los últimos `privacy.route_trim_m` metros ni los puntos en sus zonas de privacidad (§7.2; las zonas de privacidad se aplican cuando exista su CRUD, CTZ-75, D-46) | P0 |
 | GET | `/activities/{id}/splits` | aut | Splits por km | P0 |
 | GET | `/activities/{id}/gpx` | aut | Exporta la actividad en GPX (dueño) | P1 |
 | GET | `/me/activities` | aut | Historial propio (paginado, filtros por tipo y fecha) | P0 |
@@ -372,7 +373,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/me/follow-requests` | aut | Solicitudes pendientes | P1 |
 | POST | `/me/follow-requests/{userId}/accept` | aut | Acepta una solicitud | P1 |
 | POST | `/me/follow-requests/{userId}/reject` | aut | Rechaza una solicitud | P1 |
-| GET | `/feed` | aut | Actividades de las personas que sigo y propias (cursor) | P1 |
+| GET | `/feed` | aut | Muro: propias y de la comunidad (actividades públicas, conquistas, dominios y robos) mientras no exista `follow`; después, de las personas que sigo (cursor, D-46) | P1 |
 | POST | `/activities/{id}/kudos` | aut | Da kudos | P1 |
 | DELETE | `/activities/{id}/kudos` | aut | Quita el kudos | P1 |
 | GET | `/activities/{id}/kudos` | aut | Lista quién dio kudos | P1 |
@@ -536,7 +537,7 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 
 **Lectura y edición de actividades** (CTZ-32, D-38)
 
-- **Visibilidad (§7.2):** el dueño ve todas sus actividades, en cualquier estado. Los demás solo ven las `processed` con visibilidad `public`; `followers` es solo del dueño hasta que exista `follow` (parte social, P1). Lo que no existe y lo que no se puede ver responden igual: `404 NOT_FOUND`.
+- **Visibilidad (§7.2):** el dueño ve todas sus actividades, en cualquier estado. Los demás solo ven las `processed` con visibilidad `public` de corredores sin perfil privado (D-46); `followers` es solo del dueño hasta que exista `follow` (parte social, P2). Lo que no existe y lo que no se puede ver responden igual: `404 NOT_FOUND`.
 - **GET `/activities/{id}`:** `200` con `id`, `owner { id, displayName, handle }`, `isOwner`, `type`, `title`, `description`, `visibility`, `status`, `statusReason` (`anticheat`, `too_short`, `processing_failed` o `null`), `startedAt`, `endedAt`, las métricas (`elapsedTimeS`, `movingTimeS`, `distanceM`, `avgPaceSPerKm`, `maxSpeedMps`, `elevationGainM`, `elevationLossM`, `calories`; nulas mientras la actividad está `pending`), `newZones`, `xpEarned`, `createdAt` y `processedAt`. `shoeId`, `device` y `appVersion` solo se le devuelven al dueño.
 - **GET `/activities/{id}/route`:** GeoJSON `{ "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[lon, lat], …] } | null, "properties": { "isTrimmed", "trimM" } }`. El dueño recibe la ruta completa; los demás, sin los primeros ni los últimos `privacy.route_trim_m` metros, y `geometry: null` si la ruta mide `2 × privacy.route_trim_m` o menos (MT-21). También es `null` mientras la actividad no está procesada.
 - **GET `/activities/{id}/splits`:** `[{ number, distanceM, durationS, paceSPerKm, elevationM }]` en orden.
@@ -589,6 +590,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **GET `/zones/{h3}/events?limit=`** (P-13, CTZ-54): `[{ type, user: { id, handle } | null, previousOwner: { id, handle } | null, points, occurredAt }]`, del más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto).
 - **GET `/me/xp?limit=&cursor=`** (P-24, CTZ-57; D-44): `{ totalXp, level, currentLevelXp, nextLevelXp, items: [{ reason, amount, activityId, createdAt }], nextCursor }`, del movimiento más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto); `cursor` = el `nextCursor` anterior. La barra de progreso va de `currentLevelXp` a `nextLevelXp`.
 - **Notificaciones (CTZ-62, D-45; P-06, P-27, CTZ-64, CTZ-65):** `POST /me/devices` (`{ expoToken: "ExponentPushToken[…]", platform: "android" | "ios" }`) → `204`; si el token era de otra cuenta, pasa al corredor actual y se reactiva. `DELETE /me/devices/{token}` (token codificado en la URL) → `204`, idempotente, solo borra el del corredor. `GET /me/notifications?limit=&cursor=` → `{ items: [{ id, type, title, body, data, readAt, createdAt }], nextCursor }`, de la más reciente a la más antigua; `data` es el enlace interno (`{ type: "zone_stolen", h3, zoneEventId }` abre P-13). `GET /me/notifications/unread-count` → `{ count }`. `POST /me/notifications/{id}/read` → `204` (idempotente; `404` si no es del corredor) y `POST /me/notifications/read-all` → `204`. El push lleva el mismo `data` más `notificationId`.
+- **GET `/feed?limit=&cursor=`** (P-14, CTZ-65; CTZ-61, D-46): el muro de la comunidad mientras no exista `follow`. Trae las actividades `processed` propias (de cualquier visibilidad), las `processed` y `public` de corredores sin perfil privado, y todas las conquistas, dominios ganados y robos (el territorio es público, §7.2). `{ items: [{ id, kind, occurredAt, runner: { id, handle }, activity, zone, previousOwner }], nextCursor }`, del más reciente al más antiguo; `kind` = `activity` (con `activity: { id, type, title, distanceM, movingTimeS, avgPaceSPerKm, newZones, xpEarned, route }`), `conquest`, `ownership_gained` o `zone_stolen` (con `zone: { h3, center }` y, en un robo, `previousOwner`). La `route` es la misma de `/activities/{id}/route`: completa para el dueño y sin los primeros ni los últimos `privacy.route_trim_m` metros para los demás. `limit` de 1 a 50 (20 por defecto). Las coronas de barrio (CTZ-94) y los logros (CTZ-70) serán nuevos `kind` de la misma lista.
 - **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
 
 ## 3.4 Catálogo de errores
@@ -891,7 +893,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | Actividad `followers` | El dueño y sus seguidores con estado `accepted` |
 | Actividad `private` | Solo el dueño (sigue sumando territorio) |
 | Ruta de una actividad, vista por terceros | Se ocultan los primeros y los últimos `privacy.route_trim_m` metros, medidos sobre el recorrido completo de la actividad (no por segmento), y los puntos dentro de las zonas de privacidad del dueño. Si la ruta mide `2 × privacy.route_trim_m` o menos, a terceros no se les devuelve trazo. Se aplica al leer (`/activities/{id}/route`, `/feed` y cualquier vista futura), así que un cambio del parámetro aplica a todas las actividades. El dueño ve su ruta completa (D-29) |
-| Perfil privado | Nombre, foto y nivel para todos; el resto solo para seguidores aceptados |
+| Perfil privado | Nombre, foto y nivel para todos; el resto solo para seguidores aceptados. Mientras no exista `follow`, sus actividades no las ve nadie más, ni en `/activities/{id}` ni en `/feed`; su territorio sigue siendo público (D-46) |
 | Territorio (dueño de una zona) | Público, porque es la mecánica del juego. Solo se muestran el @handle y los puntos |
 | Endpoints `/admin/*` | Según el rol (`moderator` o `admin`), verificado con políticas de autorización |
 
@@ -985,10 +987,10 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `neighborhood_ruler` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/neighborhoods`, `/neighborhoods/{id}`, `/me/neighborhoods` | P-07, P-34, P-27 |
 | `cell_visit` | `ActivityProcessorJob` | Cálculo de dominio, `/zones/{h3}` (top 5) | P-13 |
 | `zone_progress` | `ActivityProcessorJob` | `/zones` (`myProgress`), `/zones/{h3}` | P-07, P-13 |
-| `conquest` | `ActivityProcessorJob` | `/me/conquests`, `/me/territory`, `/activities/{id}` | P-09, P-15 |
+| `conquest` | `ActivityProcessorJob` | `/me/conquests`, `/me/territory`, `/activities/{id}`, `/feed` | P-09, P-14, P-15 |
 | `zone_ownership` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/zones`, `/me/owned-zones`, `/users/{id}/territory`, `/clubs/{id}/territory`, `/leaderboards` | P-07, P-13, P-15, P-16, P-21, P-23 |
-| `zone_event` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/zones/{h3}/events` | P-13, P-27 |
-| `follow` | `/users/{id}/follow`, `/me/follow-requests/*` | `/feed`, `/followers`, `/following`, visibilidad, `/leaderboards?scope=friends` | P-14, P-16, P-18, P-23 |
+| `zone_event` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/zones/{h3}/events`, `/feed` | P-13, P-14, P-27 |
+| `follow` | `/users/{id}/follow`, `/me/follow-requests/*` | `/feed` (cuando exista, P2; hoy el muro es de la comunidad, D-46), `/followers`, `/following`, visibilidad, `/leaderboards?scope=friends` | P-14, P-16, P-18, P-23 |
 | `kudos` | `/activities/{id}/kudos` | `/activities/{id}/kudos`, `/feed` | P-11, P-14 |
 | `comment` | `/activities/{id}/comments`, `DELETE /comments/{id}` | `/activities/{id}/comments` | P-11 |
 | `user_block` | `/users/{id}/block` | `/me/blocked-users`, todas las reglas de visibilidad | P-16, P-31 |
