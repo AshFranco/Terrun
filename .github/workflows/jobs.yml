@@ -2,9 +2,9 @@ name: Jobs
 
 # LLD §6 (D-25): the external trigger of the scheduled jobs. Render free sleeps after 15 minutes without traffic, so its
 # own timers never fire; this workflow wakes the API every hour and asks it to run the jobs that are due.
-# Minute 17 keeps away from minute 00, when GitHub delays scheduled workflows the most. Scheduled workflows run from the
-# default branch (development), so this triggers QA. Needs the repository variable JOBS_API_URL (for example
-# https://terrun-api-qa.onrender.com) and the secret JOBS_KEY, equal to Jobs__Key in Render.
+# Minute 17 keeps away from minute 00, when GitHub delays scheduled workflows the most. One run wakes both environments
+# (CTZ-53): QA needs the variable JOBS_API_URL and the secret JOBS_KEY; production needs JOBS_API_URL_PROD and
+# JOBS_KEY_PROD. Each key is equal to Jobs__Key of its service in Render. One environment failing does not stop the other.
 on:
   schedule:
     - cron: "17 * * * *"
@@ -18,21 +18,42 @@ concurrency:
 
 jobs:
   run:
+    name: run (${{ matrix.environment }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - environment: qa
+            url_variable: JOBS_API_URL
+            key_secret: JOBS_KEY
+            required: true
+          # Optional until the first release to main brings /internal/jobs/run (docs/06-PRODUCCION.md)
+          - environment: prod
+            url_variable: JOBS_API_URL_PROD
+            key_secret: JOBS_KEY_PROD
+            required: false
     env:
-      API_URL: ${{ vars.JOBS_API_URL }}
-      JOBS_KEY: ${{ secrets.JOBS_KEY }}
+      API_URL: ${{ vars[matrix.url_variable] }}
+      JOBS_KEY: ${{ secrets[matrix.key_secret] }}
     steps:
       - name: Check configuration
+        id: config
         run: |
-          if [ -z "$API_URL" ] || [ -z "$JOBS_KEY" ]; then
-            echo "::error::Set the variable JOBS_API_URL and the secret JOBS_KEY in the repository settings."
+          if [ -n "$API_URL" ] && [ -n "$JOBS_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ matrix.required }}" = "true" ]; then
+            echo "::error::Set the variable ${{ matrix.url_variable }} and the secret ${{ matrix.key_secret }} in the repository settings."
             exit 1
+          else
+            echo "::notice::${{ matrix.environment }} skipped: ${{ matrix.url_variable }} or ${{ matrix.key_secret }} is not set."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
       # A cold start on Render takes about a minute; wait up to 3 minutes for /health
       - name: Wake up the API
+        if: steps.config.outputs.enabled == 'true'
         run: |
           for attempt in $(seq 1 18); do
             if curl --silent --fail --max-time 10 "$API_URL/health" | grep -q Healthy; then
@@ -45,6 +66,7 @@ jobs:
           exit 1
 
       - name: Run the due jobs
+        if: steps.config.outputs.enabled == 'true'
         run: |
           status=$(curl --silent --show-error --max-time 300 --output response.json --write-out "%{http_code}" \
             --request POST --header "X-Jobs-Key: $JOBS_KEY" "$API_URL/api/v1/internal/jobs/run")
