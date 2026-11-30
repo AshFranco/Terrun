@@ -85,4 +85,27 @@ public sealed class OpenApiTests
         Assert.True(publicSettings.GetProperty("properties").TryGetProperty("xp", out _));
         Assert.True(publicSettings.GetProperty("properties").TryGetProperty("privacy", out _));
     }
+
+    // CTZ-41 (LLD §3.3, D-41): the map endpoints publish camelCase queries, the 422 of a box too large and the zone
+    // statuses of the app in snake_case
+    [Fact]
+    public async Task GetOpenApiDocument_TerritoryEndpoints_DeclareQueriesErrorsAndZoneStatuses()
+    {
+        await using var factory = new TerrunApiFactory(TerrunApiFactory.UnreachableDatabase);
+        using var client = factory.CreateClient();
+
+        var document = await client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", TestContext.Current.CancellationToken);
+        var paths = document.GetProperty("paths");
+        var map = paths.GetProperty("/api/v1/zones").GetProperty("get");
+        var conquests = paths.GetProperty("/api/v1/me/conquests").GetProperty("get");
+        var statuses = document.GetProperty("components").GetProperty("schemas").GetProperty("ZoneStatus").GetProperty("enum");
+
+        Assert.Equal(["bbox"], map.GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
+        Assert.True(map.GetProperty("responses").TryGetProperty("422", out _));
+        Assert.True(map.TryGetProperty("security", out _));
+        Assert.Equal(["limit", "cursor"], conquests.GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
+        Assert.True(paths.TryGetProperty("/api/v1/zones/{h3}", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/me/territory", out _));
+        Assert.Equal(["free", "in_progress", "conquered", "owned_by_me", "owned_by_other"], statuses.EnumerateArray().Select(v => v.GetString()));
+    }
 }

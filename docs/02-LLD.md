@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.20
+version: 1.21
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.21 | 29/11/2026 | Mapa y territorio (CTZ-41, D-41): contrato de `/zones?bbox=`, `/zones/{h3}`, `/me/territory` y `/me/conquests`; límite del bbox por área; zona como índice H3 en hexadecimal | Ashley |
 | 1.20 | 29/11/2026 | Motor de territorio (CTZ-40, D-40): tablas `zone`, `cell_visit`, `zone_progress` y `conquest`; librería H3 del motor; `visit_date` en hora AST; `conquest.activity_id` nulo si se borra la actividad; reversión al borrar (§4.5); `activity.new_zones` | Ashley |
 | 1.19 | 29/11/2026 | Documentos legales, consentimientos y parámetros públicos (CTZ-17, D-39): contrato de `/legal/current`, `POST /me/consents` (solo versiones vigentes, idempotente y sin pisar la evidencia) y `/settings/public` tipado por dominio | Ashley, Rowlis |
 | 1.18 | 25/11/2026 | Lectura y edición de actividades (CTZ-32, D-38): contrato de `/activities/{id}`, `/route`, `/splits`, `/me/activities`, `/me/summary`, `PATCH` y `DELETE`; visibilidad provisional de `followers`; recálculo de calorías al cambiar el tipo | Ashley |
@@ -567,6 +568,15 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 ```
 
 Estados de una zona para el usuario: `free`, `in_progress` (1 a 4 de 7), `conquered` (5 o más, sin dominio), `owned_by_me`, `owned_by_other`. Si el área supera `map.max_zones_per_bbox` zonas, se responde `422 BBOX_TOO_LARGE` y la app pide al usuario acercar el mapa.
+
+Detalle del contrato del territorio (CTZ-41, D-41):
+
+- **Zona en la API:** su índice H3 de resolución `territory.zone_resolution` en hexadecimal en minúsculas (`"895f5e716bbffff"`). Un índice que no sea una celda válida de esa resolución responde `400` en `errors.h3`.
+- **GET `/zones?bbox=minLon,minLat,maxLon,maxLat`** (grados WGS84, `min < max`, sin cruzar el antimeridiano; si no, `400` en `errors.bbox`): solo devuelve las zonas que alguien ya tocó y que intersecan el área; la app pinta como `free` el resto. `free` también es una zona tocada por otros donde el corredor no tiene sub-celdas. `myProgress` = sub-celdas visitadas (0 a 7). El límite se mide sobre el **área** del bbox (área esférica ÷ área de la zona del centro) y no sobre los datos, así que la misma vista da siempre la misma respuesta. Polígonos cerrados (7 vértices, el primero repetido), en `[lon, lat]`.
+- **GET `/zones/{h3}`** (P-13): `{ h3, geometry, center: [lon, lat], status, myProgress: { cellMask, visitedCells, conquestThreshold }, conqueredAt, totalConquerors, owner, pointsExpireOn, top }`. Una zona válida que nadie tocó responde `200` como `free`, con su geometría, para que se pueda tocar cualquier hexágono del mapa. `top`: hasta 5 corredores con más puntos en la zona en los últimos `territory.ownership_window_days` días (`visit_date >= hoy − ventana`, calendario AST; puntos = visitas a sub-celdas, §4.3), con desempate por quién llegó primero; de cada uno solo `id`, `handle` y `points` (§7.2).
+- **GET `/me/territory`** (P-15): `{ zonesConquered, zonesInProgress, zonesOwned, zonesAtRisk }`. En progreso = zonas con sub-celdas visitadas y sin conquista.
+- **GET `/me/conquests?limit=&cursor=`**: de la más reciente a la más antigua; `limit` de 1 a 50 (20 por defecto); `{ items: [{ h3, center, conqueredAt, activityId }], nextCursor }`.
+- **Hasta CTZ-50** no hay dominio: `owner` y `pointsExpireOn` son `null`, los estados `owned_by_me` y `owned_by_other` no aparecen y `zonesOwned` y `zonesAtRisk` valen 0.
 
 ## 3.4 Catálogo de errores
 
