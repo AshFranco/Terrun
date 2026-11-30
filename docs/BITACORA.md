@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-11-30 — Jorge — CTZ-10 Sistema de diseño base (tokens y componentes)
+- Hecho: tokens de la marca aprobada por Diana en `mobile/src/theme/tokens.ts`: colores en oscuro y claro, tipografía Saira (6 estilos, mínimo 11 pt), espaciado, radios, movimiento, opacidades, área táctil e iconos. Hook `useTheme()`, con oscuro por defecto. Componentes `Button` (principal, secundario y fantasma; deshabilitado y cargando), `Card` (normal y como botón) y `TextField` (etiqueta, ayuda y error) en `mobile/src/components`. `TabScreenPlaceholder` pasa a los tokens nuevos. Los nombres viejos (`colors`, `typography`, `layout`) quedan como alias obsoletos para no tocar en este PR los layouts compartidos.
+- Hallazgos: (1) el blanco sobre el cian da 1,99:1, así que el texto sobre el acento es oscuro (`brand.onAccent`); (2) `border.default` da 1,1–1,5:1 y no sirve para el borde de un campo de texto, que necesita 3:1, así que se agregó `border.strong`; (3) el manual no trae un color de error: el error del campo se marca con borde grueso y mensaje con rol de alerta, sin color nuevo; (4) `territory.free` en claro da 2,9:1 sobre el fondo base: hay que revisarlo cuando se pinte el mapa (CTZ-43).
+- Evidencia: `npm run typecheck`, `lint`, `format:check` y `test` en verde: 36 pruebas, 31 nuevas. `tokens.test.ts` comprueba el contraste AA de cada par de texto en los dos modos.
+- Decisiones: D-48 (falta la fecha y la captura de la aprobación de Diana).
+- Siguiente paso: wireframes de P-01 a P-09 enlazados en `docs/producto/`. En PR aparte (archivos compartidos): cargar Saira con expo-font, activar `brandFontEnabled`, agregar Tabler y migrar `app/_layout.tsx` y `app/(tabs)/_layout.tsx` a `useTheme()`. Diana valida los tres tokens añadidos y decide si hace falta un color de error.
+
 ## 2026-11-30 — Ashley — CTZ-70 Logros, rachas y retos
 - Hecho: tablas `achievement`, `user_achievement`, `challenge` (con `recurrence_days`) y `challenge_participant` con la semilla de CTZ-37 (20 logros, 3 retos recurrentes desde el 1-dic); motor `StreakCalculator` y `AchievementRule`; etapa `GamificationStep` (racha, progreso de retos, logros y `xp_earned`); `StreakJob` (lunes 00:10) y `ChallengeCloseJob` (cada hora, abre la siguiente edición); `GET /achievements`, `GET /users/{id}/achievements`, `GET /challenges`, `GET /challenges/{id}`, `POST`/`DELETE /challenges/{id}/enrollment`, `GET /challenges/{id}/standings`; logros en el muro y avisos `achievement`, `challenge_completed` y `challenge_new`. D-47, LLD v1.27.
 - Decisión de la usuaria: retos recurrentes. CTZ-93 (límites de barrios) queda para Diana; CTZ-94 espera esa entrega.

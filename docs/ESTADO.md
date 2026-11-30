@@ -43,7 +43,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ **CTZ-26** Criterios de aceptación detallados de S2 y S3 (*Definition of Ready* el viernes 20) en `docs/producto/criterios-S2-S3.md`. *Mergeado (PR #133), revisado por Ashley; S2 y S3 cumplen la Definition of Ready.*
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- ⬜ **CTZ-10** Sistema de diseño base + wireframes de P-01 a P-09. *Viene de S0. Lo usan las pantallas de Rowlis (CTZ-23 y CTZ-24).*
+- 🔄 **CTZ-10** Sistema de diseño base + wireframes de P-01 a P-09 (D-48). *Viene de S0. Lo usan las pantallas de Rowlis (CTZ-23 y CTZ-24). Hechos los tokens (oscuro y claro) y el botón, la tarjeta y el campo de texto en la rama `feat/CTZ-10-design-system`; faltan los wireframes de P-01 a P-09.*
 - ⬜ **CTZ-09** Configuración de `expo-location` + `TaskManager` y MapLibre RN en un *development build*, con Rowlis. *Viene de S0. Depende de CTZ-08.*
 - ⬜ **CTZ-20** Prueba de concepto del GPS en segundo plano (Android): 30 min con la pantalla bloqueada. *Depende de CTZ-08. Es el hito del 20/11 y bloquea CTZ-29.*
 - ⬜ **CTZ-21** Mapa base MapLibre en la pestaña Mapa. *Depende de CTZ-08.*
