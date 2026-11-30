@@ -87,7 +87,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    limit?: number | string;
+                    limit?: number;
                     cursor?: string;
                 };
                 header?: never;
@@ -395,7 +395,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    limit?: number | string;
+                    limit?: number;
                 };
                 header?: never;
                 path: {
@@ -2010,7 +2010,7 @@ export interface paths {
                     type?: components["schemas"]["ActivityType"];
                     from?: string;
                     to?: string;
-                    limit?: number | string;
+                    limit?: number;
                     cursor?: string;
                 };
                 header?: never;
@@ -2172,17 +2172,17 @@ export interface components {
             /** Format: date-time */
             endedAt: string;
             /** Format: double */
-            distanceM: null | number | string;
+            distanceM: null | number;
             /** Format: int32 */
-            movingTimeS: null | number | string;
+            movingTimeS: null | number;
             /** Format: int32 */
-            avgPaceSPerKm: null | number | string;
+            avgPaceSPerKm: null | number;
             /** Format: double */
-            elevationGainM: null | number | string;
+            elevationGainM: null | number;
             /** Format: int32 */
-            calories: null | number | string;
+            calories: null | number;
             /** Format: int16 */
-            newZones: number | string;
+            newZones: number;
         };
         ActivityOwnerResponse: {
             /** Format: uuid */
@@ -2196,11 +2196,11 @@ export interface components {
         };
         ActivityPublicSettings: {
             /** Format: int32 */
-            maxPoints: number | string;
+            maxPoints: number;
             /** Format: int32 */
-            maxDurationH: number | string;
+            maxDurationH: number;
             /** Format: double */
-            autoPauseSpeedMps: number | string;
+            autoPauseSpeedMps: number;
         };
         ActivityResponse: {
             /** Format: uuid */
@@ -2218,25 +2218,25 @@ export interface components {
             /** Format: date-time */
             endedAt: string;
             /** Format: int32 */
-            elapsedTimeS: null | number | string;
+            elapsedTimeS: null | number;
             /** Format: int32 */
-            movingTimeS: null | number | string;
+            movingTimeS: null | number;
             /** Format: double */
-            distanceM: null | number | string;
+            distanceM: null | number;
             /** Format: int32 */
-            avgPaceSPerKm: null | number | string;
+            avgPaceSPerKm: null | number;
             /** Format: double */
-            maxSpeedMps: null | number | string;
+            maxSpeedMps: null | number;
             /** Format: double */
-            elevationGainM: null | number | string;
+            elevationGainM: null | number;
             /** Format: double */
-            elevationLossM: null | number | string;
+            elevationLossM: null | number;
             /** Format: int32 */
-            calories: null | number | string;
+            calories: null | number;
             /** Format: int16 */
-            newZones: number | string;
+            newZones: number;
             /** Format: int32 */
-            xpEarned: number | string;
+            xpEarned: number;
             /** Format: uuid */
             shoeId: null | string;
             device: null | string;
@@ -2262,9 +2262,9 @@ export interface components {
         ActivityZoneResponse: {
             h3: string;
             /** Format: int32 */
-            cellMask: number | string;
+            cellMask: number;
             /** Format: int32 */
-            cellsVisited: number | string;
+            cellsVisited: number;
             isNewConquest: boolean;
         };
         /** @description Error in RFC 7807 format. The app translates `code` into a Spanish message (LLD §3.4). */
@@ -2303,7 +2303,7 @@ export interface components {
         };
         ConquestItem: {
             h3: string;
-            center: (number | string)[];
+            center: number[];
             /** Format: date-time */
             conqueredAt: string;
             /** Format: uuid */
@@ -2341,21 +2341,21 @@ export interface components {
         };
         GpsPointRequest: {
             /** Format: int32 */
-            seq: number | string;
+            seq: number;
             /** Format: int16 */
-            segment: number | string;
+            segment: number;
             /** Format: date-time */
             recordedAt: string;
             /** Format: double */
-            lat: null | number | string;
+            lat: null | number;
             /** Format: double */
-            lon: null | number | string;
+            lon: null | number;
             /** Format: float */
-            altitudeM?: null | number | string;
+            altitudeM?: null | number;
             /** Format: float */
-            accuracyM?: null | number | string;
+            accuracyM?: null | number;
             /** Format: float */
-            speedMps?: null | number | string;
+            speedMps?: null | number;
         };
         LegalDocumentResponse: {
             /** Format: uuid */
@@ -2370,9 +2370,9 @@ export interface components {
         LegalDocumentType: "terms" | "privacy";
         LevelCurvePublicSettings: {
             /** Format: int32 */
-            base: number | string;
+            base: number;
             /** Format: double */
-            exponent: number | string;
+            exponent: number;
         };
         LoginRequest: {
             email: string;
@@ -2388,7 +2388,7 @@ export interface components {
             isAutoPauseEnabled: boolean;
             isVoiceCuesEnabled: boolean;
             /** Format: double */
-            voiceCueIntervalKm: number | string;
+            voiceCueIntervalKm: number;
             notifyZoneStolen: boolean;
             notifyKudos: boolean;
             notifyComments: boolean;
@@ -2406,9 +2406,9 @@ export interface components {
             birthDate: null | string;
             sex: components["schemas"]["Sex"];
             /** Format: double */
-            weightKg: null | number | string;
+            weightKg: null | number;
             /** Format: int16 */
-            heightCm: null | number | string;
+            heightCm: null | number;
             isPrivate: boolean;
             /** Format: date-time */
             updatedAt: string;
@@ -2421,25 +2421,25 @@ export interface components {
         };
         MeStatsResponse: {
             /** Format: int64 */
-            totalDistanceM: number | string;
+            totalDistanceM: number;
             /** Format: int64 */
-            totalTimeS: number | string;
+            totalTimeS: number;
             /** Format: int32 */
-            totalActivities: number | string;
+            totalActivities: number;
             /** Format: int32 */
-            zonesConquered: number | string;
+            zonesConquered: number;
             /** Format: int32 */
-            zonesOwned: number | string;
+            zonesOwned: number;
             /** Format: int32 */
-            totalSteals: number | string;
+            totalSteals: number;
             /** Format: int32 */
-            totalXp: number | string;
+            totalXp: number;
             /** Format: int16 */
-            level: number | string;
+            level: number;
             /** Format: int16 */
-            currentStreakWeeks: number | string;
+            currentStreakWeeks: number;
             /** Format: int16 */
-            longestStreakWeeks: number | string;
+            longestStreakWeeks: number;
             /** Format: date-time */
             lastActivityAt: null | string;
         };
@@ -2454,11 +2454,11 @@ export interface components {
         };
         OwnedZoneItem: {
             h3: string;
-            center: (number | string)[];
+            center: number[];
             /** Format: int32 */
-            points: number | string;
+            points: number;
             /** Format: int32 */
-            margin: number | string;
+            margin: number;
             /** Format: date-time */
             ownedSince: null | string;
             /** Format: date */
@@ -2471,21 +2471,21 @@ export interface components {
             /** Format: date-time */
             to: string;
             /** Format: int32 */
-            activities: number | string;
+            activities: number;
             /** Format: double */
-            distanceM: number | string;
+            distanceM: number;
             /** Format: int64 */
-            movingTimeS: number | string;
+            movingTimeS: number;
             /** Format: double */
-            elevationGainM: number | string;
+            elevationGainM: number;
             /** Format: int64 */
-            calories: number | string;
+            calories: number;
             /** Format: int32 */
-            avgPaceSPerKm: null | number | string;
+            avgPaceSPerKm: null | number;
         };
         PrivacyPublicSettings: {
             /** Format: int32 */
-            routeTrimM: number | string;
+            routeTrimM: number;
         };
         PublicSettingsResponse: {
             territory: components["schemas"]["TerritoryPublicSettings"];
@@ -2511,12 +2511,12 @@ export interface components {
         };
         RouteGeometry: {
             type: string;
-            coordinates: (number | string)[][];
+            coordinates: number[][];
         };
         RouteProperties: {
             isTrimmed: boolean;
             /** Format: int32 */
-            trimM: number | string;
+            trimM: number;
         };
         RouteResponse: {
             type: string;
@@ -2527,19 +2527,19 @@ export interface components {
         Sex: "female" | "male" | "other" | "undisclosed";
         SplitResponse: {
             /** Format: int16 */
-            number: number | string;
+            number: number;
             /** Format: double */
-            distanceM: number | string;
+            distanceM: number;
             /** Format: int32 */
-            durationS: number | string;
+            durationS: number;
             /** Format: int32 */
-            paceSPerKm: number | string;
+            paceSPerKm: number;
             /** Format: double */
-            elevationM: null | number | string;
+            elevationM: null | number;
         };
         SubCellResponse: {
             /** Format: int32 */
-            position: number | string;
+            position: number;
             geometry: components["schemas"]["ZoneGeometry"];
             isVisited: boolean;
         };
@@ -2552,19 +2552,19 @@ export interface components {
         };
         TerritoryPublicSettings: {
             /** Format: int32 */
-            zoneResolution: number | string;
+            zoneResolution: number;
             /** Format: int32 */
-            conquestThreshold: number | string;
+            conquestThreshold: number;
         };
         TerritorySummaryResponse: {
             /** Format: int32 */
-            zonesConquered: number | string;
+            zonesConquered: number;
             /** Format: int32 */
-            zonesInProgress: number | string;
+            zonesInProgress: number;
             /** Format: int32 */
-            zonesOwned: number | string;
+            zonesOwned: number;
             /** Format: int32 */
-            zonesAtRisk: number | string;
+            zonesAtRisk: number;
         };
         /** @enum {unknown} */
         UnitSystem: "metric" | "imperial";
@@ -2586,9 +2586,9 @@ export interface components {
             birthDate?: null | string;
             sex?: null | components["schemas"]["Sex"];
             /** Format: double */
-            weightKg?: null | number | string;
+            weightKg?: null | number;
             /** Format: int16 */
-            heightCm?: null | number | string;
+            heightCm?: null | number;
             isPrivate?: null | boolean;
         };
         /** @enum {unknown} */
@@ -2606,13 +2606,13 @@ export interface components {
             h3: string;
             geometry: components["schemas"]["ZoneGeometry"];
             subCells: components["schemas"]["SubCellResponse"][];
-            center: (number | string)[];
+            center: number[];
             status: components["schemas"]["ZoneStatus"];
             myProgress: components["schemas"]["ZoneProgressResponse"];
             /** Format: date-time */
             conqueredAt: null | string;
             /** Format: int32 */
-            totalConquerors: number | string;
+            totalConquerors: number;
             owner: null | components["schemas"]["ZoneRunnerResponse"];
             /** Format: date */
             pointsExpireOn: null | string;
@@ -2623,7 +2623,7 @@ export interface components {
             user: null | components["schemas"]["ZoneEventRunner"];
             previousOwner: null | components["schemas"]["ZoneEventRunner"];
             /** Format: int32 */
-            points: number | string;
+            points: number;
             /** Format: date-time */
             occurredAt: string;
         };
@@ -2645,21 +2645,21 @@ export interface components {
         };
         ZoneGeometry: {
             type: string;
-            coordinates: (number | string)[][][];
+            coordinates: number[][][];
         };
         ZoneProgressResponse: {
             /** Format: int32 */
-            cellMask: number | string;
+            cellMask: number;
             /** Format: int32 */
-            visitedCells: number | string;
+            visitedCells: number;
             /** Format: int32 */
-            conquestThreshold: number | string;
+            conquestThreshold: number;
         };
         ZoneProperties: {
             h3: string;
             status: components["schemas"]["ZoneStatus"];
             /** Format: int32 */
-            myProgress: number | string;
+            myProgress: number;
             isConquered: boolean;
             owner: null | components["schemas"]["ZoneRunnerResponse"];
             /** Format: date */
@@ -2670,7 +2670,7 @@ export interface components {
             id: string;
             handle: string;
             /** Format: int32 */
-            points: number | string;
+            points: number;
         };
         /** @enum {unknown} */
         ZoneStatus: "free" | "in_progress" | "conquered" | "owned_by_me" | "owned_by_other";

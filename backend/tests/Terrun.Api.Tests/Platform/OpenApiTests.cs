@@ -110,4 +110,47 @@ public sealed class OpenApiTests
         Assert.True(paths.TryGetProperty("/api/v1/me/owned-zones", out _));
         Assert.Equal(["free", "in_progress", "conquered", "owned_by_me", "owned_by_other"], statuses.EnumerateArray().Select(v => v.GetString()));
     }
+
+    // D-42: with strict number handling no schema offers "string" as an alternative to a number, so the app types say
+    // number (not number | string)
+    [Fact]
+    public async Task GetOpenApiDocument_AnyNumber_IsTypedOnlyAsANumber()
+    {
+        await using var factory = new TerrunApiFactory(TerrunApiFactory.UnreachableDatabase);
+        using var client = factory.CreateClient();
+
+        var document = await client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", TestContext.Current.CancellationToken);
+        var mixed = new List<string>();
+        CollectNumberOrString(document, "$", mixed);
+
+        Assert.Empty(mixed);
+    }
+
+    private static void CollectNumberOrString(JsonElement element, string path, List<string> found)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            if (element.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.Array)
+            {
+                var types = type.EnumerateArray().Select(t => t.GetString()).ToList();
+                if (types.Contains("string") && (types.Contains("number") || types.Contains("integer")))
+                {
+                    found.Add(path);
+                }
+            }
+
+            foreach (var property in element.EnumerateObject())
+            {
+                CollectNumberOrString(property.Value, $"{path}.{property.Name}", found);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            var index = 0;
+            foreach (var item in element.EnumerateArray())
+            {
+                CollectNumberOrString(item, $"{path}[{index++}]", found);
+            }
+        }
+    }
 }

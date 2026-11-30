@@ -22,6 +22,7 @@ fecha: 29 de noviembre de 2026
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
 | 1.23 | 29/11/2026 | Dominio de 30 días (CTZ-50, D-43): tablas `zone_ownership` y `zone_event`, recálculo al procesar y al borrar, `NightlyOwnershipJob`, zonas en riesgo (`territory.at_risk_days`, `territory.at_risk_margin`), `GET /zones/{h3}/events` y `GET /me/owned-zones`; `subCells` en `/zones/{h3}` y `territory` en `/activities/{id}` (P-09 y P-13) | Ashley |
+| 1.22 | 29/11/2026 | Números estrictos en el JSON (D-42): un número escrito como texto responde `400` y el OpenAPI tipa los números solo como `number` | Ashley |
 | 1.21 | 29/11/2026 | Mapa y territorio (CTZ-41, D-41): contrato de `/zones?bbox=`, `/zones/{h3}`, `/me/territory` y `/me/conquests`; límite del bbox por área; zona como índice H3 en hexadecimal | Ashley |
 | 1.20 | 29/11/2026 | Motor de territorio (CTZ-40, D-40): tablas `zone`, `cell_visit`, `zone_progress` y `conquest`; librería H3 del motor; `visit_date` en hora AST; `conquest.activity_id` nulo si se borra la actividad; reversión al borrar (§4.5); `activity.new_zones` | Ashley |
 | 1.19 | 29/11/2026 | Documentos legales, consentimientos y parámetros públicos (CTZ-17, D-39): contrato de `/legal/current`, `POST /me/consents` (solo versiones vigentes, idempotente y sin pisar la evidencia) y `/settings/public` tipado por dominio | Ashley, Rowlis |
@@ -276,7 +277,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 ## 3.1 Convenciones
 
-- Base: `https://<host>/api/v1`. JSON en `camelCase`; valores de enums en `snake_case`; unidades en el nombre del campo (`distanceM`, `durationS`). Fechas ISO 8601 en UTC. Convenciones completas en `docs/04-ESTANDARES-DESARROLLO.md` §2.4.
+- Base: `https://<host>/api/v1`. JSON en `camelCase`; valores de enums en `snake_case`; unidades en el nombre del campo (`distanceM`, `durationS`). Los números van siempre como números JSON: un número escrito como texto responde `400` (D-42). Fechas ISO 8601 en UTC. Convenciones completas en `docs/04-ESTANDARES-DESARROLLO.md` §2.4.
 - Autenticación: `Authorization: Bearer <jwt>`, salvo los endpoints marcados como públicos.
 - Paginación por cursor: `?cursor=<opaque>&limit=20` (máximo 50). Respuesta: `{ "items": [...], "nextCursor": "..." | null }`.
 - Errores en formato RFC 7807 (`application/problem+json`) con la extensión `code`, que es estable (§3.4).

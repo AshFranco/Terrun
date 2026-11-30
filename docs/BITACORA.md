@@ -22,6 +22,11 @@ Formato:
 - Segunda revisión, con `scripts/revision_completitud.py` (nuevo, en la guía §5 paso 7): faltaban `docs/qa/04-CASOS/MT-13.md` (lo pide CTZ-48 de Rangelis), una prueba del estado `conquered` en la API, y tres textos del LLD que no reflejaban lo implementado (§6 trabajo nocturno, §2.3 bloqueo de `zone_ownership`, §4.5 borrado de cuenta). Corregidos; 339 pruebas en verde; cobertura del motor 99,0 % de líneas y 91,7 % de ramas.
 - Siguiente paso: PR de CTZ-50 (después de #150 y de la rama de D-42); luego CTZ-51 (XP y niveles).
 
+## 2026-11-29 — Ashley — Números estrictos en el JSON de la API (D-42)
+- Hecho: `JsonNumberHandling.Strict` en la API; el OpenAPI ya no tipa los números como `number | string` y `mobile/src/api/schema.d.ts` regenerado (0 apariciones de `number | string`). LLD v1.22 (§3.1).
+- Evidencia: pruebas nuevas (`PostValidated_NumberWrittenAsText_…` y `GetOpenApiDocument_AnyNumber_IsTypedOnlyAsANumber`) que fallan sin el cambio y pasan con él; `typecheck`, `lint` y pruebas de la app en verde.
+- Siguiente paso: PR después de fusionar #150 (esta rama sale de la de CTZ-41).
+
 ## 2026-11-29 — Ashley — CTZ-41 Endpoints del mapa y del territorio
 - Hecho: `GET /zones?bbox=` (GeoJSON con el estado para el corredor), `GET /zones/{h3}` (máscara, conquista, conquistadores y top 5 de 30 días), `GET /me/territory` y `GET /me/conquests` (cursor). Motor: `H3Grid.ToHex`, `TryParseZone` y `EstimateZonesInBox`. D-41, LLD v1.21. Tipos de la app regenerados.
 - Evidencia: 314 pruebas en verde (34 nuevas: `TerritoryEndpointsTests`, `H3GridTests` y OpenAPI); unas 2.000 zonas en el bbox responden en menos de 1 s (RNF-05); bbox de 1° × 1° → `422 BBOX_TOO_LARGE`.
