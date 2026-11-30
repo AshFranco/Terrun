@@ -47,7 +47,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⬜ **CTZ-43** (S3) Capa de hexágonos en P-07 (`/zones?bbox=` listo).
 - ⬜ **CTZ-44** (S3) P-13 detalle de zona (`/zones/{h3}` trae las 7 sub-celdas dibujables).
 - ⬜ **CTZ-46** (S3, con Rowlis) P-06 permisos y onboarding.
-- ➡️ ⬜ **CTZ-10** Sistema de diseño y wireframes P-01 a P-09.
+- ➡️ 👀 **CTZ-10** Sistema de diseño y wireframes P-01 a P-09 (D-52). *En revisión (PR #160): tokens, botón, tarjeta y campo de texto; los wireframes van por pantalla.*
 - ➡️ ⬜ **CTZ-35** (S2, con Rowlis) P-10, P-11 y P-12.
 
 ### Rowlis — Front y apoyo puntual en Backend

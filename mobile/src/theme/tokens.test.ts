@@ -1,0 +1,95 @@
+import {
+  colorPalettes,
+  colors,
+  followSystemScheme,
+  resolveColorScheme,
+  typography,
+  uppercaseTracking,
+} from '@/theme';
+
+function relativeLuminance(hex: string): number {
+  const linear = (start: number): number => {
+    const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const a = relativeLuminance(foreground);
+  const b = relativeLuminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+const AA_TEXT = 4.5;
+const AA_NON_TEXT = 3;
+
+describe.each(['dark', 'light'] as const)('%s palette', (scheme) => {
+  const c = colorPalettes[scheme];
+
+  it.each(['primary', 'surface', 'elevated'] as const)('text is AA on background.%s', (bg) => {
+    expect(contrastRatio(c.text.primary, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrastRatio(c.text.secondary, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrastRatio(c.text.muted, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(['primary', 'surface', 'elevated'] as const)(
+    'the accent is AA as text on background.%s',
+    (bg) => {
+      expect(contrastRatio(c.brand.primary, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+    },
+  );
+
+  it('text on the accent (primary button) is AA', () => {
+    expect(contrastRatio(c.brand.onPrimary, c.brand.primary)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(['primary', 'surface'] as const)(
+    'field borders and map graphics reach 3:1 on background.%s',
+    (bg) => {
+      for (const graphic of [c.border.strong, c.route, ...Object.values(c.territory)]) {
+        expect(contrastRatio(graphic, c.background[bg])).toBeGreaterThanOrEqual(AA_NON_TEXT);
+      }
+    },
+  );
+
+  it('the route casing is the base background', () => {
+    expect(c.routeCasing).toBe(c.background.primary);
+  });
+});
+
+it('the default colors export is the dark palette', () => {
+  expect(colors).toBe(colorPalettes.dark);
+});
+
+describe('resolveColorScheme', () => {
+  it('when following the system, uses dark unless it explicitly asks for light', () => {
+    expect(resolveColorScheme('light', true)).toBe('light');
+    expect(resolveColorScheme('dark', true)).toBe('dark');
+    expect(resolveColorScheme(null, true)).toBe('dark');
+    expect(resolveColorScheme(undefined, true)).toBe('dark');
+  });
+
+  it('stays dark until the shared layouts follow the scheme', () => {
+    expect(followSystemScheme).toBe(false);
+    expect(resolveColorScheme('light')).toBe('dark');
+  });
+});
+
+describe('typography', () => {
+  it('never goes below the 11 pt minimum', () => {
+    for (const style of Object.values(typography.scale)) {
+      expect(style.fontSize).toBeGreaterThanOrEqual(11);
+    }
+    expect(Math.min(...Object.values(typography.size))).toBe(11);
+  });
+
+  it('exposes one Saira family per weight', () => {
+    expect(typography.fontFamily.extrabold).toBe('Saira_800ExtraBold');
+    expect(Object.keys(typography.fontFamily)).toHaveLength(5);
+  });
+
+  it('adds +0.08 em of tracking to uppercase labels', () => {
+    expect(uppercaseTracking(13)).toBe(1.04);
+  });
+});
