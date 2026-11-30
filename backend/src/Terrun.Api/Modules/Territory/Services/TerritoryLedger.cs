@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using NetTopologySuite;
 using NetTopologySuite.Geometries;
 using Terrun.Api.Modules.Platform;
+using Terrun.Api.Modules.Platform.Services;
 using Terrun.Domain.Activities;
+using Terrun.Domain.Territory;
 using Terrun.Engine.Territory;
 using Terrun.Infrastructure.Persistence;
 
@@ -11,11 +13,17 @@ namespace Terrun.Api.Modules.Territory.Services;
 // LLD §4.2 and §4.5 (CTZ-40, D-40): writes what a route conquers and takes it back when the activity is deleted. Always
 // inside the caller's transaction. The territory changes of one runner go one at a time (advisory lock on the runner),
 // so a deletion that recalculates a mask never misses the visits of an activity being processed at the same moment
-public sealed class TerritoryLedger(TerrunDbContext db)
+public sealed class TerritoryLedger(TerrunDbContext db, SystemSettingsReader settings, TimeProvider clock)
 {
     private const int _wgs84Srid = 4326;
 
     private static readonly GeometryFactory _geometry = NtsGeometryServices.Instance.CreateGeometryFactory(_wgs84Srid);
+
+    private static readonly string[] _ownershipKeys =
+    [
+        SystemSettingsReader.TerritoryOwnershipWindowDays,
+        SystemSettingsReader.TerritoryMinOwnershipPoints,
+    ];
 
     // Returns the zones conquered for the first time by this activity (P-09 shows them; CTZ-51 gives their XP)
     public async Task<IReadOnlyList<long>> ApplyAsync(Activity activity, IReadOnlyList<SubCell> cells, int conquestThreshold, CancellationToken cancellationToken)
@@ -28,7 +36,7 @@ public sealed class TerritoryLedger(TerrunDbContext db)
         await LockRunnerAsync(activity.UserId, cancellationToken);
         var userId = activity.UserId;
         var activityId = activity.Id;
-        var visitDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(activity.StartedAt, GameCalendar.TimeZone).DateTime);
+        var visitDate = GameCalendar.DayOf(activity.StartedAt);
         var startedAt = activity.StartedAt;
         var endedAt = activity.EndedAt;
 
@@ -61,6 +69,16 @@ public sealed class TerritoryLedger(TerrunDbContext db)
             """,
             cancellationToken);
 
+        var conquered = await ConquerAsync(userId, activityId, endedAt, zones, conquestThreshold, cancellationToken);
+
+        // LLD §4.3 (CTZ-50): the new visits may change who dominates each touched zone
+        await RecalculateOwnershipAsync(zones, activity, cancellationToken);
+        return conquered;
+    }
+
+    private async Task<IReadOnlyList<long>> ConquerAsync(
+        Guid userId, Guid activityId, DateTimeOffset endedAt, long[] zones, int conquestThreshold, CancellationToken cancellationToken)
+    {
         var reached = await db.ZoneProgress.AsNoTracking()
             .Where(p => p.UserId == userId && zones.Contains(p.ZoneH3) && p.VisitedCells >= conquestThreshold)
             .Select(p => p.ZoneH3)
@@ -132,6 +150,123 @@ public sealed class TerritoryLedger(TerrunDbContext db)
             """)
             .ToListAsync(cancellationToken);
         await AddConquerorsAsync(userId, [.. lost], -1, cancellationToken);
+        await RecalculateOwnershipAsync(zones, activity: null, cancellationToken);
+    }
+
+    // LLD §4.3 (CTZ-50, D-43): the nightly job recalculates every zone that has an owner, so points that leave the window
+    // are lost even if the job missed a night. Zones without an owner cannot gain one when points only expire
+    public async Task<int> RecalculateOwnedZonesAsync(CancellationToken cancellationToken)
+    {
+        var zones = await db.ZoneOwnerships.AsNoTracking()
+            .Where(o => o.OwnerId != null)
+            .OrderBy(o => o.ZoneH3)
+            .Select(o => o.ZoneH3)
+            .ToListAsync(cancellationToken);
+        foreach (var zone in zones)
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await RecalculateOwnershipAsync([zone], activity: null, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return zones.Count;
+    }
+
+    // LLD §4.3. Zones are locked in ascending order, so two activities that touch the same zones never deadlock; the lock
+    // on the zone_ownership row makes the second one count the visits of the first after it commits (no lost update)
+    private async Task RecalculateOwnershipAsync(IEnumerable<long> zones, Activity? activity, CancellationToken cancellationToken)
+    {
+        var values = await settings.GetNumbersAsync(_ownershipKeys, cancellationToken);
+        var windowDays = (int)values[SystemSettingsReader.TerritoryOwnershipWindowDays];
+        var minPoints = (int)values[SystemSettingsReader.TerritoryMinOwnershipPoints];
+        var now = clock.GetUtcNow();
+        var windowStart = GameCalendar.DayOf(now).AddDays(-windowDays);
+
+        foreach (var zone in zones.Distinct().Order())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"INSERT INTO zone_ownership (zone_h3, owner_points, recalculated_at, version) VALUES ({zone}, 0, {now}, 0) ON CONFLICT (zone_h3) DO NOTHING",
+                cancellationToken);
+            var current = await db.ZoneOwnerships
+                .FromSql($"SELECT * FROM zone_ownership WHERE zone_h3 = {zone} FOR UPDATE")
+                .AsNoTracking()
+                .SingleAsync(cancellationToken);
+
+            var standings = await db.CellVisits.AsNoTracking()
+                .Where(v => v.ZoneH3 == zone && v.VisitDate >= windowStart)
+                .GroupBy(v => v.UserId)
+                .Select(g => new OwnershipStanding(g.Key, g.Count(), g.Max(v => v.Id)))
+                .ToListAsync(cancellationToken);
+            var verdict = OwnershipJudge.Judge(current.OwnerId, standings, minPoints);
+
+            if (verdict.Change == OwnershipChange.None)
+            {
+                await db.ZoneOwnerships.Where(o => o.ZoneH3 == zone).ExecuteUpdateAsync(
+                    set => set.SetProperty(o => o.OwnerPoints, verdict.OwnerPoints).SetProperty(o => o.RecalculatedAt, now),
+                    cancellationToken);
+                if (activity is not null && verdict.OwnerId == activity.UserId)
+                {
+                    await AddEventAsync(zone, ZoneEventType.Defended, activity.UserId, previousOwnerId: null, activity.Id, verdict.OwnerPoints, now, cancellationToken);
+                }
+
+                continue;
+            }
+
+            await db.ZoneOwnerships.Where(o => o.ZoneH3 == zone).ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(o => o.OwnerId, verdict.OwnerId)
+                    .SetProperty(o => o.OwnerPoints, verdict.OwnerPoints)
+                    .SetProperty(o => o.OwnedSince, verdict.OwnerId == null ? null : now)
+                    .SetProperty(o => o.RecalculatedAt, now)
+                    .SetProperty(o => o.Version, o => o.Version + 1),
+                cancellationToken);
+
+            var type = verdict.Change switch
+            {
+                OwnershipChange.Gained => ZoneEventType.OwnershipGained,
+                OwnershipChange.Stolen => ZoneEventType.Stolen,
+                _ => ZoneEventType.LostInactivity,
+            };
+            var eventActivity = activity is not null && activity.UserId == verdict.OwnerId ? activity.Id : (Guid?)null;
+            await AddEventAsync(zone, type, verdict.OwnerId, current.OwnerId, eventActivity, verdict.OwnerPoints, now, cancellationToken);
+            await MoveOwnedZoneAsync(current.OwnerId, verdict.OwnerId, isSteal: verdict.Change == OwnershipChange.Stolen, cancellationToken);
+        }
+    }
+
+    private Task AddEventAsync(
+        long zone, ZoneEventType type, Guid? userId, Guid? previousOwnerId, Guid? activityId, int points, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        db.ZoneEvents.Add(new ZoneEvent
+        {
+            ZoneH3 = zone,
+            Type = type,
+            UserId = userId,
+            PreviousOwnerId = previousOwnerId,
+            ActivityId = activityId,
+            Points = points,
+            OccurredAt = at,
+        });
+        return db.SaveChangesAsync(cancellationToken);
+    }
+
+    // user_stats.zones_owned of both runners and total_steals of the one who stole (P-15, rankings of CTZ-42)
+    private async Task MoveOwnedZoneAsync(Guid? previousOwner, Guid? newOwner, bool isSteal, CancellationToken cancellationToken)
+    {
+        if (previousOwner is { } previous)
+        {
+            await db.UserStats.Where(s => s.UserId == previous)
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.ZonesOwned, s => s.ZonesOwned - 1), cancellationToken);
+        }
+
+        if (newOwner is { } owner)
+        {
+            var steals = isSteal ? 1 : 0;
+            await db.UserStats.Where(s => s.UserId == owner).ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(s => s.ZonesOwned, s => s.ZonesOwned + 1)
+                    .SetProperty(s => s.TotalSteals, s => s.TotalSteals + steals),
+                cancellationToken);
+        }
     }
 
     // A zone exists once someone touches it; two runners creating the same zone at once are fine (ON CONFLICT)

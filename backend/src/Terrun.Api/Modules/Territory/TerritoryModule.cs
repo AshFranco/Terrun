@@ -1,3 +1,5 @@
+using Terrun.Api.Jobs;
+using Terrun.Api.Modules.Territory.Jobs;
 using Terrun.Api.Modules.Territory.Services;
 
 namespace Terrun.Api.Modules.Territory;
@@ -8,6 +10,7 @@ public static class TerritoryModule
     {
         services.AddScoped<TerritoryLedger>();
         services.AddScoped<TerritoryQueryService>();
+        services.AddScoped<IScheduledJob, NightlyOwnershipJob>();
 
         return services;
     }

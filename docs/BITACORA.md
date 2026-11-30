@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — CTZ-50 Dominio de 30 días
+- Hecho: tablas `zone_ownership` y `zone_event` (migración `AddZoneOwnershipAndEvents`, enum `zone_event_type`, parámetros `territory.at_risk_days` y `territory.at_risk_margin`); juez puro `OwnershipJudge`; recálculo al procesar, al borrar y en `NightlyOwnershipJob` (03:00 AST, todas las zonas con dueño); `user_stats.zones_owned` y `total_steals`; mapa y ficha con dueño, `owned_by_me` / `owned_by_other` y `pointsExpireOn` (solo para el dueño); `/me/territory` con dominadas y en riesgo; nuevos `GET /zones/{h3}/events` y `GET /me/owned-zones`. D-43, LLD v1.23; casos MT-10, MT-11 y MT-12 en `docs/qa/04-CASOS/`.
+- Decisiones de la usuaria: el robo queda en `zone_event` (notificación con CTZ-62, XP con CTZ-51); en riesgo = vence en 7 días o el segundo a 2 puntos o menos.
+- Evidencia: 332 pruebas en verde; prueba de concurrencia (dos actividades de dos corredores procesadas a la vez en la misma zona, 5 rondas) repetida 4 veces sin fallos; las pruebas del territorio ahora usan zonas propias (`TestZone.Fresh`) para no depender de otras pruebas.
+- Siguiente paso: PR de CTZ-50 (después de #150 y de la rama de D-42); luego CTZ-51 (XP y niveles).
+
 ## 2026-11-29 — Ashley — CTZ-41 Endpoints del mapa y del territorio
 - Hecho: `GET /zones?bbox=` (GeoJSON con el estado para el corredor), `GET /zones/{h3}` (máscara, conquista, conquistadores y top 5 de 30 días), `GET /me/territory` y `GET /me/conquests` (cursor). Motor: `H3Grid.ToHex`, `TryParseZone` y `EstimateZonesInBox`. D-41, LLD v1.21. Tipos de la app regenerados.
 - Evidencia: 314 pruebas en verde (34 nuevas: `TerritoryEndpointsTests`, `H3GridTests` y OpenAPI); unas 2.000 zonas en el bbox responden en menos de 1 s (RNF-05); bbox de 1° × 1° → `422 BBOX_TOO_LARGE`.

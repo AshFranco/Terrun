@@ -80,3 +80,43 @@ internal sealed class ConquestConfiguration : IEntityTypeConfiguration<Conquest>
         builder.HasOne<Activity>().WithMany().HasForeignKey(c => c.ActivityId).OnDelete(DeleteBehavior.SetNull);
     }
 }
+
+// LLD §2.3 (M5, CTZ-50, D-43): the current owner of each zone and its history
+internal sealed class ZoneOwnershipConfiguration : IEntityTypeConfiguration<ZoneOwnership>
+{
+    public void Configure(EntityTypeBuilder<ZoneOwnership> builder)
+    {
+        builder.ToTable("zone_ownership");
+        builder.HasKey(o => o.ZoneH3);
+        builder.Property(o => o.ZoneH3).ValueGeneratedNever();
+        builder.Property(o => o.OwnerPoints).HasDefaultValue(0);
+        builder.Property(o => o.Version).HasDefaultValue(0);
+        builder.Property(o => o.RecalculatedAt).HasDefaultValueSql(ColumnDefaults.Now);
+
+        // The zones of a runner (/me/territory, /me/owned-zones) and the nightly job (only zones with an owner)
+        builder.HasIndex(o => o.OwnerId);
+
+        builder.ToTable(table => table.HasCheckConstraint("ck_zone_ownership_owner_points", "owner_points >= 0"));
+        builder.HasOne<Zone>().WithOne().HasForeignKey<ZoneOwnership>(o => o.ZoneH3).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(o => o.OwnerId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal sealed class ZoneEventConfiguration : IEntityTypeConfiguration<ZoneEvent>
+{
+    public void Configure(EntityTypeBuilder<ZoneEvent> builder)
+    {
+        builder.ToTable("zone_event");
+        builder.Property(e => e.Id).UseIdentityAlwaysColumn();
+        builder.Property(e => e.OccurredAt).HasDefaultValueSql(ColumnDefaults.Now);
+
+        // The history of a zone (/zones/{h3}/events, P-13) and the zones a runner lost (notifications, CTZ-62)
+        builder.HasIndex(e => new { e.ZoneH3, e.OccurredAt }).IsDescending(false, true);
+        builder.HasIndex(e => e.PreviousOwnerId);
+
+        builder.HasOne<Zone>().WithMany().HasForeignKey(e => e.ZoneH3).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(e => e.PreviousOwnerId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Activity>().WithMany().HasForeignKey(e => e.ActivityId).OnDelete(DeleteBehavior.SetNull);
+    }
+}

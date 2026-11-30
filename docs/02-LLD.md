@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.21
+version: 1.23
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.23 | 29/11/2026 | Dominio de 30 días (CTZ-50, D-43): tablas `zone_ownership` y `zone_event`, recálculo al procesar y al borrar, `NightlyOwnershipJob`, zonas en riesgo (`territory.at_risk_days`, `territory.at_risk_margin`), `GET /zones/{h3}/events` y `GET /me/owned-zones` | Ashley |
 | 1.21 | 29/11/2026 | Mapa y territorio (CTZ-41, D-41): contrato de `/zones?bbox=`, `/zones/{h3}`, `/me/territory` y `/me/conquests`; límite del bbox por área; zona como índice H3 en hexadecimal | Ashley |
 | 1.20 | 29/11/2026 | Motor de territorio (CTZ-40, D-40): tablas `zone`, `cell_visit`, `zone_progress` y `conquest`; librería H3 del motor; `visit_date` en hora AST; `conquest.activity_id` nulo si se borra la actividad; reversión al borrar (§4.5); `activity.new_zones` | Ashley |
 | 1.19 | 29/11/2026 | Documentos legales, consentimientos y parámetros públicos (CTZ-17, D-39): contrato de `/legal/current`, `POST /me/consents` (solo versiones vigentes, idempotente y sin pisar la evidencia) y `/settings/public` tipado por dominio | Ashley, Rowlis |
@@ -181,7 +182,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `cell_visit` | `id bigint identity`, `user_id uuid`, `activity_id uuid`, `zone_h3 bigint`, `cell_h3 bigint` (res 10), `position smallint` (0–6), `visit_date date` | UK (`activity_id`, `cell_h3`); índices (`zone_h3`, `visit_date`), (`user_id`, `zone_h3`); base del cálculo de dominio |
 | `zone_progress` | `user_id uuid`, `zone_h3 bigint`, `cell_mask smallint` (bits 0–6), `visited_cells smallint` (columna generada: bits en 1), `first_visit_at`, `last_visit_at` | PK (`user_id`, `zone_h3`); CHECK `cell_mask` entre 0 y 127 |
 | `conquest` | `id uuid`, `user_id uuid`, `zone_h3 bigint`, `activity_id uuid null` (la actividad que completó el umbral; nulo si se borró y la zona sigue conquistada), `conquered_at` | UK (`user_id`, `zone_h3`): una conquista por usuario y zona |
-| `zone_ownership` | `zone_h3 bigint`, `owner_id uuid null`, `owner_club_id uuid null`, `owner_points int`, `owned_since timestamptz`, `recalculated_at`, `version int` | PK/FK `zone_h3`; índice (`owner_id`); `version` para concurrencia optimista |
+| `zone_ownership` | `zone_h3 bigint`, `owner_id uuid null`, `owner_club_id uuid null` (llega con los clubes de CTZ-69), `owner_points int`, `owned_since timestamptz`, `recalculated_at`, `version int` | PK/FK `zone_h3`; índice (`owner_id`); `version` para concurrencia optimista |
 | `zone_event` | `id bigint identity`, `zone_h3 bigint`, `type zone_event_type` (ownership_gained, stolen, defended, lost_inactivity, ruler_gained, ruler_lost), `user_id uuid null`, `previous_owner_id uuid null`, `activity_id uuid null`, `points int`, `occurred_at` | Índices (`zone_h3`, `occurred_at` desc), (`previous_owner_id`) |
 
 ### M6 — Social
@@ -250,6 +251,8 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `territory.min_ownership_points` | 3 | Puntos mínimos para ser dueño |
 | `territory.densify_step_m` | 10 | Paso de interpolación de la ruta |
 | `territory.min_zones_for_ruler` | 3 | Zonas dominadas mínimas para ser rey o reina de un barrio |
+| `territory.at_risk_days` | 7 | Una zona dominada está en riesgo si sus puntos empiezan a vencer en estos días (D-43) |
+| `territory.at_risk_margin` | 2 | Una zona dominada está en riesgo si el segundo corredor está a estos puntos o menos (D-43) |
 | `anticheat.max_accuracy_m` | 30 | Precisión GPS máxima aceptada |
 | `anticheat.max_speed_kmh` | 25 | Velocidad máxima de un tramo |
 | `anticheat.min_pace_s_per_km` | 150 | Ritmo sostenido sospechoso (2:30 min/km) |
@@ -576,7 +579,10 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **GET `/zones/{h3}`** (P-13): `{ h3, geometry, center: [lon, lat], status, myProgress: { cellMask, visitedCells, conquestThreshold }, conqueredAt, totalConquerors, owner, pointsExpireOn, top }`. Una zona válida que nadie tocó responde `200` como `free`, con su geometría, para que se pueda tocar cualquier hexágono del mapa. `top`: hasta 5 corredores con más puntos en la zona en los últimos `territory.ownership_window_days` días (`visit_date >= hoy − ventana`, calendario AST; puntos = visitas a sub-celdas, §4.3), con desempate por quién llegó primero; de cada uno solo `id`, `handle` y `points` (§7.2).
 - **GET `/me/territory`** (P-15): `{ zonesConquered, zonesInProgress, zonesOwned, zonesAtRisk }`. En progreso = zonas con sub-celdas visitadas y sin conquista.
 - **GET `/me/conquests?limit=&cursor=`**: de la más reciente a la más antigua; `limit` de 1 a 50 (20 por defecto); `{ items: [{ h3, center, conqueredAt, activityId }], nextCursor }`.
-- **Hasta CTZ-50** no hay dominio: `owner` y `pointsExpireOn` son `null`, los estados `owned_by_me` y `owned_by_other` no aparecen y `zonesOwned` y `zonesAtRisk` valen 0.
+- **Dominio (CTZ-50, D-43):** el estado sigue este orden: `owned_by_me`, `owned_by_other`, `conquered`, `in_progress`, `free`. `owner` = `{ id, handle, points }` del dueño (público, §7.2). `pointsExpireOn` solo se le muestra al dueño: es el día en que su punto más antiguo sale de la ventana (el primer día en que puede perder la zona por inactividad).
+- **Zona en riesgo** (`/me/territory.zonesAtRisk`, `isAtRisk`): sus puntos empiezan a vencer en `territory.at_risk_days` días o menos, o el segundo corredor está a `territory.at_risk_margin` puntos o menos.
+- **GET `/zones/{h3}/events?limit=`** (P-13, CTZ-54): `[{ type, user: { id, handle } | null, previousOwner: { id, handle } | null, points, occurredAt }]`, del más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto).
+- **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
 
 ## 3.4 Catálogo de errores
 
@@ -722,6 +728,14 @@ recalculateOwnership(zone):
   else if the activity belongs to the owner: INSERT zone_event(defended)
   owner_club = club with most points summed across its active members
 ```
+
+Notas de la implementación (CTZ-50, D-43):
+
+- **Puntos:** las visitas a sub-celdas (`cell_visit`) con `visit_date >= hoy − territory.ownership_window_days` en el calendario AST; una actividad suma como máximo 7 puntos por zona. "Quién llegó primero" en un empate sin dueño = quien tiene la visita más antigua entre sus últimas (la menor de sus `max(id)`). El juez es puro (`Terrun.Engine/Territory/OwnershipJudge`).
+- **Cuándo se recalcula:** en la etapa de territorio, para cada zona que tocó la actividad; al borrar una actividad (§4.5), para sus zonas; y en `NightlyOwnershipJob`, para **todas las zonas con dueño** (no solo las que vencen ese día), así una noche sin correr no deja territorio sin perder. Una zona sin dueño no puede ganarlo solo porque venzan puntos.
+- **Concurrencia:** se bloquea la fila de `zone_ownership` (`FOR UPDATE`) y las zonas se recorren en orden ascendente; la segunda actividad cuenta las visitas de la primera cuando esta confirma.
+- **Eventos:** `ownership_gained`, `stolen` (también cuando el cambio viene del trabajo nocturno o de un borrado), `lost_inactivity` y `defended` (una actividad del dueño en una zona que conserva). `user_stats.zones_owned` y `total_steals` se ajustan con cada cambio.
+- **Lo que queda para después:** la notificación `zone_stolen` la crea CTZ-62 a partir de `zone_event`; los +40 XP del robo y los +30 del dominio, CTZ-51 (referencias `steal:<evento>` y `ownership:<evento>`); `owner_club_id`, CTZ-69; el rey o reina del barrio, CTZ-94.
 
 **Rey o reina del barrio.** Cada vez que una zona cambia de dueño se recalcula su barrio:
 

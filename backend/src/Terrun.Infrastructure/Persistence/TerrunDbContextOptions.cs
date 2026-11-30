@@ -5,6 +5,7 @@ using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence;
 
@@ -27,7 +28,8 @@ internal static class TerrunDbContextOptions
             .MapEnum<ActivityStatus>("activity_status")
             .MapEnum<DiscardReason>("discard_reason")
             .MapEnum<RecordType>("record_type")
-            .MapEnum<ReviewStatus>("review_status"))
+            .MapEnum<ReviewStatus>("review_status")
+            .MapEnum<ZoneEventType>("zone_event_type"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection

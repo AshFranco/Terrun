@@ -13,7 +13,7 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
     [
         "activity", "activity_review", "app_user", "audit_log", "cell_visit", "conquest", "consent", "external_login", "gps_point",
         "job_run", "legal_document", "personal_record", "privacy_zone", "profile", "refresh_token", "shoe", "split",
-        "system_setting", "user_preference", "user_stats", "verification_token", "zone", "zone_progress",
+        "system_setting", "user_preference", "user_stats", "verification_token", "zone", "zone_event", "zone_ownership", "zone_progress",
     ];
 
     private static readonly string[] _publicSettings =
@@ -51,14 +51,15 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
     }
 
     [Fact]
-    public async Task Migrate_EmptyDatabase_SeedsTheTwentyFourSystemSettings()
+    public async Task Migrate_EmptyDatabase_SeedsTheTwentySixSystemSettings()
     {
         await using var scope = database.CreateScope();
         var db = MigratedDatabaseFixture.Db(scope);
 
         var settings = await db.SystemSettings.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(24, settings.Count);
+        Assert.Equal(26, settings.Count);
+        Assert.Equal(("7", "2"), (settings.Single(s => s.Key == "territory.at_risk_days").Value, settings.Single(s => s.Key == "territory.at_risk_margin").Value));
         Assert.Equal("24", settings.Single(s => s.Key == "activity.max_duration_h").Value);
         Assert.Equal("5", settings.Single(s => s.Key == "territory.conquest_threshold").Value);
         Assert.Equal("200", settings.Single(s => s.Key == "privacy.route_trim_m").Value);

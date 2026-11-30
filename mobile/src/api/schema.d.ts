@@ -153,6 +153,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/owned-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OwnedZoneItem"][];
+                        "application/json": components["schemas"]["OwnedZoneItem"][];
+                        "text/json": components["schemas"]["OwnedZoneItem"][];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/zones": {
         parameters: {
             query?: never;
@@ -264,6 +337,83 @@ export interface paths {
                         "text/plain": components["schemas"]["ZoneDetailResponse"];
                         "application/json": components["schemas"]["ZoneDetailResponse"];
                         "text/json": components["schemas"]["ZoneDetailResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/zones/{h3}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                };
+                header?: never;
+                path: {
+                    h3: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ZoneEventResponse"][];
+                        "application/json": components["schemas"]["ZoneEventResponse"][];
+                        "text/json": components["schemas"]["ZoneEventResponse"][];
                     };
                 };
                 /** @description Error codes: VALIDATION_ERROR. */
@@ -2290,6 +2440,19 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        OwnedZoneItem: {
+            h3: string;
+            center: (number | string)[];
+            /** Format: int32 */
+            points: number | string;
+            /** Format: int32 */
+            margin: number | string;
+            /** Format: date-time */
+            ownedSince: null | string;
+            /** Format: date */
+            pointsExpireOn: string;
+            isAtRisk: boolean;
+        };
         PeriodTotals: {
             /** Format: date-time */
             from: string;
@@ -2436,6 +2599,22 @@ export interface components {
             pointsExpireOn: null | string;
             top: components["schemas"]["ZoneRunnerResponse"][];
         };
+        ZoneEventResponse: {
+            type: components["schemas"]["ZoneEventType"];
+            user: null | components["schemas"]["ZoneEventRunner"];
+            previousOwner: null | components["schemas"]["ZoneEventRunner"];
+            /** Format: int32 */
+            points: number | string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        ZoneEventRunner: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+        };
+        /** @enum {unknown} */
+        ZoneEventType: "ownership_gained" | "stolen" | "defended" | "lost_inactivity" | "ruler_gained" | "ruler_lost";
         ZoneFeature: {
             type: string;
             geometry: components["schemas"]["ZoneGeometry"];

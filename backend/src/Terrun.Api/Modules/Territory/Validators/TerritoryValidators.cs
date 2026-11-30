@@ -21,3 +21,11 @@ internal sealed class ConquestListQueryValidator : AbstractValidator<ConquestLis
         RuleFor(q => q.Cursor).Must(cursor => cursor is null || ConquestCursor.TryParse(cursor, out _)).WithMessage("The cursor is not valid.");
     }
 }
+
+internal sealed class ZoneEventListQueryValidator : AbstractValidator<ZoneEventListQuery>
+{
+    public ZoneEventListQueryValidator()
+    {
+        RuleFor(q => q.Limit).InclusiveBetween(1, ZoneEventListQuery.MaxLimit);
+    }
+}
