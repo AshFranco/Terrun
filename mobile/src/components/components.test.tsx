@@ -1,0 +1,127 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import React from 'react';
+import { Text } from 'react-native';
+import * as ReactNative from 'react-native';
+
+import { colorSchemes } from '@/theme';
+
+import { Button } from './Button';
+import { Card } from './Card';
+import { TextField } from './TextField';
+
+function useScheme(scheme: 'dark' | 'light'): void {
+  jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
+}
+
+function flatStyle(element: { props: { style?: unknown } }): ReactNative.TextStyle {
+  return ReactNative.StyleSheet.flatten(
+    element.props.style as ReactNative.StyleProp<ReactNative.TextStyle>,
+  );
+}
+
+describe('Button', () => {
+  it('calls onPress and exposes the label as a button', () => {
+    const onPress = jest.fn();
+    render(<Button label="Empezar" onPress={onPress} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Empezar' }));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores presses and reports busy while loading', () => {
+    const onPress = jest.fn();
+    render(<Button label="Guardar" onPress={onPress} loading testID="save" />);
+
+    const button = screen.getByRole('button', { name: 'Guardar' });
+    fireEvent.press(button);
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(screen.getByTestId('save-spinner')).toBeTruthy();
+  });
+
+  it('ignores presses when disabled', () => {
+    const onPress = jest.fn();
+    render(<Button label="Guardar" onPress={onPress} disabled />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it.each(['dark', 'light'] as const)('uses the accent with onAccent text in %s mode', (scheme) => {
+    useScheme(scheme);
+    render(<Button label="Correr" onPress={jest.fn()} testID="run" />);
+
+    expect(flatStyle(screen.getByTestId('run')).backgroundColor).toBe(
+      colorSchemes[scheme].brand.accent,
+    );
+    expect(flatStyle(screen.getByText('Correr')).color).toBe(colorSchemes[scheme].brand.onAccent);
+  });
+});
+
+describe('Card', () => {
+  it('renders its content as a plain container', () => {
+    render(
+      <Card>
+        <Text>12,4 km</Text>
+      </Card>,
+    );
+
+    expect(screen.getByText('12,4 km')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('becomes a labelled button when it has onPress', () => {
+    const onPress = jest.fn();
+    render(
+      <Card onPress={onPress} accessibilityLabel="Ver actividad">
+        <Text>Carrera de la mañana</Text>
+      </Card>,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ver actividad' }));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TextField', () => {
+  it('shows the label, forwards typing and uses the label for screen readers', () => {
+    const onChangeText = jest.fn();
+    render(<TextField label="Correo" onChangeText={onChangeText} testID="email" />);
+
+    expect(screen.getByText('Correo')).toBeTruthy();
+    const input = screen.getByLabelText('Correo');
+    fireEvent.changeText(input, 'ana@example.com');
+
+    expect(onChangeText).toHaveBeenCalledWith('ana@example.com');
+  });
+
+  it('shows the error as text with an alert role instead of the helper', () => {
+    render(
+      <TextField
+        label="Contraseña"
+        helperText="Mínimo 8 caracteres"
+        errorText="La contraseña es muy corta"
+        testID="password"
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('La contraseña es muy corta');
+    expect(screen.queryByText('Mínimo 8 caracteres')).toBeNull();
+    expect(flatStyle(screen.getByTestId('password')).borderWidth).toBe(2);
+  });
+
+  it('marks the focused field with a thicker accent border', () => {
+    useScheme('dark');
+    render(<TextField label="Nombre" testID="name" />);
+
+    fireEvent(screen.getByTestId('name'), 'focus');
+
+    const style = flatStyle(screen.getByTestId('name'));
+    expect(style.borderWidth).toBe(2);
+    expect(style.borderColor).toBe(colorSchemes.dark.brand.accent);
+  });
+});
