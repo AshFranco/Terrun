@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — CTZ-61 Muro de actividad
+- Hecho: `GET /feed` (comunidad mientras no exista «seguir»): actividades propias y públicas, conquistas, dominios y robos, con cursor por (hora, id); `RouteView` compartido con `/activities/{id}/route` para el recorte de 200 m; perfiles privados fuera de la vista de terceros en toda la API (`ActivityVisibility`); índices del muro (migración `AddFeedIndexes`). D-46, LLD v1.26.
+- Decisión de la usuaria: muro de la comunidad pública.
+- Hallazgos: (1) CTZ-32 dejaba ver a terceros las actividades públicas de un perfil privado (§7.2) → corregido; (2) la prueba de paginación encontró que, con empates de hora, la consulta podía saltar un ítem → ahora se ordena por hora e id también en SQL; (3) varias pruebas de API creaban la app sin sender falso y podían llamar al Expo real → ahora todas usan `SilentPushSender` por defecto; (4) los fallos intermitentes con 401 y las corridas de 40 min y 2,5 h eran el Mac suspendido durante las pruebas (tokens vencidos), confirmado con `pmset`; con `caffeinate` la suite pasa completa (394) en 84 s.
+- Evidencia: pruebas de mutación: sin el recorte falla la del muro y sin la regla de perfil privado falla la de visibilidad.
+- Siguiente paso: PR de CTZ-61; después CTZ-94 (barrios).
+
 ## 2026-11-29 — Ashley — CTZ-62 Notificaciones
 - Hecho: tablas `push_device`, `notification` y `push_ticket` (enums `device_platform` y `notification_type`); aviso `zone_stolen` al registrar un robo (MT-10); `POST`/`DELETE /me/devices`, `GET /me/notifications` (cursor), `/unread-count`, `/{id}/read` y `/read-all`; `PushDispatcher` (Expo Push en lotes de 100, `FOR UPDATE SKIP LOCKED`, 5 intentos, preferencias `notify_*`) después de cada actividad y en `PushDispatchJob` (cada hora), que además revisa los recibos de Expo y desactiva tokens muertos. D-45, LLD v1.25.
 - Revisión de completitud al empezar y al cerrar: la de cierre encontró que Expo informa la mayoría de los `DeviceNotRegistered` en el recibo y no en el ticket; se agregó `push_ticket` y la consulta de recibos para cumplir de verdad "tokens inválidos se desactivan".

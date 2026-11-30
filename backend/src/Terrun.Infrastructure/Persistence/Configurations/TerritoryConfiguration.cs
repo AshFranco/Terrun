@@ -75,6 +75,9 @@ internal sealed class ConquestConfiguration : IEntityTypeConfiguration<Conquest>
         builder.Property(c => c.Id).HasDefaultValueSql(ColumnDefaults.NewUuid);
         builder.HasIndex(c => new { c.UserId, c.ZoneH3 }).IsUnique().HasDatabaseName(DatabaseConstraints.ConquestUserZoneUnique);
         builder.HasIndex(c => new { c.UserId, c.ConqueredAt }).IsDescending(false, true);
+
+        // The community feed (CTZ-61), newest first
+        builder.HasIndex(c => c.ConqueredAt).IsDescending();
         builder.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Zone>().WithMany().HasForeignKey(c => c.ZoneH3).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Activity>().WithMany().HasForeignKey(c => c.ActivityId).OnDelete(DeleteBehavior.SetNull);
@@ -113,6 +116,11 @@ internal sealed class ZoneEventConfiguration : IEntityTypeConfiguration<ZoneEven
         // The history of a zone (/zones/{h3}/events, P-13) and the zones a runner lost (notifications, CTZ-62)
         builder.HasIndex(e => new { e.ZoneH3, e.OccurredAt }).IsDescending(false, true);
         builder.HasIndex(e => e.PreviousOwnerId);
+
+        // The community feed (CTZ-61): dominions gained and steals, newest first
+        builder.HasIndex(e => e.OccurredAt).IsDescending()
+            .HasFilter("type IN ('ownership_gained', 'stolen')")
+            .HasDatabaseName("ix_zone_event_feed_occurred_at");
 
         builder.HasOne<Zone>().WithMany().HasForeignKey(e => e.ZoneH3).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.SetNull);

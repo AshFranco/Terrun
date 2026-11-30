@@ -108,6 +108,7 @@ public sealed class OpenApiTests
         Assert.True(paths.TryGetProperty("/api/v1/me/territory", out _));
         Assert.True(paths.TryGetProperty("/api/v1/zones/{h3}/events", out _));
         Assert.True(paths.TryGetProperty("/api/v1/me/owned-zones", out _));
+        Assert.Equal(["limit", "cursor"], paths.GetProperty("/api/v1/feed").GetProperty("get").GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
         Assert.True(paths.TryGetProperty("/api/v1/me/devices", out _));
         Assert.True(paths.TryGetProperty("/api/v1/me/devices/{token}", out _));
         Assert.True(paths.TryGetProperty("/api/v1/me/notifications/unread-count", out _));
