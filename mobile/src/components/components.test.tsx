@@ -3,7 +3,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import * as ReactNative from 'react-native';
 
-import { colorSchemes } from '@/theme';
+import { colorPalettes } from '@/theme';
 
 import { Button } from './Button';
 import { Card } from './Card';
@@ -50,15 +50,20 @@ describe('Button', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it.each(['dark', 'light'] as const)('uses the accent with onAccent text in %s mode', (scheme) => {
-    useScheme(scheme);
-    render(<Button label="Correr" onPress={jest.fn()} testID="run" />);
+  it.each(['dark', 'light'] as const)(
+    'uses the accent with onPrimary text in %s mode',
+    (scheme) => {
+      useScheme(scheme);
+      render(<Button label="Correr" onPress={jest.fn()} testID="run" />);
 
-    expect(flatStyle(screen.getByTestId('run')).backgroundColor).toBe(
-      colorSchemes[scheme].brand.accent,
-    );
-    expect(flatStyle(screen.getByText('Correr')).color).toBe(colorSchemes[scheme].brand.onAccent);
-  });
+      expect(flatStyle(screen.getByTestId('run')).backgroundColor).toBe(
+        colorPalettes[scheme].brand.primary,
+      );
+      expect(flatStyle(screen.getByText('Correr')).color).toBe(
+        colorPalettes[scheme].brand.onPrimary,
+      );
+    },
+  );
 });
 
 describe('Card', () => {
@@ -122,6 +127,6 @@ describe('TextField', () => {
 
     const style = flatStyle(screen.getByTestId('name'));
     expect(style.borderWidth).toBe(2);
-    expect(style.borderColor).toBe(colorSchemes.dark.brand.accent);
+    expect(style.borderColor).toBe(colorPalettes.dark.brand.primary);
   });
 });

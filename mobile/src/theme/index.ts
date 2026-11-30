@@ -1,21 +1,18 @@
 export {
   brandFontEnabled,
-  colorSchemes,
-  fontFamily,
+  colorPalettes,
+  colors,
+  darkColors,
   icon,
+  layout,
+  lightColors,
   motion,
   opacity,
   radius,
-  size,
-  space,
-  tabularNumbers,
-  textStyles,
-  uppercaseTracking,
-  // Deprecated aliases for the shared layouts (see tokens.ts).
-  colors,
-  layout,
+  spacing,
   typography,
+  uppercaseTracking,
 } from './tokens';
-export type { ColorSchemeName, ColorTokens, TextStyleToken } from './tokens';
+export type { ColorPalette, ColorSchemeName, TextStyleToken } from './tokens';
 export { resolveColorScheme, useTheme } from './useTheme';
 export type { Theme } from './useTheme';

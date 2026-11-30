@@ -8,7 +8,10 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { opacity, radius, space, useTheme, type ColorTokens } from '@/theme';
+import { radius, spacing, useTheme, type ColorPalette } from '@/theme';
+
+/** Press feedback that does not depend on color: the card shrinks slightly. */
+const PRESSED_SCALE = 0.98;
 
 export type CardProps = {
   children: React.ReactNode;
@@ -54,17 +57,17 @@ export function Card({
   );
 }
 
-function createStyles(colors: ColorTokens) {
+function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     base: {
       borderRadius: radius.md,
       borderWidth: 1,
-      borderColor: colors.border.default,
-      padding: space[4],
-      gap: space[2],
+      borderColor: colors.border.subtle,
+      padding: spacing.lg,
+      gap: spacing.sm,
     },
-    surface: { backgroundColor: colors.bg.surface },
-    raised: { backgroundColor: colors.bg.raised },
-    pressed: { opacity: opacity.pressed },
+    surface: { backgroundColor: colors.background.surface },
+    raised: { backgroundColor: colors.background.elevated },
+    pressed: { transform: [{ scale: PRESSED_SCALE }] },
   });
 }

@@ -1,4 +1,4 @@
-import { colorSchemes, resolveColorScheme, textStyles, uppercaseTracking } from '@/theme';
+import { colorPalettes, colors, resolveColorScheme, typography, uppercaseTracking } from '@/theme';
 
 function relativeLuminance(hex: string): number {
   const linear = (start: number): number => {
@@ -17,29 +17,42 @@ function contrastRatio(foreground: string, background: string): number {
 const AA_TEXT = 4.5;
 const AA_NON_TEXT = 3;
 
-describe.each(['dark', 'light'] as const)('%s color scheme', (scheme) => {
-  const c = colorSchemes[scheme];
+describe.each(['dark', 'light'] as const)('%s palette', (scheme) => {
+  const c = colorPalettes[scheme];
 
-  it.each(['base', 'surface', 'raised'] as const)('text is AA on bg.%s', (bg) => {
-    expect(contrastRatio(c.text.primary, c.bg[bg])).toBeGreaterThanOrEqual(AA_TEXT);
-    expect(contrastRatio(c.text.secondary, c.bg[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+  it.each(['primary', 'surface', 'elevated'] as const)('text is AA on background.%s', (bg) => {
+    expect(contrastRatio(c.text.primary, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrastRatio(c.text.secondary, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrastRatio(c.text.muted, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it.each(['base', 'surface'] as const)('accent text is AA on bg.%s', (bg) => {
-    expect(contrastRatio(c.brand.accent, c.bg[bg])).toBeGreaterThanOrEqual(AA_TEXT);
-  });
+  it.each(['primary', 'surface', 'elevated'] as const)(
+    'the accent is AA as text on background.%s',
+    (bg) => {
+      expect(contrastRatio(c.brand.primary, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+    },
+  );
 
   it('text on the accent (primary button) is AA', () => {
-    expect(contrastRatio(c.brand.onAccent, c.brand.accent)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrastRatio(c.brand.onPrimary, c.brand.primary)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it.each(['base', 'surface'] as const)('strong border is visible (3:1) on bg.%s', (bg) => {
-    expect(contrastRatio(c.border.strong, c.bg[bg])).toBeGreaterThanOrEqual(AA_NON_TEXT);
-  });
+  it.each(['primary', 'surface'] as const)(
+    'field borders and map graphics reach 3:1 on background.%s',
+    (bg) => {
+      for (const graphic of [c.border.strong, c.route, ...Object.values(c.territory)]) {
+        expect(contrastRatio(graphic, c.background[bg])).toBeGreaterThanOrEqual(AA_NON_TEXT);
+      }
+    },
+  );
 
-  it('the route line stands out from its casing (3:1)', () => {
-    expect(contrastRatio(c.route.line, c.route.casing)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+  it('the route casing is the base background', () => {
+    expect(c.routeCasing).toBe(c.background.primary);
   });
+});
+
+it('the default colors export is the dark palette', () => {
+  expect(colors).toBe(colorPalettes.dark);
 });
 
 describe('resolveColorScheme', () => {
@@ -53,9 +66,15 @@ describe('resolveColorScheme', () => {
 
 describe('typography', () => {
   it('never goes below the 11 pt minimum', () => {
-    for (const style of Object.values(textStyles)) {
+    for (const style of Object.values(typography.scale)) {
       expect(style.fontSize).toBeGreaterThanOrEqual(11);
     }
+    expect(Math.min(...Object.values(typography.size))).toBe(11);
+  });
+
+  it('exposes one Saira family per weight', () => {
+    expect(typography.fontFamily.extrabold).toBe('Saira_800ExtraBold');
+    expect(Object.keys(typography.fontFamily)).toHaveLength(5);
   });
 
   it('adds +0.08 em of tracking to uppercase labels', () => {

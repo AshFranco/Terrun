@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { radius, size, space, textStyles, useTheme, type ColorTokens } from '@/theme';
+import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   /** Visible label, already translated. Also the field's accessibility label. */
@@ -70,26 +70,27 @@ export function TextField({
   );
 }
 
-function createStyles(colors: ColorTokens) {
+function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    container: { gap: space[1], alignSelf: 'stretch' },
-    label: { ...textStyles.label, color: colors.text.primary },
+    container: { gap: spacing.xs, alignSelf: 'stretch' },
+    label: { ...typography.scale.label, color: colors.text.primary },
     input: {
-      ...textStyles.body,
-      minHeight: size.touchMin,
-      paddingHorizontal: space[3],
-      paddingVertical: space[2],
+      ...typography.scale.body,
+      minHeight: layout.minTouchTargetSize,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
       borderRadius: radius.sm,
       borderWidth: 1,
       borderColor: colors.border.strong,
-      backgroundColor: colors.bg.surface,
+      backgroundColor: colors.background.surface,
       color: colors.text.primary,
     },
     // Focus and error change the border width as well as the color, so they do not rely on color.
-    inputFocused: { borderWidth: 2, borderColor: colors.brand.accent },
+    inputFocused: { borderWidth: 2, borderColor: colors.brand.primary },
     inputError: { borderWidth: 2, borderColor: colors.text.primary },
-    inputDisabled: { backgroundColor: colors.bg.raised, color: colors.text.secondary },
-    message: { ...textStyles.caption, color: colors.text.secondary },
-    errorMessage: { ...textStyles.label, color: colors.text.primary },
+    // Not `elevated`: the strong border only reaches 3:1 on primary and surface.
+    inputDisabled: { color: colors.text.secondary, borderStyle: 'dashed' },
+    message: { ...typography.scale.caption, color: colors.text.secondary },
+    errorMessage: { ...typography.scale.label, color: colors.text.primary },
   });
 }

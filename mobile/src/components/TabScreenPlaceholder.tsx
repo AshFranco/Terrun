@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { t, type TranslationKey } from '@/i18n';
-import { space, textStyles, uppercaseTracking, useTheme, type ColorTokens } from '@/theme';
+import { spacing, typography, uppercaseTracking, useTheme, type ColorPalette } from '@/theme';
 
 import { Card } from './Card';
 
@@ -29,23 +29,23 @@ export function TabScreenPlaceholder({
   );
 }
 
-function createStyles(colors: ColorTokens) {
+function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.bg.base,
+      backgroundColor: colors.background.primary,
       alignItems: 'center',
       justifyContent: 'center',
-      padding: space[5],
+      padding: spacing.xl,
     },
-    card: { width: '100%', alignItems: 'center', padding: space[6] },
+    card: { width: '100%', alignItems: 'center', padding: spacing.xxl },
     badge: {
-      ...textStyles.label,
-      color: colors.brand.accent,
-      letterSpacing: uppercaseTracking(textStyles.label.fontSize),
+      ...typography.scale.label,
+      color: colors.brand.primary,
+      letterSpacing: uppercaseTracking(typography.scale.label.fontSize),
       textTransform: 'uppercase',
     },
-    title: { ...textStyles.titleLg, color: colors.text.primary, textAlign: 'center' },
-    subtitle: { ...textStyles.body, color: colors.text.secondary, textAlign: 'center' },
+    title: { ...typography.scale.titleLg, color: colors.text.primary, textAlign: 'center' },
+    subtitle: { ...typography.scale.body, color: colors.text.secondary, textAlign: 'center' },
   });
 }
