@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — CTZ-41 Endpoints del mapa y del territorio
+- Hecho: `GET /zones?bbox=` (GeoJSON con el estado para el corredor), `GET /zones/{h3}` (máscara, conquista, conquistadores y top 5 de 30 días), `GET /me/territory` y `GET /me/conquests` (cursor). Motor: `H3Grid.ToHex`, `TryParseZone` y `EstimateZonesInBox`. D-41, LLD v1.21. Tipos de la app regenerados.
+- Evidencia: 314 pruebas en verde (34 nuevas: `TerritoryEndpointsTests`, `H3GridTests` y OpenAPI); unas 2.000 zonas en el bbox responden en menos de 1 s (RNF-05); bbox de 1° × 1° → `422 BBOX_TOO_LARGE`.
+- Hallazgo (no es de esta historia): todos los números del OpenAPI salen como `number | string` en los tipos de la app, porque la API acepta números escritos como texto (opción por defecto de .NET).
+- Siguiente paso: PR de CTZ-41; después CTZ-50 (dominio de 30 días).
+
 ## 2026-11-29 — Ashley — CTZ-40 Motor de territorio (conquista)
 - Hecho: tablas `zone`, `cell_visit`, `zone_progress` (con `visited_cells` generada) y `conquest` (migración `AddTerritoryConquestTables`); motor puro `Terrun.Engine/Territory` (`H3Grid`, `TerritoryTracer`, `ZoneMask`) con `pocketken.H3` 4.5.0.1; etapa `TerritoryStep` (orden 300) que guarda visitas, máscara y conquistas, y llena `activity.new_zones`, `user_stats.zones_conquered` y `zone.total_conquerors`; borrar una actividad revierte su territorio (§4.5). D-40, LLD v1.20. Casos MT-06, MT-07, MT-08 y MT-18 en `docs/qa/04-CASOS/` con referencia de `h3-py`.
 - Decisiones de la usuaria: el XP de la conquista va en CTZ-51; solo las tablas de la conquista (dominio con CTZ-50, barrios con CTZ-94).

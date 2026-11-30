@@ -1,3 +1,4 @@
+using System.Globalization;
 using H3;
 using H3.Extensions;
 using H3.Model;
@@ -29,6 +30,42 @@ public static class H3Grid
         var center = FromLong(zoneH3).ToLatLng();
         return new GeoPoint(center.LatitudeDegrees, center.LongitudeDegrees);
     }
+
+    // LLD §3.3: the API shows a zone as its H3 index in lowercase hexadecimal ("895f5e716bbffff")
+    public static string ToHex(long h3) => h3.ToString("x", CultureInfo.InvariantCulture);
+
+    // A valid H3 cell of exactly the zone resolution; anything else (another resolution, an edge, garbage) is rejected
+    public static bool TryParseZone(string? hex, int zoneResolution, out long zoneH3)
+    {
+        zoneH3 = 0;
+        if (hex is null || hex.Length is 0 or > 16
+            || !ulong.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value))
+        {
+            return false;
+        }
+
+        var index = (H3Index)value;
+        if (!index.IsValidCell || index.Resolution != zoneResolution)
+        {
+            return false;
+        }
+
+        zoneH3 = ToLong(index);
+        return true;
+    }
+
+    // RNF-05 and map.max_zones_per_bbox: how many zones fit in a bounding box, from its spherical area and the area of the
+    // zone at its center. Independent of the data, so the same box always gets the same answer
+    public static double EstimateZonesInBox(double minLon, double minLat, double maxLon, double maxLat, int zoneResolution)
+    {
+        var boxAreaM2 = Geo.EarthRadiusM * Geo.EarthRadiusM
+            * DegreesToRadians(maxLon - minLon)
+            * Math.Abs(Math.Sin(DegreesToRadians(maxLat)) - Math.Sin(DegreesToRadians(minLat)));
+        var center = Locate((minLat + maxLat) / 2, (minLon + maxLon) / 2, zoneResolution);
+        return boxAreaM2 / FromLong(center.ZoneH3).CellAreaInMSquared();
+    }
+
+    private static double DegreesToRadians(double degrees) => degrees * Math.PI / 180;
 
     // H3 cell indexes keep the highest bit at 0, so they fit in the bigint columns of the database
     private static long ToLong(H3Index index) => checked((long)(ulong)index);

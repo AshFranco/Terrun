@@ -59,4 +59,42 @@ public sealed class H3GridTests
             Assert.InRange(distance, 150, 250);
         });
     }
+
+    [Fact]
+    public void ToHex_ZoneZ_IsTheLowercaseH3String()
+    {
+        Assert.Equal("895f5e716bbffff", H3Grid.ToHex(ZoneZ.H3));
+    }
+
+    [Theory]
+    [InlineData("895f5e716bbffff")]
+    [InlineData("895F5E716BBFFFF")]
+    public void TryParseZone_ValidZoneOfResolution9_ReturnsItsIndex(string hex)
+    {
+        Assert.True(H3Grid.TryParseZone(hex, ZoneZ.Resolution, out var zone));
+        Assert.Equal(ZoneZ.H3, zone);
+    }
+
+    // A sub-cell (resolution 10), an invalid index, not hexadecimal, too long, empty and null
+    [Theory]
+    [InlineData("8a5f5e716b87fff")]
+    [InlineData("895f5e716bbfffe")]
+    [InlineData("zone-z")]
+    [InlineData("895f5e716bbffff00")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void TryParseZone_NotAZoneOfResolution9_ReturnsFalse(string? hex)
+    {
+        Assert.False(H3Grid.TryParseZone(hex, ZoneZ.Resolution, out _));
+    }
+
+    // A box of 0.01° × 0.01° at latitude 10: R² × Δλ × (sin φ2 − sin φ1) = 1,217,631.6 m². Its center (10.005, -59.995)
+    // falls in zone 895f5e71603ffff, of 98,995.88 m² (h3-py cell_area) -> 12.2998 zones
+    [Fact]
+    public void EstimateZonesInBox_BoxOfOneHundredthOfADegree_IsAbout12Zones()
+    {
+        var estimate = H3Grid.EstimateZonesInBox(-60.0, 10.0, -59.99, 10.01, ZoneZ.Resolution);
+
+        Assert.Equal(12.2998, estimate, 3);
+    }
 }

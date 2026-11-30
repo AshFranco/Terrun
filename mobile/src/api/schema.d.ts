@@ -4,6 +4,314 @@
  */
 
 export interface paths {
+    "/api/v1/me/territory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TerritorySummaryResponse"];
+                        "application/json": components["schemas"]["TerritorySummaryResponse"];
+                        "text/json": components["schemas"]["TerritorySummaryResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conquests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConquestPage"];
+                        "application/json": components["schemas"]["ConquestPage"];
+                        "text/json": components["schemas"]["ConquestPage"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    bbox?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ZoneFeatureCollection"];
+                        "application/json": components["schemas"]["ZoneFeatureCollection"];
+                        "text/json": components["schemas"]["ZoneFeatureCollection"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: BBOX_TOO_LARGE. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/zones/{h3}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    h3: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ZoneDetailResponse"];
+                        "application/json": components["schemas"]["ZoneDetailResponse"];
+                        "text/json": components["schemas"]["ZoneDetailResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1831,6 +2139,18 @@ export interface components {
             isEmailVerified: boolean;
             role: components["schemas"]["UserRole"];
         };
+        ConquestItem: {
+            h3: string;
+            center: (number | string)[];
+            /** Format: date-time */
+            conqueredAt: string;
+            /** Format: uuid */
+            activityId: null | string;
+        };
+        ConquestPage: {
+            items: components["schemas"]["ConquestItem"][];
+            nextCursor: null | string;
+        };
         /** @enum {unknown} */
         ConsentMethod: "registration" | "settings";
         ConsentResponse: {
@@ -2055,6 +2375,16 @@ export interface components {
             /** Format: int32 */
             conquestThreshold: number | string;
         };
+        TerritorySummaryResponse: {
+            /** Format: int32 */
+            zonesConquered: number | string;
+            /** Format: int32 */
+            zonesInProgress: number | string;
+            /** Format: int32 */
+            zonesOwned: number | string;
+            /** Format: int32 */
+            zonesAtRisk: number | string;
+        };
         /** @enum {unknown} */
         UnitSystem: "metric" | "imperial";
         UpdateActivityRequest: {
@@ -2091,6 +2421,61 @@ export interface components {
         XpPublicSettings: {
             levelCurve: components["schemas"]["LevelCurvePublicSettings"];
         };
+        ZoneDetailResponse: {
+            h3: string;
+            geometry: components["schemas"]["ZoneGeometry"];
+            center: (number | string)[];
+            status: components["schemas"]["ZoneStatus"];
+            myProgress: components["schemas"]["ZoneProgressResponse"];
+            /** Format: date-time */
+            conqueredAt: null | string;
+            /** Format: int32 */
+            totalConquerors: number | string;
+            owner: null | components["schemas"]["ZoneRunnerResponse"];
+            /** Format: date */
+            pointsExpireOn: null | string;
+            top: components["schemas"]["ZoneRunnerResponse"][];
+        };
+        ZoneFeature: {
+            type: string;
+            geometry: components["schemas"]["ZoneGeometry"];
+            properties: components["schemas"]["ZoneProperties"];
+        };
+        ZoneFeatureCollection: {
+            type: string;
+            features: components["schemas"]["ZoneFeature"][];
+        };
+        ZoneGeometry: {
+            type: string;
+            coordinates: (number | string)[][][];
+        };
+        ZoneProgressResponse: {
+            /** Format: int32 */
+            cellMask: number | string;
+            /** Format: int32 */
+            visitedCells: number | string;
+            /** Format: int32 */
+            conquestThreshold: number | string;
+        };
+        ZoneProperties: {
+            h3: string;
+            status: components["schemas"]["ZoneStatus"];
+            /** Format: int32 */
+            myProgress: number | string;
+            isConquered: boolean;
+            owner: null | components["schemas"]["ZoneRunnerResponse"];
+            /** Format: date */
+            pointsExpireOn: null | string;
+        };
+        ZoneRunnerResponse: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            /** Format: int32 */
+            points: number | string;
+        };
+        /** @enum {unknown} */
+        ZoneStatus: "free" | "in_progress" | "conquered" | "owned_by_me" | "owned_by_other";
     };
     responses: never;
     parameters: never;
