@@ -57,6 +57,10 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
 
     public DbSet<Conquest> Conquests => Set<Conquest>();
 
+    public DbSet<ZoneOwnership> ZoneOwnerships => Set<ZoneOwnership>();
+
+    public DbSet<ZoneEvent> ZoneEvents => Set<ZoneEvent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // LLD §2.1

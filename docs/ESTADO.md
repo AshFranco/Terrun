@@ -27,7 +27,8 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **CTZ-104** (S2) Programador de trabajos: `job_run`, `POST /internal/jobs/run`, cola en memoria, barrido al arrancar y `jobs.yml` cada hora (D-35). *En revisión (PR #141). Issue #122.*
 - 👀 **CTZ-30** (S2) Tablas M3/M4 y `POST /activities` idempotente, con límite de puntos y sin superposición (D-34). *En revisión (PR #140). Bloquea CTZ-31a, CTZ-32 y CTZ-34 (Jorge). Issue #38.*
 - 👀 **CTZ-40** (S3) Tablas de M5 (conquista) y motor de territorio: densificación, sub-celdas H3, máscara y conquista permanente 5/7; reversión al borrar (D-40). *Mergeado (PR #149) y verificado en QA por Ashley; falta verificación de QA. Issue #49. Bloquea CTZ-41, CTZ-50 y CTZ-51.*
-- 👀 **CTZ-41** (S3) `GET /zones?bbox=`, `/zones/{h3}`, `/me/territory` y `/me/conquests` (D-41). *En revisión (PR #150). Issue #50. Desbloquea CTZ-43 (capa de hexágonos) y CTZ-44 (detalle de zona), de Jorge.*
+- 👀 **CTZ-41** (S3) `GET /zones?bbox=`, `/zones/{h3}`, `/me/territory` y `/me/conquests` (D-41). *Mergeado (PR #150) y verificado en QA por Ashley; falta verificación de QA. Issue #50. Desbloquea CTZ-43 (capa de hexágonos) y CTZ-44 (detalle de zona), de Jorge.*
+- 👀 **CTZ-50** (S4) Dominio de 30 días: `zone_ownership`, `zone_event`, robos, `NightlyOwnershipJob`, zonas en riesgo, `/zones/{h3}/events` y `/me/owned-zones` (D-43). *En revisión (PR #152). Issue #59. Desbloquea CTZ-54 (Jorge), CTZ-61, CTZ-62, CTZ-69 y CTZ-94.*
 - ⬜ **CTZ-105** Foto de perfil: bucket R2 y `POST /me/photo/upload-url` (issue #135). *Sprint por decidir (Diana). La necesita CTZ-24.*
 - Revisar los PR de backend de Rowlis: CTZ-15 (CTZ-17 ya revisado y mergeado, PR #147).
 

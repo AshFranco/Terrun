@@ -11,6 +11,7 @@ using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Territory;
 using Terrun.Infrastructure.Persistence;
 
 #nullable disable
@@ -41,6 +42,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_role", new[] { "admin", "moderator", "runner" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_status", new[] { "active", "deleted", "suspended" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "visibility", new[] { "followers", "private", "public" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "zone_event_type", new[] { "defended", "lost_inactivity", "ownership_gained", "ruler_gained", "ruler_lost", "stolen" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pgcrypto");
@@ -968,6 +970,22 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Key = "territory.at_risk_days",
+                            Description = "An owned zone is at risk if its points start to expire within these days",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 29, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "7"
+                        },
+                        new
+                        {
+                            Key = "territory.at_risk_margin",
+                            Description = "An owned zone is at risk if the second runner is this many points or fewer behind",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 29, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "2"
+                        },
+                        new
+                        {
                             Key = "anticheat.max_accuracy_m",
                             Description = "Maximum accepted GPS accuracy, in meters",
                             IsPublic = false,
@@ -1538,6 +1556,108 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<Guid?>("PreviousOwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_owner_id");
+
+                    b.Property<ZoneEventType>("Type")
+                        .HasColumnType("zone_event_type")
+                        .HasColumnName("type");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.HasKey("Id")
+                        .HasName("pk_zone_event");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_zone_event_activity_id");
+
+                    b.HasIndex("PreviousOwnerId")
+                        .HasDatabaseName("ix_zone_event_previous_owner_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_zone_event_user_id");
+
+                    b.HasIndex("ZoneH3", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_zone_event_zone_h3_occurred_at");
+
+                    b.ToTable("zone_event", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneOwnership", b =>
+                {
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.Property<DateTimeOffset?>("OwnedSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owned_since");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("OwnerPoints")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("owner_points");
+
+                    b.Property<DateTimeOffset>("RecalculatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recalculated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("version");
+
+                    b.HasKey("ZoneH3")
+                        .HasName("pk_zone_ownership");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_zone_ownership_owner_id");
+
+                    b.ToTable("zone_ownership", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_zone_ownership_owner_points", "owner_points >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Terrun.Domain.Territory.ZoneProgress", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1807,6 +1927,50 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_conquest_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneEvent", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_event_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousOwnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_event_app_user_previous_owner_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_event_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_event_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneOwnership", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_ownership_app_user_owner_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithOne()
+                        .HasForeignKey("Terrun.Domain.Territory.ZoneOwnership", "ZoneH3")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_ownership_zone_zone_h3");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Territory.ZoneProgress", b =>

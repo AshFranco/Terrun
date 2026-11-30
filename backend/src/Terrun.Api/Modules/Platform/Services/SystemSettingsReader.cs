@@ -13,6 +13,9 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
     public const string TerritoryConquestThreshold = "territory.conquest_threshold";
     public const string TerritoryDensifyStepM = "territory.densify_step_m";
     public const string TerritoryOwnershipWindowDays = "territory.ownership_window_days";
+    public const string TerritoryMinOwnershipPoints = "territory.min_ownership_points";
+    public const string TerritoryAtRiskDays = "territory.at_risk_days";
+    public const string TerritoryAtRiskMargin = "territory.at_risk_margin";
     public const string MapMaxZonesPerBbox = "map.max_zones_per_bbox";
     public const string ActivityMaxPoints = "activity.max_points";
     public const string ActivityMaxDurationHours = "activity.max_duration_h";

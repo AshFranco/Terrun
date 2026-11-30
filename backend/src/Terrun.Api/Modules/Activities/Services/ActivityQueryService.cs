@@ -4,6 +4,7 @@ using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Platform.Services;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Errors;
+using Terrun.Engine.Territory;
 using Terrun.Engine.Tracks;
 using Terrun.Infrastructure.Persistence;
 
@@ -45,9 +46,33 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
                 a.UserId == viewerId ? a.Device : null,
                 a.UserId == viewerId ? a.AppVersion : null,
                 a.CreatedAt,
-                a.ProcessedAt))
-            .SingleOrDefaultAsync(cancellationToken);
-        return activity ?? throw NotFound();
+                a.ProcessedAt,
+                null))
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw NotFound();
+        return activity.IsOwner ? activity with { Territory = await TerritoryAsync(activityId, cancellationToken) } : activity;
+    }
+
+    private async Task<ActivityTerritoryResponse> TerritoryAsync(Guid activityId, CancellationToken cancellationToken)
+    {
+        var visits = await db.CellVisits.AsNoTracking()
+            .Where(v => v.ActivityId == activityId)
+            .Select(v => new { v.ZoneH3, v.Position })
+            .ToListAsync(cancellationToken);
+        var conquered = await db.Conquests.AsNoTracking()
+            .Where(c => c.ActivityId == activityId)
+            .Select(c => c.ZoneH3)
+            .ToListAsync(cancellationToken);
+
+        return new ActivityTerritoryResponse([.. visits
+            .GroupBy(v => v.ZoneH3)
+            .Select(zone => new ActivityZoneResponse(
+                H3Grid.ToHex(zone.Key),
+                ZoneMask.Of(zone.Select(v => (int)v.Position)),
+                zone.Count(),
+                conquered.Contains(zone.Key)))
+            .OrderByDescending(z => z.IsNewConquest)
+            .ThenBy(z => z.H3, StringComparer.Ordinal)]);
     }
 
     // LLD §7.2 and D-29 (MT-21): the owner gets the complete route; anyone else gets it without the first and the last

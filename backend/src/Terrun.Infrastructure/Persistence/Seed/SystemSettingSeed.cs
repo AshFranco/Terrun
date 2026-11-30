@@ -13,6 +13,8 @@ internal static class SystemSettingSeed
 
     private static readonly DateTimeOffset _antiCheatLimitsAddedAt = new(2026, 11, 25, 0, 0, 0, TimeSpan.Zero);
 
+    private static readonly DateTimeOffset _atRiskAddedAt = new(2026, 11, 29, 0, 0, 0, TimeSpan.Zero);
+
     public static readonly SystemSetting[] All =
     [
         Setting("territory.zone_resolution", "9", "H3 resolution of a zone", isPublic: true),
@@ -21,6 +23,8 @@ internal static class SystemSettingSeed
         Setting("territory.min_ownership_points", "3", "Minimum points to own a zone"),
         Setting("territory.densify_step_m", "10", "Interpolation step of a route, in meters"),
         Setting("territory.min_zones_for_ruler", "3", "Minimum owned zones to become ruler of a neighborhood"),
+        Setting("territory.at_risk_days", "7", "An owned zone is at risk if its points start to expire within these days", updatedAt: _atRiskAddedAt),
+        Setting("territory.at_risk_margin", "2", "An owned zone is at risk if the second runner is this many points or fewer behind", updatedAt: _atRiskAddedAt),
         Setting("anticheat.max_accuracy_m", "30", "Maximum accepted GPS accuracy, in meters"),
         Setting("anticheat.max_speed_kmh", "25", "Maximum speed of a segment, in km/h"),
         Setting("anticheat.min_pace_s_per_km", "150", "Suspicious sustained pace (2:30 min/km), in seconds per km"),

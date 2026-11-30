@@ -18,5 +18,9 @@ public sealed class MyTerritoryController(TerritoryQueryService territory) : Con
     public Task<ConquestPage> ConquestsAsync([FromQuery] ConquestListQuery query, CancellationToken cancellationToken) =>
         territory.ConquestsAsync(CurrentUserId, query, cancellationToken);
 
+    [HttpGet("owned-zones")]
+    public Task<IReadOnlyList<OwnedZoneItem>> OwnedZonesAsync(CancellationToken cancellationToken) =>
+        territory.OwnedZonesAsync(CurrentUserId, cancellationToken);
+
     private Guid CurrentUserId => Guid.Parse(User.FindFirst(JwtRegisteredClaimNames.Sub)!.Value);
 }

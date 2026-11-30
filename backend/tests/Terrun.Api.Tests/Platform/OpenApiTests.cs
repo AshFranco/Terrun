@@ -106,6 +106,8 @@ public sealed class OpenApiTests
         Assert.Equal(["limit", "cursor"], conquests.GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
         Assert.True(paths.TryGetProperty("/api/v1/zones/{h3}", out _));
         Assert.True(paths.TryGetProperty("/api/v1/me/territory", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/zones/{h3}/events", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/me/owned-zones", out _));
         Assert.Equal(["free", "in_progress", "conquered", "owned_by_me", "owned_by_other"], statuses.EnumerateArray().Select(v => v.GetString()));
     }
 

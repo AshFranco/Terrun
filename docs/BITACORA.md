@@ -14,6 +14,14 @@ Formato:
 
 ---
 
+## 2026-11-29 — Ashley — CTZ-50 Dominio de 30 días
+- Hecho: tablas `zone_ownership` y `zone_event` (migración `AddZoneOwnershipAndEvents`, enum `zone_event_type`, parámetros `territory.at_risk_days` y `territory.at_risk_margin`); juez puro `OwnershipJudge`; recálculo al procesar, al borrar y en `NightlyOwnershipJob` (03:00 AST, todas las zonas con dueño); `user_stats.zones_owned` y `total_steals`; mapa y ficha con dueño, `owned_by_me` / `owned_by_other` y `pointsExpireOn` (solo para el dueño); `/me/territory` con dominadas y en riesgo; nuevos `GET /zones/{h3}/events` y `GET /me/owned-zones`. D-43, LLD v1.23; casos MT-10, MT-11 y MT-12 en `docs/qa/04-CASOS/`.
+- Decisiones de la usuaria: el robo queda en `zone_event` (notificación con CTZ-62, XP con CTZ-51); en riesgo = vence en 7 días o el segundo a 2 puntos o menos.
+- Evidencia: 332 pruebas en verde; prueba de concurrencia (dos actividades de dos corredores procesadas a la vez en la misma zona, 5 rondas) repetida 4 veces sin fallos; las pruebas del territorio ahora usan zonas propias (`TestZone.Fresh`) para no depender de otras pruebas.
+- Revisión de completitud (criterios de Diana en `docs/producto/criterios-S2-S3.md`, HLD y LLD §10): faltaban para CTZ-44 la geometría de las 7 sub-celdas en `/zones/{h3}` y el territorio de la actividad en `/activities/{id}` (P-09, solo para el dueño), y la prueba de RNF-04 (p95 < 500 ms de `/me/territory`, `/me/conquests` y `/me/owned-zones`). Agregados con sus pruebas; 338 en verde.
+- Segunda revisión, con `scripts/revision_completitud.py` (nuevo, en la guía §5 paso 7): faltaban `docs/qa/04-CASOS/MT-13.md` (lo pide CTZ-48 de Rangelis), una prueba del estado `conquered` en la API, y tres textos del LLD que no reflejaban lo implementado (§6 trabajo nocturno, §2.3 bloqueo de `zone_ownership`, §4.5 borrado de cuenta). Corregidos; 339 pruebas en verde; cobertura del motor 99,0 % de líneas y 91,7 % de ramas.
+- Siguiente paso: PR de CTZ-50 (después de #150 y de la rama de D-42); luego CTZ-51 (XP y niveles).
+
 ## 2026-11-29 — Ashley — Números estrictos en el JSON de la API (D-42)
 - Hecho: `JsonNumberHandling.Strict` en la API; el OpenAPI ya no tipa los números como `number | string` y `mobile/src/api/schema.d.ts` regenerado (0 apariciones de `number | string`). LLD v1.22 (§3.1).
 - Evidencia: pruebas nuevas (`PostValidated_NumberWrittenAsText_…` y `GetOpenApiDocument_AnyNumber_IsTypedOnlyAsANumber`) que fallan sin el cambio y pasan con él; `typecheck`, `lint` y pruebas de la app en verde.
