@@ -7,7 +7,7 @@ namespace Terrun.Api.Tests.Persistence;
 [Collection(MigratedDatabaseCollection.Name)]
 public sealed class MigrationTests(MigratedDatabaseFixture database)
 {
-    private const string _repositoryBlobUrl = "https://github.com/AshFranco/Terrun/blob/main/";
+    private const string _repositoryBlobUrl = "https://github.com/AshFranco/Terrun/blob/HEAD/";
 
     private static readonly string[] _expectedTables =
     [

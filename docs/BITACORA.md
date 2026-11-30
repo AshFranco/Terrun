@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — Scrum Master: estado del S3, cierre de S1 y S2, enlaces legales
+- Hecho: `docs/ESTADO.md` rehecho para el S3 (28/11 – 4/12) con tareas por persona, arrastres de S1 y S2, bloqueos y avance; `docs/sprints/S1.md` cerrado con el resultado real (10 de 23; hito GPS del 20/11 no cumplido); `S2.md` y `S3.md` creados. Las partes de la weekly (lo que se dijo, demo y retrospectiva) quedan para completar.
+- Hallazgo y arreglo: los enlaces de `/legal/current` apuntaban a `blob/main`, donde no están los textos legales (404 en QA) → ahora apuntan a `blob/HEAD`, con migración para las filas ya sembradas (D-48).
+- Evidencia: suite completa 391 de 394 en verde; las 3 que fallaron (`Upload_ShoeOfAnotherRunner…`, `Get_NotPublicActivityOfAnotherRunner…`, `AcceptConsents_SimultaneousOverlapping…`) pasan solas, son intermitentes y no tocan lo cambiado. `MigrationTests` y `LegalEndpointsTests` 14/14.
+- Decisiones: D-48.
+- Siguiente paso: PR de esta rama; cuentas de R2 y producción (CTZ-105, CTZ-53); seguimiento de CTZ-93 con Diana.
+
 ## 2026-11-30 — Ashley — CTZ-70 Logros, rachas y retos
 - Hecho: tablas `achievement`, `user_achievement`, `challenge` (con `recurrence_days`) y `challenge_participant` con la semilla de CTZ-37 (20 logros, 3 retos recurrentes desde el 1-dic); motor `StreakCalculator` y `AchievementRule`; etapa `GamificationStep` (racha, progreso de retos, logros y `xp_earned`); `StreakJob` (lunes 00:10) y `ChallengeCloseJob` (cada hora, abre la siguiente edición); `GET /achievements`, `GET /users/{id}/achievements`, `GET /challenges`, `GET /challenges/{id}`, `POST`/`DELETE /challenges/{id}/enrollment`, `GET /challenges/{id}/standings`; logros en el muro y avisos `achievement`, `challenge_completed` y `challenge_new`. D-47, LLD v1.27.
 - Decisión de la usuaria: retos recurrentes. CTZ-93 (límites de barrios) queda para Diana; CTZ-94 espera esa entrega.

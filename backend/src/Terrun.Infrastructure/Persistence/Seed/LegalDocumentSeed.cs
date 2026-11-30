@@ -5,7 +5,7 @@ namespace Terrun.Infrastructure.Persistence.Seed;
 // Version 1.0 of the legal texts written in CTZ-27 (docs/producto/legal/). Fixed ids keep the migration stable
 internal static class LegalDocumentSeed
 {
-    private const string _legalTextsBaseUrl = "https://github.com/AshFranco/Terrun/blob/main/docs/producto/legal/";
+    private const string _legalTextsBaseUrl = "https://github.com/AshFranco/Terrun/blob/HEAD/docs/producto/legal/";
 
     // CTZ-27 published the texts on 17/11/2026 (the initial migration had a provisional 15/11)
     private static readonly DateTimeOffset _effectiveFrom = new(2026, 11, 17, 0, 0, 0, TimeSpan.Zero);
