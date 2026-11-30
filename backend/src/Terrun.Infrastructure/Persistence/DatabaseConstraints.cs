@@ -15,4 +15,7 @@ public static class DatabaseConstraints
 
     // LLD §2.3 (CTZ-51): XP is never paid twice for the same thing
     public const string XpTransactionUnique = "uk_xp_transaction_user_id_reason_reference";
+
+    // LLD §2.3 (CTZ-62): a push token belongs to one phone, so to one runner at a time
+    public const string PushDeviceTokenUnique = "uk_push_device_expo_token";
 }

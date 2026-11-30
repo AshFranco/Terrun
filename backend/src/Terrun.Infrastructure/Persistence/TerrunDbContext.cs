@@ -3,6 +3,7 @@ using Terrun.Domain.Activities;
 using Terrun.Domain.Equipment;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
+using Terrun.Domain.Notifications;
 using Terrun.Domain.Platform;
 using Terrun.Domain.Profiles;
 using Terrun.Domain.Progression;
@@ -63,6 +64,12 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
     public DbSet<ZoneEvent> ZoneEvents => Set<ZoneEvent>();
 
     public DbSet<XpTransaction> XpTransactions => Set<XpTransaction>();
+
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<PushTicket> PushTickets => Set<PushTicket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NetTopologySuite;
 using NetTopologySuite.Geometries;
+using Terrun.Api.Modules.Notifications.Services;
 using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Platform.Services;
 using Terrun.Api.Modules.Progression.Services;
@@ -20,7 +21,8 @@ public sealed class TerritoryLedger(
     SystemSettingsReader settings,
     TimeProvider clock,
     XpLedger xp,
-    ProgressionSettings progression)
+    ProgressionSettings progression,
+    NotificationWriter notifications)
 {
     private const int _wgs84Srid = 4326;
 
@@ -251,6 +253,12 @@ public sealed class TerritoryLedger(
             var eventActivity = activity is not null && activity.UserId == verdict.OwnerId ? activity.Id : (Guid?)null;
             var eventId = await AddEventAsync(zone, type, verdict.OwnerId, current.OwnerId, eventActivity, verdict.OwnerPoints, now, cancellationToken);
             await PayOwnershipXpAsync(type, verdict.OwnerId, eventId, eventActivity, cancellationToken);
+
+            // MT-10 (CTZ-62): the runner who lost the zone gets the alert (inbox and push)
+            if (type == ZoneEventType.Stolen && current.OwnerId is { } previous && verdict.OwnerId is { } thief)
+            {
+                await notifications.ZoneStolenAsync(previous, thief, H3Grid.ToHex(zone), eventId, cancellationToken);
+            }
             await MoveOwnedZoneAsync(current.OwnerId, verdict.OwnerId, isSteal: verdict.Change == OwnershipChange.Stolen, cancellationToken);
         }
     }

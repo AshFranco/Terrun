@@ -8,10 +8,27 @@ public sealed class ActivityQueueWorker(IServiceScopeFactory scopes, ActivityQue
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await RunSafelyAsync(processor => processor.ProcessPendingAsync(stoppingToken), "startup sweep");
+        await DispatchPushSafelyAsync(stoppingToken);
 
         await foreach (var activityId in queue.Reader.ReadAllAsync(stoppingToken))
         {
             await RunSafelyAsync(processor => processor.ProcessAsync(activityId, stoppingToken), "queued activity");
+
+            // LLD §6 (CTZ-62): the alerts an activity produced (a stolen zone) go out right away, not at the next hour
+            await DispatchPushSafelyAsync(stoppingToken);
+        }
+    }
+
+    private async Task DispatchPushSafelyAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<Notifications.Services.PushDispatcher>().DispatchPendingAsync(stoppingToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Push dispatch after processing failed");
         }
     }
 

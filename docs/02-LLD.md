@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.24
+version: 1.25
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.25 | 29/11/2026 | Notificaciones (CTZ-62, D-45): tablas `push_device`, `notification` y `push_ticket`; aviso `zone_stolen`; contrato de `/me/devices` y `/me/notifications`; `PushDispatchJob` con recibos de Expo; preferencias que silencian el push | Ashley |
 | 1.24 | 29/11/2026 | XP y niveles (CTZ-51, D-44): tabla `xp_transaction`, curva de niveles (se empieza en 1), referencias únicas, etapa `ProgressionStep`, reversión al borrar, `XpReconciliationJob` y `GET /me/xp` | Ashley |
 | 1.23 | 29/11/2026 | Dominio de 30 días (CTZ-50, D-43): tablas `zone_ownership` y `zone_event`, recálculo al procesar y al borrar, `NightlyOwnershipJob`, zonas en riesgo (`territory.at_risk_days`, `territory.at_risk_margin`), `GET /zones/{h3}/events` y `GET /me/owned-zones`; `subCells` en `/zones/{h3}` y `territory` en `/activities/{id}` (P-09 y P-13) | Ashley |
 | 1.22 | 29/11/2026 | Números estrictos en el JSON (D-42): un número escrito como texto responde `400` y el OpenAPI tipa los números solo como `number` | Ashley |
@@ -224,7 +225,8 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
-| `push_device` | `id uuid`, `user_id uuid`, `expo_token text`, `platform device_platform` (android, ios), `is_active bool`, `last_used_at`, `created_at` | UK `expo_token` |
+| `push_device` | `id uuid`, `user_id uuid`, `expo_token varchar(200)`, `platform device_platform` (android, ios), `is_active bool`, `last_used_at`, `created_at` | UK `expo_token` (un teléfono = un corredor a la vez); índice parcial (`user_id`) WHERE `is_active` |
+| `push_ticket` | `id varchar(100)` (id del ticket de Expo), `device_id uuid`, `created_at` | PK `id`; índice (`created_at`). Se guarda hasta consultar su recibo, donde Expo informa la mayoría de los tokens muertos (D-45) |
 | `notification` | `id uuid`, `user_id uuid`, `type notification_type` (zone_stolen, zone_owned, neighborhood_ruler_gained, neighborhood_ruler_lost, kudos, comment, new_follower, follow_request, achievement, challenge_completed, challenge_new, club, system), `title varchar(80)`, `body varchar(200)`, `data jsonb` (enlace interno), `read_at`, `push_sent_at`, `push_attempts smallint`, `created_at` | Índices (`user_id`, `created_at` desc), parcial (`created_at`) WHERE `push_sent_at IS NULL`. Funciona como *outbox* del envío push |
 
 ### M12 — Moderación y auditoría
@@ -586,6 +588,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **Zona en riesgo** (`/me/territory.zonesAtRisk`, `isAtRisk`): sus puntos empiezan a vencer en `territory.at_risk_days` días o menos, o el segundo corredor está a `territory.at_risk_margin` puntos o menos.
 - **GET `/zones/{h3}/events?limit=`** (P-13, CTZ-54): `[{ type, user: { id, handle } | null, previousOwner: { id, handle } | null, points, occurredAt }]`, del más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto).
 - **GET `/me/xp?limit=&cursor=`** (P-24, CTZ-57; D-44): `{ totalXp, level, currentLevelXp, nextLevelXp, items: [{ reason, amount, activityId, createdAt }], nextCursor }`, del movimiento más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto); `cursor` = el `nextCursor` anterior. La barra de progreso va de `currentLevelXp` a `nextLevelXp`.
+- **Notificaciones (CTZ-62, D-45; P-06, P-27, CTZ-64, CTZ-65):** `POST /me/devices` (`{ expoToken: "ExponentPushToken[…]", platform: "android" | "ios" }`) → `204`; si el token era de otra cuenta, pasa al corredor actual y se reactiva. `DELETE /me/devices/{token}` (token codificado en la URL) → `204`, idempotente, solo borra el del corredor. `GET /me/notifications?limit=&cursor=` → `{ items: [{ id, type, title, body, data, readAt, createdAt }], nextCursor }`, de la más reciente a la más antigua; `data` es el enlace interno (`{ type: "zone_stolen", h3, zoneEventId }` abre P-13). `GET /me/notifications/unread-count` → `{ count }`. `POST /me/notifications/{id}/read` → `204` (idempotente; `404` si no es del corredor) y `POST /me/notifications/read-all` → `204`. El push lleva el mismo `data` más `notificationId`.
 - **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
 
 ## 3.4 Catálogo de errores
@@ -739,7 +742,7 @@ Notas de la implementación (CTZ-50, D-43):
 - **Cuándo se recalcula:** en la etapa de territorio, para cada zona que tocó la actividad; al borrar una actividad (§4.5), para sus zonas; y en `NightlyOwnershipJob`, para **todas las zonas con dueño** (no solo las que vencen ese día), así una noche sin correr no deja territorio sin perder. Una zona sin dueño no puede ganarlo solo porque venzan puntos.
 - **Concurrencia:** se bloquea la fila de `zone_ownership` (`FOR UPDATE`) y las zonas se recorren en orden ascendente; la segunda actividad cuenta las visitas de la primera cuando esta confirma.
 - **Eventos:** `ownership_gained`, `stolen` (también cuando el cambio viene del trabajo nocturno o de un borrado), `lost_inactivity` y `defended` (una actividad del dueño en una zona que conserva). `user_stats.zones_owned` y `total_steals` se ajustan con cada cambio.
-- **Lo que queda para después:** la notificación `zone_stolen` la crea CTZ-62 a partir de `zone_event`; los +40 XP del robo y los +30 del dominio los paga CTZ-51 al registrar el evento (referencias `steal:<evento>` y `ownership:<evento>`, D-44); `owner_club_id`, CTZ-69; el rey o reina del barrio, CTZ-94.
+- **Lo que queda para después:** la notificación `zone_stolen` la crea CTZ-62 al registrar el robo (también si viene del trabajo nocturno o de un borrado); los +40 XP del robo y los +30 del dominio los paga CTZ-51 al registrar el evento (referencias `steal:<evento>` y `ownership:<evento>`, D-44); `owner_club_id`, CTZ-69; el rey o reina del barrio, CTZ-94.
 
 **Rey o reina del barrio.** Cada vez que una zona cambia de dueño se recalcula su barrio:
 
@@ -854,7 +857,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | Trabajo | Disparo | Qué hace |
 |---|---|---|
 | `ActivityProcessorJob` | Al subir una actividad, al arrancar y en cada corrida horaria (rezagadas) | Ejecuta §4.1 sobre las actividades `pending` |
-| `PushDispatchJob` | Después de procesar una actividad y en cada corrida horaria (reintentos) | Envía las notificaciones sin `push_sent_at` a Expo Push; desactiva los tokens inválidos; hasta 5 intentos |
+| `PushDispatchJob` | Después de procesar una actividad y en cada corrida horaria (reintentos) | Envía las notificaciones sin `push_sent_at` a Expo Push (lotes de 100, filas bloqueadas con `FOR UPDATE SKIP LOCKED`); hasta 5 intentos; consulta los recibos de los envíos de hace más de 15 min y desactiva los tokens `DeviceNotRegistered` (D-45) |
 | `NightlyOwnershipJob` | Primera corrida después de las 03:00 (AST) | Recalcula todas las zonas con dueño, así una noche sin correr no deja territorio sin perder (D-43) |
 | `XpReconciliationJob` | Primera corrida después de las 03:30 (AST) | Paga el XP que falte y corrige los niveles (D-44) |
 | `StreakJob` | Primera corrida después del lunes 00:10 | Cierra la semana y actualiza las rachas |
@@ -912,7 +915,7 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 | `Google__ClientIds` | Client IDs de Android, iOS y web |
 | `Apple__ClientId`, `Apple__TeamId` | Validación de Sign in with Apple |
 | `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUsername`, `Email__SmtpPassword`, `Email__Sender`, `Email__SenderName` | Envío por SMTP con cualquier proveedor (D-26). Sin `Email__SmtpHost` no se envían correos: en `Development` el código aparece en el log y en los demás ambientes solo se registra que no se envió |
-| `Expo__AccessToken` | Envío de push |
+| `Expo__AccessToken` | Envío de push; opcional, solo si el proyecto de Expo exige "enhanced push security" (D-45) |
 | `R2__Endpoint`, `R2__AccessKey`, `R2__SecretKey`, `R2__Bucket` | Almacenamiento de fotos |
 | `Jobs__Key` | Clave de al menos 32 caracteres que exige `POST /internal/jobs/run` (§6); **secreta**, en Render y como secreto `JOBS_KEY` del repositorio. Sin ella la API arranca, pero no ejecuta trabajos programados. El workflow `jobs.yml` también necesita la variable de repositorio `JOBS_API_URL` |
 | `Jobs__Key` | Clave que exige `POST /internal/jobs/run`; la misma va como secreto en GitHub Actions (§6) |
@@ -999,7 +1002,8 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `challenge_participant` | `/challenges/{id}/enrollment`, `ActivityProcessorJob` | `/challenges/{id}`, `/challenges/{id}/standings` | P-25, P-26 |
 | `leaderboard_snapshot` | `LeaderboardSnapshotJob` | `/leaderboards/history` | P-23 |
 | `push_device` | `/me/devices` | `PushDispatchJob` | P-06 |
-| `notification` | `ActivityProcessorJob`, social, clubes, retos | `/me/notifications`, `PushDispatchJob` | P-27 |
+| `push_ticket` | `PushDispatchJob` | `PushDispatchJob` (recibos) | — |
+| `notification` | `ActivityProcessorJob`, `NightlyOwnershipJob`, `DELETE /activities/{id}` (robos), social, clubes, retos | `/me/notifications`, `PushDispatchJob` | P-27 |
 | `activity_review` | `ActivityProcessorJob` | `/admin/reviews` | P-09 (aviso "en revisión"), ADM |
 | `audit_log` | Acciones sensibles (§7.3) | `/admin/audit-log` | ADM |
 | `system_setting` | `/admin/settings/{key}` | `ActivityProcessorJob`, `/settings/public` | P-08, P-13, ADM |

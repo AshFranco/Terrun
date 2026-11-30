@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Terrun.Api.Modules.Notifications.Push;
 using Terrun.Api.Tests.Infrastructure;
 using Terrun.Api.Tests.Persistence;
 using Terrun.Infrastructure.Email;
@@ -34,6 +35,8 @@ public sealed partial class AuthTestApp : IAsyncDisposable
             {
                 collection.AddSingleton(Mailbox);
                 collection.AddScoped<IEmailSender>(provider => provider.GetRequiredService<CapturingEmailSender>());
+                collection.AddSingleton(Push);
+                collection.AddScoped<IPushSender>(provider => provider.GetRequiredService<CapturingPushSender>());
                 collection.AddSingleton<TimeProvider>(Clock);
                 services?.Invoke(collection);
             },
@@ -46,6 +49,9 @@ public sealed partial class AuthTestApp : IAsyncDisposable
     public HttpClient Client { get; }
 
     public CapturingEmailSender Mailbox { get; } = new();
+
+    // CTZ-62: no test talks to Expo; this records the messages and answers with the tickets each test chooses
+    public CapturingPushSender Push { get; } = new();
 
     public MovableClock Clock { get; } = new(DateTimeOffset.UtcNow);
 
@@ -138,4 +144,51 @@ public sealed class MovableClock(DateTimeOffset start) : TimeProvider
     public override DateTimeOffset GetUtcNow() => _now;
 
     public void Advance(TimeSpan by) => _now = _now.Add(by);
+}
+
+public sealed class CapturingPushSender : IPushSender
+{
+    private readonly ConcurrentQueue<PushMessage> _messages = new();
+    private readonly ConcurrentDictionary<string, string> _ticketTokens = new();
+
+    public IReadOnlyCollection<PushMessage> Messages => _messages;
+
+    // The ticket for each message (Ok by default); a test can make some tokens unregistered or failing
+    public Func<PushMessage, PushTicketStatus> Ticket { get; set; } = _ => PushTicketStatus.Ok;
+
+    // The receipt of an accepted message, by its token (Ok by default)
+    public Func<string, PushTicketStatus> Receipt { get; set; } = _ => PushTicketStatus.Ok;
+
+    // How many of the next calls fail as if Expo did not answer
+    public int FailNextCalls { get; set; }
+
+    public Task<IReadOnlyList<PushTicket>> SendAsync(IReadOnlyList<PushMessage> messages, CancellationToken cancellationToken)
+    {
+        if (FailNextCalls > 0)
+        {
+            FailNextCalls--;
+            throw new HttpRequestException("Expo is not answering (test)");
+        }
+
+        var tickets = new List<PushTicket>();
+        foreach (var message in messages)
+        {
+            _messages.Enqueue(message);
+            var status = Ticket(message);
+            var id = status == PushTicketStatus.Ok ? Guid.NewGuid().ToString() : null;
+            if (id is not null)
+            {
+                _ticketTokens[id] = message.To;
+            }
+
+            tickets.Add(new PushTicket(status, id));
+        }
+
+        return Task.FromResult<IReadOnlyList<PushTicket>>(tickets);
+    }
+
+    public Task<IReadOnlyDictionary<string, PushTicketStatus>> GetReceiptsAsync(IReadOnlyList<string> ticketIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, PushTicketStatus>>(ticketIds
+            .Where(_ticketTokens.ContainsKey)
+            .ToDictionary(id => id, id => Receipt(_ticketTokens[id])));
 }
