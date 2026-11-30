@@ -44,13 +44,15 @@
     "intro": "Pantalla de prueba de CTZ-20. Toca Iniciar con la app abierta, bloquea la pantalla y corre 1 hora. Al terminar, toca Detener y exporta el archivo.",
     "status": {
       "idle": "Detenida",
-      "recording": "Grabando"
+      "recording": "Grabando",
+      "interrupted": "Interrumpida: Android detuvo el servicio. Toca Detener para cerrar la prueba y poder exportarla."
     },
     "actions": {
       "start": "Iniciar",
       "stop": "Detener",
       "refresh": "Actualizar",
-      "export": "Exportar puntos"
+      "export": "Exportar puntos",
+      "startAnyway": "Iniciar y borrar la prueba anterior"
     },
     "notification": {
       "title": "Terrun · Prueba de GPS",
@@ -65,7 +67,8 @@
       "battery": "Batería: {{start}} % → {{end}} %",
       "batteryOptimization": "Optimización de batería de Android: {{value}}",
       "device": "Teléfono: {{brand}} {{model}} · Android {{os}}",
-      "taskErrors": "Errores del servicio: {{count}}"
+      "taskErrors": "Errores del servicio: {{count}}",
+      "serviceAlive": "Servicio activo al tocar Detener: {{value}}"
     },
     "list": {
       "title": "Últimos puntos",
@@ -75,7 +78,12 @@
     "values": {
       "yes": "activada",
       "no": "desactivada",
-      "unknown": "sin dato"
+      "unknown": "sin dato",
+      "affirmative": "sí",
+      "negative": "no"
+    },
+    "warnings": {
+      "unexported": "La prueba anterior no se ha exportado. Si inicias otra, se borra."
     },
     "errors": {
       "permissionDenied": "Sin permiso de ubicación. Actívalo en Ajustes del teléfono para hacer la prueba.",
