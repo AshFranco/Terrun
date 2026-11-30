@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Ashley — Check `mobile` obligatorio
+- Hecho: `mobile` pasa a ser check requerido en `development` y `main` (antes solo `autoria`, `integridad` y `backend`); guía §8, `CONTRIBUTING.md` y LLD §1 (v1.28) actualizados. PR #157 (estado del S3 y enlaces legales) mergeado y verificado en QA: `/api/v1/legal/current` devuelve los enlaces `blob/HEAD` y ambos abren (200).
+- Evidencia: `gh api .../required_status_checks` → `["autoria","backend","integridad","mobile"]`.
+- Decisiones: D-49.
+- Siguiente paso: que el front atienda las 10 alertas de Dependabot de `mobile/package-lock.json`.
+
 ## 2026-11-30 — Ashley — Scrum Master: estado del S3, cierre de S1 y S2, enlaces legales
 - Hecho: `docs/ESTADO.md` rehecho para el S3 (28/11 – 4/12) con tareas por persona, arrastres de S1 y S2, bloqueos y avance; `docs/sprints/S1.md` cerrado con el resultado real (10 de 23; hito GPS del 20/11 no cumplido); `S2.md` y `S3.md` creados. Las partes de la weekly (lo que se dijo, demo y retrospectiva) quedan para completar.
 - Hallazgo y arreglo: los enlaces de `/legal/current` apuntaban a `blob/main`, donde no están los textos legales (404 en QA) → ahora apuntan a `blob/HEAD`, con migración para las filas ya sembradas (D-48).

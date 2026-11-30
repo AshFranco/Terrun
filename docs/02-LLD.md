@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.27
+version: 1.28
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.28 | 30/11/2026 | Check `mobile` obligatorio en `main` y `development` (D-49) | Ashley |
 | 1.27 | 30/11/2026 | Logros, rachas y retos (CTZ-70, D-47): semilla de CTZ-37, `GamificationStep`, rachas por semana ISO (AST), retos recurrentes (`challenge.recurrence_days`, `created_by` nulo = sistema), endpoints de `/achievements` y `/challenges`, logros en el muro y avisos | Ashley |
 | 1.26 | 30/11/2026 | Muro (CTZ-61, D-46): `GET /feed` de la comunidad mientras no exista «seguir» (actividades, conquistas, dominios y robos), recorte de 200 m compartido con `/route`, perfiles privados fuera de la vista de terceros en toda la API e índices del muro | Ashley |
 | 1.25 | 29/11/2026 | Notificaciones (CTZ-62, D-45): tablas `push_device`, `notification` y `push_ticket`; aviso `zone_stolen`; contrato de `/me/devices` y `/me/notifications`; `PushDispatchJob` con recibos de Expo; preferencias que silencian el push | Ashley |
@@ -56,7 +57,7 @@ terrun/
 └── .github/          CI, plantillas de issue y de PR
 ```
 
-Ramas: `main` protegida (solo por PR con los checks `autoria`, `integridad` y `backend` en verde; sin push directo, forzado ni borrado; cambios en `.github/` solo de Ashley, D-20). Ramas de trabajo `feat/CTZ-<n>-short-description`, `fix/...`, `docs/...`, `chore/...`. Commits en inglés con formato Conventional Commits y ámbitos `api`, `db`, `engine`, `territory`, `auth`, `social`, `app`, `gps`, `map`, `ui`, `qa`, `docs`, `ci`.
+Ramas: `main` y `development` protegidas (solo por PR con los checks `autoria`, `integridad`, `backend` y `mobile` en verde, D-49; sin push directo, forzado ni borrado; cambios en `.github/` solo de Ashley, D-20). Ramas de trabajo `feat/CTZ-<n>-short-description`, `fix/...`, `docs/...`, `chore/...`. Commits en inglés con formato Conventional Commits y ámbitos `api`, `db`, `engine`, `territory`, `auth`, `social`, `app`, `gps`, `map`, `ui`, `qa`, `docs`, `ci`.
 
 ## 1.2 Backend (.NET 10)
 

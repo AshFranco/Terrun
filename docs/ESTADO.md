@@ -30,7 +30,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⬜ **CTZ-63** (S4, con Jorge) Perfiles EAS e instalador. *Depende de que la app exista.*
 - ⬜ Configurar **Resend** (`terrun-info.com`) en QA para que el correo salga de verdad: lo necesitan la verificación de correo y CTZ-15.
 - ⬜ Revisar los PR de backend de Rowlis: **CTZ-15**, **CTZ-52**, **CTZ-69**, **CTZ-42**.
-- ⬜ Hacer obligatorio el check `mobile` en `development` y pedir al front que atienda las 10 alertas de Dependabot (todas de `mobile/package-lock.json`).
+- ✅ Check `mobile` obligatorio en `development` y `main` (D-49). ⬜ Pedir al front que atienda las 10 alertas de Dependabot (todas de `mobile/package-lock.json`).
 
 ### Diana — Product Owner
 - ⛔→⬜ **CTZ-93** (S3) Límites de los 6 barrios en GeoJSON en `docs/producto/barrios/`. **Bloquea CTZ-94.** OpenStreetMap solo tiene el punto de cada barrio y la capa oficial de la ONE (Censo 2010) es restringida; pistas en la bitácora del 30/11 (anexo de la Ordenanza 18-2025 del ADN, citypopulation.de).
