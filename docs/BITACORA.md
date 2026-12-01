@@ -14,9 +14,14 @@ Formato:
 
 ---
 
+## 2026-11-30 — Rowlis — CTZ-36 Pantalla P-15 de mi perfil con estadísticas propias y comparativa por periodo
+- Hecho: creada la capa de formato de unidades SI en `mobile/src/utils/formatMetrics.ts` (`04-ESTANDARES-DESARROLLO.md` §3.2), ampliado `mobile/src/api/profile.ts` con `fetchMySummary` (`GET /api/v1/me/summary?period=week|month|year`), `fetchMyTerritory` (`GET /api/v1/me/territory`), `useMySummaryQuery` y `useMyTerritoryQuery` (más `useLogoutMutation` en `auth.ts`), y construida la pantalla `P-15` (`mobile/app/(tabs)/profile.tsx` + `mobile/src/profile/PeriodComparisonCard.tsx`) con datos del corredor, aviso de correo pendiente, nivel/XP/racha semanal, acumulado histórico, balance territorial, selector interactivo `Semana`/`Mes`/`Año` comparando contra el periodo anterior, accesos directos a historial (`P-10`, `/profile/activities`), editar perfil (`P-17`, `/settings/profile`) y preferencias (`P-30`, `/settings/preferences`), y cierre de sesión.
+- Evidencia: PR en revisión (cierra issue #45); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (15 suites, 88 pruebas).
+- Siguiente paso: revisión y merge de la cadena `CTZ-22` (#167) → `CTZ-23` (#168) → `CTZ-24` (#170) → `CTZ-36` en `development`, y continuar con `CTZ-35` / `CTZ-46` o `CTZ-15` según priorice Ashley.
+
 ## 2026-11-30 — Rowlis — CTZ-24 Pantalla P-17 de edición de perfil propio y foto en Cloudflare R2
 - Hecho: instaladas `expo-image-picker` y `expo-image-manipulator` (SDK 54) con plugin de permisos en `mobile/app.json`. Implementados los métodos y hooks TanStack Query de perfil (`GET /api/v1/me`, `PATCH /api/v1/me/profile` RFC 7396 y el flujo de 3 pasos para foto en R2 `POST /me/photo/upload-url` → `PUT` binario sin JWT → `PUT /me/photo` y `DELETE /me/photo` en `mobile/src/api/profile.ts`), la compresión en teléfono a `512 × 512 px` JPEG calidad `0.75` (~100–200 KB, protegiendo el plan gratis de R2) en `mobile/src/profile/photoCompressor.ts`, la validación de mayoría de edad (`≥ 18` años UTC), país ISO-2, peso, estatura y privacidad en `mobile/src/profile/validation.ts`, `AvatarBadge` y la pantalla completa `P-17` (`mobile/app/settings/profile.tsx`).
-- Evidencia: PR en revisión (cierra issue #32); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (13 suites, 81 pruebas).
+- Evidencia: PR #170 (cierra issue #32); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (13 suites, 81 pruebas).
 - Decisiones: D-55.
 - Siguiente paso: revisión y merge del PR de `CTZ-24` en `development` (toca `package.json`, `app.json` y `app/_layout.tsx`) y continuar con `CTZ-36` (`P-15` mi perfil con estadísticas).
 

@@ -1,4 +1,5 @@
 export { AvatarBadge, extractInitials, type AvatarBadgeProps } from './AvatarBadge';
+export { PeriodComparisonCard, type PeriodComparisonCardProps } from './PeriodComparisonCard';
 export { pickAndPrepareProfilePhoto, type PickProfilePhotoOutcome } from './photoCompressor';
 export {
   BIO_MAX_LENGTH,

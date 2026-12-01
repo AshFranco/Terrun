@@ -10,6 +10,16 @@ export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest']
 export type PhotoUploadUrlRequest = components['schemas']['PhotoUploadUrlRequest'];
 export type PhotoUploadUrlResponse = components['schemas']['PhotoUploadUrlResponse'];
 export type SetPhotoRequest = components['schemas']['SetPhotoRequest'];
+export type SummaryPeriod = components['schemas']['SummaryPeriod'];
+export type PeriodTotals = components['schemas']['PeriodTotals'];
+export type SummaryResponse = components['schemas']['SummaryResponse'];
+export type TerritorySummaryResponse = components['schemas']['TerritorySummaryResponse'];
+
+export const myTerritoryQueryKey = ['me', 'territory'] as const;
+
+export function mySummaryQueryKey(period: SummaryPeriod) {
+  return ['me', 'summary', period] as const;
+}
 
 export type PreparedProfilePhoto = {
   bytes: ArrayBuffer;
@@ -19,6 +29,24 @@ export type PreparedProfilePhoto = {
 
 export function fetchMe(client: ApiClient = apiClient, signal?: AbortSignal): Promise<MeResponse> {
   return client.get<MeResponse>('/api/v1/me', { signal });
+}
+
+export function fetchMySummary(
+  period: SummaryPeriod,
+  client: ApiClient = apiClient,
+  signal?: AbortSignal,
+): Promise<SummaryResponse> {
+  return client.get<SummaryResponse>('/api/v1/me/summary', {
+    query: { period },
+    signal,
+  });
+}
+
+export function fetchMyTerritory(
+  client: ApiClient = apiClient,
+  signal?: AbortSignal,
+): Promise<TerritorySummaryResponse> {
+  return client.get<TerritorySummaryResponse>('/api/v1/me/territory', { signal });
 }
 
 export function updateMyProfile(
@@ -82,6 +110,20 @@ export function useMeQuery() {
   return useQuery({
     queryKey: meQueryKey,
     queryFn: ({ signal }) => fetchMe(apiClient, signal),
+  });
+}
+
+export function useMySummaryQuery(period: SummaryPeriod) {
+  return useQuery({
+    queryKey: mySummaryQueryKey(period),
+    queryFn: ({ signal }) => fetchMySummary(period, apiClient, signal),
+  });
+}
+
+export function useMyTerritoryQuery() {
+  return useQuery({
+    queryKey: myTerritoryQueryKey,
+    queryFn: ({ signal }) => fetchMyTerritory(apiClient, signal),
   });
 }
 
