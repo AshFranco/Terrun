@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Diana — CTZ-93 Límites GeoJSON de los 6 barrios iniciales
+- Hecho: generados los polígonos en formato GeoJSON (`MultiPolygon`, WGS84, sentido antihorario RFC 7946, sin solapamientos ni huecos) de los 6 barrios iniciales del Distrito Nacional (Paraíso, Serrallés, Piantini, Naco, Evaristo Morales y Bella Vista) en `docs/producto/barrios/barrios-santo-domingo.geojson` con su documentación en `docs/producto/barrios/README.md`, usando intersecciones reales de avenidas de OpenStreetMap (Nominatim) y `source = "manual"` compatible con `LLD §2.3`; actualizados `docs/producto/README.md` y `docs/ESTADO.md`.
+- Evidencia: verificación visual por Diana en `geojson.io` sobre el mapa de Santo Domingo (0 errores de geometría, features verificados); rama `docs/CTZ-93-barrios-geojson` → `development`.
+- Decisiones: ninguna nueva (aplica D-04 y D-13).
+- Siguiente paso: revisión y merge de Ashley para desbloquear `CTZ-94` (semilla y reinado de barrios en el backend).
+
 ## 2026-11-30 — Jorge — CTZ-20 Dependencias y build de prueba del GPS
 - Hecho: lectura de CTZ-20 (backlog, LLD §5.1, HLD RNF-02, D-18) y de la documentación y el código de `expo-location` para SDK 54. En la rama `chore/CTZ-20-location-deps` (archivos compartidos, PR propio): `expo-location`, `expo-task-manager`, `expo-file-system`, `expo-sharing`, `expo-battery` y `expo-font` con `npx expo install`; plugin de `expo-location` en `app.json` (servicio en primer plano, sin ubicación en segundo plano); `eas.json` nuevo con el perfil `preview` (APK interno).
 - Hallazgos: (1) Expo Go no permite servicios en primer plano en Android, así que hace falta un build nativo; (2) un *development build* carga el código desde Metro y no sirve para una prueba de 1 hora lejos de la computadora: se usa `preview`; (3) `development` ya traía `expo-font@58` duplicado por `@expo/vector-icons@15.1.1`, que podía romper el build nativo; `expo-font ~14.0.12` lo corrige (expo-doctor 18/18); (4) CTZ-20 pide 30 min y RNF-02 pide 1 hora: se prueba 1 hora.
