@@ -27,6 +27,12 @@
           "isIosBackgroundLocationEnabled": false
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Terrun accede a tu galería solo cuando eliges una foto de perfil."
+        }
+      ],
       "expo-font",
       "expo-secure-store"
     ],
