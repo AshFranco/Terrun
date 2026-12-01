@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Diana — Aprobaciones de producto (D-46, D-47, D-52) y ajuste de CTZ-20
+- Hecho: aprobadas formalmente como Product Owner las decisiones `D-46` (muro de comunidad en el MVP y privacidad de perfiles privados), `D-47` (retos recurrentes y reglas de logros/rachas) y los puntos 8–11 de `D-52` (`brand.onPrimary`, `border.strong`, ajustes de contraste en modo claro y escalas `spacing`/`typography.size`, dejando constancia de la aprobación de la marca el `26/11/2026`); actualizado `CTZ-20` en `docs/03-BACKLOG.md` a build `preview` de EAS y 1 hora con pantalla bloqueada (`RNF-02`, `D-53`) y actualizado `docs/ESTADO.md`.
+- Evidencia: rama `docs/po-aprobaciones-d46-d47-d52-ctz20` → `development`, `docs/DECISIONES.md`, `docs/03-BACKLOG.md` y `docs/ESTADO.md`.
+- Decisiones: cierre de validación de D-46, D-47 y D-52; alineación con D-53.
+- Siguiente paso: avanzar en `CTZ-93` (GeoJSON de los 6 barrios iniciales) para desbloquear `CTZ-94`.
+
 ## 2026-11-30 — Jorge — CTZ-20 Dependencias y build de prueba del GPS
 - Hecho: lectura de CTZ-20 (backlog, LLD §5.1, HLD RNF-02, D-18) y de la documentación y el código de `expo-location` para SDK 54. En la rama `chore/CTZ-20-location-deps` (archivos compartidos, PR propio): `expo-location`, `expo-task-manager`, `expo-file-system`, `expo-sharing`, `expo-battery` y `expo-font` con `npx expo install`; plugin de `expo-location` en `app.json` (servicio en primer plano, sin ubicación en segundo plano); `eas.json` nuevo con el perfil `preview` (APK interno).
 - Hallazgos: (1) Expo Go no permite servicios en primer plano en Android, así que hace falta un build nativo; (2) un *development build* carga el código desde Metro y no sirve para una prueba de 1 hora lejos de la computadora: se usa `preview`; (3) `development` ya traía `expo-font@58` duplicado por `@expo/vector-icons@15.1.1`, que podía romper el build nativo; `expo-font ~14.0.12` lo corrige (expo-doctor 18/18); (4) CTZ-20 pide 30 min y RNF-02 pide 1 hora: se prueba 1 hora.

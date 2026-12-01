@@ -35,7 +35,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Diana — Product Owner
 - ⛔→⬜ **CTZ-93** (S3) Límites de los 6 barrios en GeoJSON en `docs/producto/barrios/`. **Bloquea CTZ-94.** OpenStreetMap solo tiene el punto de cada barrio y la capa oficial de la ONE (Censo 2010) es restringida; pistas en la bitácora del 30/11 (anexo de la Ordenanza 18-2025 del ADN, citypopulation.de).
 - ⬜ **CTZ-47** (S3) Demo interna con corredores y calibración de parámetros del motor. *Necesita la app.*
-- ⬜ Aceptar o ajustar las decisiones de producto tomadas con la usuaria: muro de la comunidad mientras no exista «seguir» (D-46) y retos que se renuevan solos (D-47).
+- ✅ Decisiones de producto aprobadas (30/11/2026): muro de la comunidad (D-46), retos recurrentes (D-47), sistema de diseño D-52 (marca aprobada el 26/11/2026; puntos 8–11 aprobados el 30/11/2026) y ajuste de CTZ-20 a build `preview` y 1 hora (D-53).
 - ✅ CTZ-25, CTZ-26, CTZ-27 y CTZ-37 (catálogo de logros y retos, ya cargado en el backend).
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
