@@ -1,8 +1,18 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card } from '@/components';
+import { useLoginMutation } from '@/api';
+import {
+  AuthBanner,
+  mapAuthApiError,
+  PASSWORD_MAX_LENGTH,
+  PasswordField,
+  validateLoginForm,
+  type LoginFieldErrors,
+} from '@/auth';
+import { Button, Card, TextField } from '@/components';
 import { t } from '@/i18n';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
@@ -10,39 +20,138 @@ export default function LoginScreen(): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const loginMutation = useLoginMutation();
 
-  const handleBackPress = () => {
-    router.replace('/(auth)/welcome');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
+  const [bannerError, setBannerError] = useState<string | null>(null);
+
+  const handleSubmit = async () => {
+    setBannerError(null);
+    const validationErrors = validateLoginForm(email, password);
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
+
+    try {
+      const session = await loginMutation.mutateAsync({
+        email: email.trim(),
+        password,
+      });
+      router.replace(session.user.isEmailVerified ? '/(tabs)/map' : '/(auth)/verify-email');
+    } catch (error) {
+      const mapped = mapAuthApiError(error);
+      setFieldErrors({
+        email: mapped.fieldErrors.email,
+        password: mapped.fieldErrors.password,
+      });
+      setBannerError(mapped.bannerMessage);
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <Card style={styles.card}>
-        <Text style={styles.title}>{t('auth.login.title')}</Text>
-        <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
-        <Button
-          label={t('auth.login.backToWelcome')}
-          variant="secondary"
-          onPress={handleBackPress}
-          fullWidth
-          testID="login-back-button"
-        />
-      </Card>
-    </View>
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Card style={styles.card}>
+            <Text style={styles.title}>{t('auth.login.title')}</Text>
+            <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
+
+            {bannerError ? (
+              <AuthBanner message={bannerError} tone="error" testID="login-banner-error" />
+            ) : null}
+
+            <TextField
+              testID="login-email-input"
+              label={t('auth.login.emailLabel')}
+              placeholder={t('auth.login.emailPlaceholder')}
+              value={email}
+              onChangeText={(value) => {
+                setEmail(value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                }
+              }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              errorText={fieldErrors.email}
+              editable={!loginMutation.isPending}
+            />
+
+            <PasswordField
+              testID="login-password-input"
+              label={t('auth.login.passwordLabel')}
+              placeholder={t('auth.login.passwordPlaceholder')}
+              value={password}
+              onChangeText={(value) => {
+                setPassword(value);
+                if (fieldErrors.password) {
+                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                }
+              }}
+              maxLength={PASSWORD_MAX_LENGTH}
+              errorText={fieldErrors.password}
+              editable={!loginMutation.isPending}
+            />
+
+            <View style={styles.actions}>
+              <Button
+                label={t('auth.login.submitButton')}
+                onPress={() => void handleSubmit()}
+                loading={loginMutation.isPending}
+                fullWidth
+                testID="login-submit-button"
+              />
+              <Button
+                label={t('auth.login.noAccountYet')}
+                variant="ghost"
+                onPress={() => router.replace('/(auth)/register')}
+                disabled={loginMutation.isPending}
+                fullWidth
+                testID="login-go-register-button"
+              />
+              <Button
+                label={t('auth.login.backToWelcome')}
+                variant="ghost"
+                onPress={() => router.replace('/(auth)/welcome')}
+                disabled={loginMutation.isPending}
+                fullWidth
+                testID="login-back-button"
+              />
+            </View>
+          </Card>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    container: {
+    safeArea: {
       flex: 1,
       backgroundColor: colors.background.primary,
+    },
+    keyboardView: {
+      flex: 1,
+    },
+    scrollContent: {
+      flexGrow: 1,
       justifyContent: 'center',
       padding: spacing.xl,
     },
     card: {
-      padding: spacing.xxl,
-      gap: spacing.lg,
+      padding: spacing.xl,
+      gap: spacing.md,
     },
     title: {
       ...typography.scale.titleLg,
@@ -51,6 +160,10 @@ function createStyles(colors: ColorPalette) {
     subtitle: {
       ...typography.scale.body,
       color: colors.text.secondary,
+    },
+    actions: {
+      marginTop: spacing.sm,
+      gap: spacing.xs,
     },
   });
 }

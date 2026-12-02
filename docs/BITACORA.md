@@ -14,10 +14,20 @@ Formato:
 
 ---
 
+## 2026-12-02 — Ashley — CTZ-23 Cambios de la revisión de #168 (P-04 tras registro y login)
+- Hecho: la guardia (`resolveAuthRedirect`) recibe `isEmailVerified` y lleva a `P-04` a quien sale de `(auth)` con el correo sin verificar. Antes, al registrarse o entrar sin verificar, la guardia reaccionaba a la sesión nueva antes que la pantalla y el corredor terminaba en el mapa (D-26 pide `P-04`). «Continuar a la app por ahora» sigue llevando al mapa. D-54 punto (3).
+- Evidencia: `src/navigation/authFlow.test.tsx` monta el router real con la guardia y las pantallas (`renderRouter`): 3 de sus 4 casos fallan sin el arreglo y pasan con él; lint, formato, typecheck y 106 pruebas en verde.
+- Siguiente paso: Rowlis hace `git pull` en sus ramas; revisar #170 y #172.
+
 ## 2026-12-02 — Ashley — CTZ-22 Cambios de la revisión de #167 (cierre de sesión)
 - Hecho: en `mobile/src/api/client.ts`, (1) si `POST /auth/logout` responde `401 INVALID_TOKEN` (access de 15 min vencido), se renueva y se revoca el refresh nuevo; antes solo se borraba la sesión local y el refresh seguía válido 30 días en el servidor; (2) `logout()` espera la renovación en curso y `performRefresh` descarta la respuesta si la sesión cambió mientras esperaba; antes, cerrar sesión con un refresh en vuelo volvía a iniciarla. Un refresh fallido ya no borra una sesión más nueva. D-54 punto (5).
 - Evidencia: 3 pruebas nuevas en `client.test.ts` que fallan con el código anterior y pasan con el arreglo; lint, formato, typecheck y 93 pruebas en verde. Se trajo `development` (choques solo en BITACORA y DECISIONES).
 - Siguiente paso: Rowlis revisa el cambio y trae esta rama a #168, #170 y #172.
+
+## 2026-11-30 — Rowlis — CTZ-23 Pantallas P-01 a P-04 de bienvenida, registro, login y verificación de correo
+- Hecho: implementados los hooks TanStack Query de autenticación y documentos legales (`mobile/src/api/auth.ts`), la validación local y mapeo de errores por campo en español (`mobile/src/auth/validation.ts`), los bloques accesibles `LegalConsentCheckbox`, `PasswordField` y `AuthBanner` (`mobile/src/auth/`, sin tocar `src/components/`), y las 4 pantallas de `(auth)`: `P-01` bienvenida con enlaces legales desde `/legal/current`, `P-02` registro con las dos casillas independientes exigidas por la Ley 172-13 y declaración de mayoría de edad (`D-26`, `D-28`), `P-03` inicio de sesión y `P-04` verificación de correo de 6 dígitos con enfriamiento de 60 s para reenvío.
+- Evidencia: PR #168; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (11 suites, 72 pruebas, 8 nuevas sobre la base de CTZ-22).
+- Siguiente paso: revisión y merge del PR #168 en `development` (apilado sobre `CTZ-22`, cierra issue #30) y continuar con `CTZ-24` (`P-17` perfil propio y foto en R2) y `CTZ-36` (`P-15` mi perfil con estadísticas).
 
 ## 2026-11-30 — Rowlis — CTZ-22 Navegación protegida, cliente API y sesión en SecureStore
 - Hecho: instaladas `expo-secure-store`, `zustand` y `@tanstack/react-query` (SDK 54). Implementado `sessionStore` (`mobile/src/state/sessionStore.ts`) sobre `SecureStore` con hidratación segura y limpieza de refresh vencidos; `ApiError` y `NetworkError` (`mobile/src/api/errors.ts`) con traducciones exhaustivas en `mobile/src/i18n/es.json` para los 19 códigos de `ErrorCode` (guarda en tiempo de compilación), soporte de `Retry-After` en `429` y `traceId` en `500` sin mostrar `detail`; cliente HTTP `createApiClient` (`mobile/src/api/client.ts`) con rotación *single-flight* en `401 INVALID_TOKEN`, preservación de sesión ante cortes de red y `logout`; y guardia `AuthNavigationGate` con grupo `(auth)` (`welcome`, `login`, `register`) y migración de `app/_layout.tsx` y `app/(tabs)/_layout.tsx` a `useTheme()`. Revisado y aprobado también el PR #166 de Jorge (`es.json` y ajustes compartidos).

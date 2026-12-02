@@ -17,6 +17,7 @@ export function AuthNavigationGate({ children }: AuthNavigationGateProps): React
   const segments = useSegments();
   const status = useSessionStore((state) => state.status);
   const lastSignOutReason = useSessionStore((state) => state.lastSignOutReason);
+  const isEmailVerified = useSessionStore((state) => state.user?.isEmailVerified ?? true);
   const { colors } = useTheme();
 
   useEffect(() => {
@@ -24,11 +25,11 @@ export function AuthNavigationGate({ children }: AuthNavigationGateProps): React
   }, []);
 
   useEffect(() => {
-    const target = resolveAuthRedirect(status, segments, lastSignOutReason);
+    const target = resolveAuthRedirect(status, segments, lastSignOutReason, isEmailVerified);
     if (target) {
       router.replace(target);
     }
-  }, [lastSignOutReason, router, segments, status]);
+  }, [isEmailVerified, lastSignOutReason, router, segments, status]);
 
   if (status === 'hydrating') {
     const styles = createStyles(colors);

@@ -52,7 +52,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 
 ### Rowlis — Front y apoyo puntual en Backend
 - 👀 **CTZ-22** Navegación `(auth)`/`(tabs)`, cliente API tipado y sesión en `SecureStore` con refresh *single-flight*. *En revisión (PR #167, D-54, issue #29).* **Bloquea todas sus pantallas.**
-- ➡️ ⬜ **CTZ-23** Pantallas P-01 a P-04 (bienvenida, registro, login, verificar correo).
+- 👀 **CTZ-23** Pantallas P-01 a P-04 (bienvenida, registro con términos/privacidad vigentes, login y verificar correo contra QA). *En revisión (PR #168, issue #30).*
 - ➡️ ⬜ **CTZ-24** Pantalla P-17 perfil propio (foto lista en QA, LLD §3.3; reducir la imagen a ~512 px y 100–200 KB antes de subirla para no gastar el plan gratis de R2).
 - ➡️ ⬜ **CTZ-36** (S2) P-15 mi perfil con estadísticas.
 - ➡️ ⬜ **CTZ-15** (P1, backend) Recuperar y restablecer contraseña (revisa Ashley).
