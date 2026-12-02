@@ -301,7 +301,7 @@ function createStyles(colors: ColorPalette) {
     },
     captionText: {
       ...typography.scale.caption,
-      fontVariant: [...typography.tabularNumbers.fontVariant],
+      ...typography.tabularNumbers,
       color: colors.text.secondary,
     },
     privateBadge: {
@@ -340,7 +340,7 @@ function createStyles(colors: ColorPalette) {
     },
     statValue: {
       ...typography.scale.titleMd,
-      fontVariant: [...typography.tabularNumbers.fontVariant],
+      ...typography.tabularNumbers,
       color: colors.text.primary,
     },
     territoryGrid: {

@@ -237,7 +237,7 @@ function createStyles(colors: ColorPalette) {
     },
     metricValue: {
       ...typography.scale.titleMd,
-      fontVariant: [...typography.tabularNumbers.fontVariant],
+      ...typography.tabularNumbers,
       color: colors.text.primary,
     },
     comparisonBox: {
@@ -255,7 +255,7 @@ function createStyles(colors: ColorPalette) {
     },
     comparisonText: {
       ...typography.scale.body,
-      fontVariant: [...typography.tabularNumbers.fontVariant],
+      ...typography.tabularNumbers,
       color: colors.text.secondary,
     },
   });
