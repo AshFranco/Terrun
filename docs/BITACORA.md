@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-02 — Ashley — CTZ-22 Cambios de la revisión de #167 (cierre de sesión)
+- Hecho: en `mobile/src/api/client.ts`, (1) si `POST /auth/logout` responde `401 INVALID_TOKEN` (access de 15 min vencido), se renueva y se revoca el refresh nuevo; antes solo se borraba la sesión local y el refresh seguía válido 30 días en el servidor; (2) `logout()` espera la renovación en curso y `performRefresh` descarta la respuesta si la sesión cambió mientras esperaba; antes, cerrar sesión con un refresh en vuelo volvía a iniciarla. Un refresh fallido ya no borra una sesión más nueva. D-54 punto (5).
+- Evidencia: 3 pruebas nuevas en `client.test.ts` que fallan con el código anterior y pasan con el arreglo; lint, formato, typecheck y 93 pruebas en verde. Se trajo `development` (choques solo en BITACORA y DECISIONES).
+- Siguiente paso: Rowlis revisa el cambio y trae esta rama a #168, #170 y #172.
+
 ## 2026-11-30 — Rowlis — CTZ-22 Navegación protegida, cliente API y sesión en SecureStore
 - Hecho: instaladas `expo-secure-store`, `zustand` y `@tanstack/react-query` (SDK 54). Implementado `sessionStore` (`mobile/src/state/sessionStore.ts`) sobre `SecureStore` con hidratación segura y limpieza de refresh vencidos; `ApiError` y `NetworkError` (`mobile/src/api/errors.ts`) con traducciones exhaustivas en `mobile/src/i18n/es.json` para los 19 códigos de `ErrorCode` (guarda en tiempo de compilación), soporte de `Retry-After` en `429` y `traceId` en `500` sin mostrar `detail`; cliente HTTP `createApiClient` (`mobile/src/api/client.ts`) con rotación *single-flight* en `401 INVALID_TOKEN`, preservación de sesión ante cortes de red y `logout`; y guardia `AuthNavigationGate` con grupo `(auth)` (`welcome`, `login`, `register`) y migración de `app/_layout.tsx` y `app/(tabs)/_layout.tsx` a `useTheme()`. Revisado y aprobado también el PR #166 de Jorge (`es.json` y ajustes compartidos).
 - Evidencia: PR #167; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (9 suites, 64 pruebas, 21 nuevas).
