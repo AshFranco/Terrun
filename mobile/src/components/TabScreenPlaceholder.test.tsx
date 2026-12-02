@@ -7,6 +7,9 @@ import MapScreen from '../../app/(tabs)/map';
 import RecordScreen from '../../app/(tabs)/record';
 import { TabScreenPlaceholder } from './TabScreenPlaceholder';
 
+// The record tab imports the CTZ-20 GPS probe, which defines a native background task.
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
+
 describe('TabScreenPlaceholder', () => {
   it('renders the localized title and subtitle for the map tab', () => {
     const titleKey = 'screens.map.title' as const;

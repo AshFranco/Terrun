@@ -24,6 +24,8 @@ export type ButtonProps = {
   disabled?: boolean;
   /** Shows a spinner, keeps the label for screen readers and ignores presses. */
   loading?: boolean;
+  /** What a screen reader says when the visible label is not enough. Defaults to `label`. */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -36,6 +38,7 @@ export function Button({
   variant = 'primary',
   disabled = false,
   loading = false,
+  accessibilityLabel,
   accessibilityHint,
   fullWidth = false,
   style,
@@ -52,7 +55,7 @@ export function Button({
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={({ pressed }) => [
