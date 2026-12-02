@@ -10,6 +10,12 @@
 
 Wireframe de baja fidelidad: fija **qué se muestra, de dónde sale cada dato y cómo se comporta la pantalla en cada estado**. Los colores, la tipografía y los componentes son los de CTZ-10 (`mobile/src/theme`, `Button`, `Card`). Los textos son propuestos y van a `es.json` cuando se construya la pantalla.
 
+## Dibujo
+
+![Wireframe de P-13: los 5 estados de la zona y la pantalla sin conexión](P-13-detalle-de-zona.svg)
+
+**Cómo editarlo:** abre `P-13-detalle-de-zona.excalidraw` en VS Code con la extensión **Excalidraw** (pomdtr.excalidraw-editor). Después de editar, exporta la imagen como SVG con el mismo nombre (`P-13-detalle-de-zona.svg`) para que GitHub muestre la versión nueva. El dibujo es de baja fidelidad: los colores y la tipografía finales son los de CTZ-10.
+
 ## Para qué sirve
 
 Responder, de un vistazo, tres preguntas sobre una zona: **¿cuánto me falta para conquistarla?**, **¿quién la domina?** y **¿qué tengo que hacer para quedármela?**
@@ -79,7 +85,7 @@ El servidor elige un solo estado en este orden: `owned_by_me` > `owned_by_other`
 | `status` | Etiqueta [C] | Mensaje principal [B] | Mensaje del estado [C] | Contorno de la zona [A] |
 |---|---|---|---|---|
 | `free` | ZONA LIBRE | "0 de 7 sub-celdas" / "Recorre {umbral} de sus 7 sub-celdas para conquistarla." | "Nadie domina esta zona todavía." | Gris (`territory.free`), línea fina |
-| `in_progress` | EN PROGRESO | "{x} de 7 sub-celdas" / "Te faltan {umbral − x} para conquistarla." | "Nadie domina esta zona todavía." o "La domina @{owner}." | Discontinuo (`territory.progress`), como en el mapa (D-52) |
+| `in_progress` | EN PROGRESO | "{x} de 7 sub-celdas" / "Te faltan {umbral − x} para conquistarla." (si falta una: "Te falta 1 para conquistarla.") | "Nadie domina esta zona todavía." o "La domina @{owner}." | Discontinuo (`territory.progress`), como en el mapa (D-52) |
 | `conquered` | CONQUISTADA | "{x} de 7 sub-celdas" / "La conquistaste el {conqueredAt}." | "Nadie la domina. Suma puntos este mes para dominarla." | **Por decidir** (ver punto abierto 2) |
 | `owned_by_me` | LA DOMINAS | "{x} de 7 sub-celdas" / "La conquistaste el {conqueredAt}." | "Tienes {owner.points} puntos. Tus puntos más antiguos vencen el {pointsExpireOn}." | Propio (`territory.own`) con **puntos** (D-52) |
 | `owned_by_other` | LA DOMINA @{owner.handle} | "{x} de 7 sub-celdas" / según tenga o no conquista | "@{owner.handle} tiene {owner.points} puntos. Supéralo para quitársela." | De otro (`territory.other`) con **rayas** (D-52) |

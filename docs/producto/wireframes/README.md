@@ -1,6 +1,6 @@
 # Wireframes
 
-Un archivo por pantalla, escrito justo antes de construirla. Cada wireframe fija qué se muestra, de dónde sale cada dato (endpoint y campo del LLD §3.3), los estados de la pantalla, la accesibilidad y los puntos abiertos. Los colores, la tipografía y los componentes son los del sistema de diseño (CTZ-10, `mobile/src/theme` y `mobile/src/components`).
+Cada pantalla tiene tres archivos, escritos justo antes de construirla: la especificación (`P-NN-….md`), el dibujo editable (`P-NN-….excalidraw`, se abre en VS Code con la extensión **Excalidraw**) y su imagen exportada (`P-NN-….svg`), que GitHub muestra dentro de la especificación. Cada wireframe fija qué se muestra, de dónde sale cada dato (endpoint y campo del LLD §3.3), los estados de la pantalla, la accesibilidad y los puntos abiertos. Los colores, la tipografía y los componentes son los del sistema de diseño (CTZ-10, `mobile/src/theme` y `mobile/src/components`).
 
 | Pantalla | Archivo | Historia | Estado |
 |---|---|---|---|
