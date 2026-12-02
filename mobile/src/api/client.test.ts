@@ -221,4 +221,104 @@ describe('createApiClient', () => {
     expect(store.getState().lastSignOutReason).toBe('manual');
     expect(onSessionCleared).toHaveBeenCalledTimes(1);
   });
+  it('rotates first and revokes the new refresh token when logout finds the access token expired', async () => {
+    const store = createSessionStore(createMemoryStorage());
+    await store.getState().setSession(makeAuthResponse('stale'));
+    const calls: { path: string; auth: string; refreshToken?: string }[] = [];
+
+    const fetchImpl: FetchLike = jest.fn(async (url, init) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      const body = init?.body ? (JSON.parse(String(init.body)) as { refreshToken?: string }) : {};
+      const path = url.replace('https://api.terrun.test/api/v1', '');
+      calls.push({ path, auth: headers.Authorization ?? '', refreshToken: body.refreshToken });
+      if (path === '/auth/refresh') {
+        return jsonResponse(200, makeAuthResponse('rotated'));
+      }
+      if (headers.Authorization === 'Bearer access-stale') {
+        return jsonResponse(401, { status: 401, code: 'INVALID_TOKEN' });
+      }
+      return new Response(null, { status: 204 });
+    });
+
+    const client = createApiClient({ baseUrl: 'https://api.terrun.test', fetchImpl, store });
+    await client.logout();
+
+    expect(calls).toEqual([
+      { path: '/auth/logout', auth: 'Bearer access-stale', refreshToken: 'refresh-stale' },
+      { path: '/auth/refresh', auth: '', refreshToken: 'refresh-stale' },
+      { path: '/auth/logout', auth: 'Bearer access-rotated', refreshToken: 'refresh-rotated' },
+    ]);
+    expect(store.getState().status).toBe('unauthenticated');
+    expect(store.getState().lastSignOutReason).toBe('manual');
+  });
+
+  it('does not sign the runner back in when logout happens while a refresh is in flight', async () => {
+    const store = createSessionStore(createMemoryStorage());
+    await store.getState().setSession(makeAuthResponse('initial'));
+    let releaseRefresh: () => void = () => undefined;
+    const revoked: string[] = [];
+
+    const fetchImpl: FetchLike = jest.fn(async (url, init) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      if (url.endsWith('/auth/refresh')) {
+        await new Promise<void>((resolve) => {
+          releaseRefresh = resolve;
+        });
+        return jsonResponse(200, makeAuthResponse('rotated'));
+      }
+      if (url.endsWith('/auth/logout')) {
+        revoked.push((JSON.parse(String(init?.body)) as { refreshToken: string }).refreshToken);
+        return new Response(null, { status: 204 });
+      }
+      if (headers.Authorization === 'Bearer access-initial') {
+        return jsonResponse(401, { status: 401, code: 'INVALID_TOKEN' });
+      }
+      return jsonResponse(200, { ok: true });
+    });
+
+    const client = createApiClient({ baseUrl: 'https://api.terrun.test', fetchImpl, store });
+    const pending = client.get('/api/v1/me');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    const logout = client.logout();
+    releaseRefresh();
+    await logout;
+    await pending.catch(() => undefined);
+
+    expect(store.getState().status).toBe('unauthenticated');
+    expect(store.getState().refreshToken).toBeNull();
+    expect(revoked).toEqual(['refresh-rotated']);
+  });
+
+  it('discards a refresh response when the session changed while it was in flight', async () => {
+    const store = createSessionStore(createMemoryStorage());
+    await store.getState().setSession(makeAuthResponse('initial'));
+    let releaseRefresh: () => void = () => undefined;
+
+    const fetchImpl: FetchLike = jest.fn(async (url, init) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      if (url.endsWith('/auth/refresh')) {
+        await new Promise<void>((resolve) => {
+          releaseRefresh = resolve;
+        });
+        return jsonResponse(401, { status: 401, code: 'INVALID_TOKEN' });
+      }
+      if (headers.Authorization === 'Bearer access-initial') {
+        return jsonResponse(401, { status: 401, code: 'INVALID_TOKEN' });
+      }
+      return jsonResponse(200, { ok: true });
+    });
+
+    const client = createApiClient({ baseUrl: 'https://api.terrun.test', fetchImpl, store });
+    const pending = client.get('/api/v1/me');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    // Another account signs in on the same phone before the old refresh answers
+    await store.getState().setSession(makeAuthResponse('new-login'));
+    releaseRefresh();
+    await expect(pending).rejects.toMatchObject({ status: 401, code: 'INVALID_TOKEN' });
+
+    expect(store.getState().status).toBe('authenticated');
+    expect(store.getState().refreshToken).toBe('refresh-new-login');
+  });
 });
