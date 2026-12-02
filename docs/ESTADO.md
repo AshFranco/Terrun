@@ -39,7 +39,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ CTZ-25, CTZ-26, CTZ-27 y CTZ-37 (catálogo de logros y retos, ya cargado en el backend).
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- ➡️ 🔄 **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Es el hito del 20/11, sin cumplir.** Bloquea CTZ-29 y CTZ-33. *Dependencias, `app.json` y `eas.json` (perfil `preview`) en la rama `chore/CTZ-20-location-deps`; falta la pantalla de prueba y la prueba de 1 hora.*
+- ➡️ 🔄 **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Es el hito del 20/11, sin cumplir.** Bloquea CTZ-29 y CTZ-33. *Dependencias (#163) y pantalla de prueba e informe (#166, `docs/qa/06-GPS-SEGUNDO-PLANO.md`) mergeados; falta el build `preview` con esos cambios y la prueba de 1 hora en un teléfono real, verificada por alguien distinto de Jorge.*
 - ➡️ ⬜ **CTZ-09** Configuración de `expo-location` + `TaskManager` y MapLibre, con Rowlis.
 - ➡️ ⬜ **CTZ-33** (S2) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano.
 - ➡️ ⬜ **CTZ-34** (S2) Cola de subida con reintentos y P-09 (el backend devuelve `xpEarned`, `newZones` y el territorio de la actividad).

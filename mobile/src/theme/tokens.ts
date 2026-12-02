@@ -8,6 +8,8 @@
  * (checked in `tokens.test.ts`).
  */
 
+import type { TextStyle } from 'react-native';
+
 export type ColorSchemeName = 'dark' | 'light';
 
 export type ColorPalette = {
@@ -105,6 +107,12 @@ function textStyle(name: FontWeightName, fontSize: number, lineHeight: number): 
 }
 
 /**
+ * Spread into any style that shows metrics (pace, distance, time) so digits line up. Typed as a
+ * text style (not `as const`) so it can be spread into `StyleSheet.create`.
+ */
+const tabularNumbers: Pick<TextStyle, 'fontVariant'> = { fontVariant: ['tabular-nums'] };
+
+/**
  * `size` and `lineHeight` share keys: `size.md` goes with `lineHeight.md`. `scale` is the same
  * type scale as ready-to-spread styles. Caption (11) is the absolute minimum.
  */
@@ -121,8 +129,7 @@ export const typography = {
     label: textStyle('medium', 13, 16),
     caption: textStyle('regular', 11, 15),
   },
-  /** Spread into any style that shows metrics (pace, distance, time) so digits line up. */
-  tabularNumbers: { fontVariant: ['tabular-nums'] },
+  tabularNumbers,
 } as const;
 
 /** Uppercase labels get +0.08 em of tracking; everything else keeps 0. */
