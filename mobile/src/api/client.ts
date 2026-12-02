@@ -127,36 +127,89 @@ export function createApiClient(config: ApiClientConfig = {}) {
     }
 
     refreshInFlight = (async () => {
-      const currentRefreshToken = store.getState().refreshToken;
-      if (!currentRefreshToken) {
-        await clearInvalidSession();
-        throw new ApiError({ status: 401, code: 'INVALID_TOKEN' });
-      }
-
-      const refreshPayload: RefreshRequest = {
-        refreshToken: currentRefreshToken,
-        device: deviceLabel,
-      };
-
       try {
-        const refreshed = await sendRequest<AuthResponse>(
-          '/api/v1/auth/refresh',
-          { method: 'POST', body: refreshPayload, auth: false },
-          true,
-        );
+        const currentRefreshToken = store.getState().refreshToken;
+        if (!currentRefreshToken) {
+          await clearInvalidSession();
+          throw new ApiError({ status: 401, code: 'INVALID_TOKEN' });
+        }
+
+        const refreshPayload: RefreshRequest = {
+          refreshToken: currentRefreshToken,
+          device: deviceLabel,
+        };
+
+        let refreshed: AuthResponse;
+        try {
+          refreshed = await sendRequest<AuthResponse>(
+            '/api/v1/auth/refresh',
+            { method: 'POST', body: refreshPayload, auth: false },
+            true,
+          );
+        } catch (error) {
+          // Only the session that sent this refresh is cleared: a newer login must survive it
+          if (
+            shouldInvalidateOnRefreshFailure(error) &&
+            store.getState().refreshToken === currentRefreshToken
+          ) {
+            await clearInvalidSession();
+          }
+          throw error;
+        }
+
+        // The session changed while the refresh was in flight (logout or a new login): saving
+        // this response would sign the runner back in, so it is discarded
+        if (store.getState().refreshToken !== currentRefreshToken) {
+          throw new ApiError({ status: 401, code: 'INVALID_TOKEN' });
+        }
+
         await store.getState().setSession(refreshed);
         return refreshed.accessToken;
-      } catch (error) {
-        if (shouldInvalidateOnRefreshFailure(error)) {
-          await clearInvalidSession();
-        }
-        throw error;
       } finally {
         refreshInFlight = null;
       }
     })();
 
     return refreshInFlight;
+  }
+
+  function isExpiredAccessToken(error: unknown): boolean {
+    return error instanceof ApiError && error.status === 401 && error.code === 'INVALID_TOKEN';
+  }
+
+  /**
+   * `POST /auth/logout` needs a valid access token, which lasts 15 minutes. When it has expired,
+   * the session is rotated first and the new refresh token is the one revoked: the old one is
+   * already replaced, so revoking it would leave the new one alive on the server.
+   */
+  async function revokeRefreshTokenOnServer(): Promise<void> {
+    const send = (accessToken: string): Promise<void> => {
+      const { refreshToken } = store.getState();
+      if (!refreshToken) {
+        return Promise.resolve();
+      }
+      const payload: LogoutRequest = { refreshToken };
+      return sendRequest<void>(
+        '/api/v1/auth/logout',
+        {
+          method: 'POST',
+          body: payload,
+          auth: false,
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+        true,
+      );
+    };
+
+    const { accessToken } = store.getState();
+    try {
+      await send(accessToken ?? (await performRefresh()));
+    } catch (error) {
+      if (!isExpiredAccessToken(error)) {
+        throw error;
+      }
+      await send(await performRefresh());
+    }
   }
 
   async function sendRequest<TResponse>(
@@ -258,20 +311,14 @@ export function createApiClient(config: ApiClientConfig = {}) {
      * Revokes the current refresh token on the server when reachable and always clears local `SecureStore` state.
      */
     logout: async (): Promise<void> => {
-      const { accessToken, refreshToken } = store.getState();
+      // A rotation in flight would otherwise save a new session after the local sign-out
+      if (refreshInFlight) {
+        await refreshInFlight.catch(() => undefined);
+      }
+
       try {
-        if (accessToken && refreshToken) {
-          const payload: LogoutRequest = { refreshToken };
-          await sendRequest<void>(
-            '/api/v1/auth/logout',
-            {
-              method: 'POST',
-              body: payload,
-              auth: false,
-              headers: { Authorization: `Bearer ${accessToken}` },
-            },
-            true,
-          );
+        if (store.getState().refreshToken) {
+          await revokeRefreshTokenOnServer();
         }
       } catch {
         // Local sign-out always succeeds even if the device is offline or the token already expired

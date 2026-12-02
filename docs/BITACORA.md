@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-02 — Ashley — CTZ-22 Cambios de la revisión de #167 (cierre de sesión)
+- Hecho: en `mobile/src/api/client.ts`, (1) si `POST /auth/logout` responde `401 INVALID_TOKEN` (access de 15 min vencido), se renueva y se revoca el refresh nuevo; antes solo se borraba la sesión local y el refresh seguía válido 30 días en el servidor; (2) `logout()` espera la renovación en curso y `performRefresh` descarta la respuesta si la sesión cambió mientras esperaba; antes, cerrar sesión con un refresh en vuelo volvía a iniciarla. Un refresh fallido ya no borra una sesión más nueva. D-54 punto (5).
+- Evidencia: 3 pruebas nuevas en `client.test.ts` que fallan con el código anterior y pasan con el arreglo; lint, formato, typecheck y 93 pruebas en verde. Se trajo `development` (choques solo en BITACORA y DECISIONES).
+- Siguiente paso: Rowlis revisa el cambio y trae esta rama a #168, #170 y #172.
+
 ## 2026-11-30 — Rowlis — CTZ-23 Pantallas P-01 a P-04 de bienvenida, registro, login y verificación de correo
 - Hecho: implementados los hooks TanStack Query de autenticación y documentos legales (`mobile/src/api/auth.ts`), la validación local y mapeo de errores por campo en español (`mobile/src/auth/validation.ts`), los bloques accesibles `LegalConsentCheckbox`, `PasswordField` y `AuthBanner` (`mobile/src/auth/`, sin tocar `src/components/`), y las 4 pantallas de `(auth)`: `P-01` bienvenida con enlaces legales desde `/legal/current`, `P-02` registro con las dos casillas independientes exigidas por la Ley 172-13 y declaración de mayoría de edad (`D-26`, `D-28`), `P-03` inicio de sesión y `P-04` verificación de correo de 6 dígitos con enfriamiento de 60 s para reenvío.
 - Evidencia: PR #168; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (11 suites, 72 pruebas, 8 nuevas sobre la base de CTZ-22).
@@ -24,6 +29,31 @@ Formato:
 - Evidencia: PR #167; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (9 suites, 64 pruebas, 21 nuevas).
 - Decisiones: D-54.
 - Siguiente paso: revisión y merge del PR #167 en `development` (cierra issue #29; toca archivos compartidos `package.json`, `app.json`, `app/_layout.tsx` y `app/(tabs)/_layout.tsx`) y continuar con `CTZ-23` y `CTZ-24`.
+
+## 2026-11-30 — Diana — CTZ-93 Límites GeoJSON de los 6 barrios iniciales
+- Hecho: generados los polígonos en formato GeoJSON (`MultiPolygon`, WGS84, sentido antihorario RFC 7946, sin solapamientos ni huecos) de los 6 barrios iniciales del Distrito Nacional (Paraíso, Serrallés, Piantini, Naco, Evaristo Morales y Bella Vista) en `docs/producto/barrios/barrios-santo-domingo.geojson` con su documentación en `docs/producto/barrios/README.md`, usando intersecciones reales de avenidas de OpenStreetMap (Nominatim) y `source = "manual"` compatible con `LLD §2.3`; actualizados `docs/producto/README.md` y `docs/ESTADO.md`.
+- Evidencia: verificación visual por Diana en `geojson.io` sobre el mapa de Santo Domingo (0 errores de geometría, features verificados); rama `docs/CTZ-93-barrios-geojson` → `development`.
+- Decisiones: ninguna nueva (aplica D-04 y D-13).
+- Siguiente paso: revisión y merge de Ashley para desbloquear `CTZ-94` (semilla y reinado de barrios en el backend).
+
+## 2026-11-30 — Diana — Aprobaciones de producto (D-46, D-47, D-52) y ajuste de CTZ-20
+- Hecho: aprobadas formalmente como Product Owner las decisiones `D-46` (muro de comunidad en el MVP y privacidad de perfiles privados), `D-47` (retos recurrentes y reglas de logros/rachas) y los puntos 8–11 de `D-52` (`brand.onPrimary`, `border.strong`, ajustes de contraste en modo claro y escalas `spacing`/`typography.size`, dejando constancia de la aprobación de la marca el `26/11/2026`); actualizado `CTZ-20` en `docs/03-BACKLOG.md` a build `preview` de EAS y 1 hora con pantalla bloqueada (`RNF-02`, `D-53`) y actualizado `docs/ESTADO.md`.
+- Evidencia: rama `docs/po-aprobaciones-d46-d47-d52-ctz20` → `development`, `docs/DECISIONES.md`, `docs/03-BACKLOG.md` y `docs/ESTADO.md`.
+- Decisiones: cierre de validación de D-46, D-47 y D-52; alineación con D-53.
+- Siguiente paso: avanzar en `CTZ-93` (GeoJSON de los 6 barrios iniciales) para desbloquear `CTZ-94`.
+
+## 2026-11-30 — Jorge — CTZ-20 Cambios pedidos en la revisión de #166
+- Hecho: (1) si Android detiene el servicio a mitad de la prueba, la pantalla muestra «Interrumpida» y ofrece Detener (no Iniciar); Detener cierra la sesión con `serviceAliveAtStop: false` y deja exportarla; iniciar otra prueba con una sin exportar pide confirmación («Iniciar y borrar la prueba anterior»); (2) la tarea de ubicación se define en `mobile/index.ts`, nuevo `main` de `package.json`, antes de `expo-router/entry`; (3) los puntos recientes pasan por `normalizePoints` (sin claves repetidas). Claves nuevas dentro de `gpsProbe` en un commit aparte de `es.json`. D-53 indica quién aprobó qué: la parte técnica, Ashley (#163); la duración de 1 h, pendiente de Diana. El informe suma la columna «Servicio activo al detener».
+- Evidencia: typecheck, lint, formato y pruebas en verde con la caché vacía; `entry.test.ts` falla si se quita el import de la tarea en `index.ts` (comprobado); `npx expo export --platform android` genera el bundle con `index.ts` como entrada.
+- El build de EAS lanzado antes de estos cambios (a68b23d7) no sirve para la prueba de 1 hora: no tiene estos arreglos.
+- Siguiente paso: nuevo build `preview` con estos cambios; Rowlis revisa las claves nuevas de `es.json`; aviso al grupo del cambio de `main` en `package.json` (archivo compartido).
+
+## 2026-11-30 — Jorge — CTZ-20 Pantalla de prueba del GPS e informe
+- Hecho: en `mobile/src/recording/probe/`, tarea de ubicación con la configuración de LLD §5.1 (precisión máxima, 2 s o 5 m, servicio en primer plano con notificación), almacenamiento con un archivo por lote (un cierre forzado no pierde lo recibido), análisis de la prueba (puntos, hueco máximo y su hora, huecos de más de 10 s, distancia de referencia, precisión mediana) y exportación en JSON por el menú de compartir. La pantalla reemplaza el marcador de la pestaña Trackear (P-08) solo con `EXPO_PUBLIC_ENABLE_GPS_PROBE` (perfil `preview`). Bloque `gpsProbe` al final de `es.json`, en un commit aparte: decisión de Jorge, pendiente de revisión de Rowlis. Plantilla del informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`, con los resultados vacíos.
+- Arreglo de CTZ-10 en su propio commit `fix(theme)`: `typography.tabularNumbers` no se podía usar en un estilo y `Button` acepta `accessibilityLabel`. Pendiente de revisión de Rowlis y Ashley.
+- Numeración: D-52 es la marca (renumerada al mergear #160) y D-53 el GPS.
+- Evidencia: typecheck, lint, formato y pruebas en verde sobre el resultado final. No se ejecutó en un teléfono ni en un emulador.
+- Siguiente paso: mergear #163 y luego este PR; build `preview` con EAS y la prueba de 1 hora con un teléfono real; llenar el informe.
 
 ## 2026-11-30 — Jorge — CTZ-20 Dependencias y build de prueba del GPS
 - Hecho: lectura de CTZ-20 (backlog, LLD §5.1, HLD RNF-02, D-18) y de la documentación y el código de `expo-location` para SDK 54. En la rama `chore/CTZ-20-location-deps` (archivos compartidos, PR propio): `expo-location`, `expo-task-manager`, `expo-file-system`, `expo-sharing`, `expo-battery` y `expo-font` con `npx expo install`; plugin de `expo-location` en `app.json` (servicio en primer plano, sin ubicación en segundo plano); `eas.json` nuevo con el perfil `preview` (APK interno).
@@ -44,7 +74,7 @@ Formato:
 - Hallazgos de la revisión de completitud: (1) los layouts compartidos siguen fijos en oscuro, así que seguir el esquema del sistema mezclaría pantallas claras con barras oscuras: `followSystemScheme = false` mantiene todo oscuro, como antes de CTZ-10, hasta el PR de layouts; (2) `border.strong` oscuro sobre `background.elevated` da 2,98:1, así que un campo no va sobre `elevated`; (3) el manual no trae un color de error: el error se marca con borde grueso y mensaje con rol de alerta; (4) P-02 (registro, CTZ-23) necesita aceptar los términos y no hay casilla de verificación en el sistema de diseño: se propone a Diana como componente nuevo.
 - Evidencia: `npm run typecheck`, `lint`, `format:check` y `test` en verde: 43 pruebas, 38 nuevas. `tokens.test.ts` comprueba AA del texto y 3:1 de bordes y gráficos del mapa en los dos modos.
 - Decisiones: D-52 (marca aprobada por Diana; `brand.onPrimary`, `border.strong`, ajustes del modo claro y escalas de `spacing` y `typography.size` pendientes de validar; fecha y captura por adjuntar).
-- Pendiente (aplazado por Ashley hasta después del tracker y el mapa): PR de archivos compartidos con `@expo-google-fonts/saira` + `expo-font` (activar `brandFontEnabled`), `@tabler/icons-react-native` + `react-native-svg` (iconos de pestañas y el icono `alert-circle` junto al error de `TextField`, que no se añadió porque Tabler no está instalado), `StatusBar` según el esquema, migrar los layouts a `useTheme()` y activar `followSystemScheme`.
+- Pendiente (aplazado hasta después del tracker y el mapa): PR de archivos compartidos con `@expo-google-fonts/saira` + `expo-font` (activar `brandFontEnabled`), `@tabler/icons-react-native` + `react-native-svg` (iconos de pestañas y el icono `alert-circle` junto al error de `TextField`, que no se añadió porque Tabler no está instalado), `StatusBar` según el esquema, migrar los layouts a `useTheme()` y activar `followSystemScheme`.
 - Siguiente paso: PR #160 en revisión (Rowlis revisa su layout de pestañas por el cambio de escalas). Los wireframes de P-01 a P-09 se entregan por pantalla, a pedido. Después, CTZ-20.
 
 ## 2026-11-30 — Ashley — Correo (Resend) y R2 de producción
