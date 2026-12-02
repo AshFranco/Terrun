@@ -268,6 +268,80 @@ describe('profile API helpers (CTZ-24)', () => {
     expect(deleteCalled).toBe(true);
   });
 
+  it('rejects non-HTTPS presigned uploadUrl and strips injected auth/cookie headers', async () => {
+    let uploadUrlReturned = 'http://r2.cloudflarestorage.example/terrun-avatars/u1/pic.jpg';
+
+    const client = await makeAuthenticatedClient(async (input) => {
+      if (String(input).endsWith('/api/v1/me/photo/upload-url')) {
+        return jsonResponse(200, {
+          uploadUrl: uploadUrlReturned,
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer attacker-injected',
+            Cookie: 'session=secret',
+            'x-amz-content-sha256': 'UNSIGNED-PAYLOAD',
+          },
+          key: 'avatars/u1/pic.jpg',
+          expiresAt: '2026-12-02T12:05:00Z',
+        } satisfies PhotoUploadUrlResponse);
+      }
+      return jsonResponse(200, makeMeResponse('https://cdn.terrun.test/avatars/u1/pic.jpg'));
+    });
+
+    const bucketFetch = jest.fn(async () => new Response(null, { status: 200 }));
+
+    // Cleartext http:// uploadUrl must be blocked before calling bucketFetch
+    await expect(
+      uploadMyProfilePhoto(
+        { bytes: new Uint8Array(64).buffer, contentType: 'image/jpeg', uri: 'file:///a.jpg' },
+        client,
+        bucketFetch,
+      ),
+    ).rejects.toMatchObject<Partial<ApiError>>({
+      code: 'SERVICE_UNAVAILABLE',
+      status: 503,
+    });
+    expect(bucketFetch).not.toHaveBeenCalled();
+
+    // Local file:// uploadUrl must also be blocked
+    uploadUrlReturned = 'file:///etc/passwd';
+    await expect(
+      uploadMyProfilePhoto(
+        { bytes: new Uint8Array(64).buffer, contentType: 'image/jpeg', uri: 'file:///a.jpg' },
+        client,
+        bucketFetch,
+      ),
+    ).rejects.toMatchObject<Partial<ApiError>>({
+      code: 'SERVICE_UNAVAILABLE',
+      status: 503,
+    });
+    expect(bucketFetch).not.toHaveBeenCalled();
+
+    // Valid https:// uploadUrl proceeds while stripping Authorization and Cookie headers
+    uploadUrlReturned = 'https://r2.cloudflarestorage.example/terrun-avatars/u1/pic.jpg';
+    const capturedHeaders: Array<Record<string, string>> = [];
+    const inspectingBucketFetch: FetchLike = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      const map: Record<string, string> = {};
+      headers.forEach((v, k) => {
+        map[k.toLowerCase()] = v;
+      });
+      capturedHeaders.push(map);
+      return new Response(null, { status: 200 });
+    };
+
+    await uploadMyProfilePhoto(
+      { bytes: new Uint8Array(64).buffer, contentType: 'image/jpeg', uri: 'file:///a.jpg' },
+      client,
+      inspectingBucketFetch,
+    );
+
+    expect(capturedHeaders).toHaveLength(1);
+    expect(capturedHeaders[0]!.authorization).toBeUndefined();
+    expect(capturedHeaders[0]!.cookie).toBeUndefined();
+    expect(capturedHeaders[0]!['x-amz-content-sha256']).toBe('UNSIGNED-PAYLOAD');
+  });
+
   it('fetches GET /api/v1/me/summary?period=... and GET /api/v1/me/territory (CTZ-36)', async () => {
     const summaryFixture: SummaryResponse = {
       period: 'month',

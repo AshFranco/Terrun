@@ -77,8 +77,7 @@ export default function EditProfileScreen(): React.JSX.Element {
         return;
       }
 
-      const updated = await uploadPhoto.mutateAsync(outcome.photo);
-      setValues(profileToFormValues(updated.profile));
+      await uploadPhoto.mutateAsync(outcome.photo);
       setBanner({ message: t('profileEdit.photoUpdated'), tone: 'info' });
     } catch (error) {
       const mapped = mapProfileApiError(error);

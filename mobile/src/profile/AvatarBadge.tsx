@@ -24,6 +24,18 @@ export function extractInitials(displayName: string): string {
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
 }
 
+export function isSafeAvatarUrl(photoUrl: string | null): photoUrl is string {
+  if (!photoUrl) {
+    return false;
+  }
+  try {
+    const parsed = new URL(photoUrl);
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function AvatarBadge({
   photoUrl,
   displayName,
@@ -33,7 +45,7 @@ export function AvatarBadge({
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors, size), [colors, size]);
 
-  if (photoUrl) {
+  if (isSafeAvatarUrl(photoUrl)) {
     return (
       <Image
         testID={testID ? `${testID}-image` : undefined}

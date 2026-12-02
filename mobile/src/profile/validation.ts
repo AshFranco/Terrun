@@ -87,8 +87,12 @@ function isValidAdultBirthDate(isoDate: string, todayUtc: Date): 'ok' | 'format'
     return 'format';
   }
 
+  // Match C# DateOnly.AddYears(-18): on Feb 29 in a leap year, clamp non-leap cutoff year to Feb 28
   const cutoffYear = todayUtc.getUTCFullYear() - MIN_ADULT_AGE_YEARS;
-  const cutoff = new Date(Date.UTC(cutoffYear, todayUtc.getUTCMonth(), todayUtc.getUTCDate()));
+  const cutoffMonth = todayUtc.getUTCMonth();
+  const maxDayInCutoffMonth = new Date(Date.UTC(cutoffYear, cutoffMonth + 1, 0)).getUTCDate();
+  const cutoffDay = Math.min(todayUtc.getUTCDate(), maxDayInCutoffMonth);
+  const cutoff = new Date(Date.UTC(cutoffYear, cutoffMonth, cutoffDay));
   if (parsed.getTime() > cutoff.getTime()) {
     return 'underage';
   }

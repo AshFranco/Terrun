@@ -38,17 +38,23 @@ export async function pickAndPrepareProfilePhoto(): Promise<PickProfilePhotoOutc
 
   const sourceUri = picked.assets[0]!.uri;
   const context = ImageManipulator.manipulate(sourceUri);
-  context.resize({ width: PROFILE_PHOTO_TARGET_PX, height: PROFILE_PHOTO_TARGET_PX });
-  const rendered = await context.renderAsync();
-  const saved = await rendered.saveAsync({
-    compress: PROFILE_PHOTO_JPEG_QUALITY,
-    format: SaveFormat.JPEG,
-  });
+  let rendered: Awaited<ReturnType<typeof context.renderAsync>> | null = null;
+  let savedUri: string;
 
-  rendered.release();
-  context.release();
+  try {
+    context.resize({ width: PROFILE_PHOTO_TARGET_PX, height: PROFILE_PHOTO_TARGET_PX });
+    rendered = await context.renderAsync();
+    const saved = await rendered.saveAsync({
+      compress: PROFILE_PHOTO_JPEG_QUALITY,
+      format: SaveFormat.JPEG,
+    });
+    savedUri = saved.uri;
+  } finally {
+    rendered?.release();
+    context.release();
+  }
 
-  const bytes = await new File(saved.uri).arrayBuffer();
+  const bytes = await new File(savedUri).arrayBuffer();
   if (bytes.byteLength === 0 || bytes.byteLength > PROFILE_PHOTO_MAX_BYTES) {
     throw new ApiError({ status: 413, code: 'PAYLOAD_TOO_LARGE' });
   }
@@ -58,7 +64,7 @@ export async function pickAndPrepareProfilePhoto(): Promise<PickProfilePhotoOutc
     photo: {
       bytes,
       contentType: 'image/jpeg',
-      uri: saved.uri,
+      uri: savedUri,
     },
   };
 }

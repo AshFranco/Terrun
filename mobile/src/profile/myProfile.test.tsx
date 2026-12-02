@@ -11,6 +11,7 @@ import {
   type TerritorySummaryResponse,
 } from '@/api';
 import { es } from '@/i18n';
+import { sessionStore } from '@/state';
 
 import ProfileScreen from '../../app/(tabs)/profile';
 
@@ -159,10 +160,28 @@ function renderProfileScreen() {
 }
 
 describe('CTZ-36 ProfileScreen (P-15)', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     mockPush.mockClear();
     mockReplace.mockClear();
     jest.restoreAllMocks();
+    await sessionStore.getState().setSession({
+      accessToken: 'access-p15',
+      accessTokenExpiresAt: '2030-01-01T00:15:00Z',
+      refreshToken: 'refresh-p15',
+      refreshTokenExpiresAt: '2030-01-31T00:00:00Z',
+      user: {
+        id: '01937c6a-4444-7000-8000-000000000004',
+        email: 'corredor@terrun.test',
+        displayName: 'Rowlis Trinidad',
+        handle: 'rowlis.run',
+        isEmailVerified: true,
+        role: 'runner',
+      },
+    });
+  });
+
+  afterEach(async () => {
+    await sessionStore.getState().clearSession('none');
   });
 
   it('displays runner profile, exact career/territory totals, and switches week/month/year comparison', async () => {

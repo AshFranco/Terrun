@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useSessionStore } from '@/state';
+
 import { meQueryKey } from './auth';
 import { apiClient, type ApiClient, type FetchLike } from './client';
 import { ApiError, NetworkError } from './errors';
@@ -56,10 +58,31 @@ export function updateMyProfile(
   return client.patch<MeResponse>('/api/v1/me/profile', patch);
 }
 
+function isSafeHttpsUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeBucketHeaders(rawHeaders: Record<string, string>): Record<string, string> {
+  const safe: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rawHeaders)) {
+    const lower = key.toLowerCase();
+    if (lower === 'authorization' || lower === 'cookie') {
+      continue;
+    }
+    safe[key] = value;
+  }
+  return safe;
+}
+
 /**
  * Three-step R2 upload (`CTZ-105`, `LLD §3.3`, `D-50`):
  * 1. Request a presigned PUT URL signed for the exact `contentType` and `sizeBytes`.
- * 2. Upload the resized binary directly to R2 without sending the Terrun JWT.
+ * 2. Upload the resized binary directly to R2 over HTTPS without sending the Terrun JWT.
  * 3. Confirm the key via `PUT /api/v1/me/photo` so the server validates and deletes any previous photo.
  */
 export async function uploadMyProfilePhoto(
@@ -77,13 +100,17 @@ export async function uploadMyProfilePhoto(
     uploadUrlPayload,
   );
 
+  if (!isSafeHttpsUrl(presigned.uploadUrl)) {
+    throw new ApiError({ status: 503, code: 'SERVICE_UNAVAILABLE' });
+  }
+
   let putResponse: Response;
   try {
     putResponse = await bucketFetch(presigned.uploadUrl, {
       method: presigned.method || 'PUT',
       headers: {
         'Content-Type': photo.contentType,
-        ...presigned.headers,
+        ...sanitizeBucketHeaders(presigned.headers),
       },
       body: photo.bytes,
     });
@@ -107,23 +134,32 @@ export function deleteMyProfilePhoto(client: ApiClient = apiClient): Promise<voi
 }
 
 export function useMeQuery() {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+
   return useQuery({
     queryKey: meQueryKey,
     queryFn: ({ signal }) => fetchMe(apiClient, signal),
+    enabled: isAuthenticated,
   });
 }
 
 export function useMySummaryQuery(period: SummaryPeriod) {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+
   return useQuery({
     queryKey: mySummaryQueryKey(period),
     queryFn: ({ signal }) => fetchMySummary(period, apiClient, signal),
+    enabled: isAuthenticated,
   });
 }
 
 export function useMyTerritoryQuery() {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+
   return useQuery({
     queryKey: myTerritoryQueryKey,
     queryFn: ({ signal }) => fetchMyTerritory(apiClient, signal),
+    enabled: isAuthenticated,
   });
 }
 
