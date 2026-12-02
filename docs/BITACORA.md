@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Diana — Aprobaciones de producto (D-46, D-47, D-52) y ajuste de CTZ-20
+- Hecho: aprobadas formalmente como Product Owner las decisiones `D-46` (muro de comunidad en el MVP y privacidad de perfiles privados), `D-47` (retos recurrentes y reglas de logros/rachas) y los puntos 8–11 de `D-52` (`brand.onPrimary`, `border.strong`, ajustes de contraste en modo claro y escalas `spacing`/`typography.size`, dejando constancia de la aprobación de la marca el `26/11/2026`); actualizado `CTZ-20` en `docs/03-BACKLOG.md` a build `preview` de EAS y 1 hora con pantalla bloqueada (`RNF-02`, `D-53`) y actualizado `docs/ESTADO.md`.
+- Evidencia: rama `docs/po-aprobaciones-d46-d47-d52-ctz20` → `development`, `docs/DECISIONES.md`, `docs/03-BACKLOG.md` y `docs/ESTADO.md`.
+- Decisiones: cierre de validación de D-46, D-47 y D-52; alineación con D-53.
+- Siguiente paso: avanzar en `CTZ-93` (GeoJSON de los 6 barrios iniciales) para desbloquear `CTZ-94`.
+
 ## 2026-11-30 — Jorge — CTZ-20 Cambios pedidos en la revisión de #166
 - Hecho: (1) si Android detiene el servicio a mitad de la prueba, la pantalla muestra «Interrumpida» y ofrece Detener (no Iniciar); Detener cierra la sesión con `serviceAliveAtStop: false` y deja exportarla; iniciar otra prueba con una sin exportar pide confirmación («Iniciar y borrar la prueba anterior»); (2) la tarea de ubicación se define en `mobile/index.ts`, nuevo `main` de `package.json`, antes de `expo-router/entry`; (3) los puntos recientes pasan por `normalizePoints` (sin claves repetidas). Claves nuevas dentro de `gpsProbe` en un commit aparte de `es.json`. D-53 indica quién aprobó qué: la parte técnica, Ashley (#163); la duración de 1 h, pendiente de Diana. El informe suma la columna «Servicio activo al detener».
 - Evidencia: typecheck, lint, formato y pruebas en verde con la caché vacía; `entry.test.ts` falla si se quita el import de la tarea en `index.ts` (comprobado); `npx expo export --platform android` genera el bundle con `index.ts` como entrada.
