@@ -55,6 +55,20 @@ describe('resolveAuthRedirect', () => {
     expect(resolveAuthRedirect('authenticated', ['(auth)', 'verify-email'], 'none')).toBeNull();
     expect(resolveAuthRedirect('authenticated', ['(tabs)', 'map'], 'none')).toBeNull();
   });
+
+  it('sends authenticated runners with an unverified email from (auth) to /(auth)/verify-email (D-26)', () => {
+    expect(resolveAuthRedirect('authenticated', ['(auth)', 'register'], 'none', false)).toBe(
+      '/(auth)/verify-email',
+    );
+    expect(resolveAuthRedirect('authenticated', ['(auth)', 'login'], 'none', false)).toBe(
+      '/(auth)/verify-email',
+    );
+    expect(
+      resolveAuthRedirect('authenticated', ['(auth)', 'verify-email'], 'none', false),
+    ).toBeNull();
+    // "Continue to the app for now" in P-04 leads to the tabs, and the gate lets the runner stay
+    expect(resolveAuthRedirect('authenticated', ['(tabs)', 'map'], 'none', false)).toBeNull();
+  });
 });
 
 describe('AuthNavigationGate and WelcomeScreen', () => {
