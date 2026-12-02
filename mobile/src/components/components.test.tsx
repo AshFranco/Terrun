@@ -41,6 +41,18 @@ describe('Button', () => {
     expect(screen.getByTestId('save-spinner')).toBeTruthy();
   });
 
+  it('uses a custom accessibility label when the visible text is not enough', () => {
+    render(
+      <Button
+        label="Exportar"
+        accessibilityLabel="Exportar el archivo de puntos"
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Exportar el archivo de puntos' })).toBeTruthy();
+  });
+
   it('ignores presses when disabled', () => {
     const onPress = jest.fn();
     render(<Button label="Guardar" onPress={onPress} disabled />);
