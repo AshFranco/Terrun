@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-02 — Rowlis — CTZ-24 Ajustes de revisión de #170 y pruebas de seguridad de permisos, rutas y R2
+- Hecho: aplicados los dos cambios solicitados en la revisión de #170: (1) en `mobile/app/settings/profile.tsx`, cambiar la foto ya no llama a `setValues(profileToFormValues(updated.profile))`, conservando cualquier edición sin guardar del formulario mientras el avatar se actualiza desde `meQueryKey`; (2) en `mobile/app.json`, fijados `cameraPermission: false` y `microphonePermission: false` en el plugin de `expo-image-picker` (verificado con `npx expo config --type introspect`: desaparecen `RECORD_AUDIO`, `NSCameraUsageDescription` y `NSMicrophoneUsageDescription`), documentado en `D-55`. Endurecida además la seguridad y consistencia de `CTZ-24`: validación estricta `https:` y limpieza de cabeceras `Authorization`/`Cookie` antes del `PUT` a R2, validación de esquema `https:` en `AvatarBadge`, liberación nativa garantizada con `try/finally` en `photoCompressor.ts`, `enabled: isAuthenticated` en `useMeQuery` para impedir peticiones `401` tras cerrar sesión y paridad exacta en año bisiesto (`29-feb` → `28-feb`) con `DateOnly.AddYears(-18)` del backend.
+- Evidencia: PR #170 actualizado; `npx expo config --type introspect`, `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nuevas suites de seguridad (`appPermissions.security.test.ts`, `profileSecurityFlow.test.tsx`, `profile.test.ts` y `profileEdit.test.tsx`).
+- Decisiones: D-55 actualizado.
+- Siguiente paso: cierre de la revisión de #170 y actualización de la rama de #172 (`CTZ-36`).
+
 ## 2026-12-02 — Ashley — CTZ-23 Cambios de la revisión de #168 (P-04 tras registro y login)
 - Hecho: la guardia (`resolveAuthRedirect`) recibe `isEmailVerified` y lleva a `P-04` a quien sale de `(auth)` con el correo sin verificar. Antes, al registrarse o entrar sin verificar, la guardia reaccionaba a la sesión nueva antes que la pantalla y el corredor terminaba en el mapa (D-26 pide `P-04`). «Continuar a la app por ahora» sigue llevando al mapa. D-54 punto (3).
 - Evidencia: `src/navigation/authFlow.test.tsx` monta el router real con la guardia y las pantallas (`renderRouter`): 3 de sus 4 casos fallan sin el arreglo y pasan con él; lint, formato, typecheck y 106 pruebas en verde.

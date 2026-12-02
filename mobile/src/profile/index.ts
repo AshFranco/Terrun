@@ -1,4 +1,9 @@
-export { AvatarBadge, extractInitials, type AvatarBadgeProps } from './AvatarBadge';
+export {
+  AvatarBadge,
+  extractInitials,
+  isSafeAvatarUrl,
+  type AvatarBadgeProps,
+} from './AvatarBadge';
 export { pickAndPrepareProfilePhoto, type PickProfilePhotoOutcome } from './photoCompressor';
 export {
   BIO_MAX_LENGTH,

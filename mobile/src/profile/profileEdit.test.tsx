@@ -9,12 +9,14 @@ import * as ImagePicker from 'expo-image-picker';
 import * as apiModule from '@/api';
 import { ApiError, createAppQueryClient, type MeResponse } from '@/api';
 import { es } from '@/i18n';
+import { AvatarBadge } from '@/profile/AvatarBadge';
 import * as photoCompressorModule from '@/profile/photoCompressor';
 import {
   buildUpdateProfilePatch,
   profileToFormValues,
   validateProfileForm,
 } from '@/profile/validation';
+import { sessionStore } from '@/state';
 
 import EditProfileScreen from '../../app/settings/profile';
 
@@ -144,6 +146,18 @@ describe('CTZ-24 Profile validation & RFC 7396 diff', () => {
       todayUtc,
     );
     expect(impossibleCalendarDate.birthDate).toBe(es.profileEdit.validation.birthDateFormat);
+
+    // Leap-year Feb 29 parity with C# DateOnly.AddYears(-18): cutoff on 2028-02-29 is 2010-02-28
+    const leapToday = new Date('2028-02-29T00:00:00Z');
+    expect(
+      validateProfileForm({ ...base, birthDate: '2010-02-28' }, leapToday).birthDate,
+    ).toBeUndefined();
+    expect(validateProfileForm({ ...base, birthDate: '2010-03-01' }, leapToday).birthDate).toBe(
+      es.profileEdit.validation.birthDateUnderage,
+    );
+    expect(validateProfileForm({ ...base, birthDate: '2010-02-29' }, leapToday).birthDate).toBe(
+      es.profileEdit.validation.birthDateFormat,
+    );
   });
 
   it('builds minimal RFC 7396 merge patch and sends explicit null for cleared optional fields', () => {
@@ -216,13 +230,83 @@ describe('CTZ-24 Profile validation & RFC 7396 diff', () => {
       expect(outcome.photo.bytes.byteLength).toBe(180);
     }
   });
+
+  it('releases native ImageManipulator handles even if decoding or saving fails', async () => {
+    (ImagePicker.requestMediaLibraryPermissionsAsync as jest.Mock).mockResolvedValue({
+      granted: true,
+    });
+    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///camera/corrupted.jpg' }],
+    });
+
+    const releaseRenderedMock = jest.fn();
+    const releaseContextMock = jest.fn();
+    (ImageManipulator.manipulate as jest.Mock).mockReturnValue({
+      resize: jest.fn(),
+      renderAsync: jest.fn().mockResolvedValue({
+        saveAsync: jest.fn().mockRejectedValue(new Error('Corrupt JPEG stream')),
+        release: releaseRenderedMock,
+      }),
+      release: releaseContextMock,
+    });
+
+    await expect(photoCompressorModule.pickAndPrepareProfilePhoto()).rejects.toThrow(
+      'Corrupt JPEG stream',
+    );
+    expect(releaseRenderedMock).toHaveBeenCalledTimes(1);
+    expect(releaseContextMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('AvatarBadge only renders https:// image URIs and blocks http/file/javascript schemes', () => {
+    const httpsView = render(
+      <AvatarBadge
+        photoUrl="https://cdn.terrun.test/avatars/u1/safe.jpg"
+        displayName="Rowlis Trinidad"
+        testID="avatar-https"
+      />,
+    );
+    expect(screen.getByTestId('avatar-https-image')).toBeTruthy();
+    httpsView.unmount();
+
+    for (const unsafeUrl of [
+      'http://cdn.terrun.test/avatars/u1/cleartext.jpg',
+      'file:///data/user/0/com.terrun.app/secret.db',
+      'javascript:alert(1)',
+    ]) {
+      const unsafeView = render(
+        <AvatarBadge photoUrl={unsafeUrl} displayName="Rowlis Trinidad" testID="avatar-unsafe" />,
+      );
+      expect(screen.queryByTestId('avatar-unsafe-image')).toBeNull();
+      expect(screen.getByTestId('avatar-unsafe-initials')).toBeTruthy();
+      unsafeView.unmount();
+    }
+  });
 });
 
 describe('CTZ-24 EditProfileScreen (P-17)', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     mockReplace.mockClear();
     mockBack.mockClear();
     jest.restoreAllMocks();
+    await sessionStore.getState().setSession({
+      accessToken: 'access-p17',
+      accessTokenExpiresAt: '2030-01-01T00:15:00Z',
+      refreshToken: 'refresh-p17',
+      refreshTokenExpiresAt: '2030-01-31T00:00:00Z',
+      user: {
+        id: '01937c6a-4444-7000-8000-000000000004',
+        email: 'corredor@terrun.test',
+        displayName: 'Rowlis Trinidad',
+        handle: 'rowlis.run',
+        isEmailVerified: true,
+        role: 'runner',
+      },
+    });
+  });
+
+  afterEach(async () => {
+    await sessionStore.getState().clearSession('none');
   });
 
   it('loads GET /api/v1/me, submits PATCH /api/v1/me/profile, and shows saved banner', async () => {
@@ -335,6 +419,68 @@ describe('CTZ-24 EditProfileScreen (P-17)', () => {
       expect(screen.getByText(es.profileEdit.photoRemoved)).toBeTruthy();
     });
     expect(deleteSpy).toHaveBeenCalledWith('/api/v1/me/photo');
+
+    view.unmount();
+  });
+
+  it('preserves unsaved form edits when changing or removing photo, then saves those edits', async () => {
+    const initial = makeMeFixture({ bio: 'Bio original en el servidor', photoUrl: null });
+    const afterPhotoUpload = makeMeFixture({
+      bio: 'Bio original en el servidor',
+      photoUrl: 'https://cdn.terrun.test/avatars/u1/new.jpg',
+    });
+    const afterSave = makeMeFixture({
+      bio: 'Bio editada sin guardar todavía',
+      photoUrl: 'https://cdn.terrun.test/avatars/u1/new.jpg',
+    });
+
+    jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(initial);
+    jest.spyOn(photoCompressorModule, 'pickAndPrepareProfilePhoto').mockResolvedValue({
+      status: 'ready',
+      photo: {
+        bytes: new Uint8Array(128).buffer,
+        contentType: 'image/jpeg',
+        uri: 'file:///cache/avatar-512.jpg',
+      },
+    });
+    jest.spyOn(apiModule.apiClient, 'post').mockResolvedValue({
+      uploadUrl: 'https://r2.cloudflarestorage.example/terrun-avatars/u1/new.jpg',
+      method: 'PUT',
+      headers: {},
+      key: 'avatars/u1/new.jpg',
+      expiresAt: '2026-12-02T12:05:00Z',
+    });
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
+    jest.spyOn(apiModule.apiClient, 'put').mockResolvedValue(afterPhotoUpload);
+    const patchSpy = jest.spyOn(apiModule.apiClient, 'patch').mockResolvedValue(afterSave);
+
+    const view = renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Bio original en el servidor')).toBeTruthy();
+    });
+
+    // Runner edits bio locally without saving yet, then uploads a new profile photo
+    fireEvent.changeText(
+      screen.getByTestId('profile-bio-input'),
+      'Bio editada sin guardar todavía',
+    );
+    fireEvent.press(screen.getByTestId('profile-change-photo-button'));
+
+    await waitFor(() => {
+      expect(screen.getByText(es.profileEdit.photoUpdated)).toBeTruthy();
+    });
+
+    // Unsaved bio text must still be intact in the form and ready to PATCH
+    expect(screen.getByDisplayValue('Bio editada sin guardar todavía')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('profile-save-button'));
+    await waitFor(() => {
+      expect(screen.getByText(es.profileEdit.savedBanner)).toBeTruthy();
+    });
+    expect(patchSpy).toHaveBeenCalledWith('/api/v1/me/profile', {
+      bio: 'Bio editada sin guardar todavía',
+    });
 
     view.unmount();
   });
