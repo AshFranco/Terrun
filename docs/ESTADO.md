@@ -45,7 +45,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ➡️ ⬜ **CTZ-34** (S2) Cola de subida con reintentos y P-09 (el backend devuelve `xpEarned`, `newZones` y el territorio de la actividad).
 - ➡️ ⬜ **CTZ-21** Mapa base MapLibre.
 - ⬜ **CTZ-43** (S3) Capa de hexágonos en P-07 (`/zones?bbox=` listo).
-- ⬜ **CTZ-44** (S3) P-13 detalle de zona (`/zones/{h3}` trae las 7 sub-celdas dibujables).
+- 🔄 **CTZ-44** (S3) P-13 detalle de zona (`/zones/{h3}` trae las 7 sub-celdas dibujables). *Wireframe de P-13 en `docs/producto/wireframes/` para revisión de Diana y Ashley (2 puntos abiertos); después, el PR de `react-native-svg` y la pantalla. La parte de P-09 espera al tracker (CTZ-33).*
 - ⬜ **CTZ-46** (S3, con Rowlis) P-06 permisos y onboarding.
 - ➡️ 👀 **CTZ-10** Sistema de diseño y wireframes P-01 a P-09 (D-52). *En revisión (PR #160): tokens, botón, tarjeta y campo de texto; los wireframes van por pantalla.*
 - ➡️ ⬜ **CTZ-35** (S2, con Rowlis) P-10, P-11 y P-12.

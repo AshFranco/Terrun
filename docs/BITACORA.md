@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-02 — Jorge — CTZ-44 Wireframe de P-13 (detalle de zona)
+- Hecho: mientras no se puede hacer la prueba de 1 hora de CTZ-20, se adelanta CTZ-44 por pedido de Ashley. Wireframe de P-13 en `docs/producto/wireframes/P-13-detalle-de-zona.md`: estructura, origen de cada dato en `GET /zones/{h3}`, los 5 estados de la zona con sus textos y su dibujo (D-52), los estados de la pantalla (cargando, sin conexión, 400, top vacío), accesibilidad y lo que queda fuera (historial de CTZ-54, barrios, perfil de P-16). Índice en `docs/producto/wireframes/README.md`, enlazado desde `docs/producto/README.md`.
+- Puntos abiertos: (1) la ventana de 30 días del top y del dominio no está en `/settings/public`, así que la app no puede escribir el número sin dejar un parámetro fijo: agregar `ownershipWindowDays` (contrato, Ashley) o usar "este mes"; (2) D-52 no define cómo se ve una zona `conquered` que nadie domina (Diana); (3) los textos los aprueba Diana.
+- Evidencia: el wireframe se basa en LLD §3.3 (`/zones/{h3}`, regla de dominio D-43), §5.2 (P-13) y los tipos generados en `mobile/src/api/schema.d.ts` (`ZoneDetailResponse`, `ZoneStatus`).
+- Siguiente paso: revisión del wireframe; PR de `react-native-svg` (archivo compartido, avisar al grupo); pantalla P-13 en `feat/CTZ-44-zone-detail`.
+
 ## 2026-12-02 — Ashley — CTZ-23 Cambios de la revisión de #168 (P-04 tras registro y login)
 - Hecho: la guardia (`resolveAuthRedirect`) recibe `isEmailVerified` y lleva a `P-04` a quien sale de `(auth)` con el correo sin verificar. Antes, al registrarse o entrar sin verificar, la guardia reaccionaba a la sesión nueva antes que la pantalla y el corredor terminaba en el mapa (D-26 pide `P-04`). «Continuar a la app por ahora» sigue llevando al mapa. D-54 punto (3).
 - Evidencia: `src/navigation/authFlow.test.tsx` monta el router real con la guardia y las pantallas (`renderRouter`): 3 de sus 4 casos fallan sin el arreglo y pasan con él; lint, formato, typecheck y 106 pruebas en verde.

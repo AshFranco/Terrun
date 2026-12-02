@@ -1,0 +1,7 @@
+# Wireframes
+
+Un archivo por pantalla, escrito justo antes de construirla. Cada wireframe fija qué se muestra, de dónde sale cada dato (endpoint y campo del LLD §3.3), los estados de la pantalla, la accesibilidad y los puntos abiertos. Los colores, la tipografía y los componentes son los del sistema de diseño (CTZ-10, `mobile/src/theme` y `mobile/src/components`).
+
+| Pantalla | Archivo | Historia | Estado |
+|---|---|---|---|
+| P-13 Detalle de zona | [`P-13-detalle-de-zona.md`](P-13-detalle-de-zona.md) | CTZ-44 | Borrador para revisión |
