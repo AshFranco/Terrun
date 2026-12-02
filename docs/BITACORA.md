@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-11-30 — Diana — CTZ-93 Límites GeoJSON de los 6 barrios iniciales
+- Hecho: generados los polígonos en formato GeoJSON (`MultiPolygon`, WGS84, sentido antihorario RFC 7946, sin solapamientos ni huecos) de los 6 barrios iniciales del Distrito Nacional (Paraíso, Serrallés, Piantini, Naco, Evaristo Morales y Bella Vista) en `docs/producto/barrios/barrios-santo-domingo.geojson` con su documentación en `docs/producto/barrios/README.md`, usando intersecciones reales de avenidas de OpenStreetMap (Nominatim) y `source = "manual"` compatible con `LLD §2.3`; actualizados `docs/producto/README.md` y `docs/ESTADO.md`.
+- Evidencia: verificación visual por Diana en `geojson.io` sobre el mapa de Santo Domingo (0 errores de geometría, features verificados); rama `docs/CTZ-93-barrios-geojson` → `development`.
+- Decisiones: ninguna nueva (aplica D-04 y D-13).
+- Siguiente paso: revisión y merge de Ashley para desbloquear `CTZ-94` (semilla y reinado de barrios en el backend).
+
 ## 2026-11-30 — Diana — Aprobaciones de producto (D-46, D-47, D-52) y ajuste de CTZ-20
 - Hecho: aprobadas formalmente como Product Owner las decisiones `D-46` (muro de comunidad en el MVP y privacidad de perfiles privados), `D-47` (retos recurrentes y reglas de logros/rachas) y los puntos 8–11 de `D-52` (`brand.onPrimary`, `border.strong`, ajustes de contraste en modo claro y escalas `spacing`/`typography.size`, dejando constancia de la aprobación de la marca el `26/11/2026`); actualizado `CTZ-20` en `docs/03-BACKLOG.md` a build `preview` de EAS y 1 hora con pantalla bloqueada (`RNF-02`, `D-53`) y actualizado `docs/ESTADO.md`.
 - Evidencia: rama `docs/po-aprobaciones-d46-d47-d52-ctz20` → `development`, `docs/DECISIONES.md`, `docs/03-BACKLOG.md` y `docs/ESTADO.md`.
