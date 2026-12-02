@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-02 — Ashley — Vulnerabilidades de dependencias de la app (D-56)
+- Hecho: `overrides` en `mobile/package.json` para `cross-spawn`, `postcss`, `terser`, `node-forge`, `tar` (7.5.24), `glob` y `minimatch`; `npm audit` pasa de 15 a 4 avisos (todos *high*: `tar` < 8, `image-size`, `decode-uri-component`). De las 34 alertas de Dependabot se cierran 11, incluida la crítica (`cross-spawn`).
+- Evidencia: lint, formato, typecheck, 69 pruebas, `expo-doctor` 18/18, `expo export --platform android`, `expo prebuild --platform android` (en una copia) y `@expo/fingerprint` en verde. Se probaron y descartaron `tar` 8 (rompe el prebuild), `image-size` 2 (rompe el bundle) y `decode-uri-component` 0.5 (falla en el teléfono).
+- Decisiones: D-56.
+- Siguiente paso: las 23 alertas restantes se cierran al actualizar Expo SDK; descartarlas en Dependabot con el motivo de D-56 si se quiere limpiar el panel.
+
 ## 2026-11-30 — Diana — CTZ-93 Límites GeoJSON de los 6 barrios iniciales
 - Hecho: generados los polígonos en formato GeoJSON (`MultiPolygon`, WGS84, sentido antihorario RFC 7946, sin solapamientos ni huecos) de los 6 barrios iniciales del Distrito Nacional (Paraíso, Serrallés, Piantini, Naco, Evaristo Morales y Bella Vista) en `docs/producto/barrios/barrios-santo-domingo.geojson` con su documentación en `docs/producto/barrios/README.md`, usando intersecciones reales de avenidas de OpenStreetMap (Nominatim) y `source = "manual"` compatible con `LLD §2.3`; actualizados `docs/producto/README.md` y `docs/ESTADO.md`.
 - Evidencia: verificación visual por Diana en `geojson.io` sobre el mapa de Santo Domingo (0 errores de geometría, features verificados); rama `docs/CTZ-93-barrios-geojson` → `development`.
