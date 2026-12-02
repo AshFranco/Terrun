@@ -35,11 +35,11 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Diana — Product Owner
 - 👀 **CTZ-93** (S3) Límites de los 6 barrios en GeoJSON en `docs/producto/barrios/barrios-santo-domingo.geojson` (validado visualmente en `geojson.io`). *En revisión; desbloquea CTZ-94.*
 - ⬜ **CTZ-47** (S3) Demo interna con corredores y calibración de parámetros del motor. *Necesita la app.*
-- ⬜ Aceptar o ajustar las decisiones de producto tomadas con la usuaria: muro de la comunidad mientras no exista «seguir» (D-46) y retos que se renuevan solos (D-47).
+- ✅ Decisiones de producto aprobadas (30/11/2026): muro de la comunidad (D-46), retos recurrentes (D-47), sistema de diseño D-52 (marca aprobada el 26/11/2026; puntos 8–11 aprobados el 30/11/2026) y ajuste de CTZ-20 a build `preview` y 1 hora (D-53).
 - ✅ CTZ-25, CTZ-26, CTZ-27 y CTZ-37 (catálogo de logros y retos, ya cargado en el backend).
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- ➡️ 🔄 **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Es el hito del 20/11, sin cumplir.** Bloquea CTZ-29 y CTZ-33. *Dependencias, `app.json` y `eas.json` (perfil `preview`) en la rama `chore/CTZ-20-location-deps`; falta la pantalla de prueba y la prueba de 1 hora.*
+- ➡️ 🔄 **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Es el hito del 20/11, sin cumplir.** Bloquea CTZ-29 y CTZ-33. *Dependencias (#163) y pantalla de prueba e informe (#166, `docs/qa/06-GPS-SEGUNDO-PLANO.md`) mergeados; falta el build `preview` con esos cambios y la prueba de 1 hora en un teléfono real, verificada por alguien distinto de Jorge.*
 - ➡️ ⬜ **CTZ-09** Configuración de `expo-location` + `TaskManager` y MapLibre, con Rowlis.
 - ➡️ ⬜ **CTZ-33** (S2) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano.
 - ➡️ ⬜ **CTZ-34** (S2) Cola de subida con reintentos y P-09 (el backend devuelve `xpEarned`, `newZones` y el territorio de la actividad).

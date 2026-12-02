@@ -1,3 +1,5 @@
+import { StyleSheet } from 'react-native';
+
 import {
   colorPalettes,
   colors,
@@ -91,5 +93,12 @@ describe('typography', () => {
 
   it('adds +0.08 em of tracking to uppercase labels', () => {
     expect(uppercaseTracking(13)).toBe(1.04);
+  });
+
+  it('spreads tabular numbers into a stylesheet (checked by `npm run typecheck`)', () => {
+    const styles = StyleSheet.create({
+      metric: { ...typography.scale.body, ...typography.tabularNumbers },
+    });
+    expect(styles.metric.fontVariant).toEqual(['tabular-nums']);
   });
 });
