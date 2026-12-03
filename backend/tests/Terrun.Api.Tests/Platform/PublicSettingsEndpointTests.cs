@@ -32,6 +32,7 @@ public sealed class PublicSettingsEndpointTests(MigratedDatabaseFixture database
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(9, settings.GetProperty("territory").GetProperty("zoneResolution").GetInt32());
         Assert.Equal(5, settings.GetProperty("territory").GetProperty("conquestThreshold").GetInt32());
+        Assert.Equal(30, settings.GetProperty("territory").GetProperty("ownershipWindowDays").GetInt32());
         Assert.Equal(30000, settings.GetProperty("activity").GetProperty("maxPoints").GetInt32());
         Assert.Equal(24, settings.GetProperty("activity").GetProperty("maxDurationH").GetInt32());
         Assert.Equal(0.5, settings.GetProperty("activity").GetProperty("autoPauseSpeedMps").GetDouble());

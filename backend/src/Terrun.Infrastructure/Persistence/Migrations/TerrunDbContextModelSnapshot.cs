@@ -1106,8 +1106,8 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         {
                             Key = "territory.ownership_window_days",
                             Description = "Window of the ownership points, in days",
-                            IsPublic = false,
-                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 2, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "30"
                         },
                         new

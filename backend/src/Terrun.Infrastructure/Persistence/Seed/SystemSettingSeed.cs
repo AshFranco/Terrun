@@ -15,11 +15,13 @@ internal static class SystemSettingSeed
 
     private static readonly DateTimeOffset _atRiskAddedAt = new(2026, 11, 29, 0, 0, 0, TimeSpan.Zero);
 
+    private static readonly DateTimeOffset _ownershipWindowPublishedAt = new(2026, 12, 2, 0, 0, 0, TimeSpan.Zero);
+
     public static readonly SystemSetting[] All =
     [
         Setting("territory.zone_resolution", "9", "H3 resolution of a zone", isPublic: true),
         Setting("territory.conquest_threshold", "5", "Sub-cells (out of 7) needed to conquer a zone", isPublic: true),
-        Setting("territory.ownership_window_days", "30", "Window of the ownership points, in days"),
+        Setting("territory.ownership_window_days", "30", "Window of the ownership points, in days", isPublic: true, updatedAt: _ownershipWindowPublishedAt),
         Setting("territory.min_ownership_points", "3", "Minimum points to own a zone"),
         Setting("territory.densify_step_m", "10", "Interpolation step of a route, in meters"),
         Setting("territory.min_zones_for_ruler", "3", "Minimum owned zones to become ruler of a neighborhood"),

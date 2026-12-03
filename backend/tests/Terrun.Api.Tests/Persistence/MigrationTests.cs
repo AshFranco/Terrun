@@ -21,7 +21,7 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
     private static readonly string[] _publicSettings =
     [
         "activity.auto_pause_speed_mps", "activity.max_duration_h", "activity.max_points", "privacy.route_trim_m", "territory.conquest_threshold",
-        "territory.zone_resolution", "xp.level_curve",
+        "territory.ownership_window_days", "territory.zone_resolution", "xp.level_curve",
     ];
 
     [Fact]

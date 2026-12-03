@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-02 — Ashley — CTZ-44 Ventana del dominio en `/settings/public`
+- Hecho: `territory.ownership_window_days` pasa a `is_public` (migración `PublishOwnershipWindowSetting`) y `/settings/public` lo devuelve como `territory.ownershipWindowDays`. Así P-13 puede decir «Más activos en los últimos N días» sin escribir el 30 en la app (estándares §3.1). Responde la pregunta de Jorge en #174. LLD v1.32 (§3.3) y `mobile/src/api/schema.d.ts` regenerado (solo agrega el campo).
+- Evidencia: `PublicSettingsEndpointTests` y `MigrationTests` actualizadas. Suite del backend 455/456: la que falla es `GamificationTests.Process_TwoActivitiesAtOnce_UnlockAndCompleteOnlyOnce` (espera 1 y da 2), que también falla en `development` sin este cambio; se revisa aparte.
+- Siguiente paso: Jorge usa `ownershipWindowDays` en el texto de P-13.
+
 ## 2026-12-02 — Ashley — CTZ-23 Cambios de la revisión de #168 (P-04 tras registro y login)
 - Hecho: la guardia (`resolveAuthRedirect`) recibe `isEmailVerified` y lleva a `P-04` a quien sale de `(auth)` con el correo sin verificar. Antes, al registrarse o entrar sin verificar, la guardia reaccionaba a la sesión nueva antes que la pantalla y el corredor terminaba en el mapa (D-26 pide `P-04`). «Continuar a la app por ahora» sigue llevando al mapa. D-54 punto (3).
 - Evidencia: `src/navigation/authFlow.test.tsx` monta el router real con la guardia y las pantallas (`renderRouter`): 3 de sus 4 casos fallan sin el arreglo y pasan con él; lint, formato, typecheck y 106 pruebas en verde.

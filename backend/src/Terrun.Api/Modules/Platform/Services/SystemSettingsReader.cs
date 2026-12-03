@@ -39,6 +39,7 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
     [
         TerritoryZoneResolution,
         TerritoryConquestThreshold,
+        TerritoryOwnershipWindowDays,
         ActivityMaxPoints,
         ActivityMaxDurationHours,
         ActivityAutoPauseSpeedMps,
@@ -92,7 +93,8 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
         return new PublicSettingsResponse(
             Territory: new TerritoryPublicSettings(
                 ZoneResolution: Parse<int>(TerritoryZoneResolution, values[TerritoryZoneResolution]),
-                ConquestThreshold: Parse<int>(TerritoryConquestThreshold, values[TerritoryConquestThreshold])),
+                ConquestThreshold: Parse<int>(TerritoryConquestThreshold, values[TerritoryConquestThreshold]),
+                OwnershipWindowDays: Parse<int>(TerritoryOwnershipWindowDays, values[TerritoryOwnershipWindowDays])),
             Activity: new ActivityPublicSettings(
                 MaxPoints: Parse<int>(ActivityMaxPoints, values[ActivityMaxPoints]),
                 MaxDurationH: Parse<int>(ActivityMaxDurationHours, values[ActivityMaxDurationHours]),

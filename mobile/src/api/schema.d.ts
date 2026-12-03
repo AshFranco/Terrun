@@ -4181,6 +4181,8 @@ export interface components {
             zoneResolution: number;
             /** Format: int32 */
             conquestThreshold: number;
+            /** Format: int32 */
+            ownershipWindowDays: number;
         };
         TerritorySummaryResponse: {
             /** Format: int32 */
