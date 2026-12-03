@@ -144,3 +144,9 @@ export function useResendVerificationMutation() {
     mutationFn: (input: ResendVerificationInput) => resendVerificationEmail(input),
   });
 }
+
+export function useLogoutMutation() {
+  return useMutation({
+    mutationFn: () => apiClient.logout(),
+  });
+}
