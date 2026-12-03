@@ -1,4 +1,4 @@
-import { useRouter, useSegments } from 'expo-router';
+import { useNavigationContainerRef, useRouter, useSegments } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -15,6 +15,7 @@ export type AuthNavigationGateProps = {
 export function AuthNavigationGate({ children }: AuthNavigationGateProps): React.JSX.Element {
   const router = useRouter();
   const segments = useSegments();
+  const navigationRef = useNavigationContainerRef();
   const status = useSessionStore((state) => state.status);
   const lastSignOutReason = useSessionStore((state) => state.lastSignOutReason);
   const isEmailVerified = useSessionStore((state) => state.user?.isEmailVerified ?? true);
@@ -26,10 +27,23 @@ export function AuthNavigationGate({ children }: AuthNavigationGateProps): React
 
   useEffect(() => {
     const target = resolveAuthRedirect(status, segments, lastSignOutReason, isEmailVerified);
-    if (target) {
-      router.replace(target);
+    if (!target) {
+      return;
     }
-  }, [isEmailVerified, lastSignOutReason, router, segments, status]);
+
+    if (navigationRef.isReady()) {
+      router.replace(target);
+      return;
+    }
+
+    const unsubscribe = navigationRef.addListener('state', () => {
+      if (navigationRef.isReady()) {
+        unsubscribe();
+        router.replace(target);
+      }
+    });
+    return unsubscribe;
+  }, [isEmailVerified, lastSignOutReason, navigationRef, router, segments, status]);
 
   if (status === 'hydrating') {
     const styles = createStyles(colors);

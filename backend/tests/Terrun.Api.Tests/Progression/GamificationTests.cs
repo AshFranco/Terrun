@@ -96,18 +96,27 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
             runners.Add((session.GetProperty("user").GetProperty("id").GetGuid(), session.GetProperty("accessToken").GetString()!));
         }
 
+        // Noon (AST) of yesterday, not the real time: before 07:00 AST the activities would also unlock "Al alba" and the
+        // runner would get two medals. Yesterday is inside the challenge, which started three days ago, and the enrollment
+        // is moved before it because a challenge only counts activities that started after joining
+        var yesterday = Terrun.Api.Modules.Platform.GameCalendar.DayOf(app.Clock.GetUtcNow()).AddDays(-1);
+        var noonAst = new DateTimeOffset(yesterday.Year, yesterday.Month, yesterday.Day, 12, 0, 0, TimeSpan.FromHours(-4));
+
         foreach (var (userId, token) in runners)
         {
             var challenge = await AddChallengeAsync(ChallengeMetric.Activities, goal: 1, app);
             var enroll = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/challenges/{challenge}/enrollment");
             enroll.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             await app.Client.SendAsync(enroll, Ct);
+            await app.QueryAsync(db => db.ChallengeParticipants
+                .Where(p => p.ChallengeId == challenge && p.UserId == userId)
+                .ExecuteUpdateAsync(p => p.SetProperty(x => x.JoinedAt, noonAst.AddHours(-1).ToUniversalTime()), Ct));
 
             // Small clock steps: the access token lives 15 minutes of the test clock
             app.Clock.Advance(TimeSpan.FromMinutes(1));
-            var first = await TerritoryTestKit.UploadAsync(app, token, TestZone.Fresh().Centers, 0, [1, 0]);
+            var first = await TerritoryTestKit.UploadAtAsync(app, token, TestZone.Fresh().Centers, noonAst, [1, 0]);
             app.Clock.Advance(TimeSpan.FromMinutes(2));
-            var second = await TerritoryTestKit.UploadAsync(app, token, TestZone.Fresh().Centers, 0, [1, 0]);
+            var second = await TerritoryTestKit.UploadAtAsync(app, token, TestZone.Fresh().Centers, noonAst.AddHours(1), [1, 0]);
             await Task.WhenAll(ProcessAsync(app, first), ProcessAsync(app, second));
 
             Assert.Equal(1, await app.QueryAsync(db => db.Notifications.CountAsync(n => n.UserId == userId && n.Type == NotificationType.Achievement, Ct)));

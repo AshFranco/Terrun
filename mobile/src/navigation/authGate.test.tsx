@@ -20,6 +20,10 @@ jest.mock('expo-router', () => ({
     push: mockPush,
   }),
   useSegments: () => mockSegments,
+  useNavigationContainerRef: () => ({
+    isReady: () => true,
+    addListener: () => () => undefined,
+  }),
 }));
 
 jest.mock('expo-secure-store', () => ({
