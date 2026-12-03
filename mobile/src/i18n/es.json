@@ -210,9 +210,143 @@
     "logoutAction": "Cerrar sesión"
   },
   "activityHistory": {
-    "title": "Historial de actividades",
-    "subtitle": "Aquí verás todas tus carreras con filtros por tipo y fecha (CTZ-35).",
     "backToProfile": "Volver a mi perfil"
+  },
+  "dates": {
+    "dateTime": "{{day}} {{month}} {{year}} · {{hour}}:{{minute}}",
+    "months": {
+      "jan": "ene",
+      "feb": "feb",
+      "mar": "mar",
+      "apr": "abr",
+      "may": "may",
+      "jun": "jun",
+      "jul": "jul",
+      "aug": "ago",
+      "sep": "sep",
+      "oct": "oct",
+      "nov": "nov",
+      "dec": "dic"
+    }
+  },
+  "activities": {
+    "noValue": "—",
+    "types": {
+      "run": "Carrera",
+      "jog": "Trote",
+      "walk": "Caminata"
+    },
+    "visibility": {
+      "public": "Pública",
+      "followers": "Seguidores",
+      "private": "Privada"
+    },
+    "status": {
+      "pending": "En cola",
+      "processing": "Procesando",
+      "processed": "Procesada",
+      "in_review": "En revisión",
+      "rejected": "Rechazada",
+      "failed": "Con error"
+    },
+    "statusReason": {
+      "anticheat": "Detectamos un tramo que no parece hecho a pie, así que no suma territorio por ahora.",
+      "too_short": "La actividad fue demasiado corta para otorgar territorio.",
+      "processing_failed": "No pudimos procesar esta actividad. Inténtalo de nuevo más tarde.",
+      "unknown": "Revisaremos esta actividad antes de contarla."
+    },
+    "untitled": "{{type}} del {{date}}",
+    "history": {
+      "title": "Historial de actividades",
+      "subtitle": "Todas tus salidas, de la más reciente a la más antigua.",
+      "loading": "Cargando tu historial…",
+      "loadError": "No pudimos cargar tu historial en este momento.",
+      "retry": "Reintentar",
+      "emptyAll": "Aún no tienes actividades. ¡Sal a correr para estrenar tu historial!",
+      "emptyFiltered": "No hay actividades con estos filtros. Prueba con otro tipo o con otras fechas.",
+      "loadMore": "Cargar más actividades",
+      "loadingMore": "Cargando más actividades…",
+      "loadMoreError": "No pudimos cargar más actividades.",
+      "endOfList": "Llegaste al final de tu historial.",
+      "openDetail": "Ver detalle de {{title}}",
+      "newZonesLine": "{{count}} zonas nuevas"
+    },
+    "filters": {
+      "title": "Filtros",
+      "typeLabel": "Tipo de actividad",
+      "typeAll": "Todas",
+      "dateFromLabel": "Desde (AAAA-MM-DD)",
+      "dateToLabel": "Hasta (AAAA-MM-DD)",
+      "datePlaceholder": "Ej. 2026-12-01",
+      "applyButton": "Aplicar filtros",
+      "clearButton": "Quitar filtros",
+      "dateFormatError": "Usa una fecha válida en formato AAAA-MM-DD.",
+      "dateRangeError": "La fecha inicial no puede ser posterior a la final."
+    },
+    "detail": {
+      "title": "Detalle de actividad",
+      "loading": "Cargando la actividad…",
+      "loadError": "No pudimos cargar esta actividad en este momento.",
+      "notFound": "No encontramos esta actividad o ya no está disponible.",
+      "retry": "Reintentar",
+      "backToHistory": "Volver al historial",
+      "processingNotice": "Estamos procesando tu actividad. Las métricas oficiales aparecerán en unos segundos.",
+      "metricsTitle": "Métricas oficiales",
+      "distance": "Distancia",
+      "movingTime": "Tiempo en movimiento",
+      "elapsedTime": "Tiempo total",
+      "avgPace": "Ritmo promedio",
+      "maxSpeed": "Velocidad máxima",
+      "elevationGain": "Desnivel positivo",
+      "elevationLoss": "Desnivel negativo",
+      "calories": "Calorías",
+      "newZones": "Zonas nuevas",
+      "xpEarned": "XP ganado",
+      "descriptionTitle": "Descripción",
+      "visibilityLine": "Visibilidad: {{visibility}}",
+      "splitsTitle": "Parciales por kilómetro",
+      "splitsEmpty": "Esta actividad no tiene parciales todavía.",
+      "splitsLoadError": "No pudimos cargar los parciales.",
+      "splitNumber": "Km",
+      "splitDistance": "Distancia",
+      "splitTime": "Tiempo",
+      "splitPace": "Ritmo",
+      "splitElevation": "Desnivel",
+      "routeTitle": "Recorrido",
+      "routeSummary": "Ruta registrada con {{points}} puntos.",
+      "routeTrimmed": "Por privacidad, esta ruta no muestra su inicio ni su final.",
+      "routeUnavailable": "Esta actividad todavía no tiene ruta disponible.",
+      "routeLoadError": "No pudimos cargar la ruta.",
+      "editAction": "Editar actividad"
+    },
+    "edit": {
+      "title": "Editar actividad",
+      "subtitle": "Corrige los datos de tu salida. Las métricas oficiales las calcula el servidor y no se pueden cambiar.",
+      "titleLabel": "Título",
+      "titlePlaceholder": "Ej. Rodaje suave por el Malecón",
+      "descriptionLabel": "Descripción",
+      "descriptionPlaceholder": "Cuéntanos cómo te sentiste",
+      "typeLabel": "Tipo de actividad",
+      "visibilityLabel": "Quién puede ver esta actividad",
+      "saveButton": "Guardar cambios",
+      "cancelButton": "Cancelar",
+      "noChangesBanner": "No hay cambios nuevos por guardar.",
+      "notOwner": "Solo quien registró la actividad puede editarla.",
+      "loading": "Cargando la actividad…",
+      "loadError": "No pudimos cargar esta actividad en este momento.",
+      "notFound": "No encontramos esta actividad o ya no está disponible.",
+      "retry": "Reintentar",
+      "dangerTitle": "Zona de peligro",
+      "deleteButton": "Eliminar actividad",
+      "deleteConfirmTitle": "¿Eliminar esta actividad?",
+      "deleteConfirmMessage": "Se borrará la actividad con su ruta y sus parciales, y se recalcularán tus estadísticas, tu XP y tu territorio. Esta acción no se puede deshacer.",
+      "deleteConfirmAction": "Sí, eliminar",
+      "deleteCancelAction": "No, conservar",
+      "validation": {
+        "titleTooLong": "El título no puede superar los 80 caracteres.",
+        "descriptionTooLong": "La descripción no puede superar los 500 caracteres."
+      }
+    }
   },
   "preferences": {
     "title": "Preferencias",
