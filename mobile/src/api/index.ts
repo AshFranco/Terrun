@@ -52,3 +52,20 @@ export {
   type ResendVerificationInput,
   type VerifyEmailInput,
 } from './auth';
+
+export {
+  deleteMyProfilePhoto,
+  fetchMe,
+  updateMyProfile,
+  uploadMyProfilePhoto,
+  useDeleteProfilePhotoMutation,
+  useMeQuery,
+  useUpdateProfileMutation,
+  useUploadProfilePhotoMutation,
+  type MeResponse,
+  type PhotoUploadUrlRequest,
+  type PhotoUploadUrlResponse,
+  type PreparedProfilePhoto,
+  type SetPhotoRequest,
+  type UpdateProfileRequest,
+} from './profile';

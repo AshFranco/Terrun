@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-02 — Rowlis — CTZ-24 Ajustes de revisión de #170 y pruebas de seguridad de permisos, rutas y R2
+- Hecho: aplicados los dos cambios solicitados en la revisión de #170: (1) en `mobile/app/settings/profile.tsx`, cambiar la foto ya no llama a `setValues(profileToFormValues(updated.profile))`, conservando cualquier edición sin guardar del formulario mientras el avatar se actualiza desde `meQueryKey`; (2) en `mobile/app.json`, fijados `cameraPermission: false` y `microphonePermission: false` en el plugin de `expo-image-picker` (verificado con `npx expo config --type introspect`: desaparecen `RECORD_AUDIO`, `NSCameraUsageDescription` y `NSMicrophoneUsageDescription`), documentado en `D-55`. Endurecida además la seguridad y consistencia de `CTZ-24`: validación estricta `https:` y limpieza de cabeceras `Authorization`/`Cookie` antes del `PUT` a R2, validación de esquema `https:` en `AvatarBadge`, liberación nativa garantizada con `try/finally` en `photoCompressor.ts`, `enabled: isAuthenticated` en `useMeQuery` para impedir peticiones `401` tras cerrar sesión y paridad exacta en año bisiesto (`29-feb` → `28-feb`) con `DateOnly.AddYears(-18)` del backend.
+- Evidencia: PR #170 actualizado; `npx expo config --type introspect`, `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nuevas suites de seguridad (`appPermissions.security.test.ts`, `profileSecurityFlow.test.tsx`, `profile.test.ts` y `profileEdit.test.tsx`).
+- Decisiones: D-55 actualizado.
+- Siguiente paso: cierre de la revisión de #170 y actualización de la rama de #172 (`CTZ-36`).
+
 ## 2026-12-02 — Ashley — CTZ-23 Cambios de la revisión de #168 (P-04 tras registro y login)
 - Hecho: la guardia (`resolveAuthRedirect`) recibe `isEmailVerified` y lleva a `P-04` a quien sale de `(auth)` con el correo sin verificar. Antes, al registrarse o entrar sin verificar, la guardia reaccionaba a la sesión nueva antes que la pantalla y el corredor terminaba en el mapa (D-26 pide `P-04`). «Continuar a la app por ahora» sigue llevando al mapa. D-54 punto (3).
 - Evidencia: `src/navigation/authFlow.test.tsx` monta el router real con la guardia y las pantallas (`renderRouter`): 3 de sus 4 casos fallan sin el arreglo y pasan con él; lint, formato, typecheck y 106 pruebas en verde.
@@ -23,6 +29,12 @@ Formato:
 - Hecho: en `mobile/src/api/client.ts`, (1) si `POST /auth/logout` responde `401 INVALID_TOKEN` (access de 15 min vencido), se renueva y se revoca el refresh nuevo; antes solo se borraba la sesión local y el refresh seguía válido 30 días en el servidor; (2) `logout()` espera la renovación en curso y `performRefresh` descarta la respuesta si la sesión cambió mientras esperaba; antes, cerrar sesión con un refresh en vuelo volvía a iniciarla. Un refresh fallido ya no borra una sesión más nueva. D-54 punto (5).
 - Evidencia: 3 pruebas nuevas en `client.test.ts` que fallan con el código anterior y pasan con el arreglo; lint, formato, typecheck y 93 pruebas en verde. Se trajo `development` (choques solo en BITACORA y DECISIONES).
 - Siguiente paso: Rowlis revisa el cambio y trae esta rama a #168, #170 y #172.
+
+## 2026-11-30 — Rowlis — CTZ-24 Pantalla P-17 de edición de perfil propio y foto en Cloudflare R2
+- Hecho: instaladas `expo-image-picker` y `expo-image-manipulator` (SDK 54) con plugin de permisos en `mobile/app.json`. Implementados los métodos y hooks TanStack Query de perfil (`GET /api/v1/me`, `PATCH /api/v1/me/profile` RFC 7396 y el flujo de 3 pasos para foto en R2 `POST /me/photo/upload-url` → `PUT` binario sin JWT → `PUT /me/photo` y `DELETE /me/photo` en `mobile/src/api/profile.ts`), la compresión en teléfono a `512 × 512 px` JPEG calidad `0.75` (~100–200 KB, protegiendo el plan gratis de R2) en `mobile/src/profile/photoCompressor.ts`, la validación de mayoría de edad (`≥ 18` años UTC), país ISO-2, peso, estatura y privacidad en `mobile/src/profile/validation.ts`, `AvatarBadge` y la pantalla completa `P-17` (`mobile/app/settings/profile.tsx`).
+- Evidencia: PR en revisión (cierra issue #32); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (13 suites, 81 pruebas).
+- Decisiones: D-55.
+- Siguiente paso: revisión y merge del PR de `CTZ-24` en `development` (toca `package.json`, `app.json` y `app/_layout.tsx`) y continuar con `CTZ-36` (`P-15` mi perfil con estadísticas).
 
 ## 2026-11-30 — Rowlis — CTZ-23 Pantallas P-01 a P-04 de bienvenida, registro, login y verificación de correo
 - Hecho: implementados los hooks TanStack Query de autenticación y documentos legales (`mobile/src/api/auth.ts`), la validación local y mapeo de errores por campo en español (`mobile/src/auth/validation.ts`), los bloques accesibles `LegalConsentCheckbox`, `PasswordField` y `AuthBanner` (`mobile/src/auth/`, sin tocar `src/components/`), y las 4 pantallas de `(auth)`: `P-01` bienvenida con enlaces legales desde `/legal/current`, `P-02` registro con las dos casillas independientes exigidas por la Ley 172-13 y declaración de mayoría de edad (`D-26`, `D-28`), `P-03` inicio de sesión y `P-04` verificación de correo de 6 dígitos con enfriamiento de 60 s para reenvío.
