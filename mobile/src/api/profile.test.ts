@@ -3,10 +3,14 @@ import { ApiError, NetworkError } from './errors';
 import {
   deleteMyProfilePhoto,
   fetchMe,
+  fetchMySummary,
+  fetchMyTerritory,
   updateMyProfile,
   uploadMyProfilePhoto,
   type MeResponse,
   type PhotoUploadUrlResponse,
+  type SummaryResponse,
+  type TerritorySummaryResponse,
 } from './profile';
 import { createSessionStore, type TokenStorage } from '@/state';
 
@@ -336,5 +340,58 @@ describe('profile API helpers (CTZ-24)', () => {
     expect(capturedHeaders[0]!.authorization).toBeUndefined();
     expect(capturedHeaders[0]!.cookie).toBeUndefined();
     expect(capturedHeaders[0]!['x-amz-content-sha256']).toBe('UNSIGNED-PAYLOAD');
+  });
+
+  it('fetches GET /api/v1/me/summary?period=... and GET /api/v1/me/territory (CTZ-36)', async () => {
+    const summaryFixture: SummaryResponse = {
+      period: 'month',
+      current: {
+        from: '2026-11-01T04:00:00Z',
+        to: '2026-12-01T04:00:00Z',
+        activities: 6,
+        distanceM: 32500,
+        movingTimeS: 9900,
+        elevationGainM: 180,
+        calories: 2100,
+        avgPaceSPerKm: 305,
+      },
+      previous: {
+        from: '2026-10-01T04:00:00Z',
+        to: '2026-11-01T04:00:00Z',
+        activities: 4,
+        distanceM: 20000,
+        movingTimeS: 6200,
+        elevationGainM: 110,
+        calories: 1300,
+        avgPaceSPerKm: 310,
+      },
+    };
+    const territoryFixture: TerritorySummaryResponse = {
+      zonesConquered: 14,
+      zonesInProgress: 3,
+      zonesOwned: 5,
+      zonesAtRisk: 1,
+    };
+
+    const urls: string[] = [];
+    const client = await makeAuthenticatedClient(async (input) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/api/v1/me/summary')) {
+        return jsonResponse(200, summaryFixture);
+      }
+      return jsonResponse(200, territoryFixture);
+    });
+
+    const summary = await fetchMySummary('month', client);
+    const territory = await fetchMyTerritory(client);
+
+    expect(summary.period).toBe('month');
+    expect(summary.current.distanceM).toBe(32500);
+    expect(territory.zonesInProgress).toBe(3);
+    expect(urls).toEqual([
+      'https://terrun-api-qa.onrender.com/api/v1/me/summary?period=month',
+      'https://terrun-api-qa.onrender.com/api/v1/me/territory',
+    ]);
   });
 });

@@ -152,6 +152,73 @@
       "heightRange": "La estatura debe ser un número entero entre 100 y 250 cm."
     }
   },
+  "myProfile": {
+    "loading": "Cargando tu perfil y estadísticas…",
+    "loadError": "No pudimos cargar tu perfil en este momento.",
+    "retry": "Reintentar",
+    "privateBadge": "Perfil privado",
+    "emptyBio": "Sin biografía todavía. Toca «Editar perfil» para presentarte a la comunidad.",
+    "unverifiedBanner": "Tu correo electrónico aún no está verificado. Confírmalo para proteger tu cuenta.",
+    "verifyEmailAction": "Verificar correo",
+    "progressionTitle": "Nivel y constancia",
+    "levelLabel": "Nivel",
+    "xpLabel": "XP total",
+    "streakLabel": "Racha semanal",
+    "streakWeeksUnit": "{{count}} sem.",
+    "bestStreakHint": "Mejor racha: {{count}} sem.",
+    "careerTitle": "Acumulado histórico",
+    "emptyCareer": "Aún no tienes actividades procesadas. ¡Sal a correr para estrenar tus estadísticas!",
+    "totalActivitiesLabel": "Carreras",
+    "totalDistanceLabel": "Distancia total",
+    "totalTimeLabel": "Tiempo total",
+    "territoryTitle": "Mi territorio",
+    "zonesConqueredLabel": "Conquistadas",
+    "zonesOwnedLabel": "Dominadas",
+    "zonesInProgressLabel": "En progreso",
+    "zonesAtRiskLabel": "En riesgo",
+    "totalStealsLabel": "Robos logrados",
+    "summaryTitle": "Resumen por periodo",
+    "summarySubtitle": "Compara tu rendimiento actual frente al periodo anterior.",
+    "periods": {
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año"
+    },
+    "summaryLoading": "Actualizando resumen del periodo…",
+    "summaryError": "No pudimos cargar el resumen de este periodo.",
+    "emptyPeriod": "Sin actividades procesadas en este periodo todavía.",
+    "metrics": {
+      "distance": "Distancia",
+      "activities": "Actividades",
+      "movingTime": "Tiempo en mov.",
+      "avgPace": "Ritmo prom.",
+      "elevationGain": "Desnivel +",
+      "calories": "Calorías"
+    },
+    "comparisonHeading": {
+      "week": "Frente a la semana anterior",
+      "month": "Frente al mes anterior",
+      "year": "Frente al año anterior"
+    },
+    "previousTotalsLine": "Anterior: {{distance}} en {{activities}} act.",
+    "deltaDistanceLine": "Diferencia de distancia: {{delta}}",
+    "deltaActivitiesLine": "Diferencia de actividades: {{delta}}",
+    "actionsTitle": "Accesos directos",
+    "historyAction": "Historial de actividades",
+    "editProfileAction": "Editar perfil",
+    "preferencesAction": "Preferencias",
+    "logoutAction": "Cerrar sesión"
+  },
+  "activityHistory": {
+    "title": "Historial de actividades",
+    "subtitle": "Aquí verás todas tus carreras con filtros por tipo y fecha (CTZ-35).",
+    "backToProfile": "Volver a mi perfil"
+  },
+  "preferences": {
+    "title": "Preferencias",
+    "subtitle": "Configura unidades, visibilidad por defecto, auto-pausa y avisos (CTZ-54).",
+    "backToProfile": "Volver a mi perfil"
+  },
   "errors": {
     "VALIDATION_ERROR": "Revisa los campos marcados e inténtalo de nuevo.",
     "INVALID_CREDENTIALS": "Correo o contraseña incorrectos.",
