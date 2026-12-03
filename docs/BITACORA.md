@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-02 — Ashley — Vulnerabilidades de dependencias de la app (D-56)
+- Hecho: `overrides` en `mobile/package.json` para `cross-spawn`, `postcss`, `terser`, `node-forge`, `tar` (7.5.24), `glob` y `minimatch`; `npm audit` pasa de 15 a 4 avisos (todos *high*: `tar` < 8, `image-size`, `decode-uri-component`). De las 34 alertas de Dependabot se cierran 11, incluida la crítica (`cross-spawn`).
+- Evidencia: lint, formato, typecheck, 69 pruebas, `expo-doctor` 18/18, `expo export --platform android`, `expo prebuild --platform android` (en una copia) y `@expo/fingerprint` en verde. Se probaron y descartaron `tar` 8 (rompe el prebuild), `image-size` 2 (rompe el bundle) y `decode-uri-component` 0.5 (falla en el teléfono).
+- Decisiones: D-56.
+- Siguiente paso: las 23 alertas restantes se cierran al actualizar Expo SDK; descartarlas en Dependabot con el motivo de D-56 si se quiere limpiar el panel.
+
 ## 2026-12-02 — Rowlis — CTZ-36 Actualización de #172 con #170 y pruebas de seguridad de cierre de sesión y aislamiento de caché
 - Hecho: integrada la rama actualizada de `CTZ-24` (#170) en `CTZ-36` (#172), quitado `<Stack.Screen name="profile" />` de `mobile/app/_layout.tsx` (Expo Router registra automáticamente las subrutas sin advertencias de rutas sobrantes) y condicionados `useMySummaryQuery` y `useMyTerritoryQuery` a `status === 'authenticated'` en `mobile/src/api/profile.ts` para evitar peticiones `401` en vuelo al cerrar sesión desde `P-15` (que de otro modo pisarían `lastSignOutReason: 'manual'` con `'expired'`). Ampliado `profileSecurityFlow.test.tsx` con router real probando cierre de sesión desde `P-15` con access token vencido (renovación, revocación del refresh nuevo, cero llamadas posteriores a `/me*`, limpieza total de caché y aterrizaje en `/welcome`), aislamiento entre dos cuentas consecutivas y navegación completa a `P-10`, `P-17` y `P-30`.
 - Evidencia: PR #172 actualizado; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (22 suites, 131 pruebas).
