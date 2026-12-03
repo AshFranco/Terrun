@@ -55,6 +55,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **CTZ-23** Pantallas P-01 a P-04 (bienvenida, registro con términos/privacidad vigentes, login y verificar correo contra QA). *En revisión (PR #168, issue #30).*
 - 👀 **CTZ-24** Pantalla P-17 perfil propio y foto en R2 redimensionada en el teléfono a `512 × 512 px` JPEG (~100–200 KB). *En revisión (PR #170, D-55, issue #32).*
 - 👀 **CTZ-36** (S2) Pantalla P-15 mi perfil con estadísticas acumuladas, territorio y comparativa por semana, mes y año. *En revisión (issue #45).*
+- 👀 **CTZ-35** (S2, con Jorge) P-10 historial con filtros y paginación, P-11 detalle con métricas y *splits* y P-12 editar o eliminar actividad. *En revisión (D-57, issue #44). Falta que Jorge enchufe el mapa de la ruta en P-11 (hueco `activity-route-map-slot`).*
 - ➡️ ⬜ **CTZ-15** (P1, backend) Recuperar y restablecer contraseña (revisa Ashley).
 - ➡️ ⬜ **CTZ-23b** (P1) Pantalla P-05.
 - ✅ CTZ-08 (esqueleto de la app); 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146), esperando la verificación de QA.
