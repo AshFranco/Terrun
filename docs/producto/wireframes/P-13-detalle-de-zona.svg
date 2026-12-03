@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -10 1320 1830" width="1320" height="1830">
+<defs><pattern id="hachure" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#5B4BD6" stroke-width="2" opacity="0.55"/></pattern></defs>
+<rect x="-20" y="-10" width="1320" height="1830" fill="#ffffff"/>
+<text x="0" y="26" font-size="18" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="0" dy="18">free · zona libre</tspan></text>
+<rect x="0" y="60" width="360" height="760" rx="14" fill="#ffffff" stroke="#1b1b1f" stroke-width="2"/>
+<rect x="0" y="60" width="360" height="56" rx="0" fill="#eef1f5" stroke="#1b1b1f" stroke-width="1"/>
+<text x="16" y="77" font-size="20" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="16" dy="20">←   Zona</tspan></text>
+<polygon points="251.0,219.0 180.0,178.0 109.0,219.0 109.0,301.0 180.0,342.0 251.0,301.0" fill="none" stroke="#6F7A92" stroke-width="1.5"/>
+<polygon points="204.0,260.0 192.0,239.2 168.0,239.2 156.0,260.0 168.0,280.8 192.0,280.8" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="204.0,215.0 192.0,194.2 168.0,194.2 156.0,215.0 168.0,235.8 192.0,235.8" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="243.0,237.5 231.0,216.7 207.0,216.7 195.0,237.5 207.0,258.3 231.0,258.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="243.0,282.5 231.0,261.7 207.0,261.7 195.0,282.5 207.0,303.3 231.0,303.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="204.0,305.0 192.0,284.2 168.0,284.2 156.0,305.0 168.0,325.8 192.0,325.8" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="165.0,282.5 153.0,261.7 129.0,261.7 117.0,282.5 129.0,303.3 153.0,303.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="165.0,237.5 153.0,216.7 129.0,216.7 117.0,237.5 129.0,258.3 153.0,258.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<text x="180" y="364" font-size="24" fill="#1b1b1f" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="180" dy="24">0 de 7 sub-celdas</tspan></text>
+<text x="180" y="400" font-size="15" fill="#5a6275" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="180" dy="15">Recorre 5 de sus 7 sub-celdas</tspan><tspan x="180" dy="18.75">para conquistarla.</tspan></text>
+<rect x="16" y="460" width="328" height="124" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="32" y="474" font-size="14" fill="#6F7A92" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">ZONA LIBRE</tspan></text>
+<text x="32" y="500" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">Nadie domina esta zona todavía.</tspan></text>
+<rect x="16" y="600" width="328" height="196" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="32" y="614" font-size="15" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="15">Más activos este mes</tspan></text>
+<text x="32" y="650" font-size="14" fill="#5a6275" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">Nadie ha corrido aquí este mes.</tspan><tspan x="32" dy="17.5">Sé el primero.</tspan></text>
+<text x="440" y="26" font-size="18" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="440" dy="18">in_progress · en progreso</tspan></text>
+<rect x="440" y="60" width="360" height="760" rx="14" fill="#ffffff" stroke="#1b1b1f" stroke-width="2"/>
+<rect x="440" y="60" width="360" height="56" rx="0" fill="#eef1f5" stroke="#1b1b1f" stroke-width="1"/>
+<text x="456" y="77" font-size="20" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="456" dy="20">←   Zona</tspan></text>
+<polygon points="691.0,219.0 620.0,178.0 549.0,219.0 549.0,301.0 620.0,342.0 691.0,301.0" fill="none" stroke="#0B0D12" stroke-width="2" stroke-dasharray="8 6"/>
+<polygon points="644.0,260.0 632.0,239.2 608.0,239.2 596.0,260.0 608.0,280.8 632.0,280.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="620" cy="260" r="4" fill="#1E8F4A"/>
+<polygon points="644.0,215.0 632.0,194.2 608.0,194.2 596.0,215.0 608.0,235.8 632.0,235.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="620" cy="214.9666790032092" r="4" fill="#1E8F4A"/>
+<polygon points="683.0,237.5 671.0,216.7 647.0,216.7 635.0,237.5 647.0,258.3 671.0,258.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="659" cy="237.4833395016046" r="4" fill="#1E8F4A"/>
+<polygon points="683.0,282.5 671.0,261.7 647.0,261.7 635.0,282.5 647.0,303.3 671.0,303.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="644.0,305.0 632.0,284.2 608.0,284.2 596.0,305.0 608.0,325.8 632.0,325.8" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="605.0,282.5 593.0,261.7 569.0,261.7 557.0,282.5 569.0,303.3 593.0,303.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="605.0,237.5 593.0,216.7 569.0,216.7 557.0,237.5 569.0,258.3 593.0,258.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<text x="620" y="364" font-size="24" fill="#1b1b1f" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="620" dy="24">3 de 7 sub-celdas</tspan></text>
+<text x="620" y="400" font-size="15" fill="#5a6275" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="620" dy="15">Te faltan 2 para conquistarla.</tspan></text>
+<rect x="456" y="460" width="328" height="124" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="472" y="474" font-size="14" fill="#0B0D12" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">EN PROGRESO</tspan></text>
+<text x="472" y="500" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">Nadie domina esta zona todavía.</tspan><tspan x="472" dy="17.5">12 corredores la han conquistado.</tspan></text>
+<rect x="456" y="600" width="328" height="196" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="472" y="614" font-size="15" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="15">Más activos este mes</tspan></text>
+<text x="472" y="646" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">1   @ana_corre</tspan></text>
+<text x="768" y="646" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">42 pts</tspan></text>
+<text x="472" y="674" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">2   @luis.km</tspan></text>
+<text x="768" y="674" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">37 pts</tspan></text>
+<text x="472" y="702" font-size="14" fill="#006B96" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">3   @tu_usuario (tú)</tspan></text>
+<text x="768" y="702" font-size="14" fill="#006B96" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">20 pts</tspan></text>
+<text x="472" y="730" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">4   @marta</tspan></text>
+<text x="768" y="730" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">9 pts</tspan></text>
+<text x="472" y="758" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">5   @pedro_r</tspan></text>
+<text x="768" y="758" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">4 pts</tspan></text>
+<text x="880" y="26" font-size="18" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="880" dy="18">conquered · conquistada (propuesta)</tspan></text>
+<rect x="880" y="60" width="360" height="760" rx="14" fill="#ffffff" stroke="#1b1b1f" stroke-width="2"/>
+<rect x="880" y="60" width="360" height="56" rx="0" fill="#eef1f5" stroke="#1b1b1f" stroke-width="1"/>
+<text x="896" y="77" font-size="20" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="896" dy="20">←   Zona</tspan></text>
+<polygon points="1131.0,219.0 1060.0,178.0 989.0,219.0 989.0,301.0 1060.0,342.0 1131.0,301.0" fill="none" stroke="#1E8F4A" stroke-width="3"/>
+<polygon points="1084.0,260.0 1072.0,239.2 1048.0,239.2 1036.0,260.0 1048.0,280.8 1072.0,280.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="1060" cy="260" r="4" fill="#1E8F4A"/>
+<polygon points="1084.0,215.0 1072.0,194.2 1048.0,194.2 1036.0,215.0 1048.0,235.8 1072.0,235.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="1060" cy="214.9666790032092" r="4" fill="#1E8F4A"/>
+<polygon points="1123.0,237.5 1111.0,216.7 1087.0,216.7 1075.0,237.5 1087.0,258.3 1111.0,258.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="1099" cy="237.4833395016046" r="4" fill="#1E8F4A"/>
+<polygon points="1123.0,282.5 1111.0,261.7 1087.0,261.7 1075.0,282.5 1087.0,303.3 1111.0,303.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="1099" cy="282.5166604983954" r="4" fill="#1E8F4A"/>
+<polygon points="1084.0,305.0 1072.0,284.2 1048.0,284.2 1036.0,305.0 1048.0,325.8 1072.0,325.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="1060" cy="305.0333209967908" r="4" fill="#1E8F4A"/>
+<polygon points="1045.0,282.5 1033.0,261.7 1009.0,261.7 997.0,282.5 1009.0,303.3 1033.0,303.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="1045.0,237.5 1033.0,216.7 1009.0,216.7 997.0,237.5 1009.0,258.3 1033.0,258.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<text x="1060" y="364" font-size="24" fill="#1b1b1f" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="1060" dy="24">5 de 7 sub-celdas</tspan></text>
+<text x="1060" y="400" font-size="15" fill="#5a6275" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="1060" dy="15">La conquistaste el 28 nov 2026.</tspan></text>
+<rect x="896" y="460" width="328" height="124" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="912" y="474" font-size="14" fill="#1E8F4A" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="14">CONQUISTADA</tspan></text>
+<text x="912" y="500" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="14">Nadie la domina. Suma puntos este</tspan><tspan x="912" dy="17.5">mes para dominarla.</tspan><tspan x="912" dy="17.5">12 corredores la han conquistado.</tspan></text>
+<rect x="896" y="600" width="328" height="196" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="912" y="614" font-size="15" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="15">Más activos este mes</tspan></text>
+<text x="912" y="646" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="14">1   @ana_corre</tspan></text>
+<text x="1208" y="646" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="1208" dy="14">42 pts</tspan></text>
+<text x="912" y="674" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="14">2   @luis.km</tspan></text>
+<text x="1208" y="674" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="1208" dy="14">37 pts</tspan></text>
+<text x="912" y="702" font-size="14" fill="#006B96" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="14">3   @tu_usuario (tú)</tspan></text>
+<text x="1208" y="702" font-size="14" fill="#006B96" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="1208" dy="14">20 pts</tspan></text>
+<text x="912" y="730" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="14">4   @marta</tspan></text>
+<text x="1208" y="730" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="1208" dy="14">9 pts</tspan></text>
+<text x="912" y="758" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="912" dy="14">5   @pedro_r</tspan></text>
+<text x="1208" y="758" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="1208" dy="14">4 pts</tspan></text>
+<text x="0" y="906" font-size="18" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="0" dy="18">owned_by_me · la dominas</tspan></text>
+<rect x="0" y="940" width="360" height="760" rx="14" fill="#ffffff" stroke="#1b1b1f" stroke-width="2"/>
+<rect x="0" y="940" width="360" height="56" rx="0" fill="#eef1f5" stroke="#1b1b1f" stroke-width="1"/>
+<text x="16" y="957" font-size="20" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="16" dy="20">←   Zona</tspan></text>
+<polygon points="251.0,1099.0 180.0,1058.0 109.0,1099.0 109.0,1181.0 180.0,1222.0 251.0,1181.0" fill="none" stroke="#1E8F4A" stroke-width="3"/>
+<circle cx="251.47851114539105" cy="1120.8473906624135" r="2.6" fill="#1E8F4A"/>
+<circle cx="232.3259018078045" cy="1087.6740981921955" r="2.6" fill="#1E8F4A"/>
+<circle cx="199.15260933758654" cy="1068.5214888546088" r="2.6" fill="#1E8F4A"/>
+<circle cx="160.84739066241346" cy="1068.5214888546088" r="2.6" fill="#1E8F4A"/>
+<circle cx="127.67409819219549" cy="1087.6740981921955" r="2.6" fill="#1E8F4A"/>
+<circle cx="108.52148885460895" cy="1120.8473906624135" r="2.6" fill="#1E8F4A"/>
+<circle cx="108.52148885460893" cy="1159.1526093375865" r="2.6" fill="#1E8F4A"/>
+<circle cx="127.67409819219547" cy="1192.3259018078045" r="2.6" fill="#1E8F4A"/>
+<circle cx="160.8473906624135" cy="1211.4785111453912" r="2.6" fill="#1E8F4A"/>
+<circle cx="199.15260933758657" cy="1211.4785111453912" r="2.6" fill="#1E8F4A"/>
+<circle cx="232.3259018078045" cy="1192.3259018078045" r="2.6" fill="#1E8F4A"/>
+<circle cx="251.47851114539105" cy="1159.1526093375865" r="2.6" fill="#1E8F4A"/>
+<polygon points="204.0,1140.0 192.0,1119.2 168.0,1119.2 156.0,1140.0 168.0,1160.8 192.0,1160.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="180" cy="1140" r="4" fill="#1E8F4A"/>
+<polygon points="204.0,1095.0 192.0,1074.2 168.0,1074.2 156.0,1095.0 168.0,1115.8 192.0,1115.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="180" cy="1094.9666790032093" r="4" fill="#1E8F4A"/>
+<polygon points="243.0,1117.5 231.0,1096.7 207.0,1096.7 195.0,1117.5 207.0,1138.3 231.0,1138.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="219" cy="1117.4833395016046" r="4" fill="#1E8F4A"/>
+<polygon points="243.0,1162.5 231.0,1141.7 207.0,1141.7 195.0,1162.5 207.0,1183.3 231.0,1183.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="219" cy="1162.5166604983954" r="4" fill="#1E8F4A"/>
+<polygon points="204.0,1185.0 192.0,1164.2 168.0,1164.2 156.0,1185.0 168.0,1205.8 192.0,1205.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="180" cy="1185.0333209967907" r="4" fill="#1E8F4A"/>
+<polygon points="165.0,1162.5 153.0,1141.7 129.0,1141.7 117.0,1162.5 129.0,1183.3 153.0,1183.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="141" cy="1162.5166604983954" r="4" fill="#1E8F4A"/>
+<polygon points="165.0,1117.5 153.0,1096.7 129.0,1096.7 117.0,1117.5 129.0,1138.3 153.0,1138.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<text x="180" y="1244" font-size="24" fill="#1b1b1f" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="180" dy="24">6 de 7 sub-celdas</tspan></text>
+<text x="180" y="1280" font-size="15" fill="#5a6275" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="180" dy="15">La conquistaste el 20 nov 2026.</tspan></text>
+<rect x="16" y="1340" width="328" height="124" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="32" y="1354" font-size="14" fill="#1E8F4A" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">LA DOMINAS</tspan></text>
+<text x="32" y="1380" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">Tienes 42 puntos. Tus puntos más</tspan><tspan x="32" dy="17.5">antiguos vencen el 19 dic 2026.</tspan><tspan x="32" dy="17.5">12 corredores la han conquistado.</tspan></text>
+<rect x="16" y="1480" width="328" height="196" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="32" y="1494" font-size="15" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="15">Más activos este mes</tspan></text>
+<text x="32" y="1526" font-size="14" fill="#006B96" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">1   @tu_usuario (tú)</tspan></text>
+<text x="328" y="1526" font-size="14" fill="#006B96" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="328" dy="14">42 pts</tspan></text>
+<text x="32" y="1554" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">2   @ana_corre</tspan></text>
+<text x="328" y="1554" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="328" dy="14">31 pts</tspan></text>
+<text x="32" y="1582" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="32" dy="14">3   @luis.km</tspan></text>
+<text x="328" y="1582" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="328" dy="14">12 pts</tspan></text>
+<text x="440" y="906" font-size="18" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="440" dy="18">owned_by_other · la domina otro</tspan></text>
+<rect x="440" y="940" width="360" height="760" rx="14" fill="#ffffff" stroke="#1b1b1f" stroke-width="2"/>
+<rect x="440" y="940" width="360" height="56" rx="0" fill="#eef1f5" stroke="#1b1b1f" stroke-width="1"/>
+<text x="456" y="957" font-size="20" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="456" dy="20">←   Zona</tspan></text>
+<polygon points="691.0,1099.0 620.0,1058.0 549.0,1099.0 549.0,1181.0 620.0,1222.0 691.0,1181.0" fill="url(#hachure)" stroke="#5B4BD6" stroke-width="3"/>
+<polygon points="644.0,1140.0 632.0,1119.2 608.0,1119.2 596.0,1140.0 608.0,1160.8 632.0,1160.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="620" cy="1140" r="4" fill="#1E8F4A"/>
+<polygon points="644.0,1095.0 632.0,1074.2 608.0,1074.2 596.0,1095.0 608.0,1115.8 632.0,1115.8" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="620" cy="1094.9666790032093" r="4" fill="#1E8F4A"/>
+<polygon points="683.0,1117.5 671.0,1096.7 647.0,1096.7 635.0,1117.5 647.0,1138.3 671.0,1138.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="659" cy="1117.4833395016046" r="4" fill="#1E8F4A"/>
+<polygon points="683.0,1162.5 671.0,1141.7 647.0,1141.7 635.0,1162.5 647.0,1183.3 671.0,1183.3" fill="#cdeedb" stroke="#1E8F4A" stroke-width="1.5"/>
+<circle cx="659" cy="1162.5166604983954" r="4" fill="#1E8F4A"/>
+<polygon points="644.0,1185.0 632.0,1164.2 608.0,1164.2 596.0,1185.0 608.0,1205.8 632.0,1205.8" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="605.0,1162.5 593.0,1141.7 569.0,1141.7 557.0,1162.5 569.0,1183.3 593.0,1183.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="605.0,1117.5 593.0,1096.7 569.0,1096.7 557.0,1117.5 569.0,1138.3 593.0,1138.3" fill="#ffffff" stroke="#9aa3b5" stroke-width="1.5"/>
+<text x="620" y="1244" font-size="24" fill="#1b1b1f" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="620" dy="24">4 de 7 sub-celdas</tspan></text>
+<text x="620" y="1280" font-size="15" fill="#5a6275" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="620" dy="15">Te falta 1 para conquistarla.</tspan></text>
+<rect x="456" y="1340" width="328" height="124" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="472" y="1354" font-size="14" fill="#5B4BD6" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">LA DOMINA @ana_corre</tspan></text>
+<text x="472" y="1380" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">@ana_corre tiene 42 puntos.</tspan><tspan x="472" dy="17.5">Supéralo para quitársela.</tspan><tspan x="472" dy="17.5">12 corredores la han conquistado.</tspan></text>
+<rect x="456" y="1480" width="328" height="196" rx="14" fill="#f7f8fa" stroke="#9aa3b5" stroke-width="1"/>
+<text x="472" y="1494" font-size="15" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="15">Más activos este mes</tspan></text>
+<text x="472" y="1526" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">1   @ana_corre</tspan></text>
+<text x="768" y="1526" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">42 pts</tspan></text>
+<text x="472" y="1554" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">2   @luis.km</tspan></text>
+<text x="768" y="1554" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">37 pts</tspan></text>
+<text x="472" y="1582" font-size="14" fill="#006B96" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">3   @tu_usuario (tú)</tspan></text>
+<text x="768" y="1582" font-size="14" fill="#006B96" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">20 pts</tspan></text>
+<text x="472" y="1610" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">4   @marta</tspan></text>
+<text x="768" y="1610" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">9 pts</tspan></text>
+<text x="472" y="1638" font-size="14" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="472" dy="14">5   @pedro_r</tspan></text>
+<text x="768" y="1638" font-size="14" fill="#1b1b1f" text-anchor="end" font-family="Helvetica, Arial, sans-serif"><tspan x="768" dy="14">4 pts</tspan></text>
+<text x="880" y="906" font-size="18" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="880" dy="18">sin conexión</tspan></text>
+<rect x="880" y="940" width="360" height="760" rx="14" fill="#ffffff" stroke="#1b1b1f" stroke-width="2"/>
+<rect x="880" y="940" width="360" height="56" rx="0" fill="#eef1f5" stroke="#1b1b1f" stroke-width="1"/>
+<text x="896" y="957" font-size="20" fill="#1b1b1f" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="896" dy="20">←   Zona</tspan></text>
+<polygon points="1131.0,1099.0 1060.0,1058.0 989.0,1099.0 989.0,1181.0 1060.0,1222.0 1131.0,1181.0" fill="none" stroke="#9aa3b5" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="1060" y="1270" font-size="15" fill="#1b1b1f" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="1060" dy="15">No pudimos cargar la zona.</tspan><tspan x="1060" dy="18.75">Revisa tu conexión.</tspan></text>
+<rect x="990" y="1340" width="140" height="48" rx="14" fill="#ffffff" stroke="#006B96" stroke-width="2"/>
+<text x="1060" y="1354" font-size="16" fill="#006B96" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"><tspan x="1060" dy="16">Reintentar</tspan></text>
+<text x="0" y="1770" font-size="16" fill="#5a6275" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="0" dy="16">P-13 · Detalle de zona (CTZ-44) — wireframe de baja fidelidad. Especificación completa en P-13-detalle-de-zona.md</tspan></text>
+<text x="0" y="1798" font-size="16" fill="#5a6275" text-anchor="start" font-family="Helvetica, Arial, sans-serif"><tspan x="0" dy="16">Sub-celda visitada = relleno verde con un punto · contorno discontinuo = en progreso · puntos = la dominas · rayas = la domina otro (D-52)</tspan></text>
+</svg>
