@@ -3,9 +3,11 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 
 import { t } from '@/i18n';
-import { colors, layout, typography } from '@/theme';
+import { layout, typography, useTheme } from '@/theme';
 
 export default function TabsLayout(): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{

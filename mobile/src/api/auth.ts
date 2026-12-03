@@ -1,0 +1,152 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { sessionStore, type AuthResponse, type SessionStore } from '@/state';
+
+import { apiClient, getAppVersion, getDefaultDeviceLabel, type ApiClient } from './client';
+import type { components } from './schema';
+
+export type LegalDocument = components['schemas']['LegalDocumentResponse'];
+export type RegisterInput = {
+  email: string;
+  password: string;
+  displayName: string;
+  handle: string;
+  acceptedLegalDocumentIds: string[];
+};
+export type LoginInput = {
+  email: string;
+  password: string;
+};
+export type VerifyEmailInput = components['schemas']['VerifyEmailRequest'];
+export type ResendVerificationInput = components['schemas']['ResendVerificationRequest'];
+
+type RegisterRequest = components['schemas']['RegisterRequest'];
+type LoginRequest = components['schemas']['LoginRequest'];
+
+export const legalDocumentsQueryKey = ['legal', 'current'] as const;
+export const meQueryKey = ['me'] as const;
+
+export function fetchCurrentLegalDocuments(
+  client: ApiClient = apiClient,
+  signal?: AbortSignal,
+): Promise<LegalDocument[]> {
+  return client.get<LegalDocument[]>('/api/v1/legal/current', { auth: false, signal });
+}
+
+export async function registerAccount(
+  input: RegisterInput,
+  client: ApiClient = apiClient,
+  store: SessionStore = sessionStore,
+): Promise<AuthResponse> {
+  const payload: RegisterRequest = {
+    email: input.email.trim(),
+    password: input.password,
+    displayName: input.displayName.trim(),
+    handle: input.handle,
+    acceptedLegalDocumentIds: input.acceptedLegalDocumentIds,
+    appVersion: getAppVersion(),
+    device: getDefaultDeviceLabel(),
+  };
+
+  const session = await client.post<AuthResponse>('/api/v1/auth/register', payload, {
+    auth: false,
+  });
+  await store.getState().setSession(session);
+  return session;
+}
+
+export async function loginWithPassword(
+  input: LoginInput,
+  client: ApiClient = apiClient,
+  store: SessionStore = sessionStore,
+): Promise<AuthResponse> {
+  const payload: LoginRequest = {
+    email: input.email.trim(),
+    password: input.password,
+    device: getDefaultDeviceLabel(),
+  };
+
+  const session = await client.post<AuthResponse>('/api/v1/auth/login', payload, {
+    auth: false,
+  });
+  await store.getState().setSession(session);
+  return session;
+}
+
+export async function verifyEmailCode(
+  input: VerifyEmailInput,
+  client: ApiClient = apiClient,
+  store: SessionStore = sessionStore,
+): Promise<void> {
+  const payload: VerifyEmailInput = {
+    email: input.email.trim(),
+    code: input.code.trim(),
+  };
+
+  await client.post<void>('/api/v1/auth/verify-email', payload, { auth: false });
+  await store.getState().markEmailVerified();
+}
+
+export function resendVerificationEmail(
+  input: ResendVerificationInput,
+  client: ApiClient = apiClient,
+): Promise<void> {
+  const payload: ResendVerificationInput = {
+    email: input.email.trim(),
+  };
+
+  return client.post<void>('/api/v1/auth/resend-verification', payload, { auth: false });
+}
+
+export function useCurrentLegalDocumentsQuery() {
+  return useQuery({
+    queryKey: legalDocumentsQueryKey,
+    queryFn: ({ signal }) => fetchCurrentLegalDocuments(apiClient, signal),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useRegisterMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: RegisterInput) => registerAccount(input),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: meQueryKey });
+    },
+  });
+}
+
+export function useLoginMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: LoginInput) => loginWithPassword(input),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: meQueryKey });
+    },
+  });
+}
+
+export function useVerifyEmailMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: VerifyEmailInput) => verifyEmailCode(input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: meQueryKey });
+    },
+  });
+}
+
+export function useResendVerificationMutation() {
+  return useMutation({
+    mutationFn: (input: ResendVerificationInput) => resendVerificationEmail(input),
+  });
+}
+
+export function useLogoutMutation() {
+  return useMutation({
+    mutationFn: () => apiClient.logout(),
+  });
+}
