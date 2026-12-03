@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-02 — Ashley — CTZ-44 Ventana del dominio en `/settings/public`
+- Hecho: `territory.ownership_window_days` pasa a `is_public` (migración `PublishOwnershipWindowSetting`) y `/settings/public` lo devuelve como `territory.ownershipWindowDays`. Así P-13 puede decir «Más activos en los últimos N días» sin escribir el 30 en la app (estándares §3.1). Responde la pregunta de Jorge en #174. LLD v1.32 (§3.3) y `mobile/src/api/schema.d.ts` regenerado (solo agrega el campo).
+- Evidencia: `PublicSettingsEndpointTests` y `MigrationTests` actualizadas. Suite del backend 455/456: la que falla es `GamificationTests.Process_TwoActivitiesAtOnce_UnlockAndCompleteOnlyOnce` (espera 1 y da 2), que también falla en `development` sin este cambio; se revisa aparte.
+- Siguiente paso: Jorge usa `ownershipWindowDays` en el texto de P-13.
+
 ## 2026-12-02 — Jorge — CTZ-44 Wireframe de P-13 (detalle de zona)
 - Hecho: mientras no se puede hacer la prueba de 1 hora de CTZ-20, se adelanta CTZ-44 por pedido de Ashley. Wireframe de P-13 en `docs/producto/wireframes/P-13-detalle-de-zona.md`: estructura, origen de cada dato en `GET /zones/{h3}`, los 5 estados de la zona con sus textos y su dibujo (D-52), los estados de la pantalla (cargando, sin conexión, 400, top vacío), accesibilidad y lo que queda fuera (historial de CTZ-54, barrios, perfil de P-16). Índice en `docs/producto/wireframes/README.md`, enlazado desde `docs/producto/README.md`.
 - Puntos abiertos: (1) la ventana de 30 días del top y del dominio no está en `/settings/public`, así que la app no puede escribir el número sin dejar un parámetro fijo: agregar `ownershipWindowDays` (contrato, Ashley) o usar "este mes"; (2) D-52 no define cómo se ve una zona `conquered` que nadie domina (Diana); (3) los textos los aprueba Diana.

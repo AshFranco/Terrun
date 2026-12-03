@@ -8,7 +8,7 @@ public sealed record PublicSettingsResponse(
     XpPublicSettings Xp,
     PrivacyPublicSettings Privacy);
 
-public sealed record TerritoryPublicSettings(int ZoneResolution, int ConquestThreshold);
+public sealed record TerritoryPublicSettings(int ZoneResolution, int ConquestThreshold, int OwnershipWindowDays);
 
 public sealed record ActivityPublicSettings(int MaxPoints, int MaxDurationH, double AutoPauseSpeedMps);
 

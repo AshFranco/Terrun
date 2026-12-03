@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.31
+version: 1.32
 fecha: 29 de noviembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.32 | 02/12/2026 | Parámetros públicos (CTZ-44): `/settings/public` expone `territory.ownershipWindowDays` para que la app muestre la ventana del dominio sin escribir el número | Ashley |
 | 1.31 | 30/11/2026 | Producción (CTZ-53, D-51): `terrun-api-prod` + proyecto Neon `terrun-prod`, trabajos programados en los dos ambientes | Ashley |
 | 1.30 | 30/11/2026 | Foto (CTZ-105): `503` también cuando R2 rechaza las llaves o no responde | Ashley |
 | 1.29 | 30/11/2026 | Foto de perfil (CTZ-105, D-50): `POST /me/photo/upload-url`, `PUT` y `DELETE /me/photo`, error `503 SERVICE_UNAVAILABLE`, variables `R2__PublicBaseUrl`, `R2__Region` y `Photos__*` | Ashley |
@@ -567,7 +568,7 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 
 - **GET `/legal/current`** (público): `200` con la versión vigente de cada tipo, ordenada `terms`, `privacy`: `[{ "id", "type", "version", "url", "effectiveFrom" }]`. Vigente = la de `effective_from` más reciente que ya llegó según el reloj del servidor; una versión publicada para el futuro no aparece hasta su fecha. Es el mismo criterio que exige `POST /auth/register`.
 - **POST `/me/consents`** (P-32, con token): `{ "legalDocumentIds": ["..."], "appVersion"? }`, de 1 a 10 ids, `appVersion` hasta 20 caracteres. Solo se aceptan las versiones **vigentes**: un id inexistente, futuro o ya superado por otra versión responde `400 VALIDATION_ERROR` en `errors.legalDocumentIds`. Guarda una fila de `consent` por documento con `method = settings`, la hora del servidor, `appVersion` y la IP. Es idempotente: un documento ya aceptado conserva su evidencia original (método, hora, versión de la app e IP) y no se duplica, también cuando llegan varias peticiones a la vez. `200` con `[{ "legalDocumentId", "type", "version", "acceptedAt", "method", "appVersion" }]` de los documentos pedidos.
-- **GET `/settings/public`** (público, P-08 y la app en general): `200` con los parámetros `is_public` agrupados por dominio: `{ "territory": { "zoneResolution", "conquestThreshold" }, "activity": { "maxPoints", "maxDurationH", "autoPauseSpeedMps" }, "xp": { "levelCurve": { "base", "exponent" } }, "privacy": { "routeTrimM" } }`. Nunca expone `anticheat.*` ni otro parámetro privado. Hacer público un parámetro nuevo exige agregarlo a este contrato (una prueba compara la lista con las filas `is_public` de la semilla).
+- **GET `/settings/public`** (público, P-08 y la app en general): `200` con los parámetros `is_public` agrupados por dominio: `{ "territory": { "zoneResolution", "conquestThreshold", "ownershipWindowDays" }, "activity": { "maxPoints", "maxDurationH", "autoPauseSpeedMps" }, "xp": { "levelCurve": { "base", "exponent" } }, "privacy": { "routeTrimM" } }`. Nunca expone `anticheat.*` ni otro parámetro privado. Hacer público un parámetro nuevo exige agregarlo a este contrato (una prueba compara la lista con las filas `is_public` de la semilla).
 
 **GET `/zones?bbox=-69.95,18.44,-69.88,18.50`**
 
