@@ -42,6 +42,8 @@ public sealed class OpenApiTests
         Assert.Equal("bearer", document.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString());
         Assert.True(paths.GetProperty("/api/v1/auth/logout").GetProperty("post").TryGetProperty("security", out _));
         Assert.False(paths.GetProperty("/api/v1/auth/login").GetProperty("post").TryGetProperty("security", out _));
+        Assert.False(paths.GetProperty("/api/v1/auth/forgot-password").GetProperty("post").TryGetProperty("security", out _));
+        Assert.False(paths.GetProperty("/api/v1/auth/reset-password").GetProperty("post").TryGetProperty("security", out _));
     }
 
     // LLD §3.1: query parameters in camelCase and GeoJSON "type" always present, as the app types read them (CTZ-32)

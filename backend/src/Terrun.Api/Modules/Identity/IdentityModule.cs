@@ -31,6 +31,7 @@ public static class IdentityModule
         services.AddSingleton<AccessTokenIssuer>();
         services.AddScoped<RefreshTokenService>();
         services.AddScoped<EmailVerificationService>();
+        services.AddScoped<PasswordResetService>();
         services.AddScoped<LegalConsentService>();
         services.AddScoped<AuthService>();
 
