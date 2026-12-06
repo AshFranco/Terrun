@@ -8,6 +8,7 @@ import { queryClient, type LegalDocument } from '@/api';
 import { sessionStore, type AuthResponse } from '@/state';
 
 import AuthLayout from '../../app/(auth)/_layout';
+import ForgotPasswordScreen from '../../app/(auth)/forgot-password';
 import LoginScreen from '../../app/(auth)/login';
 import RegisterScreen from '../../app/(auth)/register';
 import VerifyEmailScreen from '../../app/(auth)/verify-email';
@@ -16,10 +17,16 @@ import RootLayout from '../../app/_layout';
 
 // Real router and real gate: the screens and AuthNavigationGate both react to the new session,
 // and only an end-to-end render shows which navigation wins (review of #168).
+const mockSecureStoreMemory = new Map<string, string>();
+
 jest.mock('expo-secure-store', () => ({
-  getItemAsync: jest.fn(async () => null),
-  setItemAsync: jest.fn(async () => undefined),
-  deleteItemAsync: jest.fn(async () => undefined),
+  getItemAsync: jest.fn(async (key: string) => mockSecureStoreMemory.get(key) ?? null),
+  setItemAsync: jest.fn(async (key: string, value: string) => {
+    mockSecureStoreMemory.set(key, value);
+  }),
+  deleteItemAsync: jest.fn(async (key: string) => {
+    mockSecureStoreMemory.delete(key);
+  }),
 }));
 
 const LEGAL_DOCS: LegalDocument[] = [
@@ -59,6 +66,12 @@ function makeSession(isEmailVerified: boolean): AuthResponse {
 function mockApi(isEmailVerified: boolean): void {
   global.fetch = jest.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.endsWith('/auth/forgot-password')) {
+      return new Response(null, { status: 202 });
+    }
+    if (url.endsWith('/auth/reset-password')) {
+      return new Response(null, { status: 204 });
+    }
     const body = url.endsWith('/api/v1/legal/current') ? LEGAL_DOCS : makeSession(isEmailVerified);
     return new Response(JSON.stringify(body), {
       status: url.endsWith('/auth/register') ? 201 : 200,
@@ -74,6 +87,7 @@ const routes = {
   '(auth)/login': LoginScreen,
   '(auth)/register': RegisterScreen,
   '(auth)/verify-email': VerifyEmailScreen,
+  '(auth)/forgot-password': ForgotPasswordScreen,
   '(tabs)/_layout': () => <Slot />,
   '(tabs)/map': () => <Text>Mapa</Text>,
 };
@@ -95,6 +109,7 @@ describe('auth flow with the real router and AuthNavigationGate', () => {
 
   beforeEach(async () => {
     queryClient.clear();
+    mockSecureStoreMemory.clear();
     await act(async () => {
       await sessionStore.getState().clearSession('none');
     });
@@ -141,6 +156,60 @@ describe('auth flow with the real router and AuthNavigationGate', () => {
     await act(async () => {
       fireEvent.press(await screen.findByTestId('verify-email-continue-button'));
     });
+
+    expect(view.getPathname()).toBe('/map');
+  });
+
+  it('P-03 -> P-05 -> P-03 completes password recovery with real router and logs in with new password', async () => {
+    mockApi(true);
+    const view = renderRouter(routes, { initialUrl: '/login' });
+
+    fireEvent.changeText(await screen.findByTestId('login-email-input'), 'corredor@terrun.test');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('login-forgot-password-button'));
+    });
+
+    expect(view.getPathname()).toBe('/forgot-password');
+    expect((await screen.findByTestId('forgot-password-email-input')).props.value).toBe(
+      'corredor@terrun.test',
+    );
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('forgot-password-send-button'));
+    });
+
+    fireEvent.changeText(await screen.findByTestId('forgot-password-code-input'), '847261');
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-new-password-input'),
+      'Nueva-Clave-Segura-2026!',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-confirm-password-input'),
+      'Nueva-Clave-Segura-2026!',
+    );
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
+    });
+
+    expect(view.getPathname()).toBe('/login');
+    expect(await screen.findByTestId('login-banner-info')).toBeTruthy();
+    expect(screen.getByTestId('login-email-input').props.value).toBe('corredor@terrun.test');
+
+    fireEvent.changeText(screen.getByTestId('login-password-input'), 'Nueva-Clave-Segura-2026!');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('login-submit-button'));
+    });
+
+    expect(view.getPathname()).toBe('/map');
+  });
+
+  it('AuthNavigationGate redirects an authenticated runner away from /forgot-password', async () => {
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(true));
+    });
+
+    const view = renderRouter(routes, { initialUrl: '/forgot-password' });
+    await screen.findByText('Mapa');
 
     expect(view.getPathname()).toBe('/map');
   });

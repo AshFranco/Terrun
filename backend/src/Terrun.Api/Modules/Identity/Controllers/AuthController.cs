@@ -13,7 +13,10 @@ namespace Terrun.Api.Modules.Identity.Controllers;
 [ApiController]
 [Route("auth")]
 [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
-public sealed class AuthController(AuthService auth, EmailVerificationService emailVerification) : ControllerBase
+public sealed class AuthController(
+    AuthService auth,
+    EmailVerificationService emailVerification,
+    PasswordResetService passwordReset) : ControllerBase
 {
     [HttpPost("register")]
     [AllowAnonymous]
@@ -67,5 +70,25 @@ public sealed class AuthController(AuthService auth, EmailVerificationService em
     {
         await emailVerification.ResendAsync(request.Email, cancellationToken);
         return Accepted();
+    }
+
+    // Always 202, whether or not the email has an active account (no account enumeration, RF-03)
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await passwordReset.RequestAsync(request.Email, HttpContext.Connection.RemoteIpAddress, cancellationToken);
+        return Accepted();
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [ApiError(StatusCodes.Status400BadRequest, ErrorCodes.VerificationCodeInvalid)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await passwordReset.ResetAsync(request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
+        return NoContent();
     }
 }

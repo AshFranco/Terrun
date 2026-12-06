@@ -2,6 +2,7 @@ import { ApiError, getUserErrorMessage } from '@/api';
 import { t } from '@/i18n';
 
 export const DISPLAY_NAME_MAX_LENGTH = 60;
+export const EMAIL_MAX_LENGTH = 254;
 export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 128;
 export const VERIFICATION_CODE_LENGTH = 6;
@@ -18,6 +19,13 @@ export function normalizeHandle(raw: string): string {
 
 export function sanitizeVerificationCode(raw: string): string {
   return raw.replace(/\D/g, '').slice(0, VERIFICATION_CODE_LENGTH);
+}
+
+export function sanitizeEmailParam(raw: string | string[] | undefined): string {
+  if (typeof raw !== 'string') {
+    return '';
+  }
+  return raw.trim().slice(0, EMAIL_MAX_LENGTH);
 }
 
 export type RegisterFormValues = {
@@ -109,9 +117,72 @@ export function validateVerifyEmailForm(email: string, code: string): VerifyEmai
   return errors;
 }
 
+export type ForgotPasswordFieldErrors = Partial<Record<'email', string>>;
+
+export function validateForgotPasswordForm(email: string): ForgotPasswordFieldErrors {
+  const errors: ForgotPasswordFieldErrors = {};
+  const trimmedEmail = email.trim();
+
+  if (trimmedEmail.length === 0) {
+    errors.email = t('auth.validation.emailRequired');
+  } else if (trimmedEmail.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = t('auth.validation.emailInvalid');
+  }
+
+  return errors;
+}
+
+export type ResetPasswordFormValues = {
+  email: string;
+  code: string;
+  newPassword: string;
+  confirmPassword: string;
+};
+
+export type ResetPasswordFieldErrors = Partial<
+  Record<'email' | 'code' | 'newPassword' | 'confirmPassword', string>
+>;
+
+export function validateResetPasswordForm(
+  values: ResetPasswordFormValues,
+): ResetPasswordFieldErrors {
+  const errors: ResetPasswordFieldErrors = {};
+  const trimmedEmail = values.email.trim();
+
+  if (trimmedEmail.length === 0) {
+    errors.email = t('auth.validation.emailRequired');
+  } else if (trimmedEmail.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = t('auth.validation.emailInvalid');
+  }
+
+  if (!SIX_DIGIT_CODE_PATTERN.test(values.code.trim())) {
+    errors.code = t('auth.validation.codeInvalidFormat');
+  }
+
+  if (values.newPassword.length === 0) {
+    errors.newPassword = t('auth.validation.passwordRequired');
+  } else if (
+    values.newPassword.length < PASSWORD_MIN_LENGTH ||
+    values.newPassword.length > PASSWORD_MAX_LENGTH
+  ) {
+    errors.newPassword = t('auth.validation.passwordLength');
+  }
+
+  if (values.confirmPassword.length === 0) {
+    errors.confirmPassword = t('auth.validation.confirmPasswordRequired');
+  } else if (values.confirmPassword !== values.newPassword) {
+    errors.confirmPassword = t('auth.validation.passwordsDoNotMatch');
+  }
+
+  return errors;
+}
+
 export type MappedAuthError = {
   fieldErrors: Partial<
-    Record<'displayName' | 'handle' | 'email' | 'password' | 'consents' | 'code', string>
+    Record<
+      'displayName' | 'handle' | 'email' | 'password' | 'newPassword' | 'consents' | 'code',
+      string
+    >
   >;
   bannerMessage: string | null;
 };
@@ -154,6 +225,9 @@ export function mapAuthApiError(error: unknown): MappedAuthError {
     }
     if (error.fieldErrors.password) {
       fieldErrors.password = t('auth.validation.passwordRejected');
+    }
+    if (error.fieldErrors.newPassword) {
+      fieldErrors.newPassword = t('auth.validation.passwordRejected');
     }
     if (error.fieldErrors.acceptedLegalDocumentIds) {
       fieldErrors.consents = t('auth.validation.consentsRequired');

@@ -4,10 +4,17 @@ import React from 'react';
 import { Linking } from 'react-native';
 
 import * as apiModule from '@/api';
-import { ApiError, createAppQueryClient, legalDocumentsQueryKey, type LegalDocument } from '@/api';
+import {
+  ApiError,
+  createAppQueryClient,
+  legalDocumentsQueryKey,
+  parseApiProblem,
+  type LegalDocument,
+} from '@/api';
 import { es } from '@/i18n';
 import { sessionStore, type AuthResponse } from '@/state';
 
+import ForgotPasswordScreen from '../../app/(auth)/forgot-password';
 import LoginScreen from '../../app/(auth)/login';
 import RegisterScreen from '../../app/(auth)/register';
 import VerifyEmailScreen from '../../app/(auth)/verify-email';
@@ -15,7 +22,7 @@ import WelcomeScreen from '../../app/(auth)/welcome';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
-let mockSearchParams: { email?: string } = {};
+let mockSearchParams: { email?: string; reset?: string } = {};
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({
@@ -227,5 +234,139 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
 
     view.unmount();
     jest.useRealTimers();
+  });
+
+  it('P-05 ForgotPasswordScreen sends code, enforces cooldown, validates confirmation, hides raw server detail, and resets password', async () => {
+    jest.useFakeTimers();
+    mockSearchParams = { email: '  corredor@terrun.test  ' };
+
+    const postSpy = jest
+      .spyOn(apiModule.apiClient, 'post')
+      .mockResolvedValueOnce(undefined) // forgot-password 202
+      .mockRejectedValueOnce(
+        parseApiProblem(
+          {
+            status: 400,
+            code: 'VALIDATION_ERROR',
+            traceId: 't-common-pw',
+            detail: 'Internal English detail must never render',
+            errors: { newPassword: ['The password is too common.'] },
+          },
+          400,
+        ),
+      )
+      .mockRejectedValueOnce(
+        parseApiProblem(
+          {
+            status: 400,
+            code: 'VERIFICATION_CODE_INVALID',
+            traceId: 't-bad-code',
+            detail: 'The password reset code is wrong, expired or used up.',
+          },
+          400,
+        ),
+      )
+      .mockResolvedValueOnce(undefined); // reset-password 204
+
+    const view = renderWithQuery(<ForgotPasswordScreen />, false);
+
+    expect(screen.getByTestId('forgot-password-email-input').props.value).toBe(
+      'corredor@terrun.test',
+    );
+
+    fireEvent.press(screen.getByTestId('forgot-password-send-button'));
+    await waitFor(() => {
+      expect(screen.getByText('Reenviar código (60 s)')).toBeTruthy();
+    });
+
+    // Mismatched confirmation blocks network call
+    fireEvent.changeText(screen.getByTestId('forgot-password-code-input'), '12x34y569');
+    fireEvent.changeText(screen.getByTestId('forgot-password-new-password-input'), '1234567890');
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-confirm-password-input'),
+      'OtraClave-2026!',
+    );
+    fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
+
+    expect(screen.getByText(es.auth.validation.passwordsDoNotMatch)).toBeTruthy();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+
+    // Matching common password maps server `newPassword` error in Spanish without leaking raw detail
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-confirm-password-input'),
+      '1234567890',
+    );
+    fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
+
+    await waitFor(() => {
+      expect(screen.getByText(es.auth.validation.passwordRejected)).toBeTruthy();
+    });
+    expect(screen.queryByText(/Internal English detail/)).toBeNull();
+
+    // Strong password with wrong code maps VERIFICATION_CODE_INVALID to code field
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-new-password-input'),
+      'Nueva-Clave-Mirador-2026!',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-confirm-password-input'),
+      'Nueva-Clave-Mirador-2026!',
+    );
+    fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
+
+    await waitFor(() => {
+      expect(screen.getByText(es.errors.VERIFICATION_CODE_INVALID)).toBeTruthy();
+    });
+    expect(screen.queryByText(/expired or used up/)).toBeNull();
+
+    // Valid code completes reset and redirects to P-03 with reset notice
+    fireEvent.changeText(screen.getByTestId('forgot-password-code-input'), '908172');
+    fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith({
+        pathname: '/(auth)/login',
+        params: { email: 'corredor@terrun.test', reset: '1' },
+      });
+    });
+
+    view.unmount();
+    jest.useRealTimers();
+  });
+
+  it('P-05 ForgotPasswordScreen lets runner enter an existing code directly and clamps oversized deep-link email params', async () => {
+    mockSearchParams = { email: `${'a'.repeat(300)}@terrun.test` };
+    const postSpy = jest.spyOn(apiModule.apiClient, 'post').mockResolvedValue(undefined);
+
+    renderWithQuery(<ForgotPasswordScreen />, false);
+
+    // Deep-link email param is clamped to EMAIL_MAX_LENGTH (254)
+    expect(screen.getByTestId('forgot-password-email-input').props.value).toHaveLength(254);
+
+    fireEvent.changeText(screen.getByTestId('forgot-password-email-input'), 'corredor@terrun.test');
+    fireEvent.press(screen.getByTestId('forgot-password-have-code-button'));
+
+    fireEvent.changeText(screen.getByTestId('forgot-password-code-input'), '314159');
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-new-password-input'),
+      'Clave-Fuerte-Directa-2026!',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('forgot-password-confirm-password-input'),
+      'Clave-Fuerte-Directa-2026!',
+    );
+    fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/reset-password',
+        {
+          email: 'corredor@terrun.test',
+          code: '314159',
+          newPassword: 'Clave-Fuerte-Directa-2026!',
+        },
+        { auth: false },
+      );
+    });
   });
 });

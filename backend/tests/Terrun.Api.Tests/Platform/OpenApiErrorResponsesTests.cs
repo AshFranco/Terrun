@@ -80,6 +80,7 @@ public sealed class OpenApiErrorResponsesTests : IAsyncLifetime
     [InlineData("/api/v1/auth/login", "post", "403", "USER_SUSPENDED")]
     [InlineData("/api/v1/auth/refresh", "post", "403", "USER_SUSPENDED")]
     [InlineData("/api/v1/auth/verify-email", "post", "400", "VERIFICATION_CODE_INVALID", "VALIDATION_ERROR")]
+    [InlineData("/api/v1/auth/reset-password", "post", "400", "VERIFICATION_CODE_INVALID", "VALIDATION_ERROR")]
     [InlineData("/api/v1/me", "get", "404", "NOT_FOUND")]
     [InlineData("/api/v1/me/profile", "patch", "409", "HANDLE_TAKEN")]
     [InlineData("/api/v1/activities", "post", "409", "ACTIVITY_OVERLAP")]

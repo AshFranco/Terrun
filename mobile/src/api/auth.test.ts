@@ -4,7 +4,9 @@ import {
   fetchCurrentLegalDocuments,
   loginWithPassword,
   registerAccount,
+  requestPasswordReset,
   resendVerificationEmail,
+  resetPasswordWithCode,
   verifyEmailCode,
 } from './auth';
 import { createApiClient, type FetchLike } from './client';
@@ -138,5 +140,55 @@ describe('auth API operations', () => {
       'https://api.terrun.test/api/v1/auth/verify-email',
       'https://api.terrun.test/api/v1/auth/resend-verification',
     ]);
+  });
+
+  it('requests password reset and resets password anonymously while clearing any residual session', async () => {
+    const store = createSessionStore(createMemoryStorage());
+    await store.getState().setSession(SAMPLE_SESSION);
+
+    const calls: Array<{
+      url: string;
+      headers: Record<string, string>;
+      body: Record<string, unknown>;
+    }> = [];
+
+    const fetchImpl: FetchLike = jest.fn(async (url, init) => {
+      calls.push({
+        url,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+      });
+      return new Response(null, {
+        status: url.endsWith('/forgot-password') ? 202 : 204,
+      });
+    });
+
+    const client = createApiClient({ baseUrl: 'https://api.terrun.test', fetchImpl, store });
+
+    await requestPasswordReset({ email: '  rowlis@example.test  ' }, client);
+    await resetPasswordWithCode(
+      {
+        email: '  rowlis@example.test ',
+        code: ' 482910 ',
+        newPassword: '  Exact-Spaces-Preserved-2026!  ',
+      },
+      client,
+      store,
+    );
+
+    expect(calls[0]?.url).toBe('https://api.terrun.test/api/v1/auth/forgot-password');
+    expect(calls[0]?.headers.Authorization).toBeUndefined();
+    expect(calls[0]?.body).toEqual({ email: 'rowlis@example.test' });
+
+    expect(calls[1]?.url).toBe('https://api.terrun.test/api/v1/auth/reset-password');
+    expect(calls[1]?.headers.Authorization).toBeUndefined();
+    expect(calls[1]?.body).toEqual({
+      email: 'rowlis@example.test',
+      code: '482910',
+      newPassword: '  Exact-Spaces-Preserved-2026!  ',
+    });
+
+    expect(store.getState().status).toBe('unauthenticated');
+    expect(store.getState().accessToken).toBeNull();
   });
 });
