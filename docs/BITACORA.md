@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-06 — Rowlis — CTZ-15 Recuperar y restablecer contraseña por correo
+- Hecho: implementados `POST /api/v1/auth/forgot-password` (`202 Accepted` siempre, sin enumeración de cuentas aunque el correo no exista, esté suspendido/eliminado o falle el envío SMTP; código CSPRNG de 6 dígitos en `verification_token` con `TokenType.PasswordReset`, vigencia de 1 h, espera de 60 s y bloqueo transaccional por usuario) y `POST /api/v1/auth/reset-password` (`204 NoContent` o `400 VERIFICATION_CODE_INVALID`; comparación en tiempo constante, hash SHA-256 con separación de dominio e `id` de token, bloqueo tras 5 intentos fallidos incluso concurrentes, uso único, incremento de `security_version` para invalidar al instante los JWT activos, revocación de todos los `refresh_token` del usuario y registro en `audit_log`), plantilla en español `PasswordResetEmail` con escape HTML en `displayName` y tipos regenerados en `mobile/src/api/schema.d.ts`.
+- Evidencia: PR en revisión (cierra issue #22); compilación `Release`, formato `.editorconfig`, pruebas `OpenApiTests`/`OpenApiErrorResponsesTests`, `Terrun.Engine.Tests` y suite de integración `PasswordResetTests` (11 escenarios de seguridad y concurrencia).
+- Decisiones: aplica D-26.
+- Siguiente paso: revisión de Ashley; implementar `CTZ-23b` (`P-05` recuperar y restablecer contraseña en la app).
+
 ## 2026-12-02 — Ashley — CTZ-44 Ventana del dominio en `/settings/public`
 - Hecho: `territory.ownership_window_days` pasa a `is_public` (migración `PublishOwnershipWindowSetting`) y `/settings/public` lo devuelve como `territory.ownershipWindowDays`. Así P-13 puede decir «Más activos en los últimos N días» sin escribir el 30 en la app (estándares §3.1). Responde la pregunta de Jorge en #174. LLD v1.32 (§3.3) y `mobile/src/api/schema.d.ts` regenerado (solo agrega el campo).
 - Evidencia: `PublicSettingsEndpointTests` y `MigrationTests` actualizadas. Suite del backend 455/456: la que falla es `GamificationTests.Process_TwoActivitiesAtOnce_UnlockAndCompleteOnlyOnce` (espera 1 y da 2), que también falla en `development` sin este cambio; se revisa aparte.

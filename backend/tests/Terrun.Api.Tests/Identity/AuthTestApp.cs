@@ -102,8 +102,17 @@ public sealed partial class AuthTestApp : IAsyncDisposable
     public Task<HttpResponseMessage> VerifyAsync(string email, string code) =>
         Client.PostAsJsonAsync("/api/v1/auth/verify-email", new { email, code }, Ct);
 
+    public Task<HttpResponseMessage> ForgotPasswordAsync(string email) =>
+        Client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email }, Ct);
+
+    public Task<HttpResponseMessage> ResetPasswordAsync(string email, string code, string newPassword) =>
+        Client.PostAsJsonAsync("/api/v1/auth/reset-password", new { email, code, newPassword }, Ct);
+
     public string LastCodeFor(string email) =>
         SixDigits().Match(Mailbox.Messages.Last(m => m.To == email).TextBody).Value;
+
+    public string LastResetCodeFor(string email) =>
+        SixDigits().Match(Mailbox.Messages.Last(m => m.To == email && m.Kind == EmailKind.PasswordReset).TextBody).Value;
 
     public async Task<T> QueryAsync<T>(Func<TerrunDbContext, Task<T>> query)
     {

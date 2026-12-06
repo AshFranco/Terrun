@@ -79,3 +79,22 @@ internal sealed class ResendVerificationRequestValidator : AbstractValidator<Res
 {
     public ResendVerificationRequestValidator() => RuleFor(r => r.Email).NotEmpty().MaximumLength(AuthRules.EmailMaxLength);
 }
+
+internal sealed class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRequest>
+{
+    public ForgotPasswordRequestValidator() => RuleFor(r => r.Email).NotEmpty().MaximumLength(AuthRules.EmailMaxLength);
+}
+
+internal sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
+{
+    public ResetPasswordRequestValidator(ICommonPasswordList commonPasswords)
+    {
+        RuleFor(r => r.Email).NotEmpty().MaximumLength(AuthRules.EmailMaxLength);
+        RuleFor(r => r.Code).NotEmpty().Matches("^[0-9]{6}$");
+        RuleFor(r => r.NewPassword)
+            .NotEmpty()
+            .MinimumLength(AuthRules.PasswordMinLength)
+            .MaximumLength(AuthRules.PasswordMaxLength)
+            .Must(password => !commonPasswords.Contains(password)).WithMessage("The password is too common.");
+    }
+}
