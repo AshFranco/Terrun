@@ -68,8 +68,32 @@
       "passwordLabel": "Contraseña",
       "passwordPlaceholder": "Tu contraseña",
       "submitButton": "Entrar",
+      "forgotPassword": "¿Olvidaste tu contraseña?",
+      "passwordResetSuccess": "Tu contraseña se actualizó y cerramos las demás sesiones. Inicia sesión con tu nueva contraseña.",
       "noAccountYet": "¿Aún no tienes cuenta? Crear cuenta",
       "backToWelcome": "Volver al inicio"
+    },
+    "forgotPassword": {
+      "title": "Recuperar contraseña",
+      "requestSubtitle": "Escribe tu correo electrónico y te enviaremos un código de 6 dígitos para restablecer tu contraseña.",
+      "resetSubtitle": "Escribe el código de 6 dígitos enviado a tu correo y elige una nueva contraseña.",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "sendCodeButton": "Enviar código",
+      "resendCodeButton": "Reenviar código",
+      "resendCooldown": "Reenviar código ({{seconds}} s)",
+      "codeSentInfo": "Si el correo pertenece a una cuenta activa, enviamos un código de 6 dígitos (vigente por 1 hora).",
+      "alreadyHaveCode": "Ya tengo un código de 6 dígitos",
+      "codeLabel": "Código de 6 dígitos",
+      "codePlaceholder": "000000",
+      "codeHelper": "Vigente por 1 hora y de un solo uso (máximo 5 intentos).",
+      "newPasswordLabel": "Nueva contraseña",
+      "newPasswordPlaceholder": "Mínimo 10 caracteres",
+      "newPasswordHelper": "Al menos 10 caracteres. Evita contraseñas comunes.",
+      "confirmPasswordLabel": "Confirmar nueva contraseña",
+      "confirmPasswordPlaceholder": "Repite tu nueva contraseña",
+      "resetSubmitButton": "Restablecer contraseña",
+      "backToLogin": "Volver a iniciar sesión"
     },
     "verifyEmail": {
       "title": "Verifica tu correo",
@@ -97,7 +121,9 @@
       "passwordLength": "La contraseña debe tener entre 10 y 128 caracteres.",
       "passwordRejected": "Elige una contraseña menos común de al menos 10 caracteres.",
       "consentsRequired": "Debes marcar por separado la aceptación de los términos y de la privacidad vigentes.",
-      "codeInvalidFormat": "Escribe exactamente los 6 dígitos numéricos del código."
+      "codeInvalidFormat": "Escribe exactamente los 6 dígitos numéricos del código.",
+      "confirmPasswordRequired": "Repite tu nueva contraseña para confirmarla.",
+      "passwordsDoNotMatch": "Las contraseñas no coinciden."
     }
   },
   "profileEdit": {

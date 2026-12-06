@@ -14,9 +14,14 @@ Formato:
 
 ---
 
+## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
+- Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).
+- Evidencia: PR en revisión (cierra issue #31, apilado sobre PR #179 de `CTZ-15`); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nuevas pruebas de seguridad y router real (`auth.test.ts`, `authScreens.test.tsx` y `authFlow.test.tsx`).
+- Siguiente paso: revisión de Ashley sobre #179 (`CTZ-15`) y este PR (`CTZ-23b`).
+
 ## 2026-12-06 — Rowlis — CTZ-15 Recuperar y restablecer contraseña por correo
 - Hecho: implementados `POST /api/v1/auth/forgot-password` (`202 Accepted` siempre, sin enumeración de cuentas aunque el correo no exista, esté suspendido/eliminado o falle el envío SMTP; código CSPRNG de 6 dígitos en `verification_token` con `TokenType.PasswordReset`, vigencia de 1 h, espera de 60 s y bloqueo transaccional por usuario) y `POST /api/v1/auth/reset-password` (`204 NoContent` o `400 VERIFICATION_CODE_INVALID`; comparación en tiempo constante, hash SHA-256 con separación de dominio e `id` de token, bloqueo tras 5 intentos fallidos incluso concurrentes, uso único, incremento de `security_version` para invalidar al instante los JWT activos, revocación de todos los `refresh_token` del usuario y registro en `audit_log`), plantilla en español `PasswordResetEmail` con escape HTML en `displayName` y tipos regenerados en `mobile/src/api/schema.d.ts`.
-- Evidencia: PR en revisión (cierra issue #22); compilación `Release`, formato `.editorconfig`, pruebas `OpenApiTests`/`OpenApiErrorResponsesTests`, `Terrun.Engine.Tests` y suite de integración `PasswordResetTests` (11 escenarios de seguridad y concurrencia).
+- Evidencia: PR #179 en revisión (cierra issue #22; 4 checks de CI en verde en GitHub Actions); compilación `Release`, formato `.editorconfig`, pruebas `OpenApiTests`/`OpenApiErrorResponsesTests`, `Terrun.Engine.Tests` y suite de integración `PasswordResetTests` (11 escenarios de seguridad y concurrencia).
 - Decisiones: aplica D-26.
 - Siguiente paso: revisión de Ashley; implementar `CTZ-23b` (`P-05` recuperar y restablecer contraseña en la app).
 

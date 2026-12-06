@@ -19,6 +19,8 @@ export type LoginInput = {
 };
 export type VerifyEmailInput = components['schemas']['VerifyEmailRequest'];
 export type ResendVerificationInput = components['schemas']['ResendVerificationRequest'];
+export type ForgotPasswordInput = components['schemas']['ForgotPasswordRequest'];
+export type ResetPasswordInput = components['schemas']['ResetPasswordRequest'];
 
 type RegisterRequest = components['schemas']['RegisterRequest'];
 type LoginRequest = components['schemas']['LoginRequest'];
@@ -98,6 +100,34 @@ export function resendVerificationEmail(
   return client.post<void>('/api/v1/auth/resend-verification', payload, { auth: false });
 }
 
+export function requestPasswordReset(
+  input: ForgotPasswordInput,
+  client: ApiClient = apiClient,
+): Promise<void> {
+  const payload: ForgotPasswordInput = {
+    email: input.email.trim(),
+  };
+
+  return client.post<void>('/api/v1/auth/forgot-password', payload, { auth: false });
+}
+
+export async function resetPasswordWithCode(
+  input: ResetPasswordInput,
+  client: ApiClient = apiClient,
+  store: SessionStore = sessionStore,
+): Promise<void> {
+  const payload: ResetPasswordInput = {
+    email: input.email.trim(),
+    code: input.code.trim(),
+    newPassword: input.newPassword,
+  };
+
+  await client.post<void>('/api/v1/auth/reset-password', payload, { auth: false });
+  if (store.getState().status === 'authenticated') {
+    await store.getState().clearSession('manual');
+  }
+}
+
 export function useCurrentLegalDocumentsQuery() {
   return useQuery({
     queryKey: legalDocumentsQueryKey,
@@ -142,6 +172,23 @@ export function useVerifyEmailMutation() {
 export function useResendVerificationMutation() {
   return useMutation({
     mutationFn: (input: ResendVerificationInput) => resendVerificationEmail(input),
+  });
+}
+
+export function useForgotPasswordMutation() {
+  return useMutation({
+    mutationFn: (input: ForgotPasswordInput) => requestPasswordReset(input),
+  });
+}
+
+export function useResetPasswordMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: ResetPasswordInput) => resetPasswordWithCode(input),
+    onSuccess: () => {
+      qc.clear();
+    },
   });
 }
 
