@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,9 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLoginMutation } from '@/api';
 import {
   AuthBanner,
+  EMAIL_MAX_LENGTH,
   mapAuthApiError,
   PASSWORD_MAX_LENGTH,
   PasswordField,
+  sanitizeEmailParam,
   validateLoginForm,
   type LoginFieldErrors,
 } from '@/auth';
@@ -18,17 +20,20 @@ import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export default function LoginScreen(): React.JSX.Element {
   const router = useRouter();
+  const params = useLocalSearchParams<{ email?: string; reset?: string }>();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const loginMutation = useLoginMutation();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => sanitizeEmailParam(params.email));
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [showResetNotice, setShowResetNotice] = useState(() => params.reset === '1');
 
   const handleSubmit = async () => {
     setBannerError(null);
+    setShowResetNotice(false);
     const validationErrors = validateLoginForm(email, password);
     setFieldErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
@@ -51,6 +56,15 @@ export default function LoginScreen(): React.JSX.Element {
     }
   };
 
+  const handleGoForgotPassword = () => {
+    const trimmedEmail = email.trim().slice(0, EMAIL_MAX_LENGTH);
+    if (trimmedEmail.length > 0) {
+      router.push({ pathname: '/(auth)/forgot-password', params: { email: trimmedEmail } });
+      return;
+    }
+    router.push('/(auth)/forgot-password');
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -67,6 +81,12 @@ export default function LoginScreen(): React.JSX.Element {
 
             {bannerError ? (
               <AuthBanner message={bannerError} tone="error" testID="login-banner-error" />
+            ) : showResetNotice ? (
+              <AuthBanner
+                message={t('auth.login.passwordResetSuccess')}
+                tone="info"
+                testID="login-banner-info"
+              />
             ) : null}
 
             <TextField
@@ -83,6 +103,7 @@ export default function LoginScreen(): React.JSX.Element {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              maxLength={EMAIL_MAX_LENGTH}
               errorText={fieldErrors.email}
               editable={!loginMutation.isPending}
             />
@@ -110,6 +131,14 @@ export default function LoginScreen(): React.JSX.Element {
                 loading={loginMutation.isPending}
                 fullWidth
                 testID="login-submit-button"
+              />
+              <Button
+                label={t('auth.login.forgotPassword')}
+                variant="ghost"
+                onPress={handleGoForgotPassword}
+                disabled={loginMutation.isPending}
+                fullWidth
+                testID="login-forgot-password-button"
               />
               <Button
                 label={t('auth.login.noAccountYet')}
