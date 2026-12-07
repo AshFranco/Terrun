@@ -53,7 +53,7 @@ Se sale con **Volver** (arriba a la izquierda o el gesto del sistema).
 │  └──────────────────────────────────┘  │
 │                                        │
 │  ┌──────────────────────────────────┐  │
-│  │ Más activos este mes             │  │  [D] Top 5 (máx. 5 filas)
+│  │ Más activos (últimos 30 días)    │  │  [D] Top 5 (máx. 5 filas)
 │  │ 1   @ana_corre          42 pts   │  │      handle y puntos
 │  │ 2   @luis.km            37 pts   │  │      (cifras tabulares)
 │  │ 3   @tu_usuario         20 pts   │  │      Fila propia resaltada
@@ -86,7 +86,7 @@ El servidor elige un solo estado en este orden: `owned_by_me` > `owned_by_other`
 |---|---|---|---|---|
 | `free` | ZONA LIBRE | "0 de 7 sub-celdas" / "Recorre {umbral} de sus 7 sub-celdas para conquistarla." | "Nadie domina esta zona todavía." | Gris (`territory.free`), línea fina |
 | `in_progress` | EN PROGRESO | "{x} de 7 sub-celdas" / "Te faltan {umbral − x} para conquistarla." (si falta una: "Te falta 1 para conquistarla.") | "Nadie domina esta zona todavía." o "La domina @{owner}." | Discontinuo (`territory.progress`), como en el mapa (D-52) |
-| `conquered` | CONQUISTADA | "{x} de 7 sub-celdas" / "La conquistaste el {conqueredAt}." | "Nadie la domina. Suma puntos este mes para dominarla." | **Por decidir** (ver punto abierto 2) |
+| `conquered` | CONQUISTADA | "{x} de 7 sub-celdas" / "La conquistaste el {conqueredAt}." | "Nadie la domina. Suma puntos para dominarla." | **Por decidir** (ver punto abierto 2) |
 | `owned_by_me` | LA DOMINAS | "{x} de 7 sub-celdas" / "La conquistaste el {conqueredAt}." | "Tienes {owner.points} puntos. Tus puntos más antiguos vencen el {pointsExpireOn}." | Propio (`territory.own`) con **puntos** (D-52) |
 | `owned_by_other` | LA DOMINA @{owner.handle} | "{x} de 7 sub-celdas" / según tenga o no conquista | "@{owner.handle} tiene {owner.points} puntos. Supéralo para quitársela." | De otro (`territory.other`) con **rayas** (D-52) |
 
@@ -101,7 +101,7 @@ En todos los estados con conquistas se añade "{totalConquerors} corredores la h
 | Cargando | El contorno de la zona en gris y "Cargando la zona…". Sin spinner a pantalla completa. |
 | Sin conexión o error de red | [A] vacío y "No pudimos cargar la zona. Revisa tu conexión." con el botón **Reintentar**. |
 | `400` (índice H3 no válido) | "Esta zona no existe." con **Volver al mapa**. Solo pasaría con un enlace roto. |
-| `top` vacío | [D] muestra "Nadie ha corrido aquí este mes. Sé el primero." |
+| `top` vacío | [D] muestra "Nadie ha corrido aquí en los últimos {ownershipWindowDays} días. Sé el primero." |
 | Sesión vencida (`401`) | La maneja el cliente de la API (CTZ-22): renueva el token o lleva al inicio de sesión. |
 
 ## Accesibilidad
@@ -120,8 +120,6 @@ En todos los estados con conquistas se añade "{totalConquerors} corredores la h
 
 ## Puntos abiertos
 
-1. **La ventana de "este mes" no llega a la app.** El top y los puntos de dominio cuentan los últimos `territory.ownership_window_days` días (30), pero `/settings/public` solo expone `zoneResolution` y `conquestThreshold`. Escribir "últimos 30 días" dejaría un parámetro del juego fijo en la app (guía §8.4). Propuestas, para Ashley:
-   - **a)** agregar `ownershipWindowDays` a `territory` en `/settings/public` (cambio de contrato, LLD §3.3), y el texto sería "Más activos (últimos {n} días)", o
-   - **b)** usar un texto sin número, "Más activos este mes", como en el wireframe.
+1. ~~**La ventana del top no llegaba a la app.**~~ **Resuelto en #176 (Ashley):** `/settings/public` expone `territory.ownershipWindowDays` y el título es "Más activos en los últimos {ownershipWindowDays} días", porque la ventana se mueve día a día y no sigue el mes del calendario. Si `/settings/public` falla, la pantalla muestra "Más activos", sin número.
 2. **Cómo se ve `conquered` en el dibujo** (conquistada por mí, pero nadie la domina). D-52 define cómo se ven en el mapa "mío" (puntos), "de otro" (rayas) y "en progreso" (discontinuo), pero no este caso. Propuesta, para Diana: contorno `territory.own` **continuo, sin puntos**; los puntos quedan solo para "la dominas".
 3. **Textos** de la tabla de estados: los aprueba Diana antes de pasarlos a `es.json` (de Rowlis).

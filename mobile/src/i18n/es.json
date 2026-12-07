@@ -480,5 +480,45 @@
     "accessibility": {
       "export": "Exportar el archivo de puntos para enviarlo"
     }
+  },
+  "zone": {
+    "title": "Zona",
+    "back": "Volver",
+    "loading": "Cargando la zona…",
+    "loadError": "No pudimos cargar la zona. Revisa tu conexión.",
+    "retry": "Reintentar",
+    "notFound": "Esta zona no existe.",
+    "backToMap": "Volver al mapa",
+    "progress": "{{visited}} de {{total}} sub-celdas",
+    "remaining": "Te faltan {{count}} para conquistarla.",
+    "remainingOne": "Te falta 1 para conquistarla.",
+    "freeHint": "Recorre {{threshold}} de sus {{total}} sub-celdas para conquistarla.",
+    "conqueredOn": "La conquistaste el {{date}}.",
+    "status": {
+      "free": "Zona libre",
+      "inProgress": "En progreso",
+      "conquered": "Conquistada",
+      "ownedByMe": "La dominas",
+      "ownedByOther": "La domina @{{handle}}"
+    },
+    "state": {
+      "noOwner": "Nadie domina esta zona todavía.",
+      "conqueredNoOwner": "Nadie la domina. Suma puntos para dominarla.",
+      "mine": "Tienes {{points}} puntos. Tus puntos más antiguos vencen el {{date}}.",
+      "minePointsOnly": "Tienes {{points}} puntos.",
+      "other": "@{{handle}} tiene {{points}} puntos. Supéralo para quitársela."
+    },
+    "conquerors": "{{count}} corredores la han conquistado.",
+    "conquerorsOne": "1 corredor la ha conquistado.",
+    "top": {
+      "title": "Más activos en los últimos {{days}} días",
+      "titleNoWindow": "Más activos",
+      "points": "{{points}} pts",
+      "you": "(tú)",
+      "empty": "Nadie ha corrido aquí en los últimos {{days}} días. Sé el primero.",
+      "emptyNoWindow": "Nadie ha corrido aquí todavía. Sé el primero."
+    },
+    "drawing": "{{visited}} de {{total}} sub-celdas visitadas. Estado: {{status}}.",
+    "date": "{{day}} {{month}} {{year}}"
   }
 }
