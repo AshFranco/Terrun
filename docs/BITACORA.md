@@ -25,6 +25,12 @@ Formato:
 - Decisiones: aplica D-26.
 - Siguiente paso: revisión de Ashley; implementar `CTZ-23b` (`P-05` recuperar y restablecer contraseña en la app).
 
+## 2026-12-03 — Rowlis — CTZ-35 Pantallas P-10 historial, P-11 detalle y P-12 editar o eliminar actividad
+- Hecho: cliente y hooks de actividades (`mobile/src/api/activities.ts`: `GET /me/activities` con cursor, `GET /activities/{id}`, `/splits`, `/route`, `PATCH` y `DELETE`), lógica y componentes en `mobile/src/activities/` (filtros por tipo y fecha, formulario de edición con *merge patch*, tarjeta de lista, tabla de *splits*, selector de opciones accesible) y las pantallas `P-10` (`app/profile/activities.tsx`, lista con paginación continua y filtros), `P-11` (`app/activity/[id]/index.tsx`, métricas oficiales idénticas a la API, *splits*, resumen de ruta y avisos de estado) y `P-12` (`app/activity/[id]/edit.tsx`, edición y eliminación con confirmación). `P-11` deja el hueco `activity-route-map-slot` para el mapa de Jorge. Seguridad: el `id` de la ruta solo llega a la API si es un UUID (enlaces profundos), se codifica en la URL, las consultas esperan a tener sesión, solo el dueño ve «Editar» y la pantalla de edición bloquea a quien no lo es, y al borrar se invalida todo `['me']` (estadísticas, territorio y resúmenes).
+- Evidencia: PR en revisión (cierra issue #44); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (25 suites, 160 pruebas; 29 nuevas con el router real: paginación, filtros, estados vacío y error, métricas y *splits*, no dueño, id malformado, edición mínima, confirmación y borrado).
+- Decisiones: D-57.
+- Siguiente paso: revisión de Ashley y Jorge; Jorge enchufa el mapa de la ruta en `P-11`.
+
 ## 2026-12-02 — Ashley — CTZ-44 Ventana del dominio en `/settings/public`
 - Hecho: `territory.ownership_window_days` pasa a `is_public` (migración `PublishOwnershipWindowSetting`) y `/settings/public` lo devuelve como `territory.ownershipWindowDays`. Así P-13 puede decir «Más activos en los últimos N días» sin escribir el 30 en la app (estándares §3.1). Responde la pregunta de Jorge en #174. LLD v1.32 (§3.3) y `mobile/src/api/schema.d.ts` regenerado (solo agrega el campo).
 - Evidencia: `PublicSettingsEndpointTests` y `MigrationTests` actualizadas. Suite del backend 455/456: la que falla es `GamificationTests.Process_TwoActivitiesAtOnce_UnlockAndCompleteOnlyOnce` (espera 1 y da 2), que también falla en `development` sin este cambio; se revisa aparte.

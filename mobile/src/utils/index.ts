@@ -7,3 +7,4 @@ export {
   formatSignedCountDelta,
   formatSignedDistanceDeltaKm,
 } from './formatMetrics';
+export { formatActivityDateTime } from './formatDate';
