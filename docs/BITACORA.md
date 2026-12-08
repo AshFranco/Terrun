@@ -14,6 +14,29 @@ Formato:
 
 ---
 
+## 2026-12-07 — Jorge — CTZ-63 Ícono, splash y archivos de marca
+- Hecho:
+  - Revisión de los zips de marca de Descargas:
+    - `TERRUN_kit_de_marca_SeisDeSiete_SVG_PNG.zip` es una copia de `TERRUN_kit.zip`.
+    - `TERRUN_kit_de_marca_SVG_PNG.zip` es una versión anterior.
+    - `terrun_marca_referencia.zip` coincide con el manual: wordmark de esquinas achaflanadas y variantes claras en `#006B96`.
+  - La referencia queda en `docs/producto/marca/`, sin el kit viejo. El README dice qué archivos usa la app y de dónde salen.
+  - `mobile/assets/`:
+    - `icon.png`, `adaptive-icon-foreground.png` y `favicon.png` son copias exactas.
+    - `splash-icon.png` se generó desde `terrun_isotipo_oscuro.svg`, con los colores exactos.
+  - `app.json`: `icon`, `android.adaptiveIcon` (primer plano y color `#0B0D12`), `web.favicon` y el plugin `expo-splash-screen`.
+  - Dependencia `expo-splash-screen ~31.0.13` (D-58).
+- Evidencia:
+  - `npx expo config` resuelve las cuatro rutas.
+  - `expo prebuild --platform android` en una copia temporal genera el ícono adaptativo y el splash sobre `#0B0D12` en todas las densidades.
+  - typecheck, lint y 165 pruebas en verde (en la primera corrida falló 1 prueba que no se repitió en las dos siguientes; el cambio no toca código).
+- Decisiones: D-58, propuesta por Jorge y pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Aviso al grupo: `app.json`, `package.json` y `package-lock.json` son compartidos.
+  - Push y PR contra `development`.
+  - Ver el ícono y el splash en un build `preview` de EAS (Expo Go no muestra el splash real).
+  - El ícono de notificación va con CTZ-64.
+
 ## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
 - Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).
 - Evidencia: PR en revisión (cierra issue #31, apilado sobre PR #179 de `CTZ-15`); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nuevas pruebas de seguridad y router real (`auth.test.ts`, `authScreens.test.tsx` y `authFlow.test.tsx`).
