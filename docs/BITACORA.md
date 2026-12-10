@@ -33,7 +33,7 @@ Formato:
 - Decisiones: D-58, propuesta por Jorge y pendiente de aprobación de Diana.
 - Siguiente paso:
   - Aviso al grupo: `app.json`, `package.json` y `package-lock.json` son compartidos.
-  - Push y PR contra `development`.
+  - PR #182 abierto contra `development`.
   - Ver el ícono y el splash en un build `preview` de EAS (Expo Go no muestra el splash real).
   - El ícono de notificación va con CTZ-64.
 
