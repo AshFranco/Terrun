@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-10 — Diana — CTZ-10 Manual de Identidad «Seis de siete» en el repositorio
+- Hecho: agregado el Manual de Identidad «Seis de siete» (35 páginas, autor: Jorge) en `docs/producto/marca/manual-de-identidad-seis-de-siete.pdf` y su entrada en `docs/producto/README.md`, para que todo el equipo trabaje con la misma versión. Lo pedía el rediseño de P-13 (#181), que debe seguir el manual.
+- Evidencia: PR de esta rama. Observaciones de revisión del manual para Jorge en la descripción del PR: estados «Mía» y «Dominada» frente a D-52 y al código, definición de dominio y de «en progreso», valores del modo claro desactualizados frente a D-52, tamaño táctil, «a pie», marcas de «propuesta» ya aprobadas y referencias a una herramienta de IA dentro del documento.
+- Decisiones: ninguna nueva. Queda pendiente aclarar D-52 sobre qué estado lleva los puntos (conquistada o dominada) después de la revisión de Jorge.
+- Siguiente paso: Jorge revisa las observaciones, corrige el manual si hace falta y aprueba el PR; después, diseño de P-13 en alta fidelidad según el manual.
+
 ## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
 - Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).
 - Evidencia: PR en revisión (cierra issue #31, apilado sobre PR #179 de `CTZ-15`); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nuevas pruebas de seguridad y router real (`auth.test.ts`, `authScreens.test.tsx` y `authFlow.test.tsx`).
