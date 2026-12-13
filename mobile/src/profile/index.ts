@@ -5,6 +5,14 @@ export {
   type AvatarBadgeProps,
 } from './AvatarBadge';
 export { PeriodComparisonCard, type PeriodComparisonCardProps } from './PeriodComparisonCard';
+export {
+  computeLevelProgress,
+  formatSignedXp,
+  formatXpReasonLabel,
+  XpProgressBar,
+  type LevelProgressSummary,
+  type XpProgressBarProps,
+} from './XpProgressBar';
 export { pickAndPrepareProfilePhoto, type PickProfilePhotoOutcome } from './photoCompressor';
 export {
   BIO_MAX_LENGTH,
