@@ -9,6 +9,7 @@ import {
   type SummaryPeriod,
   type SummaryResponse,
   type TerritorySummaryResponse,
+  type XpResponse,
 } from '@/api';
 import { es } from '@/i18n';
 import { sessionStore } from '@/state';
@@ -146,6 +147,28 @@ const TERRITORY_FIXTURE: TerritorySummaryResponse = {
   zonesAtRisk: 1,
 };
 
+const XP_FIXTURE: XpResponse = {
+  totalXp: 1450,
+  level: 4,
+  currentLevelXp: 1200,
+  nextLevelXp: 1700,
+  items: [
+    {
+      reason: 'conquest',
+      amount: 50,
+      activityId: '01937c6a-1111-7000-8000-000000000001',
+      createdAt: '2026-11-29T11:05:00Z',
+    },
+    {
+      reason: 'adjustment',
+      amount: -50,
+      activityId: null,
+      createdAt: '2026-11-28T09:00:00Z',
+    },
+  ],
+  nextCursor: null,
+};
+
 function renderProfileScreen() {
   const qc = createAppQueryClient();
   qc.setDefaultOptions({
@@ -194,6 +217,9 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
       if (path === '/api/v1/me/territory') {
         return TERRITORY_FIXTURE;
       }
+      if (path === '/api/v1/me/xp') {
+        return XP_FIXTURE;
+      }
       if (path === '/api/v1/me/summary') {
         const period = (options?.query?.period as SummaryPeriod | undefined) ?? 'week';
         requestedPeriods.push(period);
@@ -211,6 +237,18 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
     expect(screen.getByText('@rowlis.run')).toBeTruthy();
     expect(screen.getByTestId('my-profile-level')).toHaveTextContent('4');
     expect(screen.getByTestId('my-profile-xp')).toHaveTextContent('1450');
+    await waitFor(() => {
+      expect(screen.getByTestId('my-profile-xp-progress-fraction')).toHaveTextContent(
+        '250 / 500 XP',
+      );
+    });
+    expect(screen.getByTestId('my-profile-xp-progress-remaining')).toHaveTextContent(
+      'Faltan 250 XP para nivel 5',
+    );
+    expect(screen.getByText('Conquista de zona')).toBeTruthy();
+    expect(screen.getByText('+50 XP')).toBeTruthy();
+    expect(screen.getByText('Ajuste de XP')).toBeTruthy();
+    expect(screen.getByText('-50 XP')).toBeTruthy();
     expect(screen.getByTestId('my-profile-total-activities')).toHaveTextContent('8');
     expect(screen.getByTestId('my-profile-total-distance')).toHaveTextContent('42.20 km');
     expect(screen.getByTestId('my-profile-total-time')).toHaveTextContent('3 h 30 min');
@@ -251,6 +289,16 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
       if (path === '/api/v1/me/territory') {
         return { zonesConquered: 0, zonesInProgress: 0, zonesOwned: 0, zonesAtRisk: 0 };
       }
+      if (path === '/api/v1/me/xp') {
+        return {
+          totalXp: 0,
+          level: 1,
+          currentLevelXp: 0,
+          nextLevelXp: 100,
+          items: [],
+          nextCursor: null,
+        };
+      }
       return makeSummaryFixture('week', true);
     });
     const logoutSpy = jest.spyOn(apiModule.apiClient, 'logout').mockResolvedValue(undefined);
@@ -283,6 +331,43 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
     fireEvent.press(screen.getByTestId('my-profile-logout-button'));
     await waitFor(() => {
       expect(logoutSpy).toHaveBeenCalledTimes(1);
+    });
+
+    view.unmount();
+  });
+
+  it('shows recoverable XP error state when GET /me/xp fails without breaking P-15', async () => {
+    let xpAttempts = 0;
+
+    jest.spyOn(apiModule.apiClient, 'get').mockImplementation(async (path) => {
+      if (path === '/api/v1/me') {
+        return makeMeFixture();
+      }
+      if (path === '/api/v1/me/territory') {
+        return TERRITORY_FIXTURE;
+      }
+      if (path === '/api/v1/me/xp') {
+        xpAttempts += 1;
+        if (xpAttempts === 1) {
+          throw new Error('XP unavailable');
+        }
+        return XP_FIXTURE;
+      }
+      return makeSummaryFixture('week');
+    });
+
+    const view = renderProfileScreen();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('my-profile-xp-error')).toBeTruthy();
+    });
+    expect(screen.getByText('Rowlis Trinidad')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('my-profile-xp-retry-button'));
+    await waitFor(() => {
+      expect(screen.getByTestId('my-profile-xp-progress-fraction')).toHaveTextContent(
+        '250 / 500 XP',
+      );
     });
 
     view.unmount();
