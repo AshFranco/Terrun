@@ -38,7 +38,17 @@ Una fila por teléfono y prueba. **Real / emulador** dice si fue un teléfono f�
 
 | Fecha | Quién la hizo | Real / emulador | Marca | Modelo | Android | Optimización de batería | Duración (min) | Puntos recibidos | Hueco máximo (s) | Huecos > 10 s | Batería inicial (%) | Batería final (%) | Errores del servicio | Servicio activo al detener | Resultado |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | | | | | | | |
+| 13/12/2026 | Rangelis | Real | Samsung | SM-A146U (Galaxy A14 5G) | 14 (API 34) | Activada | 65,3 | 778 | 31,9 | 8 | 95 | 90 | 0 | Sí | ✅ Cumple (caminando; ver observaciones) |
+
+### Observaciones de la prueba del 13/12/2026 (Rangelis)
+
+Analizado por Ashley el 14/12/2026 desde el archivo exportado (`runtime: bare`, build `preview`). El archivo no se sube al repositorio porque tiene ubicaciones reales.
+
+- **Continuidad:** un punto cada 5,1 s en la mediana (el 95 % de los intervalos, por debajo de 6,3 s), y entre 112 y 125 puntos por cada tramo de 10 minutos. El servicio no se detuvo en ningún momento.
+- **Huecos de más de 10 s:** seis de los ocho duran entre 10 y 12 s con unos 5 m recorridos; es el filtro de 5 m a paso lento, no una falla. Hay **una sola pérdida real en movimiento**: dos huecos seguidos (31,9 s y 24,5 s, desde las 19:42:45) en los que se avanzaron unos 126 m. Es compatible con una pérdida de señal o con el ahorro de energía de Samsung, y queda como dato para CTZ-29.
+- **Batería:** 5 puntos en 65 minutos, con la optimización de batería de Android activada.
+- **Distancia:** la pantalla de prueba marca 8,23 km, una suma simple entre puntos. La precisión fue floja (mediana de 22 m; 181 de 779 puntos por encima de 30 m) y el ruido infla la suma. El limpiador del servidor, con los parámetros sembrados (`anticheat.max_accuracy_m` = 30, `max_speed_kmh` = 25, `max_jump_m` = 200 en 5 s), descarta los 181 puntos imprecisos y deja **6,26 km válidos y 56 minutos en movimiento**. Confirma que la distancia oficial tiene que salir del servidor (LLD §4.1).
+- **Ritmo:** la velocidad del teléfono (mediana de 1,1 m/s) indica que la prueba fue sobre todo **caminando**. No se repite corriendo (D-61).
 
 ## iOS
 
@@ -46,7 +56,7 @@ Una fila por teléfono y prueba. **Real / emulador** dice si fue un teléfono f�
 
 ## Veredicto para el hito
 
-*Pendiente de las pruebas en teléfonos reales.* Se decide con RNF-02: el servicio debe seguir entregando ubicaciones durante toda la hora con la pantalla bloqueada. Los defectos (por ejemplo, el servicio se detiene en una marca concreta) van a `02-REGISTRO-DEFECTOS.md`.
+**Cumple RNF-02 en Android (14/12/2026, D-61):** en un Samsung Galaxy A14 5G con Android 14 y la optimización de batería activada, el servicio entregó ubicaciones durante los 65 minutos con la pantalla bloqueada, sin errores y con una sola pérdida de unos 57 s. Se libera el camino del tracker (CTZ-33) y de la cola de subida (CTZ-34). La prueba en más teléfonos sigue en CTZ-29. Criterio: RNF-02: el servicio debe seguir entregando ubicaciones durante toda la hora con la pantalla bloqueada. Los defectos (por ejemplo, el servicio se detiene en una marca concreta) van a `02-REGISTRO-DEFECTOS.md`.
 
 ## Limitaciones conocidas
 
