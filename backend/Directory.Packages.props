@@ -11,6 +11,10 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
   </ItemGroup>
+  <ItemGroup Label="Security pins">
+    <!-- D-59: GHSA-jhxf-6qff-p2jg (CVE-2026-128145). Llega por JwtBearer -> Microsoft.IdentityModel.Tokens. Referenciado en Terrun.Api; quitar cuando IdentityModel traiga >= 10.0.16. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
   <ItemGroup Label="Domain">
     <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
   </ItemGroup>

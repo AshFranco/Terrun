@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-14 — Ashley — Destrabar el check `backend` (vulnerabilidad de `Microsoft.Bcl.Cryptography`)
+- Hecho: desde el 10/12 el check `backend` fallaba en el `restore` de todo PR (NU1903 como error) por GHSA-jhxf-6qff-p2jg en `Microsoft.Bcl.Cryptography 10.0.2`, que llega por `JwtBearer` → `Microsoft.IdentityModel.Tokens`. Se fija `10.0.16` en `Directory.Packages.props` con referencia directa en `Terrun.Api.csproj`.
+- Evidencia: `dotnet list package --vulnerable --include-transitive` sin hallazgos; `dotnet format --verify-no-changes`, build `Release` sin advertencias y `dotnet test` con 469 pruebas, 0 errores.
+- Decisiones: D-59.
+- Siguiente paso: tras el merge, Rowlis actualiza #184 y #185 con `development` para que `backend` pase.
+
 ## 2026-12-13 — Rowlis — CTZ-65 Pantallas P-14 muro de actividad y P-27 bandeja de notificaciones
 - Hecho: añadida la capa de API tipada en `mobile/src/api/feed.ts` (`fetchFeed`, `useFeedQuery` con paginación infinita por cursor de 20 elementos) y `mobile/src/api/notifications.ts` (`fetchNotifications`, `fetchUnreadNotificationsCount`, `markNotificationRead` con validación estricta UUID y `encodeURIComponent`, `markAllNotificationsRead`, hooks de consulta con `enabled: status === 'authenticated'` y mutaciones con actualización inmediata de caché e invalidación); componentes y formateadores en `mobile/src/feed/` (`FeedItemCard`, `NotificationCard`, etiquetas en español para los 5 tipos de evento del muro y los 13 tipos de `NotificationType`, aviso dinámico de recorte de privacidad desde `route.properties.trimM` sin valores fijos, y `resolveNotificationTarget` con validación estricta de UUID y de índice H3 de 15 hex para bloquear redirecciones no confiables en `notification.data`); pantallas `P-14` (`mobile/app/(tabs)/feed.tsx`) y `P-27` (`mobile/app/notifications.tsx`) y textos en `mobile/src/i18n/es.json`.
 - Evidencia: PR en revisión (cierra issue #77); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (27 suites, 182 pruebas) incluyendo las nuevas suites `feedNotifications.test.ts` y `feedAndNotifications.test.tsx` con router real (`renderRouter`: redirección de enlaces profundos sin sesión o con sesión vencida con cero llamadas, los 5 tipos del muro, paginación por cursor en muro y notificaciones, contador de no leídas, marcar individual y marcar todas como leídas, bloqueo de `activityId`/`h3` maliciosos, saneamiento de errores sin filtrar `detail` y purga de caché al cerrar sesión).
