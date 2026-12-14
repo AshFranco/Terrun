@@ -5,12 +5,14 @@ import {
   fetchMe,
   fetchMySummary,
   fetchMyTerritory,
+  fetchMyXp,
   updateMyProfile,
   uploadMyProfilePhoto,
   type MeResponse,
   type PhotoUploadUrlResponse,
   type SummaryResponse,
   type TerritorySummaryResponse,
+  type XpResponse,
 } from './profile';
 import { createSessionStore, type TokenStorage } from '@/state';
 
@@ -393,5 +395,35 @@ describe('profile API helpers (CTZ-24)', () => {
       'https://terrun-api-qa.onrender.com/api/v1/me/summary?period=month',
       'https://terrun-api-qa.onrender.com/api/v1/me/territory',
     ]);
+  });
+
+  it('fetches GET /api/v1/me/xp with limit and cursor query params', async () => {
+    const xpFixture: XpResponse = {
+      totalXp: 350,
+      level: 2,
+      currentLevelXp: 100,
+      nextLevelXp: 500,
+      items: [
+        {
+          reason: 'conquest',
+          amount: 50,
+          activityId: '01937c6a-1111-7000-8000-000000000001',
+          createdAt: '2026-12-10T10:00:00Z',
+        },
+      ],
+      nextCursor: '42',
+    };
+
+    const urls: string[] = [];
+    const client = await makeAuthenticatedClient(async (input) => {
+      urls.push(String(input));
+      return jsonResponse(200, xpFixture);
+    });
+
+    const result = await fetchMyXp({ limit: 5, cursor: 99 }, client);
+
+    expect(result.level).toBe(2);
+    expect(result.nextCursor).toBe('42');
+    expect(urls).toEqual(['https://terrun-api-qa.onrender.com/api/v1/me/xp?limit=5&cursor=99']);
   });
 });
