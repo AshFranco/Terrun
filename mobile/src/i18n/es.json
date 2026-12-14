@@ -192,6 +192,27 @@
     "streakLabel": "Racha semanal",
     "streakWeeksUnit": "{{count}} sem.",
     "bestStreakHint": "Mejor racha: {{count}} sem.",
+    "xp": {
+      "levelHeading": "Nivel {{level}}",
+      "earnedBadge": "+{{amount}} XP en esta actividad",
+      "progressFraction": "{{current}} / {{target}} XP",
+      "remainingToNext": "Faltan {{remaining}} XP para nivel {{nextLevel}}",
+      "percentAccessibility": "Progreso al nivel {{nextLevel}}: {{percent}}%",
+      "loading": "Cargando progreso de XP…",
+      "loadError": "No pudimos cargar el progreso de XP.",
+      "retry": "Reintentar XP",
+      "recentTitle": "Movimientos recientes de XP",
+      "emptyMovements": "Corre y conquista zonas para sumar tus primeros puntos de XP.",
+      "reasons": {
+        "distance": "Distancia válida",
+        "conquest": "Conquista de zona",
+        "ownership": "Dominio de zona",
+        "steal": "Robo de zona",
+        "achievement": "Logro desbloqueado",
+        "challenge": "Reto completado",
+        "adjustment": "Ajuste de XP"
+      }
+    },
     "careerTitle": "Acumulado histórico",
     "emptyCareer": "Aún no tienes actividades procesadas. ¡Sal a correr para estrenar tus estadísticas!",
     "totalActivitiesLabel": "Carreras",

@@ -8,14 +8,23 @@ import {
   useMeQuery,
   useMySummaryQuery,
   useMyTerritoryQuery,
+  useMyXpQuery,
   type SummaryPeriod,
 } from '@/api';
 import { AuthBanner } from '@/auth';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
-import { AvatarBadge, PeriodComparisonCard } from '@/profile';
+import {
+  AvatarBadge,
+  formatSignedXp,
+  formatXpReasonLabel,
+  PeriodComparisonCard,
+  XpProgressBar,
+} from '@/profile';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
-import { formatDistanceKm, formatDuration } from '@/utils';
+import { formatActivityDateTime, formatDistanceKm, formatDuration } from '@/utils';
+
+const RECENT_XP_MOVEMENTS_LIMIT = 5;
 
 export default function ProfileScreen(): React.JSX.Element {
   const router = useRouter();
@@ -27,6 +36,7 @@ export default function ProfileScreen(): React.JSX.Element {
   const meQuery = useMeQuery();
   const territoryQuery = useMyTerritoryQuery();
   const summaryQuery = useMySummaryQuery(period);
+  const xpQuery = useMyXpQuery(RECENT_XP_MOVEMENTS_LIMIT);
   const logoutMutation = useLogoutMutation();
 
   if (meQuery.isPending) {
@@ -118,13 +128,13 @@ export default function ProfileScreen(): React.JSX.Element {
             <View style={styles.statTile}>
               <Text style={styles.statLabel}>{t('myProfile.levelLabel')}</Text>
               <Text style={styles.statValue} testID="my-profile-level">
-                {stats.level}
+                {xpQuery.data ? xpQuery.data.level : stats.level}
               </Text>
             </View>
             <View style={styles.statTile}>
               <Text style={styles.statLabel}>{t('myProfile.xpLabel')}</Text>
               <Text style={styles.statValue} testID="my-profile-xp">
-                {stats.totalXp}
+                {xpQuery.data ? xpQuery.data.totalXp : stats.totalXp}
               </Text>
             </View>
             <View style={styles.statTile}>
@@ -137,6 +147,66 @@ export default function ProfileScreen(): React.JSX.Element {
               </Text>
             </View>
           </View>
+
+          {xpQuery.isPending ? (
+            <Text style={styles.captionText} testID="my-profile-xp-loading">
+              {t('myProfile.xp.loading')}
+            </Text>
+          ) : xpQuery.isError ? (
+            <View style={styles.xpErrorBox} testID="my-profile-xp-error">
+              <AuthBanner message={t('myProfile.xp.loadError')} tone="error" />
+              <Button
+                label={t('myProfile.xp.retry')}
+                variant="secondary"
+                onPress={() => void xpQuery.refetch()}
+                fullWidth
+                testID="my-profile-xp-retry-button"
+              />
+            </View>
+          ) : xpQuery.data ? (
+            <>
+              <XpProgressBar
+                level={xpQuery.data.level}
+                totalXp={xpQuery.data.totalXp}
+                currentLevelXp={xpQuery.data.currentLevelXp}
+                nextLevelXp={xpQuery.data.nextLevelXp}
+                testID="my-profile-xp-progress"
+              />
+              <View style={styles.xpMovementsSection}>
+                <Text style={styles.xpMovementsTitle}>{t('myProfile.xp.recentTitle')}</Text>
+                {xpQuery.data.items.length === 0 ? (
+                  <Text style={styles.captionText} testID="my-profile-xp-empty">
+                    {t('myProfile.xp.emptyMovements')}
+                  </Text>
+                ) : (
+                  xpQuery.data.items.map((item, index) => (
+                    <View
+                      key={`${item.createdAt}-${item.reason}-${index}`}
+                      style={styles.xpMovementRow}
+                      testID={`my-profile-xp-item-${index}`}
+                    >
+                      <View style={styles.xpMovementCopy}>
+                        <Text style={styles.xpMovementReason}>
+                          {formatXpReasonLabel(item.reason)}
+                        </Text>
+                        <Text style={styles.captionText}>
+                          {formatActivityDateTime(item.createdAt)}
+                        </Text>
+                      </View>
+                      <Text
+                        style={[
+                          styles.xpMovementAmount,
+                          item.amount >= 0 ? styles.xpPositive : styles.xpNegative,
+                        ]}
+                      >
+                        {formatSignedXp(item.amount)}
+                      </Text>
+                    </View>
+                  ))
+                )}
+              </View>
+            </>
+          ) : null}
         </Card>
 
         <Card style={styles.card}>
@@ -357,6 +427,44 @@ function createStyles(colors: ColorPalette) {
       borderColor: colors.border.subtle,
       backgroundColor: colors.background.primary,
       gap: spacing.xs,
+    },
+    xpErrorBox: {
+      gap: spacing.sm,
+    },
+    xpMovementsSection: {
+      gap: spacing.xs,
+      paddingTop: spacing.xs,
+      borderTopWidth: 1,
+      borderTopColor: colors.border.subtle,
+    },
+    xpMovementsTitle: {
+      ...typography.scale.label,
+      color: colors.text.primary,
+    },
+    xpMovementRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    xpMovementCopy: {
+      flex: 1,
+      gap: 2,
+    },
+    xpMovementReason: {
+      ...typography.scale.body,
+      color: colors.text.primary,
+    },
+    xpMovementAmount: {
+      ...typography.scale.label,
+      ...typography.tabularNumbers,
+    },
+    xpPositive: {
+      color: colors.territory.own,
+    },
+    xpNegative: {
+      color: colors.text.secondary,
     },
   });
 }
