@@ -42,12 +42,25 @@ describe('ZoneDrawing', () => {
     );
   });
 
-  it('adds the owner dots only when the zone is mine', () => {
-    renderZone(0b0111111, 'owned_by_me');
-    expect(screen.getAllByTestId('zone-owner-dot')).toHaveLength(12);
+  it('adds the conquest dots only when I conquered the zone and nobody owns it (D-62)', () => {
+    renderZone(0b0111111, 'conquered');
+    expect(screen.getAllByTestId('zone-conquest-dot')).toHaveLength(12);
+    expect(screen.queryByTestId('zone-inner-outline')).toBeNull();
+    expect(screen.queryByTestId('zone-owner-clock')).toBeNull();
+  });
 
+  it('draws a double border and a clock when I own the zone, without dots (D-62)', () => {
+    renderZone(0b0111111, 'owned_by_me');
+    expect(screen.getByTestId('zone-inner-outline')).toBeTruthy();
+    expect(screen.getByTestId('zone-owner-clock')).toBeTruthy();
+    expect(screen.queryAllByTestId('zone-conquest-dot')).toHaveLength(0);
+  });
+
+  it("draws neither dots, double border nor clock on someone else's zone", () => {
     renderZone(0b0111111, 'owned_by_other');
-    expect(screen.queryAllByTestId('zone-owner-dot')).toHaveLength(0);
+    expect(screen.queryAllByTestId('zone-conquest-dot')).toHaveLength(0);
+    expect(screen.queryByTestId('zone-inner-outline')).toBeNull();
+    expect(screen.queryByTestId('zone-owner-clock')).toBeNull();
   });
 
   it('draws a free zone with no visited marks', () => {

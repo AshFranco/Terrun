@@ -14,6 +14,20 @@ Formato:
 
 ---
 
+## 2026-12-14 — Jorge — CTZ-44 P-13: estados del dibujo según D-62
+- Hecho:
+  - `zoneDrawingStyle.ts` y `ZoneDrawing.tsx` aplican D-62: los puntos del contorno pasan a `conquered` («Mía»), y `owned_by_me` («Dominada») lleva un segundo borde interior y un reloj (trazo 2, dibujado con SVG porque Tabler todavía no está instalado).
+  - Las pruebas fijan que cada estado tiene un patrón distinto.
+  - En el wireframe de P-13 se actualizaron la tabla de estados y el punto abierto 2; el dibujo de Excalidraw se regenera cuando Diana apruebe D-62.
+  - La PR #181 sigue en borrador.
+- Evidencia: typecheck y lint en verde; `jest src/map/zone`: 39 pruebas en verde.
+- Decisiones: D-62 (en la PR #182), pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Aprobación de Diana de D-62 y del diseño de alta fidelidad.
+  - Rehacer la capa visual de P-13 según el manual.
+  - Mirar el dibujo en el emulador.
+  - Quitar el borrador de la PR para la revisión de Rowlis.
+
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 - Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.

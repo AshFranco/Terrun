@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Defs, Line, Pattern, Polygon } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, Pattern, Polygon } from 'react-native-svg';
 
 import { opacity, useTheme } from '@/theme';
 
@@ -20,6 +20,10 @@ const DOT_RADIUS = 2.5;
 const VISITED_MARK_RADIUS = 4;
 const DOTS_PER_SIDE = 2;
 const STRIPES_ID = 'zone-stripes';
+/** The inner outline of the double border sits at this fraction of the zone size. */
+const INNER_BORDER_SCALE = 0.86;
+/** Clock badge radius as a fraction of the drawing size. */
+const CLOCK_RADIUS_RATIO = 0.055;
 
 /**
  * The zone and its 7 sub-cells drawn from the API geometry (P-13, CTZ-44).
@@ -36,7 +40,23 @@ export function ZoneDrawing({
   const outline = zoneOutlineStyle(zone.status, colors);
   const outlinePoints = toSvgPoints(projected.outline);
 
-  // Dots evenly placed along each side of the outline (the "mine" pattern from D-52).
+  // Inner outline of the double border: the outline shrunk towards its centre (D-62).
+  const innerOutlinePoints = useMemo(() => {
+    const count = projected.outline.length || 1;
+    const cx = projected.outline.reduce((sum, p) => sum + p.x, 0) / count;
+    const cy = projected.outline.reduce((sum, p) => sum + p.y, 0) / count;
+    return toSvgPoints(
+      projected.outline.map((p) => ({
+        x: cx + (p.x - cx) * INNER_BORDER_SCALE,
+        y: cy + (p.y - cy) * INNER_BORDER_SCALE,
+      })),
+    );
+  }, [projected.outline]);
+
+  const clockRadius = size * CLOCK_RADIUS_RATIO;
+  const clockCentre = { x: size - clockRadius - 2, y: clockRadius + 2 };
+
+  // Dots evenly placed along each side of the outline: the "conquered" pattern (D-62).
   const dots = outline.dots
     ? projected.outline.flatMap((from, i) => {
         const to = projected.outline[(i + 1) % projected.outline.length] ?? from;
@@ -117,16 +137,60 @@ export function ZoneDrawing({
           strokeLinejoin="round"
         />
 
+        {outline.doubleBorder ? (
+          <Polygon
+            testID="zone-inner-outline"
+            points={innerOutlinePoints}
+            fill="none"
+            stroke={outline.stroke}
+            strokeWidth={outline.strokeWidth * 0.6}
+            strokeLinejoin="round"
+          />
+        ) : null}
+
         {dots.map((dot, i) => (
           <Circle
             key={`dot-${i}`}
-            testID="zone-owner-dot"
+            testID="zone-conquest-dot"
             cx={dot.x}
             cy={dot.y}
             r={DOT_RADIUS}
             fill={colors.territory.own}
           />
         ))}
+
+        {/* Clock badge (stroke 2, like the Tabler icons): the zone is owned while it keeps the
+            lead in the last 30 days. */}
+        {outline.clock ? (
+          <G testID="zone-owner-clock">
+            <Circle
+              cx={clockCentre.x}
+              cy={clockCentre.y}
+              r={clockRadius}
+              fill={colors.background.surface}
+              stroke={colors.territory.own}
+              strokeWidth={2}
+            />
+            <Line
+              x1={clockCentre.x}
+              y1={clockCentre.y}
+              x2={clockCentre.x}
+              y2={clockCentre.y - clockRadius * 0.55}
+              stroke={colors.territory.own}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            <Line
+              x1={clockCentre.x}
+              y1={clockCentre.y}
+              x2={clockCentre.x + clockRadius * 0.45}
+              y2={clockCentre.y}
+              stroke={colors.territory.own}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+          </G>
+        ) : null}
       </Svg>
     </View>
   );

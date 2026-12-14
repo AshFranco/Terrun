@@ -89,10 +89,24 @@ describe('cell mask', () => {
 describe('zoneOutlineStyle', () => {
   const colors = colorPalettes.dark;
 
-  it('never tells the states apart by color alone (D-52)', () => {
+  it('never tells the states apart by color alone (D-52, D-62)', () => {
     expect(zoneOutlineStyle('in_progress', colors).dashed).toBe(true);
-    expect(zoneOutlineStyle('owned_by_me', colors).dots).toBe(true);
+    expect(zoneOutlineStyle('conquered', colors).dots).toBe(true);
+    expect(zoneOutlineStyle('owned_by_me', colors)).toMatchObject({
+      dots: false,
+      doubleBorder: true,
+      clock: true,
+    });
     expect(zoneOutlineStyle('owned_by_other', colors).stripes).toBe(true);
+  });
+
+  it('gives each status a different pattern, so two states never look the same', () => {
+    const statuses = ['free', 'in_progress', 'conquered', 'owned_by_me', 'owned_by_other'] as const;
+    const patterns = statuses.map((status) => {
+      const style = zoneOutlineStyle(status, colors);
+      return [style.dashed, style.dots, style.doubleBorder, style.clock, style.stripes].join();
+    });
+    expect(new Set(patterns).size).toBe(statuses.length);
   });
 
   it('uses the territory colors of the theme', () => {
