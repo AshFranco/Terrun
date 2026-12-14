@@ -14,6 +14,21 @@ Formato:
 
 ---
 
+## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Fe de erratas del manual y estados del territorio
+- Hecho:
+  - Diana cerró #183, así que el manual vigente queda en #182.
+  - `docs/producto/marca/FE-DE-ERRATAS.md` reúne las 11 observaciones de Diana más una nueva (12, el texto de `zone.lost`). La observación 4 ya estaba corregida en el PDF del 30/11.
+  - La fe de erratas incluye la equivalencia entre los tokens del manual y los de `mobile/src/theme/tokens.ts`, y la tabla de estados del mapa con los valores de `ZoneStatus` y su orden en el API (LLD §3.3, D-43).
+  - No se tocó el PDF.
+- Evidencia:
+  - Búsqueda de texto en el PDF: «a pie» solo aparece en la p. 4 (en las pp. 6, 11 y 33 es «pieza»). Las referencias a una herramienta de programación están en las pp. 25 y 35.
+  - `ZoneStatus` en `mobile/src/api/schema.d.ts`.
+- Decisiones: D-62 (estados del territorio en el dibujo), propuesta por Jorge y pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Visto bueno de Diana a la fe de erratas y a D-62.
+  - Aplicar D-62 en #181 (los puntos pasan a `conquered`; `owned_by_me` lleva doble borde y reloj).
+  - Regenerar el PDF (v0.8).
+
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 - Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.

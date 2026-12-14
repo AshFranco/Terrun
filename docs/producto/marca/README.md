@@ -5,6 +5,7 @@ Fuente de la identidad visual aprobada (decisión D-52 en `docs/DECISIONES.md`).
 ## Contenido
 - `TERRUN_Manual_de_Identidad_Seis-de-siete.pdf`: manual completo (referencia para personas).
 - `TERRUN_Modos_de_Uso_Seis-de-siete.pdf`: modo oscuro y modo claro.
+- `FE-DE-ERRATAS.md`: correcciones al manual, que mandan sobre el PDF hasta que se regenere (pendiente del visto bueno de Diana).
 - `svg/`: logotipo, isotipo, versión simplificada, lockups, wordmark, íconos de app. Cada uno en `oscuro`, `claro`, `mono-blanco` y `mono-negro`.
 - `png/`: los mismos archivos ya rasterizados en varios tamaños.
 
@@ -29,4 +30,4 @@ El ícono de notificación (96 × 96, blanco sobre transparente, desde `isotipo-
 
 - Esta carpeta es la versión vigente. El wordmark y los lockups son los de **esquinas achaflanadas**, los que muestra la página 10 del manual. Las variantes claras usan **`#006B96`**, como las páginas 13, 18, 19 y 27 del manual y D-52 (punto 10).
 - No se usan los kits sueltos anteriores (`TERRUN_kit*.zip`): llevan el acento claro viejo `#00709E` y un wordmark con esquinas redondeadas que no coincide con el manual. El isotipo, los íconos de app y el favicon de esos kits son idénticos a los de aquí.
-- La portada del manual todavía dice «pendiente de aprobación de Diana». La aprobación de la marca quedó registrada en D-52 (26/11/2026).
+- La portada del manual todavía dice «pendiente de aprobación de Diana». La aprobación de la marca quedó registrada en D-52 (26/11/2026). Esta y las demás correcciones del PDF están en `FE-DE-ERRATAS.md`.
