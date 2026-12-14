@@ -9,10 +9,12 @@ import {
   meQueryKey,
   mySummaryQueryKey,
   myTerritoryQueryKey,
+  myXpQueryKey,
   queryClient,
   type MeResponse,
   type SummaryResponse,
   type TerritorySummaryResponse,
+  type XpResponse,
 } from '@/api';
 import { sessionStore, type AuthResponse } from '@/state';
 
@@ -150,6 +152,15 @@ const TERRITORY_PAYLOAD: TerritorySummaryResponse = {
   zonesAtRisk: 0,
 };
 
+const XP_PAYLOAD: XpResponse = {
+  totalXp: 350,
+  level: 2,
+  currentLevelXp: 100,
+  nextLevelXp: 500,
+  items: [],
+  nextCursor: null,
+};
+
 const routes = {
   _layout: RootLayout,
   '(auth)/_layout': AuthLayout,
@@ -262,6 +273,12 @@ describe('P-15 & P-17 route protection, logout lifecycle & cross-account cache s
           headers: { 'content-type': 'application/json' },
         });
       }
+      if (url.includes('/api/v1/me/xp')) {
+        return new Response(JSON.stringify(XP_PAYLOAD), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
       if (url.includes('/api/v1/me/summary')) {
         return new Response(JSON.stringify(SUMMARY_PAYLOAD), {
           status: 200,
@@ -293,6 +310,7 @@ describe('P-15 & P-17 route protection, logout lifecycle & cross-account cache s
     expect(queryClient.getQueryData(meQueryKey)).toBeUndefined();
     expect(queryClient.getQueryData(myTerritoryQueryKey)).toBeUndefined();
     expect(queryClient.getQueryData(mySummaryQueryKey('week'))).toBeUndefined();
+    expect(queryClient.getQueryData(myXpQueryKey(5))).toBeUndefined();
 
     view.unmount();
   });
@@ -317,6 +335,12 @@ describe('P-15 & P-17 route protection, logout lifecycle & cross-account cache s
       }
       if (url.endsWith('/api/v1/me/territory')) {
         return new Response(JSON.stringify(TERRITORY_PAYLOAD), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/v1/me/xp')) {
+        return new Response(JSON.stringify(XP_PAYLOAD), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });

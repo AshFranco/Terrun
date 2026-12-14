@@ -14,6 +14,17 @@ Formato:
 
 ---
 
+## 2026-12-14 — Ashley — Destrabar el check `backend` (vulnerabilidad de `Microsoft.Bcl.Cryptography`)
+- Hecho: desde el 10/12 el check `backend` fallaba en el `restore` de todo PR (NU1903 como error) por GHSA-jhxf-6qff-p2jg en `Microsoft.Bcl.Cryptography 10.0.2`, que llega por `JwtBearer` → `Microsoft.IdentityModel.Tokens`. Se fija `10.0.16` en `Directory.Packages.props` con referencia directa en `Terrun.Api.csproj`.
+- Evidencia: `dotnet list package --vulnerable --include-transitive` sin hallazgos; `dotnet format --verify-no-changes`, build `Release` sin advertencias y `dotnet test` con 469 pruebas, 0 errores.
+- Decisiones: D-59.
+- Siguiente paso: tras el merge, Rowlis actualiza #184 y #185 con `development` para que `backend` pase.
+
+## 2026-12-13 — Rowlis — CTZ-57 Nivel y barra de progreso de XP en P-15 (y componente reutilizable para P-09)
+- Hecho: añadidos `fetchMyXp`, `useMyXpQuery` (condicionado a `status === 'authenticated'`) y tipos `XpResponse`/`XpMovement`/`XpReason` en `mobile/src/api/profile.ts`; creado el componente accesible `XpProgressBar` (`mobile/src/profile/XpProgressBar.tsx`) con cálculo puro `computeLevelProgress` basado exclusivamente en `currentLevelXp` y `nextLevelXp` devueltos por `GET /api/v1/me/xp` (sin parámetros de curva fijos en la app) y soporte opcional de insignia `+N XP` para `P-09`; integrado en la tarjeta «Nivel y constancia» de `P-15` (`mobile/app/(tabs)/profile.tsx`) junto con los últimos 5 movimientos de XP traducidos al español (`mobile/src/i18n/es.json`) y estado de error recuperable con reintento.
+- Evidencia: PR en revisión (cierra issue #67); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (`XpProgressBar.test.tsx`, `profile.test.ts`, `myProfile.test.tsx` y `profileSecurityFlow.test.tsx` verificando cero llamadas `/me/xp` tras cerrar sesión y limpieza de caché).
+- Siguiente paso: revisión de Ashley; Jorge reutiliza `XpProgressBar` en `P-09` al construir `CTZ-34`.
+
 ## 2026-12-10 — Diana — CTZ-10 Manual de Identidad «Seis de siete» en el repositorio
 - Hecho: agregado el Manual de Identidad «Seis de siete» (35 páginas, autor: Jorge) en `docs/producto/marca/manual-de-identidad-seis-de-siete.pdf` y su entrada en `docs/producto/README.md`, para que todo el equipo trabaje con la misma versión. Lo pedía el rediseño de P-13 (#181), que debe seguir el manual.
 - Evidencia: PR de esta rama. Observaciones de revisión del manual para Jorge en la descripción del PR: estados «Mía» y «Dominada» frente a D-52 y al código, definición de dominio y de «en progreso», valores del modo claro desactualizados frente a D-52, tamaño táctil, «a pie», marcas de «propuesta» ya aprobadas y referencias a una herramienta de IA dentro del documento.

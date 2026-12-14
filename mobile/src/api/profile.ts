@@ -16,11 +16,18 @@ export type SummaryPeriod = components['schemas']['SummaryPeriod'];
 export type PeriodTotals = components['schemas']['PeriodTotals'];
 export type SummaryResponse = components['schemas']['SummaryResponse'];
 export type TerritorySummaryResponse = components['schemas']['TerritorySummaryResponse'];
+export type XpReason = components['schemas']['XpReason'];
+export type XpMovement = components['schemas']['XpMovement'];
+export type XpResponse = components['schemas']['XpResponse'];
 
 export const myTerritoryQueryKey = ['me', 'territory'] as const;
 
 export function mySummaryQueryKey(period: SummaryPeriod) {
   return ['me', 'summary', period] as const;
+}
+
+export function myXpQueryKey(limit: number = 20) {
+  return ['me', 'xp', limit] as const;
 }
 
 export type PreparedProfilePhoto = {
@@ -49,6 +56,20 @@ export function fetchMyTerritory(
   signal?: AbortSignal,
 ): Promise<TerritorySummaryResponse> {
   return client.get<TerritorySummaryResponse>('/api/v1/me/territory', { signal });
+}
+
+export function fetchMyXp(
+  params?: { limit?: number; cursor?: number },
+  client: ApiClient = apiClient,
+  signal?: AbortSignal,
+): Promise<XpResponse> {
+  return client.get<XpResponse>('/api/v1/me/xp', {
+    query: {
+      limit: params?.limit,
+      cursor: params?.cursor,
+    },
+    signal,
+  });
 }
 
 export function updateMyProfile(
@@ -159,6 +180,16 @@ export function useMyTerritoryQuery() {
   return useQuery({
     queryKey: myTerritoryQueryKey,
     queryFn: ({ signal }) => fetchMyTerritory(apiClient, signal),
+    enabled: isAuthenticated,
+  });
+}
+
+export function useMyXpQuery(limit: number = 20) {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+
+  return useQuery({
+    queryKey: myXpQueryKey(limit),
+    queryFn: ({ signal }) => fetchMyXp({ limit }, apiClient, signal),
     enabled: isAuthenticated,
   });
 }
