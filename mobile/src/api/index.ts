@@ -98,14 +98,17 @@ export {
   fetchMe,
   fetchMySummary,
   fetchMyTerritory,
+  fetchMyXp,
   mySummaryQueryKey,
   myTerritoryQueryKey,
+  myXpQueryKey,
   updateMyProfile,
   uploadMyProfilePhoto,
   useDeleteProfilePhotoMutation,
   useMeQuery,
   useMySummaryQuery,
   useMyTerritoryQuery,
+  useMyXpQuery,
   useUpdateProfileMutation,
   useUploadProfilePhotoMutation,
   type MeResponse,
@@ -118,6 +121,9 @@ export {
   type SummaryResponse,
   type TerritorySummaryResponse,
   type UpdateProfileRequest,
+  type XpMovement,
+  type XpReason,
+  type XpResponse,
 } from './profile';
 
 export {

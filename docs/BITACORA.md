@@ -14,6 +14,17 @@ Formato:
 
 ---
 
+## 2026-12-14 — Ashley — Destrabar el check `backend` (vulnerabilidad de `Microsoft.Bcl.Cryptography`)
+- Hecho: desde el 10/12 el check `backend` fallaba en el `restore` de todo PR (NU1903 como error) por GHSA-jhxf-6qff-p2jg en `Microsoft.Bcl.Cryptography 10.0.2`, que llega por `JwtBearer` → `Microsoft.IdentityModel.Tokens`. Se fija `10.0.16` en `Directory.Packages.props` con referencia directa en `Terrun.Api.csproj`.
+- Evidencia: `dotnet list package --vulnerable --include-transitive` sin hallazgos; `dotnet format --verify-no-changes`, build `Release` sin advertencias y `dotnet test` con 469 pruebas, 0 errores.
+- Decisiones: D-59.
+- Siguiente paso: tras el merge, Rowlis actualiza #184 y #185 con `development` para que `backend` pase.
+
+## 2026-12-13 — Rowlis — CTZ-57 Nivel y barra de progreso de XP en P-15 (y componente reutilizable para P-09)
+- Hecho: añadidos `fetchMyXp`, `useMyXpQuery` (condicionado a `status === 'authenticated'`) y tipos `XpResponse`/`XpMovement`/`XpReason` en `mobile/src/api/profile.ts`; creado el componente accesible `XpProgressBar` (`mobile/src/profile/XpProgressBar.tsx`) con cálculo puro `computeLevelProgress` basado exclusivamente en `currentLevelXp` y `nextLevelXp` devueltos por `GET /api/v1/me/xp` (sin parámetros de curva fijos en la app) y soporte opcional de insignia `+N XP` para `P-09`; integrado en la tarjeta «Nivel y constancia» de `P-15` (`mobile/app/(tabs)/profile.tsx`) junto con los últimos 5 movimientos de XP traducidos al español (`mobile/src/i18n/es.json`) y estado de error recuperable con reintento.
+- Evidencia: PR en revisión (cierra issue #67); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (`XpProgressBar.test.tsx`, `profile.test.ts`, `myProfile.test.tsx` y `profileSecurityFlow.test.tsx` verificando cero llamadas `/me/xp` tras cerrar sesión y limpieza de caché).
+- Siguiente paso: revisión de Ashley; Jorge reutiliza `XpProgressBar` en `P-09` al construir `CTZ-34`.
+
 ## 2026-12-07 — Jorge — CTZ-44 Pantalla P-13 detalle de zona
 - Hecho: dibujo de la zona en `mobile/src/map/zone/` (proyección de los polígonos `[lon, lat]` de la API corregida por la latitud, sin librería H3; sub-celdas visitadas con relleno y punto; contorno encima con el estilo de cada estado según D-52). Pantalla P-13 en `app/zone/[h3]` con progreso, estado, conquistadores y top 5; estados de cargando, zona no válida (sin llamar a la API), `400`, error con reintentar y `/settings/public` caído. Fechas de solo día (`pointsExpireOn`) sin correrse a la víspera en UTC−4. Hooks `useZoneDetailQuery` y `usePublicSettingsQuery` en `src/api` (carpeta de Rowlis, con su revisión) y bloque `zone` al final de `es.json` (commit aparte). Wireframe actualizado: punto abierto 1 resuelto con #176 («Más activos en los últimos {n} días»).
 - Evidencia: typecheck, lint, formato y 206 pruebas en verde con la caché vacía (nuevas: geometría y máscara, dibujo, textos, API y la pantalla con el router real y un servidor falso). La máscara dibujada coincide con `cellMask` con el mismo orden de bits que el backend (`ZoneMask.Bit`). Verificación visual del dibujo de los 5 estados con Chrome sin ventana. No se probó todavía en un teléfono contra QA.
