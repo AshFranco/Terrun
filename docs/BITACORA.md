@@ -21,7 +21,7 @@ Formato:
   - `npx expo-doctor`: 18/18 comprobaciones sin problemas;
   - `typecheck` y `lint` sin errores; `npx jest` en verde;
   - prueba de humo en Expo Go (emulador Android, código temporal que no está en el PR): abre la base, escribe y lee una fila, y el diario queda en modo WAL.
-- Decisiones: D-65 (propuesta; pendiente de revisión de Ashley).
+- Decisiones: D-68 (propuesta; pendiente de revisión de Ashley; número asignado por Ashley).
 - Siguiente paso: después del merge, el almacenamiento de puntos y la recuperación de la sesión en `feat/CTZ-33-tracker`.
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
