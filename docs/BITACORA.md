@@ -14,6 +14,49 @@ Formato:
 
 ---
 
+## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Aprobación de Diana: D-58, D-62 y fe de erratas
+
+- Hecho: D-58 y D-62 marcadas como aprobadas por Diana (14/12/2026) en `docs/DECISIONES.md`, citando su comentario en la PR #182 (https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831). En `FE-DE-ERRATAS.md`, la fe de erratas queda aprobada completa (correcciones 1 a 12), la corrección 10 recoge su decisión sobre CTZ-92 (queda en P2 y se mantienen el nombre y el lema para la demo académica) y la 12 queda aprobada. El `README.md` de la marca se actualizó igual.
+- Evidencia: el comentario de Diana citado arriba.
+- Decisiones: ninguna nueva. La de CTZ-92 la registra Diana en un PR aparte, con el número D-63 reservado para ella.
+- Siguiente paso: Diana vuelve a aprobar #182 si el push descarta su aprobación; después del merge, rebasar #190 (Saira) sobre `development`.
+
+## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Fe de erratas del manual y estados del territorio
+- Hecho:
+  - Diana cerró #183, así que el manual vigente queda en #182.
+  - `docs/producto/marca/FE-DE-ERRATAS.md` reúne las 11 observaciones de Diana más una nueva (12, el texto de `zone.lost`). La observación 4 ya estaba corregida en el PDF del 30/11.
+  - La fe de erratas incluye la equivalencia entre los tokens del manual y los de `mobile/src/theme/tokens.ts`, y la tabla de estados del mapa con los valores de `ZoneStatus` y su orden en el API (LLD §3.3, D-43).
+  - No se tocó el PDF.
+- Evidencia:
+  - Búsqueda de texto en el PDF: «a pie» solo aparece en la p. 4 (en las pp. 6, 11 y 33 es «pieza»). Las referencias a una herramienta de programación están en las pp. 25 y 35.
+  - `ZoneStatus` en `mobile/src/api/schema.d.ts`.
+- Decisiones: D-62 (estados del territorio en el dibujo), propuesta por Jorge y pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Visto bueno de Diana a la fe de erratas y a D-62.
+  - Aplicar D-62 en #181 (los puntos pasan a `conquered`; `owned_by_me` lleva doble borde y reloj).
+  - Regenerar el PDF (v0.8).
+
+## 2026-12-14 — Ashley — CTZ-17 Bloqueo mutuo al aceptar consentimientos en paralelo
+- Hecho: `POST /me/consents` respondía 500 de vez en cuando si llegaban varias aceptaciones simultáneas del mismo corredor. La causa es un bloqueo mutuo de PostgreSQL (`40P01`) en `uk_consent_user_id_legal_document_id`: cada petición insertaba sus documentos en un solo lote, y dos lotes podían esperarse entre sí. El servicio solo atrapaba el choque de duplicados (`23505`). Ahora `LegalConsentService.AcceptAsync` guarda un consentimiento por transacción, así una transacción nunca espera por una segunda fila; si otra petición ya guardó el mismo consentimiento, el choque de duplicados se ignora porque ya está registrado. Se quita el ciclo de reintentos.
+- Evidencia: lo detectó Jorge en el CI de #182 (`LegalEndpointsTests.AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument`, 500 en 1 de 6 peticiones; el registro muestra `40P01 deadlock detected`). Repitiendo esa prueba 200 veces en un mismo contenedor: 6 fallos antes del cambio y 0 después, en dos corridas. Formato, build `Release` y 469 pruebas en verde.
+- Siguiente paso: liberar el arreglo a producción con la próxima liberación. Solo afecta a aceptaciones simultáneas del mismo corredor, así que no frena la liberación en curso.
+
+## 2026-12-14 — Ashley — CTZ-33 Ajustes de auto-pausa en `/settings/public`
+- Hecho: la auto-pausa del LLD §5.1 usaba tres valores y solo uno estaba en `system_setting`. Se agregan `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos, con la migración `AddAutoPauseTimingSettings`. `/settings/public` los devuelve en `activity` como `autoPauseDelayS` y `autoResumeSpeedMps`. LLD v1.33 (§2.4, §3.2 y §5.1) y tipos de la app regenerados desde el OpenAPI local.
+- Evidencia: pruebas de `/settings/public` y de la semilla (28 parámetros, lista de públicos) actualizadas. Formato, build `Release` y 469 pruebas en verde; `npm run typecheck` en `mobile/` sin errores.
+- Siguiente paso: Jorge lee los tres valores de `/settings/public` en el tracker (CTZ-33) y quita las constantes de respaldo.
+
+## 2026-12-14 — Ashley — CTZ-53 Primera liberación a producción
+- Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
+- Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
+- Siguiente paso: la verificación de QA de lo liberado (Rangelis y Jaime, D-60); los arreglos #192 y #193 van en la próxima liberación.
+
+## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
+- Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
+- Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.
+- Decisiones: D-61 (se cierra caminando; no se repite corriendo).
+- Siguiente paso: CTZ-33 (tracker) y CTZ-34 (cola de subida); CTZ-29 con más teléfonos.
+
 ## 2026-12-14 — Ashley — Destrabar el check `backend` (vulnerabilidad de `Microsoft.Bcl.Cryptography`)
 - Hecho: desde el 10/12 el check `backend` fallaba en el `restore` de todo PR (NU1903 como error) por GHSA-jhxf-6qff-p2jg en `Microsoft.Bcl.Cryptography 10.0.2`, que llega por `JwtBearer` → `Microsoft.IdentityModel.Tokens`. Se fija `10.0.16` en `Directory.Packages.props` con referencia directa en `Terrun.Api.csproj`.
 - Evidencia: `dotnet list package --vulnerable --include-transitive` sin hallazgos; `dotnet format --verify-no-changes`, build `Release` sin advertencias y `dotnet test` con 469 pruebas, 0 errores.
@@ -29,6 +72,29 @@ Formato:
 - Hecho: añadida la capa de API tipada en `mobile/src/api/feed.ts` (`fetchFeed`, `useFeedQuery` con paginación infinita por cursor de 20 elementos) y `mobile/src/api/notifications.ts` (`fetchNotifications`, `fetchUnreadNotificationsCount`, `markNotificationRead` con validación estricta UUID y `encodeURIComponent`, `markAllNotificationsRead`, hooks de consulta con `enabled: status === 'authenticated'` y mutaciones con actualización inmediata de caché e invalidación); componentes y formateadores en `mobile/src/feed/` (`FeedItemCard`, `NotificationCard`, etiquetas en español para los 5 tipos de evento del muro y los 13 tipos de `NotificationType`, aviso dinámico de recorte de privacidad desde `route.properties.trimM` sin valores fijos, y `resolveNotificationTarget` con validación estricta de UUID y de índice H3 de 15 hex para bloquear redirecciones no confiables en `notification.data`); pantallas `P-14` (`mobile/app/(tabs)/feed.tsx`) y `P-27` (`mobile/app/notifications.tsx`) y textos en `mobile/src/i18n/es.json`.
 - Evidencia: PR en revisión (cierra issue #77); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (27 suites, 182 pruebas) incluyendo las nuevas suites `feedNotifications.test.ts` y `feedAndNotifications.test.tsx` con router real (`renderRouter`: redirección de enlaces profundos sin sesión o con sesión vencida con cero llamadas, los 5 tipos del muro, paginación por cursor en muro y notificaciones, contador de no leídas, marcar individual y marcar todas como leídas, bloqueo de `activityId`/`h3` maliciosos, saneamiento de errores sin filtrar `detail` y purga de caché al cerrar sesión).
 - Siguiente paso: revisión de Ashley y Jorge; cuando Jorge tenga el mapa listo, conectar la miniatura de ruta recortada en `feed-activity-route-slot-*` de `P-14`.
+
+## 2026-12-07 — Jorge — CTZ-63 Ícono, splash y archivos de marca
+- Hecho:
+  - Revisión de los zips de marca de Descargas:
+    - `TERRUN_kit_de_marca_SeisDeSiete_SVG_PNG.zip` es una copia de `TERRUN_kit.zip`.
+    - `TERRUN_kit_de_marca_SVG_PNG.zip` es una versión anterior.
+    - `terrun_marca_referencia.zip` coincide con el manual: wordmark de esquinas achaflanadas y variantes claras en `#006B96`.
+  - La referencia queda en `docs/producto/marca/`, sin el kit viejo. El README dice qué archivos usa la app y de dónde salen.
+  - `mobile/assets/`:
+    - `icon.png`, `adaptive-icon-foreground.png` y `favicon.png` son copias exactas.
+    - `splash-icon.png` se generó desde `terrun_isotipo_oscuro.svg`, con los colores exactos.
+  - `app.json`: `icon`, `android.adaptiveIcon` (primer plano y color `#0B0D12`), `web.favicon` y el plugin `expo-splash-screen`.
+  - Dependencia `expo-splash-screen ~31.0.13` (D-58).
+- Evidencia:
+  - `npx expo config` resuelve las cuatro rutas.
+  - `expo prebuild --platform android` en una copia temporal genera el ícono adaptativo y el splash sobre `#0B0D12` en todas las densidades.
+  - typecheck, lint y 165 pruebas en verde (en la primera corrida falló 1 prueba que no se repitió en las dos siguientes; el cambio no toca código).
+- Decisiones: D-58, propuesta por Jorge y pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Aviso al grupo: `app.json`, `package.json` y `package-lock.json` son compartidos.
+  - PR #182 abierto contra `development`.
+  - Ver el ícono y el splash en un build `preview` de EAS (Expo Go no muestra el splash real).
+  - El ícono de notificación va con CTZ-64.
 
 ## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
 - Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).

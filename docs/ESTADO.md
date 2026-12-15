@@ -27,7 +27,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⛔ **CTZ-94** (S6) Barrios. *Bloqueada por CTZ-93 (Diana): faltan los límites de los 6 barrios.*
 - 👀 **CTZ-105** Foto de perfil (PR #159, D-50): **funcionando en QA con R2** (bucket `terrun-photos-qa`, acceso público por r2.dev); subida real verificada el 30/11. Falta la verificación de QA. La necesita CTZ-24.
 - 👀 **CTZ-53** (S4) Producción (D-51): `terrun-api-prod` en línea (https://terrun-api-prod.onrender.com, `Healthy`) sobre el proyecto de Neon `terrun-prod`; bucket R2 `terrun-photos`; procedimiento en `docs/06-PRODUCCION.md`. R2 y correo (Resend) cargados. *Falta solo la primera liberación de `development` a `main` (D-27).*
-- ⬜ **CTZ-63** (S4, con Jorge) Perfiles EAS e instalador. *Depende de que la app exista.*
+- 🔄 **CTZ-63** (S4, con Jorge) Perfiles EAS e instalador. *Depende de que la app exista.* Parte de Jorge: ícono, ícono adaptativo, favicon y splash en `mobile/assets/` y `app.json`, con la marca en `docs/producto/marca/` (D-58, aprobada por Diana el 14/12). PR #182 en revisión. Faltan los perfiles `qa` y `prod` (Ashley).
 - ✅ **Resend** configurado en QA y producción: dominio `terrun-info.com` verificado (DKIM, SPF en `send`, DMARC `p=none`), envío por `smtp.resend.com:2587` desde `no-reply@terrun-info.com`.
 - ⬜ Revisar los PR de backend de Rowlis: **CTZ-15**, **CTZ-52**, **CTZ-69**, **CTZ-42**.
 - ✅ Check `mobile` obligatorio en `development` y `main` (D-49). ⬜ Pedir al front que atienda las 10 alertas de Dependabot (todas de `mobile/package-lock.json`).
@@ -39,7 +39,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ CTZ-25, CTZ-26, CTZ-27 y CTZ-37 (catálogo de logros y retos, ya cargado en el backend).
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- ➡️ 🔄 **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Es el hito del 20/11, sin cumplir.** Bloquea CTZ-29 y CTZ-33. *Dependencias (#163) y pantalla de prueba e informe (#166, `docs/qa/06-GPS-SEGUNDO-PLANO.md`) mergeados; falta el build `preview` con esos cambios y la prueba de 1 hora en un teléfono real, verificada por alguien distinto de Jorge.*
+- ✅ **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Cumple RNF-02** (D-61): prueba de Rangelis del 13/12 en un Samsung Galaxy A14 5G, 65 min sin errores, batería del 95 % al 90 %. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`. *Desbloquea CTZ-33 y CTZ-34; CTZ-29 sigue con más teléfonos.*
 - ➡️ ⬜ **CTZ-09** Configuración de `expo-location` + `TaskManager` y MapLibre, con Rowlis.
 - ➡️ ⬜ **CTZ-33** (S2) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano.
 - ➡️ ⬜ **CTZ-34** (S2) Cola de subida con reintentos y P-09 (el backend devuelve `xpEarned`, `newZones` y el territorio de la actividad).

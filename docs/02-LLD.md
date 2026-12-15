@@ -2,8 +2,8 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.32
-fecha: 29 de noviembre de 2026
+version: 1.33
+fecha: 14 de diciembre de 2026
 ---
 
 # Control del documento
@@ -21,6 +21,7 @@ fecha: 29 de noviembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.33 | 14/12/2026 | Auto-pausa (CTZ-33): `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos en `/settings/public` como `autoPauseDelayS` y `autoResumeSpeedMps`, para que la app no escriba los valores de §5.1 | Ashley |
 | 1.32 | 02/12/2026 | Parámetros públicos (CTZ-44): `/settings/public` expone `territory.ownershipWindowDays` para que la app muestre la ventana del dominio sin escribir el número | Ashley |
 | 1.31 | 30/11/2026 | Producción (CTZ-53, D-51): `terrun-api-prod` + proyecto Neon `terrun-prod`, trabajos programados en los dos ambientes | Ashley |
 | 1.30 | 30/11/2026 | Foto (CTZ-105): `503` también cuando R2 rechaza las llaves o no responde | Ashley |
@@ -274,6 +275,8 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `activity.max_points` | 30000 | Máximo de puntos por actividad |
 | `activity.max_duration_h` | 24 | Duración máxima de una actividad, en horas (D-34); público |
 | `activity.auto_pause_speed_mps` | 0.5 | Umbral de auto-pausa (lo usa la app) |
+| `activity.auto_pause_delay_s` | 10 | Segundos por debajo de `activity.auto_pause_speed_mps` antes de pausar (lo usa la app); público |
+| `activity.auto_resume_speed_mps` | 1.0 | Velocidad por encima de la cual se reanuda una auto-pausa, en m/s (lo usa la app); público |
 | `xp.per_km` | 10 | XP por kilómetro |
 | `xp.conquest` | 50 | XP por zona conquistada |
 | `xp.ownership` | 30 | XP por obtener el dominio |
@@ -568,7 +571,7 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 
 - **GET `/legal/current`** (público): `200` con la versión vigente de cada tipo, ordenada `terms`, `privacy`: `[{ "id", "type", "version", "url", "effectiveFrom" }]`. Vigente = la de `effective_from` más reciente que ya llegó según el reloj del servidor; una versión publicada para el futuro no aparece hasta su fecha. Es el mismo criterio que exige `POST /auth/register`.
 - **POST `/me/consents`** (P-32, con token): `{ "legalDocumentIds": ["..."], "appVersion"? }`, de 1 a 10 ids, `appVersion` hasta 20 caracteres. Solo se aceptan las versiones **vigentes**: un id inexistente, futuro o ya superado por otra versión responde `400 VALIDATION_ERROR` en `errors.legalDocumentIds`. Guarda una fila de `consent` por documento con `method = settings`, la hora del servidor, `appVersion` y la IP. Es idempotente: un documento ya aceptado conserva su evidencia original (método, hora, versión de la app e IP) y no se duplica, también cuando llegan varias peticiones a la vez. `200` con `[{ "legalDocumentId", "type", "version", "acceptedAt", "method", "appVersion" }]` de los documentos pedidos.
-- **GET `/settings/public`** (público, P-08 y la app en general): `200` con los parámetros `is_public` agrupados por dominio: `{ "territory": { "zoneResolution", "conquestThreshold", "ownershipWindowDays" }, "activity": { "maxPoints", "maxDurationH", "autoPauseSpeedMps" }, "xp": { "levelCurve": { "base", "exponent" } }, "privacy": { "routeTrimM" } }`. Nunca expone `anticheat.*` ni otro parámetro privado. Hacer público un parámetro nuevo exige agregarlo a este contrato (una prueba compara la lista con las filas `is_public` de la semilla).
+- **GET `/settings/public`** (público, P-08 y la app en general): `200` con los parámetros `is_public` agrupados por dominio: `{ "territory": { "zoneResolution", "conquestThreshold", "ownershipWindowDays" }, "activity": { "maxPoints", "maxDurationH", "autoPauseSpeedMps", "autoPauseDelayS", "autoResumeSpeedMps" }, "xp": { "levelCurve": { "base", "exponent" } }, "privacy": { "routeTrimM" } }`. Nunca expone `anticheat.*` ni otro parámetro privado. Hacer público un parámetro nuevo exige agregarlo a este contrato (una prueba compara la lista con las filas `is_public` de la semilla).
 
 **GET `/zones?bbox=-69.95,18.44,-69.88,18.50`**
 
@@ -825,7 +828,7 @@ queued ──online──▶ uploading ──202──▶ uploaded ──poll─
 uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10 min)
 ```
 
-- **Auto-pausa:** velocidad por debajo de 0,5 m/s durante 10 s → pausa; por encima de 1 m/s → reanuda. Cada pausa abre un `segment` nuevo.
+- **Auto-pausa:** velocidad por debajo de `activity.auto_pause_speed_mps` (0,5 m/s) durante `activity.auto_pause_delay_s` (10 s) → pausa; por encima de `activity.auto_resume_speed_mps` (1 m/s) → reanuda. La app lee los tres de `/settings/public`. Cada pausa abre un `segment` nuevo.
 - **Frecuencia del GPS:** precisión `BestForNavigation`, intervalo de 2 s o distancia de 5 m.
 - **Android:** servicio en primer plano con la notificación "Trackeando carrera · 3,2 km · 18:45" y permiso de ubicación *mientras se usa*.
 - **iOS:** `UIBackgroundModes: location`, indicador azul de ubicación y `pausesUpdatesAutomatically = false` durante el trackeo.

@@ -3850,6 +3850,10 @@ export interface components {
             maxDurationH: number;
             /** Format: double */
             autoPauseSpeedMps: number;
+            /** Format: int32 */
+            autoPauseDelayS: number;
+            /** Format: double */
+            autoResumeSpeedMps: number;
         };
         ActivityResponse: {
             /** Format: uuid */
