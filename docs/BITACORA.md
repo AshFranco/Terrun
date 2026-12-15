@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-15 — Rowlis — CTZ-72 Pantallas P-24 logros y racha y P-25/P-26 retos deportivos
+- Hecho: implementada `CTZ-72` dividida en 3 PRs pequeños siguiendo `CONTRIBUTING.md`: (1/3, PR #196) cliente API tipado y hooks en `mobile/src/api/achievements.ts` y `mobile/src/api/challenges.ts` con validación estricta de UUID, consultas condicionadas a sesión y actualización/invalidación de caché; (2/3, PR #197) pantalla `P-24` (`mobile/app/achievements.tsx`) reutilizando `XpProgressBar`, tarjeta de racha semanal desde `/me`, filtros por categoría y barras de progreso accesibles; (3/3) pantallas `P-25` (`mobile/app/challenges.tsx`) con pestañas `active`/`upcoming`/`finished` y `P-26` (`mobile/app/challenge/[id].tsx`) con progreso, inscripción/abandono (`POST`/`DELETE /enrollment`), clasificación (`/standings`) y validación estricta de UUID en enlaces profundos, accesibles desde `P-15` (`mobile/app/(tabs)/profile.tsx`), sin usos de `fontWeight` (compatible con #190).
+- Evidencia: PRs #196, #197 y PR 3/3 (cierra issue #85); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (29 suites, 185 pruebas) incluyendo `gamification.test.tsx`, `achievementsScreen.test.tsx` y `challengesScreens.test.tsx` con router real (`renderRouter`: redirección sin sesión con cero llamadas, rechazo sin red de IDs malformados / *path traversal*, inscripción y abandono, errores `422` saneados y purga de caché al cerrar sesión).
+- Siguiente paso: revisión de Ashley y Jorge sobre #196 → #197 → PR 3/3; desbloquea `CTZ-73` (Diana) y `CTZ-74` (Rangelis y Jaime).
+
 ## 2026-12-14 — Jorge — CTZ-10 Cargar Saira en la app
 
 - Hecho: `@expo-google-fonts/saira` con solo los pesos 400, 500, 700 y 800 (`mobile/src/theme/brandFonts.ts`); `app/_layout.tsx` mantiene la splash hasta que cargan y, si fallan, abre con la fuente del sistema. Los tokens devuelven solo `fontFamily` (`typography.font.<peso>` nuevo; se quita `typography.weight` y `brandFontEnabled`). Seis estilos que cambiaban solo `fontWeight` (chips seleccionados y casillas de Rowlis, cabecera y etiquetas de pestañas) pasan a `typography.font.*`. Se agrega `expo-asset` (`expo-splash-screen` ya entró con #182).

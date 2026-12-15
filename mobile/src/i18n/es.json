@@ -252,6 +252,7 @@
     "deltaActivitiesLine": "Diferencia de actividades: {{delta}}",
     "actionsTitle": "Accesos directos",
     "achievementsAction": "Logros y racha",
+    "challengesAction": "Retos deportivos",
     "historyAction": "Historial de actividades",
     "editProfileAction": "Editar perfil",
     "preferencesAction": "Preferencias",
@@ -423,6 +424,41 @@
       "consistency": "Constancia",
       "social": "Social",
       "special": "Especial"
+    }
+  },
+  "challenges": {
+    "title": "Retos deportivos",
+    "subtitle": "Inscríbete a retos activos y suma progreso automáticamente tras cada carrera.",
+    "back": "Volver",
+    "xpBadge": "+{{xp}} XP",
+    "enrolledBadge": "Inscrito",
+    "completedBadge": "Completado",
+    "goalLabel": "Meta",
+    "goalLine": "Meta: {{goal}}",
+    "participantsLabel": "Participantes",
+    "participantsLine": "{{count}} participantes",
+    "datesRange": "Del {{start}} al {{end}}",
+    "myProgressTitle": "Mi progreso",
+    "completedBanner": "¡Reto completado! Ya recibiste la recompensa de XP.",
+    "enrollAction": "Unirme al reto",
+    "leaveAction": "Abandonar reto",
+    "standingsTitle": "Clasificación",
+    "standingsEmpty": "Aún no hay corredores visibles en la clasificación.",
+    "invalidId": "El identificador del reto no es válido.",
+    "loading": "Cargando retos…",
+    "loadingDetail": "Cargando detalle del reto…",
+    "retry": "Reintentar",
+    "emptyTitle": "No hay retos en esta pestaña",
+    "emptySubtitle": "Vuelve pronto o cambia de pestaña para ver otros retos disponibles.",
+    "statuses": {
+      "active": "Activos",
+      "upcoming": "Próximos",
+      "finished": "Finalizados"
+    },
+    "metrics": {
+      "activities": "{{count}} carreras",
+      "zonesConquered": "{{count}} zonas conquistadas",
+      "zonesOwned": "{{count}} zonas dominadas"
     }
   },
   "errors": {
