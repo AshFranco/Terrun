@@ -251,6 +251,7 @@
     "deltaDistanceLine": "Diferencia de distancia: {{delta}}",
     "deltaActivitiesLine": "Diferencia de actividades: {{delta}}",
     "actionsTitle": "Accesos directos",
+    "achievementsAction": "Logros y racha",
     "historyAction": "Historial de actividades",
     "editProfileAction": "Editar perfil",
     "preferencesAction": "Preferencias",
@@ -399,6 +400,30 @@
     "title": "Preferencias",
     "subtitle": "Configura unidades, visibilidad por defecto, auto-pausa y avisos (CTZ-54).",
     "backToProfile": "Volver a mi perfil"
+  },
+  "achievements": {
+    "title": "Logros y racha",
+    "back": "Volver",
+    "summary": "{{earned}} de {{total}} logros desbloqueados",
+    "streakTitle": "Racha semanal",
+    "currentStreakLabel": "Racha actual",
+    "longestStreakLabel": "Mejor racha",
+    "xpBadge": "+{{xp}} XP",
+    "earnedStatus": "Desbloqueado",
+    "earnedOn": "Desbloqueado · {{date}}",
+    "pendingStatus": "Pendiente",
+    "loading": "Cargando logros…",
+    "retry": "Reintentar",
+    "emptyTitle": "Sin logros en esta categoría",
+    "emptySubtitle": "Completa tus próximas carreras para desbloquear medallas y sumar XP.",
+    "categories": {
+      "all": "Todas",
+      "distance": "Distancia",
+      "territory": "Territorio",
+      "consistency": "Constancia",
+      "social": "Social",
+      "special": "Especial"
+    }
   },
   "errors": {
     "VALIDATION_ERROR": "Revisa los campos marcados e inténtalo de nuevo.",
