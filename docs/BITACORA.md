@@ -22,7 +22,8 @@ Formato:
   - Primera implementación en memoria (`memoryRecordingStore.ts`). Las pruebas de contrato (`recordingStore.contract.ts`) servirán también para la versión SQLite.
   - Todavía no está acoplado a `expo-sqlite` (espera el PR #191).
   - Sin claves nuevas en `es.json`: el módulo no muestra texto.
-- Evidencia: commits `3d0336b` y `96aebd3` en `feat/CTZ-33-tracker` (sin subir). `npx jest` completo: 28 suites, 204 pruebas en verde. `typecheck` y `lint` sin errores.
+  - Valores de respaldo de la auto-pausa en un solo archivo, `mobile/src/recording/autoPauseFallback.ts`, con referencia a LLD §5.1: por debajo de 0,5 m/s durante 10 s, pausa; por encima de 1 m/s, reanuda. Se comprobó que el LLD tiene los tres valores en §5.1. Solo el 0,5 tiene parámetro en `system_setting` (`activity.auto_pause_speed_mps`, servido por `/settings/public`); los 10 s y el 1 m/s no lo tienen, y Ashley decide si pasan a serlo. Las pruebas usan estos valores en vez de repetirlos.
+- Evidencia: commits `3d0336b`, `96aebd3` y `b3694ee` en `feat/CTZ-33-tracker` (sin subir). `npx jest` completo: 28 suites, 205 pruebas en verde. `typecheck` y `lint` sin errores.
 - Decisiones: ninguna.
 - Siguiente paso: implementación SQLite del contrato cuando entre #191; pantalla P-08 cuando entren #190 y #191. La rama no se sube hasta que entren las dependencias.
 
