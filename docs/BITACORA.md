@@ -36,6 +36,11 @@ Formato:
   - Aplicar D-62 en #181 (los puntos pasan a `conquered`; `owned_by_me` lleva doble borde y reloj).
   - Regenerar el PDF (v0.8).
 
+## 2026-12-14 — Ashley — CTZ-17 Bloqueo mutuo al aceptar consentimientos en paralelo
+- Hecho: `POST /me/consents` respondía 500 de vez en cuando si llegaban varias aceptaciones simultáneas del mismo corredor. La causa es un bloqueo mutuo de PostgreSQL (`40P01`) en `uk_consent_user_id_legal_document_id`: cada petición insertaba sus documentos en un solo lote, y dos lotes podían esperarse entre sí. El servicio solo atrapaba el choque de duplicados (`23505`). Ahora `LegalConsentService.AcceptAsync` guarda un consentimiento por transacción, así una transacción nunca espera por una segunda fila; si otra petición ya guardó el mismo consentimiento, el choque de duplicados se ignora porque ya está registrado. Se quita el ciclo de reintentos.
+- Evidencia: lo detectó Jorge en el CI de #182 (`LegalEndpointsTests.AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument`, 500 en 1 de 6 peticiones; el registro muestra `40P01 deadlock detected`). Repitiendo esa prueba 200 veces en un mismo contenedor: 6 fallos antes del cambio y 0 después, en dos corridas. Formato, build `Release` y 469 pruebas en verde.
+- Siguiente paso: liberar el arreglo a producción con la próxima liberación. Solo afecta a aceptaciones simultáneas del mismo corredor, así que no frena la liberación en curso.
+
 ## 2026-12-14 — Ashley — CTZ-53 Primera liberación a producción
 - Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
 - Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
