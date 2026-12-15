@@ -198,7 +198,7 @@ function createStyles(colors: ColorPalette) {
     },
     periodChipTextSelected: {
       color: colors.brand.onPrimary,
-      fontWeight: typography.weight.bold,
+      ...typography.font.bold,
     },
     centeredBox: {
       alignItems: 'center',
@@ -251,7 +251,7 @@ function createStyles(colors: ColorPalette) {
     comparisonTitle: {
       ...typography.scale.label,
       color: colors.text.primary,
-      fontWeight: typography.weight.bold,
+      ...typography.font.bold,
     },
     comparisonText: {
       ...typography.scale.body,

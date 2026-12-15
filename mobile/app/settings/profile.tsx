@@ -484,7 +484,7 @@ function createStyles(colors: ColorPalette) {
     },
     sexChipTextSelected: {
       color: colors.brand.onPrimary,
-      fontWeight: typography.weight.bold,
+      ...typography.font.bold,
     },
     privacyRow: {
       flexDirection: 'row',
@@ -510,7 +510,7 @@ function createStyles(colors: ColorPalette) {
     checkGlyph: {
       ...typography.scale.label,
       color: colors.brand.onPrimary,
-      fontWeight: typography.weight.bold,
+      ...typography.font.bold,
     },
     privacyText: {
       ...typography.scale.body,
