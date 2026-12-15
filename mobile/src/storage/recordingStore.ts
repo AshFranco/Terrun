@@ -4,7 +4,7 @@
  * the session can be rebuilt on reopen.
  *
  * This is the interface only. `createMemoryRecordingStore` implements it for tests; the SQLite
- * version (D-65) implements the same contract and must pass `recordingStore.contract.ts`.
+ * version (D-68) implements the same contract and must pass `recordingStore.contract.ts`.
  *
  * The API is synchronous on purpose: expo-sqlite's synchronous calls make "written before the
  * next fix arrives" a guarantee instead of a race.
