@@ -13,7 +13,8 @@
 
 export type RecordingState = 'idle' | 'recording' | 'paused' | 'finished';
 
-export type PauseReason = 'manual' | 'auto';
+/** `interrupted`: the OS killed the app mid-run; the runner chooses to resume or finish. */
+export type PauseReason = 'manual' | 'auto' | 'interrupted';
 
 /** Auto-pause thresholds. None is fixed in code: the caller passes them in. */
 export type AutoPauseSettings = {
@@ -53,6 +54,8 @@ export type RecordingSession = {
   nextSeq: number;
   /** When the current recording span began (null unless recording). */
   spanStartedAt: number | null;
+  /** When the current pause began (null unless paused). */
+  pausedAt: number | null;
   /** Milliseconds of moving time in spans already closed. */
   closedMovingMs: number;
   /** Last moment the runner was moving, used by auto-pause. */
@@ -77,6 +80,7 @@ export function createRecordingSession(): RecordingSession {
     segment: 0,
     nextSeq: 0,
     spanStartedAt: null,
+    pausedAt: null,
     closedMovingMs: 0,
     lastMovingAt: null,
     lastPoint: null,
@@ -116,6 +120,7 @@ export function resumeRecording(session: RecordingSession, now: number): Recordi
     pauseReason: null,
     segment: session.segment + 1,
     spanStartedAt: now,
+    pausedAt: null,
     lastMovingAt: now,
     lastPoint: null,
   };
@@ -126,7 +131,28 @@ export function finishRecording(session: RecordingSession, now: number): Recordi
     return session;
   }
   const closed = session.state === 'recording' ? closeSpan(session, now, null) : session;
-  return { ...closed, state: 'finished', pauseReason: null, endedAt: now };
+  // After a forced close the run ended when the app died, not when the runner chose to finish.
+  const endedAt =
+    closed.pauseReason === 'interrupted' && closed.pausedAt !== null ? closed.pausedAt : now;
+  return { ...closed, state: 'finished', pauseReason: null, pausedAt: null, endedAt };
+}
+
+/**
+ * Restores a session read back from local storage after the OS killed the app (LLD §5.1). A
+ * session that was recording or paused becomes paused as `interrupted`, closed at the last thing
+ * stored (the last point, or the start of the span), so the time the app was dead is neither
+ * moving time nor auto-resumed. The screen then offers to resume or finish.
+ */
+export function interruptRecording(session: RecordingSession): RecordingSession {
+  if (session.state === 'paused') {
+    return { ...session, pauseReason: 'interrupted' };
+  }
+  if (session.state !== 'recording') {
+    return session;
+  }
+  const stoppedAt =
+    session.lastPoint?.recordedAt ?? session.spanStartedAt ?? session.startedAt ?? 0;
+  return closeSpan(session, stoppedAt, 'interrupted');
 }
 
 /**
@@ -225,6 +251,7 @@ function closeSpan(
     pauseReason: reason,
     closedMovingMs: session.closedMovingMs + spanMs,
     spanStartedAt: null,
+    pausedAt: endedAt,
   };
 }
 

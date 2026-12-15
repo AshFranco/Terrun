@@ -3,6 +3,7 @@ import {
   createRecordingSession,
   finishRecording,
   haversineDistanceM,
+  interruptRecording,
   liveMetrics,
   pauseRecording,
   resumeRecording,
@@ -241,5 +242,66 @@ describe('auto-pause', () => {
     // 1.5 m/s is moving with the default 0.5 m/s threshold but slow with 2 m/s.
     session = feed(session, [fix(2, 1, 1.5), fix(5, 2, 1.5)], strict).session;
     expect(session).toMatchObject({ state: 'paused', pauseReason: 'auto' });
+  });
+});
+
+describe('recovery after a forced close (LLD §5.1)', () => {
+  it('pauses a recording session at its last stored point, so dead time is not moving time', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = feed(session, [fix(2, 1), fix(4, 2), fix(6, 3)]).session;
+
+    const recovered = interruptRecording(session);
+    expect(recovered).toMatchObject({
+      state: 'paused',
+      pauseReason: 'interrupted',
+      pausedAt: s(6),
+    });
+    // Reopened an hour later: still 6 s of moving time.
+    expect(liveMetrics(recovered, s(3600)).movingTimeS).toBe(6);
+  });
+
+  it('closes at the start of the span when no point arrived after resuming', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = resumeRecording(pauseRecording(session, s(10)), s(40));
+
+    const recovered = interruptRecording(session);
+    expect(recovered).toMatchObject({ pausedAt: s(40) });
+    expect(liveMetrics(recovered, s(500)).movingTimeS).toBe(10);
+  });
+
+  it('marks a paused session as interrupted without touching its times', () => {
+    const paused = pauseRecording(startRecording(createRecordingSession(), s(0)), s(30));
+    expect(interruptRecording(paused)).toMatchObject({
+      pauseReason: 'interrupted',
+      pausedAt: s(30),
+    });
+  });
+
+  it('does not resume an interrupted session by moving', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = interruptRecording(feed(session, [fix(2, 1)]).session);
+    const result = applyLocation(session, fix(100, 5, 4), settings);
+    expect(result.point).toBeNull();
+    expect(result.session.state).toBe('paused');
+  });
+
+  it('resumes in a new segment when the runner chooses to', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = interruptRecording(feed(session, [fix(2, 1)]).session);
+    session = resumeRecording(session, s(100));
+    expect(session).toMatchObject({ state: 'recording', segment: 1, pauseReason: null });
+  });
+
+  it('finishes at the moment the app died, not when the runner chooses to finish', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = interruptRecording(feed(session, [fix(2, 1), fix(8, 2)]).session);
+    expect(finishRecording(session, s(7200))).toMatchObject({ state: 'finished', endedAt: s(8) });
+  });
+
+  it('leaves idle and finished sessions as they are', () => {
+    const idle = createRecordingSession();
+    expect(interruptRecording(idle)).toBe(idle);
+    const finished = finishRecording(startRecording(idle, s(0)), s(5));
+    expect(interruptRecording(finished)).toBe(finished);
   });
 });
