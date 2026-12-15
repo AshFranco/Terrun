@@ -14,6 +14,24 @@ Formato:
 
 ---
 
+## 2026-12-14 — Jorge — CTZ-33 Máquina de estados del tracker
+
+- Hecho: `mobile/src/recording/recordingSession.ts`, la sesión de grabación como máquina de estados pura (`idle → recording ↔ paused → finished`, LLD §5.1). Hace cinco cosas:
+  - numera los puntos (`seq`) y abre un segmento nuevo en cada pausa, con los mismos campos que `GpsPointRequest`;
+  - auto-pausa tras el tiempo de espera por debajo del umbral, evaluada al llegar cada punto y también con un `tick` periódico, porque con el filtro de 5 m un corredor detenido deja de recibir puntos;
+  - reanuda por encima de la velocidad de reanudación;
+  - no cuenta la espera previa a la auto-pausa como tiempo en movimiento;
+  - calcula distancia, tiempo en movimiento y ritmo medio en vivo (solo para mostrar).
+
+  Los umbrales entran como parámetros (`AutoPauseSettings`), sin valores fijos.
+- Evidencia: `recordingSession.test.ts`, 17 pruebas en verde; `npx jest src/recording` 41/41; `typecheck` y `lint` sin errores. Sin PR todavía.
+- También: boceto de baja fidelidad de P-08 en `docs/producto/wireframes/P-08-tracker.{md,svg,png}`. Jorge pasó el `.md` y el `.svg`; el `.png` se generó desde ese `.svg` con Chrome sin interfaz, porque no llegó el adjunto.
+- Decisiones: ninguna nueva. Respuestas de Jorge:
+  - los 10 s y el 1 m/s siguen como parámetros y decide Ashley;
+  - `expo-sqlite` va en un PR aparte con su decisión propuesta;
+  - el chip «Zona actual» queda fuera de CTZ-33 (falta el OK de Diana, pero no bloquea).
+- Siguiente paso: almacenamiento en SQLite cuando entre `expo-sqlite`; después, la tarea en segundo plano y la pantalla P-08. La rama no se sube todavía.
+
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 - Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.
