@@ -46,6 +46,11 @@ Formato:
 - Evidencia: pruebas de `/settings/public` y de la semilla (28 parámetros, lista de públicos) actualizadas. Formato, build `Release` y 469 pruebas en verde; `npm run typecheck` en `mobile/` sin errores.
 - Siguiente paso: Jorge lee los tres valores de `/settings/public` en el tracker (CTZ-33) y quita las constantes de respaldo.
 
+## 2026-12-14 — Ashley — CTZ-53 Primera liberación a producción
+- Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
+- Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
+- Siguiente paso: la verificación de QA de lo liberado (Rangelis y Jaime, D-60); los arreglos #192 y #193 van en la próxima liberación.
+
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 - Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.
