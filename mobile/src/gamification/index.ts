@@ -6,3 +6,10 @@ export {
   formatAchievementProgressText,
   type AchievementFilterCategory,
 } from './achievementLabels';
+export { ChallengeCard, type ChallengeCardProps } from './ChallengeCard';
+export {
+  CHALLENGE_STATUS_TABS,
+  computeChallengeRatio,
+  formatChallengeMetricValue,
+  formatChallengeStatusLabel,
+} from './challengeLabels';
