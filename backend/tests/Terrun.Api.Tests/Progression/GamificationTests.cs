@@ -75,8 +75,9 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
         Assert.Equal(await _app.QueryAsync(db => db.XpTransactions.Where(t => t.ActivityId == activity.Id).SumAsync(t => t.Amount, Ct)), processed.XpEarned);
         Assert.True(processed.XpEarned > 175);
 
-        // Another activity does not pay the same medals again
-        await RunAtNoonAsync(_a.Token, daysAgo: 1);
+        // Another activity does not pay the same medals again. Same day, two hours later: a day in another ISO week (a
+        // Tuesday run puts "two days ago" on Sunday and "yesterday" on Monday) would also unlock the two-week streak
+        await RunAtNoonAsync(_a.Token, daysAgo: 2, hourAst: 14);
         Assert.Equal(175, await _app.QueryAsync(db => db.XpTransactions.Where(t => t.UserId == _a.Id && t.Reason == XpReason.Achievement).SumAsync(t => t.Amount, Ct)));
         Assert.Single(await _app.QueryAsync(db => db.UserAchievements.Where(u => u.UserId == _a.Id && u.AchievementId == Guid.Parse("7e70a000-0000-4000-8000-000000000001")).ToListAsync(Ct)));
     }
@@ -276,11 +277,12 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
         return TerritoryTestKit.RunAsync(_app, token, TestZone.Fresh().Centers, 0, 1, 0, 2, 0, 3);
     }
 
-    // A run through every sub-cell of a new zone, started at 12:00 AST some days ago (so "Al alba" never unlocks by chance)
-    private async Task<Terrun.Domain.Activities.Activity> RunAtNoonAsync(string token, int daysAgo)
+    // A run through every sub-cell of a new zone, started at 12:00 AST (or another daytime hour) some days ago, so
+    // "Al alba" never unlocks by chance
+    private async Task<Terrun.Domain.Activities.Activity> RunAtNoonAsync(string token, int daysAgo, int hourAst = 12)
     {
         var day = Terrun.Api.Modules.Platform.GameCalendar.DayOf(_app.Clock.GetUtcNow()).AddDays(-daysAgo);
-        var noon = new DateTimeOffset(day.Year, day.Month, day.Day, 12, 0, 0, TimeSpan.FromHours(-4));
+        var noon = new DateTimeOffset(day.Year, day.Month, day.Day, hourAst, 0, 0, TimeSpan.FromHours(-4));
         return await TerritoryTestKit.WaitProcessedAsync(_app, await TerritoryTestKit.UploadAtAsync(_app, token, TestZone.Fresh().Centers, noon, TestZone.AllSubCells));
     }
 
