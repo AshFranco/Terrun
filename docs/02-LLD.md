@@ -2,8 +2,8 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.10
-fecha: 15 de noviembre de 2026
+version: 1.32
+fecha: 29 de noviembre de 2026
 ---
 
 # Control del documento
@@ -20,6 +20,28 @@ fecha: 15 de noviembre de 2026
 | 1.7 | 15/11/2026 | Migración inicial (CTZ-13, D-22): variable `Database__MigrateOnStartup`, `app_user.security_version`, índice `refresh_token.family_id`, `audit_log` desde CTZ-13 y `TimeProvider` como reloj | Ashley |
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
+| 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.32 | 02/12/2026 | Parámetros públicos (CTZ-44): `/settings/public` expone `territory.ownershipWindowDays` para que la app muestre la ventana del dominio sin escribir el número | Ashley |
+| 1.31 | 30/11/2026 | Producción (CTZ-53, D-51): `terrun-api-prod` + proyecto Neon `terrun-prod`, trabajos programados en los dos ambientes | Ashley |
+| 1.30 | 30/11/2026 | Foto (CTZ-105): `503` también cuando R2 rechaza las llaves o no responde | Ashley |
+| 1.29 | 30/11/2026 | Foto de perfil (CTZ-105, D-50): `POST /me/photo/upload-url`, `PUT` y `DELETE /me/photo`, error `503 SERVICE_UNAVAILABLE`, variables `R2__PublicBaseUrl`, `R2__Region` y `Photos__*` | Ashley |
+| 1.28 | 30/11/2026 | Check `mobile` obligatorio en `main` y `development` (D-49) | Ashley |
+| 1.27 | 30/11/2026 | Logros, rachas y retos (CTZ-70, D-47): semilla de CTZ-37, `GamificationStep`, rachas por semana ISO (AST), retos recurrentes (`challenge.recurrence_days`, `created_by` nulo = sistema), endpoints de `/achievements` y `/challenges`, logros en el muro y avisos | Ashley |
+| 1.26 | 30/11/2026 | Muro (CTZ-61, D-46): `GET /feed` de la comunidad mientras no exista «seguir» (actividades, conquistas, dominios y robos), recorte de 200 m compartido con `/route`, perfiles privados fuera de la vista de terceros en toda la API e índices del muro | Ashley |
+| 1.25 | 29/11/2026 | Notificaciones (CTZ-62, D-45): tablas `push_device`, `notification` y `push_ticket`; aviso `zone_stolen`; contrato de `/me/devices` y `/me/notifications`; `PushDispatchJob` con recibos de Expo; preferencias que silencian el push | Ashley |
+| 1.24 | 29/11/2026 | XP y niveles (CTZ-51, D-44): tabla `xp_transaction`, curva de niveles (se empieza en 1), referencias únicas, etapa `ProgressionStep`, reversión al borrar, `XpReconciliationJob` y `GET /me/xp` | Ashley |
+| 1.23 | 29/11/2026 | Dominio de 30 días (CTZ-50, D-43): tablas `zone_ownership` y `zone_event`, recálculo al procesar y al borrar, `NightlyOwnershipJob`, zonas en riesgo (`territory.at_risk_days`, `territory.at_risk_margin`), `GET /zones/{h3}/events` y `GET /me/owned-zones`; `subCells` en `/zones/{h3}` y `territory` en `/activities/{id}` (P-09 y P-13) | Ashley |
+| 1.22 | 29/11/2026 | Números estrictos en el JSON (D-42): un número escrito como texto responde `400` y el OpenAPI tipa los números solo como `number` | Ashley |
+| 1.21 | 29/11/2026 | Mapa y territorio (CTZ-41, D-41): contrato de `/zones?bbox=`, `/zones/{h3}`, `/me/territory` y `/me/conquests`; límite del bbox por área; zona como índice H3 en hexadecimal | Ashley |
+| 1.20 | 29/11/2026 | Motor de territorio (CTZ-40, D-40): tablas `zone`, `cell_visit`, `zone_progress` y `conquest`; librería H3 del motor; `visit_date` en hora AST; `conquest.activity_id` nulo si se borra la actividad; reversión al borrar (§4.5); `activity.new_zones` | Ashley |
+| 1.19 | 29/11/2026 | Documentos legales, consentimientos y parámetros públicos (CTZ-17, D-39): contrato de `/legal/current`, `POST /me/consents` (solo versiones vigentes, idempotente y sin pisar la evidencia) y `/settings/public` tipado por dominio | Ashley, Rowlis |
+| 1.18 | 25/11/2026 | Lectura y edición de actividades (CTZ-32, D-38): contrato de `/activities/{id}`, `/route`, `/splits`, `/me/activities`, `/me/summary`, `PATCH` y `DELETE`; visibilidad provisional de `followers`; recálculo de calorías al cambiar el tipo | Ashley |
+| 1.17 | 24/11/2026 | Métricas oficiales (CTZ-31b, D-37): duración de los splits, tabla MET fuera de rango y caminata, ruta de una sola línea, `status_reason = too_short` (MT-05), recorte de terceros en el motor (`RouteTrimmer`) y etapas activas en producción | Ashley |
+| 1.16 | 24/11/2026 | Limpieza y antitrampas (CTZ-31a, D-36): parámetros `anticheat.jump_window_s` y `anticheat.max_invalid_distance_pct`, umbral de movimiento = `activity.auto_pause_speed_mps`, motor puro `Terrun.Engine/Tracks`, casos MT en `docs/qa/04-CASOS/` y nota sobre MT-04 | Ashley |
+| 1.15 | 24/11/2026 | Programador de trabajos (CTZ-104, D-35): `job_run.last_finished_at` y reserva de 30 min, zona horaria AST, respuesta de `/internal/jobs/run`, tubería de procesamiento por etapas, `TokenCleanupJob`, variable `Jobs__Key`; subidas de un corredor serializadas con *advisory lock* (D-34) | Ashley |
+| 1.14 | 24/11/2026 | Subida de actividades (CTZ-30, D-34): tablas M3/M4, restricción `EXCLUDE` contra la superposición (extensión `btree_gist`), `activity.max_duration_h`, contrato y validaciones de `POST /activities`, `record_type` con `km1`/`km5`/`km10` | Ashley |
+| 1.13 | 24/11/2026 | Errores en el OpenAPI (CTZ-106, D-33): esquema `ApiProblem` y respuestas de error declaradas en cada operación (§3.1) | Ashley |
+| 1.12 | 24/11/2026 | Perfil propio (CTZ-16, D-32): contrato de `GET /me` y `PATCH /me/profile` con semántica de *JSON merge patch*, validaciones del perfil, auditoría del cambio de `@handle` y módulo `Profiles/` | Ashley |
 | 1.10 | 15/11/2026 | Autenticación (CTZ-14, D-26): contrato de registro, login, refresh, logout y verificación por código; errores `VERIFICATION_CODE_INVALID` y `CONSENT_REQUIRED`; evidencia del consentimiento; variables SMTP | Ashley |
 
 Este documento detalla la implementación del diseño descrito en el **HLD v2.0** (alcance del MVP); lo posterior al MVP se describe en el HLD v1.2 post-MVP (`docs/01-HLD-v1.2-post-MVP.md`). Las decisiones de arquitectura, alcance y prioridades se justifican allí; aquí se especifica *cómo* se construye.
@@ -39,7 +61,7 @@ terrun/
 └── .github/          CI, plantillas de issue y de PR
 ```
 
-Ramas: `main` protegida (solo por PR con los checks `autoria`, `integridad` y `backend` en verde; sin push directo, forzado ni borrado; cambios en `.github/` solo de Ashley, D-20). Ramas de trabajo `feat/CTZ-<n>-short-description`, `fix/...`, `docs/...`, `chore/...`. Commits en inglés con formato Conventional Commits y ámbitos `api`, `db`, `engine`, `territory`, `auth`, `social`, `app`, `gps`, `map`, `ui`, `qa`, `docs`, `ci`.
+Ramas: `main` y `development` protegidas (solo por PR con los checks `autoria`, `integridad`, `backend` y `mobile` en verde, D-49; sin push directo, forzado ni borrado; cambios en `.github/` solo de Ashley, D-20). Ramas de trabajo `feat/CTZ-<n>-short-description`, `fix/...`, `docs/...`, `chore/...`. Commits en inglés con formato Conventional Commits y ámbitos `api`, `db`, `engine`, `territory`, `auth`, `social`, `app`, `gps`, `map`, `ui`, `qa`, `docs`, `ci`.
 
 ## 1.2 Backend (.NET 10)
 
@@ -50,7 +72,7 @@ backend/
 │   ├── Terrun.Api/              host: Program.cs, middleware, Swagger, DI
 │   │   ├── Modules/
 │   │   │   ├── Identity/                 Controllers, Services, Contracts, Validators
-│   │   │   ├── Profile/
+│   │   │   ├── Profiles/                 /me and /me/profile (CTZ-16)
 │   │   │   ├── Activities/
 │   │   │   ├── Territory/
 │   │   │   ├── Social/
@@ -111,7 +133,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 ## 2.1 Convenciones
 
-- PostgreSQL 16 con las extensiones `postgis`, `citext` y `pgcrypto`.
+- PostgreSQL 16 con las extensiones `postgis`, `citext`, `pgcrypto` y `btree_gist` (esta última para la restricción `EXCLUDE` de `activity`, D-34).
 - Tablas en singular y `snake_case`; las convenciones completas están en `docs/04-ESTANDARES-DESARROLLO.md` §2.3.
 - Claves primarias `uuid` (`gen_random_uuid()`), salvo las tablas de alto volumen (`bigint` identity) y las zonas (índice H3 `bigint`).
 - Fechas `timestamptz` en UTC con sufijo `_at`. Distancias en metros, tiempos en segundos, ritmos en segundos por km.
@@ -149,10 +171,10 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
-| `activity` | `id uuid`, `user_id uuid`, `client_id uuid`, `type activity_type` (run, jog, walk), `title varchar(80)`, `description varchar(500)`, `visibility visibility`, `status activity_status` (pending, processing, processed, in_review, rejected, failed), `status_reason text`, `started_at`, `ended_at`, `elapsed_time_s int`, `moving_time_s int`, `distance_m numeric(10,2)`, `avg_pace_s_per_km int`, `max_speed_mps numeric(5,2)`, `elevation_gain_m numeric(7,1)`, `elevation_loss_m numeric(7,1)`, `calories int`, `route geography(LineString)` (simplificada), `shoe_id uuid null`, `new_zones smallint`, `xp_earned int`, `attempts smallint`, `device text`, `app_version text`, `created_at`, `processed_at`, `updated_at` | UK (`user_id`, `client_id`) → idempotencia; índices (`user_id`, `started_at` desc), parcial (`created_at`) WHERE `status = 'pending'`, GIST (`route`) |
+| `activity` | `id uuid`, `user_id uuid`, `client_id uuid`, `type activity_type` (run, jog, walk), `title varchar(80)`, `description varchar(500)`, `visibility visibility`, `status activity_status` (pending, processing, processed, in_review, rejected, failed), `status_reason text`, `started_at`, `ended_at`, `elapsed_time_s int`, `moving_time_s int`, `distance_m numeric(10,2)`, `avg_pace_s_per_km int`, `max_speed_mps numeric(5,2)`, `elevation_gain_m numeric(7,1)`, `elevation_loss_m numeric(7,1)`, `calories int`, `route geography(LineString)` (simplificada), `shoe_id uuid null`, `new_zones smallint`, `xp_earned int`, `attempts smallint`, `device text`, `app_version text`, `created_at`, `processed_at`, `updated_at` | UK (`user_id`, `client_id`) → idempotencia; índices (`user_id`, `started_at` desc), parcial (`created_at`) WHERE `status = 'pending'`, GIST (`route`); CHECK `ended_at > started_at`; `EXCLUDE USING gist (user_id WITH =, tstzrange(started_at, ended_at) WITH &&) WHERE status NOT IN ('rejected', 'failed')` → sin superposición (D-34). Las métricas, la ruta y los resultados quedan nulos hasta que los calcula el procesador |
 | `gps_point` | `activity_id uuid`, `seq int`, `segment smallint`, `recorded_at timestamptz`, `lat double precision`, `lon double precision`, `altitude_m real`, `accuracy_m real`, `speed_mps real`, `is_discarded bool`, `discard_reason discard_reason` | PK (`activity_id`, `seq`); FK cascade; `segment` cambia en cada pausa |
 | `split` | `activity_id uuid`, `number smallint`, `distance_m numeric(7,2)`, `duration_s int`, `pace_s_per_km int`, `elevation_m numeric(6,1)` | PK (`activity_id`, `number`); el último split puede ser parcial |
-| `personal_record` | `id uuid`, `user_id uuid`, `type record_type` (km_1, km_5, km_10, half_marathon, marathon, longest), `value numeric(10,2)` (segundos o metros), `activity_id uuid`, `achieved_at` | UK (`user_id`, `type`); conserva el récord vigente |
+| `personal_record` | `id uuid`, `user_id uuid`, `type record_type` (km1, km5, km10, half_marathon, marathon, longest), `value numeric(10,2)` (segundos o metros), `activity_id uuid`, `achieved_at` | UK (`user_id`, `type`); conserva el récord vigente |
 
 ### M4 — Equipamiento
 
@@ -169,8 +191,8 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `neighborhood_ruler` | `neighborhood_id uuid`, `ruler_id uuid null`, `zones_owned int`, `ruler_since timestamptz`, `recalculated_at`, `version int` | PK/FK `neighborhood_id`; índice (`ruler_id`) |
 | `cell_visit` | `id bigint identity`, `user_id uuid`, `activity_id uuid`, `zone_h3 bigint`, `cell_h3 bigint` (res 10), `position smallint` (0–6), `visit_date date` | UK (`activity_id`, `cell_h3`); índices (`zone_h3`, `visit_date`), (`user_id`, `zone_h3`); base del cálculo de dominio |
 | `zone_progress` | `user_id uuid`, `zone_h3 bigint`, `cell_mask smallint` (bits 0–6), `visited_cells smallint` (columna generada: bits en 1), `first_visit_at`, `last_visit_at` | PK (`user_id`, `zone_h3`); CHECK `cell_mask` entre 0 y 127 |
-| `conquest` | `id uuid`, `user_id uuid`, `zone_h3 bigint`, `activity_id uuid`, `conquered_at` | UK (`user_id`, `zone_h3`): una conquista por usuario y zona |
-| `zone_ownership` | `zone_h3 bigint`, `owner_id uuid null`, `owner_club_id uuid null`, `owner_points int`, `owned_since timestamptz`, `recalculated_at`, `version int` | PK/FK `zone_h3`; índice (`owner_id`); `version` para concurrencia optimista |
+| `conquest` | `id uuid`, `user_id uuid`, `zone_h3 bigint`, `activity_id uuid null` (la actividad que completó el umbral; nulo si se borró y la zona sigue conquistada), `conquered_at` | UK (`user_id`, `zone_h3`): una conquista por usuario y zona |
+| `zone_ownership` | `zone_h3 bigint`, `owner_id uuid null`, `owner_club_id uuid null` (llega con los clubes de CTZ-69), `owner_points int`, `owned_since timestamptz`, `recalculated_at`, `version int` | PK/FK `zone_h3`; índice (`owner_id`); el recálculo bloquea la fila (`FOR UPDATE`, D-43) y `version` sube en cada cambio de dueño |
 | `zone_event` | `id bigint identity`, `zone_h3 bigint`, `type zone_event_type` (ownership_gained, stolen, defended, lost_inactivity, ruler_gained, ruler_lost), `user_id uuid null`, `previous_owner_id uuid null`, `activity_id uuid null`, `points int`, `occurred_at` | Índices (`zone_h3`, `occurred_at` desc), (`previous_owner_id`) |
 
 ### M6 — Social
@@ -194,10 +216,10 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
-| `xp_transaction` | `id bigint identity`, `user_id uuid`, `reason xp_reason` (distance, conquest, ownership, steal, achievement, challenge, adjustment), `amount int`, `activity_id uuid null`, `reference text`, `created_at` | UK (`user_id`, `reason`, `reference`) → no se otorga dos veces lo mismo |
+| `xp_transaction` | `id bigint identity`, `user_id uuid`, `reason xp_reason` (distance, conquest, ownership, steal, achievement, challenge, adjustment), `amount int` (negativo en un `adjustment`), `activity_id uuid null`, `reference varchar(80)` (`activity:<id>`, `conquest:<id>`, `ownership:<evento>`, `steal:<evento>`, `revert:<transacción>`), `created_at` | UK (`user_id`, `reason`, `reference`) → no se otorga dos veces lo mismo |
 | `achievement` | `id uuid`, `code varchar(40)`, `name varchar(60)`, `description varchar(200)`, `icon text`, `category achievement_category` (distance, territory, consistency, social, special), `rule jsonb`, `xp int`, `is_active bool`, `sort_order smallint` | UK `code`; ejemplo de `rule`: `{"metric":"zones_conquered","threshold":10}` |
 | `user_achievement` | `user_id uuid`, `achievement_id uuid`, `earned_at`, `activity_id uuid null` | PK (`user_id`, `achievement_id`) |
-| `challenge` | `id uuid`, `title varchar(80)`, `description varchar(500)`, `metric challenge_metric` (distance_m, activities, zones_conquered, zones_owned), `goal numeric(12,2)`, `starts_at`, `ends_at`, `xp int`, `club_id uuid null`, `created_by uuid`, `is_active bool` | CHECK `ends_at > starts_at`; `club_id` nulo = reto global |
+| `challenge` | `id uuid`, `title varchar(80)`, `description varchar(500)`, `metric challenge_metric` (distance_m, activities, zones_conquered, zones_owned), `goal numeric(12,2)`, `starts_at`, `ends_at`, `xp int`, `club_id uuid null`, `created_by uuid null` (nulo = la semilla del sistema), `is_active bool`, `recurrence_days smallint null` (D-47: al terminar se abre la siguiente edición) | CHECK `ends_at > starts_at`, `goal > 0`; `club_id` nulo = reto global |
 | `challenge_participant` | `challenge_id uuid`, `user_id uuid`, `progress numeric(12,2)`, `joined_at`, `completed_at` | PK (`challenge_id`, `user_id`) |
 
 ### M9 — Rankings
@@ -210,7 +232,8 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
-| `push_device` | `id uuid`, `user_id uuid`, `expo_token text`, `platform device_platform` (android, ios), `is_active bool`, `last_used_at`, `created_at` | UK `expo_token` |
+| `push_device` | `id uuid`, `user_id uuid`, `expo_token varchar(200)`, `platform device_platform` (android, ios), `is_active bool`, `last_used_at`, `created_at` | UK `expo_token` (un teléfono = un corredor a la vez); índice parcial (`user_id`) WHERE `is_active` |
+| `push_ticket` | `id varchar(100)` (id del ticket de Expo), `device_id uuid`, `created_at` | PK `id`; índice (`created_at`). Se guarda hasta consultar su recibo, donde Expo informa la mayoría de los tokens muertos (D-45) |
 | `notification` | `id uuid`, `user_id uuid`, `type notification_type` (zone_stolen, zone_owned, neighborhood_ruler_gained, neighborhood_ruler_lost, kudos, comment, new_follower, follow_request, achievement, challenge_completed, challenge_new, club, system), `title varchar(80)`, `body varchar(200)`, `data jsonb` (enlace interno), `read_at`, `push_sent_at`, `push_attempts smallint`, `created_at` | Índices (`user_id`, `created_at` desc), parcial (`created_at`) WHERE `push_sent_at IS NULL`. Funciona como *outbox* del envío push |
 
 ### M12 — Moderación y auditoría
@@ -225,7 +248,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
 | `system_setting` | `key varchar(80)`, `value jsonb`, `description text`, `is_public bool`, `updated_by uuid`, `updated_at` | PK `key`; los parámetros con `is_public = true` se exponen a la app |
-| `job_run` | `name varchar(60)`, `last_started_at`, `last_succeeded_at`, `last_error text` | PK `name`; lo actualiza el programador de trabajos (§6, D-25) |
+| `job_run` | `name varchar(60)`, `last_started_at`, `last_finished_at`, `last_succeeded_at`, `last_error text` | PK `name`; lo actualiza el programador de trabajos (§6, D-25, D-35). Un trabajo está en curso si `last_started_at` es posterior a `last_finished_at` y tiene menos de 30 minutos |
 
 **Total: 42 tablas.**
 
@@ -239,29 +262,36 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `territory.min_ownership_points` | 3 | Puntos mínimos para ser dueño |
 | `territory.densify_step_m` | 10 | Paso de interpolación de la ruta |
 | `territory.min_zones_for_ruler` | 3 | Zonas dominadas mínimas para ser rey o reina de un barrio |
+| `territory.at_risk_days` | 7 | Una zona dominada está en riesgo si sus puntos empiezan a vencer en estos días (D-43) |
+| `territory.at_risk_margin` | 2 | Una zona dominada está en riesgo si el segundo corredor está a estos puntos o menos (D-43) |
 | `anticheat.max_accuracy_m` | 30 | Precisión GPS máxima aceptada |
 | `anticheat.max_speed_kmh` | 25 | Velocidad máxima de un tramo |
 | `anticheat.min_pace_s_per_km` | 150 | Ritmo sostenido sospechoso (2:30 min/km) |
 | `anticheat.min_duration_s` | 180 | Duración mínima para sumar territorio |
-| `anticheat.max_jump_m` | 200 | Salto máximo en menos de 5 s |
+| `anticheat.max_jump_m` | 200 | Salto máximo dentro de `anticheat.jump_window_s` |
+| `anticheat.jump_window_s` | 5 | Ventana de un salto de GPS, en segundos (D-36) |
+| `anticheat.max_invalid_distance_pct` | 20 | Porcentaje de la distancia en tramos inválidos que manda una actividad a revisión (D-36) |
 | `activity.max_points` | 30000 | Máximo de puntos por actividad |
+| `activity.max_duration_h` | 24 | Duración máxima de una actividad, en horas (D-34); público |
 | `activity.auto_pause_speed_mps` | 0.5 | Umbral de auto-pausa (lo usa la app) |
 | `xp.per_km` | 10 | XP por kilómetro |
 | `xp.conquest` | 50 | XP por zona conquistada |
 | `xp.ownership` | 30 | XP por obtener el dominio |
 | `xp.steal` | 40 | XP por robar una zona |
-| `xp.level_curve` | {"base":100,"exponent":1.5} | XP para el nivel n = base × n^exponent |
+| `xp.level_curve` | {"base":100,"exponent":1.5} | Curva de niveles: el nivel n + 1 empieza en base × n^exponent XP, redondeado hacia arriba; se empieza en nivel 1 (D-44); público |
 | `calories.default_weight_kg` | 70 | Peso cuando el perfil no lo tiene |
 | `map.max_zones_per_bbox` | 2000 | Máximo de zonas por consulta del mapa |
+| `privacy.route_trim_m` | 200 | Metros que se ocultan al inicio y al final de una ruta vista por terceros (§7.2); público para que la app lo muestre en sus textos |
 
 # 3. Contrato de la API REST
 
 ## 3.1 Convenciones
 
-- Base: `https://<host>/api/v1`. JSON en `camelCase`; valores de enums en `snake_case`; unidades en el nombre del campo (`distanceM`, `durationS`). Fechas ISO 8601 en UTC. Convenciones completas en `docs/04-ESTANDARES-DESARROLLO.md` §2.4.
+- Base: `https://<host>/api/v1`. JSON en `camelCase`; valores de enums en `snake_case`; unidades en el nombre del campo (`distanceM`, `durationS`). Los números van siempre como números JSON: un número escrito como texto responde `400` (D-42). Fechas ISO 8601 en UTC. Convenciones completas en `docs/04-ESTANDARES-DESARROLLO.md` §2.4.
 - Autenticación: `Authorization: Bearer <jwt>`, salvo los endpoints marcados como públicos.
 - Paginación por cursor: `?cursor=<opaque>&limit=20` (máximo 50). Respuesta: `{ "items": [...], "nextCursor": "..." | null }`.
 - Errores en formato RFC 7807 (`application/problem+json`) con la extensión `code`, que es estable (§3.4).
+- El OpenAPI declara los errores de cada operación con el esquema `ApiProblem` (`status`, `code` como enum del catálogo §3.4, `traceId` y `errors` por campo en los 400), para que los tipos de la app los incluyan (D-33). Toda operación declara `400`, `429` y `500`; las que reciben cuerpo, `413` y `415`; las protegidas, `401` (`INVALID_TOKEN`). Los errores propios de cada acción se declaran con `[ApiError(estado, códigos…)]` en el controlador, y la descripción de cada respuesta lista sus códigos.
 - Límite de tasa: 100 solicitudes/min por usuario; `/auth/*`: 10/min por IP. Al excederlo se responde 429 con `Retry-After`.
 - Documentación viva en `/swagger` (OpenAPI 3.1). El OpenAPI es la fuente de los tipos de la app.
 
@@ -295,7 +325,9 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 |---|---|---|---|---|
 | GET | `/me` | aut | Usuario, perfil, preferencias y estadísticas propias | P0 |
 | PATCH | `/me/profile` | aut | Actualiza el perfil | P0 |
-| POST | `/me/photo/upload-url` | aut | URL firmada de R2 para subir la foto | P1 |
+| POST | `/me/photo/upload-url` | aut | URL firmada de R2 para subir la foto (tipo y tamaño fijos) | P1 |
+| PUT | `/me/photo` | aut | Confirma la foto subida (la API la revisa en el bucket) | P1 |
+| DELETE | `/me/photo` | aut | Quita la foto del perfil y del bucket | P1 |
 | PUT | `/me/preferences` | aut | Actualiza las preferencias | P0 |
 | GET | `/me/privacy-zones` | aut | Lista las zonas de privacidad | P1 |
 | POST | `/me/privacy-zones` | aut | Crea una zona de privacidad | P1 |
@@ -311,7 +343,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/activities/{id}` | aut | Detalle, estado del procesamiento y resultados | P0 |
 | PATCH | `/activities/{id}` | aut | Edita título, descripción, tipo, visibilidad y zapatilla (dueño) | P0 |
 | DELETE | `/activities/{id}` | aut | Elimina la actividad y recalcula su territorio (dueño) | P0 |
-| GET | `/activities/{id}/route` | aut | Ruta en GeoJSON; para terceros se recorta por zonas de privacidad | P0 |
+| GET | `/activities/{id}/route` | aut | Ruta en GeoJSON; para terceros sin los primeros ni los últimos `privacy.route_trim_m` metros ni los puntos en sus zonas de privacidad (§7.2; las zonas de privacidad se aplican cuando exista su CRUD, CTZ-75, D-46) | P0 |
 | GET | `/activities/{id}/splits` | aut | Splits por km | P0 |
 | GET | `/activities/{id}/gpx` | aut | Exporta la actividad en GPX (dueño) | P1 |
 | GET | `/me/activities` | aut | Historial propio (paginado, filtros por tipo y fecha) | P0 |
@@ -349,7 +381,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/me/follow-requests` | aut | Solicitudes pendientes | P1 |
 | POST | `/me/follow-requests/{userId}/accept` | aut | Acepta una solicitud | P1 |
 | POST | `/me/follow-requests/{userId}/reject` | aut | Rechaza una solicitud | P1 |
-| GET | `/feed` | aut | Actividades de las personas que sigo y propias (cursor) | P1 |
+| GET | `/feed` | aut | Muro: propias y de la comunidad (actividades públicas, conquistas, dominios y robos) mientras no exista `follow`; después, de las personas que sigo (cursor, D-46) | P1 |
 | POST | `/activities/{id}/kudos` | aut | Da kudos | P1 |
 | DELETE | `/activities/{id}/kudos` | aut | Quita el kudos | P1 |
 | GET | `/activities/{id}/kudos` | aut | Lista quién dio kudos | P1 |
@@ -416,8 +448,8 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | PUT | `/admin/users/{id}/role` | adm | Cambia el rol | P1 |
 | GET | `/admin/settings` | adm | Lista los parámetros del sistema | P0 |
 | PUT | `/admin/settings/{key}` | adm | Cambia un parámetro (auditado) | P0 |
-| GET / POST / PUT / DELETE | `/admin/achievements[/{id}]` | adm | Administra el catálogo de logros | P1 |
-| GET / POST / PUT / DELETE | `/admin/challenges[/{id}]` | adm | Administra los retos | P1 |
+| GET / POST / PUT / DELETE | `/admin/achievements[/{id}]` | adm | Administra el catálogo de logros (sin historia en el backlog; el catálogo de CTZ-37 se carga por semilla, D-47) | P1 |
+| GET / POST / PUT / DELETE | `/admin/challenges[/{id}]` | adm | Administra los retos (sin historia en el backlog; los retos de la semilla se renuevan solos, D-47) | P1 |
 | GET | `/admin/audit-log` | adm | Consulta la auditoría (filtros por usuario, acción y fecha) | P1 |
 | POST | `/admin/legal` | adm | Publica una nueva versión de un documento legal | P1 |
 | POST | `/admin/neighborhoods/import` | adm | Carga límites de barrios (GeoJSON) y reasigna las zonas existentes | P1 |
@@ -425,7 +457,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/health` | pub | Salud de la API y de la base de datos | P0 |
 | POST | `/internal/jobs/run` | clave | Ejecuta los trabajos programados vencidos; lo llama GitHub Actions cada hora con `X-Jobs-Key` (§6, D-25). Fuera de `/api/v1` y de Swagger | P0 |
 
-**Total: 117 operaciones** (109 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
+**Total: 119 operaciones** (111 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
 
 ## 3.3 Ejemplos de contrato
 
@@ -449,7 +481,16 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 }
 ```
 
-Respuestas: `202 Accepted` con `{ "id": "...", "status": "pending" }`; si el `clientId` ya existe, `200 OK` con la actividad existente (idempotencia); `409 ACTIVITY_OVERLAP`; `413 PAYLOAD_TOO_LARGE`; `400 VALIDATION_ERROR`.
+Respuestas: `202 Accepted` con `{ "id": "...", "status": "pending" }`; si el `clientId` ya existe, `200 OK` con el mismo cuerpo y el estado actual de la actividad (idempotencia, MT-09; se comprueba antes que cualquier otra regla); `409 ACTIVITY_OVERLAP`; `413 PAYLOAD_TOO_LARGE`; `400 VALIDATION_ERROR`.
+
+Reglas (CTZ-30, D-34):
+
+- `clientId` (UUID del teléfono, no vacío) y `type` (`run`, `jog`, `walk`) obligatorios. `endedAt` posterior a `startedAt`, no más de 5 minutos en el futuro y con una duración de hasta `activity.max_duration_h` horas.
+- `points`: de 2 a `activity.max_points` (por encima, `413`). Cada punto lleva `lat` (−90 a 90) y `lon` (−180 a 180); `seq` crece estrictamente; `segment` empieza en 0 y nunca baja (cambia en cada pausa, §5.1); `recordedAt` dentro de [`startedAt`, `endedAt`]; `altitudeM`, `accuracyM` y `speedMps` son opcionales y no negativos. Si un punto falla, `errors.points` dice el primero que falla.
+- `shoeId` opcional; si no es una zapatilla del corredor, `400` con `errors.shoeId`. `device` hasta 100 caracteres y `appVersion` hasta 20.
+- Superposición: una actividad no puede solaparse en el tiempo con otra del mismo corredor, salvo las `rejected` o `failed`; puede empezar justo cuando termina otra. La garantiza la restricción `EXCLUDE`, así que dos subidas simultáneas no pasan las dos.
+- La visibilidad de la actividad se toma de `user_preference.default_visibility` al subirla. Las métricas oficiales las calcula el procesador (§4.1).
+- Cuerpo de hasta 8 MB (§7.3); 30.000 puntos ocupan unos 4 MB. Un `400` por un valor que no se puede convertir (por ejemplo, una fecha mal escrita) se reporta en `errors` con la ruta del campo (`startedAt`, `points[3].lat`) y un mensaje neutro, sin detalles internos.
 
 **POST `/auth/register`** (CTZ-14, D-26)
 
@@ -482,6 +523,53 @@ Respuestas: `202 Accepted` con `{ "id": "...", "status": "pending" }`; si el `cl
 
 Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido, revocado o reutilizado), `403 USER_SUSPENDED`. **POST `/auth/logout`** (`{ "refreshToken" }`, con token de acceso): `204`. **POST `/auth/verify-email`** (`{ "email", "code" }`): `204` o `400 VERIFICATION_CODE_INVALID`. **POST `/auth/resend-verification`** (`{ "email" }`): siempre `202`, exista o no la cuenta; envía un código nuevo como máximo una vez por minuto e invalida el anterior.
 
+**GET `/me`** (CTZ-16): `200 OK` con todo lo que necesitan P-15 y P-17 en una sola llamada. El usuario sale siempre del token; no hay `id` en la ruta.
+
+```json
+{
+  "user": { "id": "...", "email": "ashley@example.com", "isEmailVerified": true, "role": "runner", "createdAt": "2026-11-15T21:40:00Z" },
+  "profile": { "displayName": "Ashley", "handle": "ashley", "photoUrl": null, "bio": null, "city": "Santo Domingo", "country": "DO",
+               "birthDate": "1999-05-10", "sex": "female", "weightKg": 61.5, "heightCm": 165, "isPrivate": false, "updatedAt": "2026-11-24T14:02:11Z" },
+  "preferences": { "units": "metric", "defaultVisibility": "followers", "isAutoPauseEnabled": true, "isVoiceCuesEnabled": true, "voiceCueIntervalKm": 1.0,
+                   "notifyZoneStolen": true, "notifyKudos": true, "notifyComments": true, "notifyFollowers": true, "notifyChallenges": true },
+  "stats": { "totalDistanceM": 0, "totalTimeS": 0, "totalActivities": 0, "zonesConquered": 0, "zonesOwned": 0, "totalSteals": 0,
+             "totalXp": 0, "level": 1, "currentStreakWeeks": 0, "longestStreakWeeks": 0, "lastActivityAt": null }
+}
+```
+
+**PATCH `/me/profile`** (CTZ-16, D-32): *JSON merge patch* (RFC 7396). Un campo que no viene queda igual; un `null` explícito (o un texto en blanco) borra un campo opcional. Campos: `displayName`, `handle`, `bio`, `city`, `country`, `birthDate`, `sex`, `weightKg`, `heightCm`, `isPrivate`. Responde `200 OK` con el mismo cuerpo de `GET /me`.
+
+- `displayName`: hasta 60 caracteres, no se puede borrar. `handle`: mismas reglas del registro, no se puede borrar; puede cambiarse cuando esté libre y cada cambio queda en `audit_log` (`handle_changed`). `bio` hasta 300 y `city` hasta 80 caracteres. `country`: ISO 3166-1 alfa-2 (se guarda en mayúsculas). `birthDate`: desde 1900 y con 18 años cumplidos (D-28). `sex`: `female`, `male`, `other` o `undisclosed`, no se puede borrar. `weightKg`: de 25 a 300 con hasta 2 decimales. `heightCm`: de 100 a 250. `isPrivate`: no se puede borrar.
+- La foto **no** se cambia aquí: llega con `/me/photo/upload-url` y `PUT /me/photo` (CTZ-105), para no aceptar URL externas. Un `photoUrl` en el cuerpo se ignora.
+- Errores: `400 VALIDATION_ERROR` (con `errors` por campo), `409 HANDLE_TAKEN`, `401` sin token.
+
+**Foto de perfil** (CTZ-105, D-50): la app sube la imagen directo al bucket de R2; la API nunca recibe los bytes.
+
+1. **POST `/me/photo/upload-url`** `{ "contentType": "image/jpeg", "sizeBytes": 183402 }` → `200 OK` `{ uploadUrl, method: "PUT", headers: { "Content-Type", "Content-Length" }, key, expiresAt }`. `contentType`: `image/jpeg`, `image/png` o `image/webp`; `sizeBytes` de 1 a `Photos__MaxBytes` (5 MB). La URL vale `Photos__UploadUrlMinutes` (5 min), sirve solo para la clave `profiles/{userId}/{uuid}.{jpg|png|webp}` (una nueva en cada subida) y lleva firmados el tipo y el tamaño exacto: el bucket rechaza (`403`) otro tipo, otro tamaño, otra clave o una URL vencida.
+2. La app hace `PUT uploadUrl` con esas cabeceras y la imagen como cuerpo.
+3. **PUT `/me/photo`** `{ "key": "profiles/.../....jpg" }` → `200 OK` con el cuerpo de `GET /me`. La API exige que la clave sea del propio usuario y del formato de arriba, y revisa el archivo en el bucket (que exista, tipo permitido, tamaño ≤ máximo; si no cumple, lo borra). Solo entonces `profile.photo_url` guarda la **clave** y se borra la foto anterior del bucket. Repetir la misma clave no cambia nada.
+- **DELETE `/me/photo`** → `204` (también si no había foto): quita la foto del perfil y borra el archivo.
+- `photoUrl` en las respuestas = `R2__PublicBaseUrl` + `/` + clave (bucket público con caché de Cloudflare, §7.2: la foto la ve todo el mundo, también en perfiles privados).
+- Errores: `400 VALIDATION_ERROR` (tipo o tamaño no permitido; clave ajena, inventada, sin archivo o con un archivo que no es imagen), `401` sin token, `503 SERVICE_UNAVAILABLE` si R2 no está configurado, rechaza las llaves o no responde. `DELETE /me/photo` quita la foto del perfil aunque el bucket falle (el archivo queda).
+
+**Lectura y edición de actividades** (CTZ-32, D-38)
+
+- **Visibilidad (§7.2):** el dueño ve todas sus actividades, en cualquier estado. Los demás solo ven las `processed` con visibilidad `public` de corredores sin perfil privado (D-46); `followers` es solo del dueño hasta que exista `follow` (parte social, P2). Lo que no existe y lo que no se puede ver responden igual: `404 NOT_FOUND`.
+- **GET `/activities/{id}`:** `200` con `id`, `owner { id, displayName, handle }`, `isOwner`, `type`, `title`, `description`, `visibility`, `status`, `statusReason` (`anticheat`, `too_short`, `processing_failed` o `null`), `startedAt`, `endedAt`, las métricas (`elapsedTimeS`, `movingTimeS`, `distanceM`, `avgPaceSPerKm`, `maxSpeedMps`, `elevationGainM`, `elevationLossM`, `calories`; nulas mientras la actividad está `pending`), `newZones`, `xpEarned`, `createdAt` y `processedAt`. `shoeId`, `device` y `appVersion` solo se le devuelven al dueño.
+- **GET `/activities/{id}/route`:** GeoJSON `{ "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[lon, lat], …] } | null, "properties": { "isTrimmed", "trimM" } }`. El dueño recibe la ruta completa; los demás, sin los primeros ni los últimos `privacy.route_trim_m` metros, y `geometry: null` si la ruta mide `2 × privacy.route_trim_m` o menos (MT-21). También es `null` mientras la actividad no está procesada.
+- **GET `/activities/{id}/splits`:** `[{ number, distanceM, durationS, paceSPerKm, elevationM }]` en orden.
+- **GET `/me/activities?type=&from=&to=&limit=&cursor=`:** historial propio (todos los estados), del más reciente al más antiguo; `from` incluido y `to` excluido sobre `startedAt`; `limit` de 1 a 50 (20 por defecto); `{ items, nextCursor }`. Un `cursor` inválido responde `400` en `errors.cursor`.
+- **GET `/me/summary?period=week|month|year`** (obligatorio): `{ period, current, previous }`, cada uno con `from`, `to`, `activities`, `distanceM`, `movingTimeS`, `elevationGainM`, `calories` y `avgPaceSPerKm`. Solo cuentan las `processed`. Los periodos siguen el calendario del juego (`America/Santo_Domingo`): la semana empieza el lunes a las 00:00 AST; `previous` es el periodo anterior del mismo tipo.
+- **PATCH `/activities/{id}`:** *JSON merge patch* con `title` (hasta 80), `description` (hasta 500), `type`, `visibility` y `shoeId` (una zapatilla del dueño); `null` borra `title`, `description` o `shoeId`, pero no `type` ni `visibility`. Si cambia el tipo de una actividad ya procesada, se recalculan sus calorías (la caminata usa otra tabla MET). Responde `200` con el cuerpo de `GET /activities/{id}`.
+- **DELETE `/activities/{id}`:** `204`. Se borran sus puntos, *splits* y revisión; si estaba `processed`, se resta de `user_stats` y se recalcula `last_activity_at` (§4.5). Bloquea la fila antes, así que una actividad que se está procesando se borra después de sumarse, nunca antes.
+- **Errores:** a quien ve la actividad pero no es su dueño, `PATCH` y `DELETE` le responden `403 FORBIDDEN`; si ni siquiera la ve, `404`.
+
+**Documentos legales, consentimientos y parámetros públicos** (CTZ-17, D-39)
+
+- **GET `/legal/current`** (público): `200` con la versión vigente de cada tipo, ordenada `terms`, `privacy`: `[{ "id", "type", "version", "url", "effectiveFrom" }]`. Vigente = la de `effective_from` más reciente que ya llegó según el reloj del servidor; una versión publicada para el futuro no aparece hasta su fecha. Es el mismo criterio que exige `POST /auth/register`.
+- **POST `/me/consents`** (P-32, con token): `{ "legalDocumentIds": ["..."], "appVersion"? }`, de 1 a 10 ids, `appVersion` hasta 20 caracteres. Solo se aceptan las versiones **vigentes**: un id inexistente, futuro o ya superado por otra versión responde `400 VALIDATION_ERROR` en `errors.legalDocumentIds`. Guarda una fila de `consent` por documento con `method = settings`, la hora del servidor, `appVersion` y la IP. Es idempotente: un documento ya aceptado conserva su evidencia original (método, hora, versión de la app e IP) y no se duplica, también cuando llegan varias peticiones a la vez. `200` con `[{ "legalDocumentId", "type", "version", "acceptedAt", "method", "appVersion" }]` de los documentos pedidos.
+- **GET `/settings/public`** (público, P-08 y la app en general): `200` con los parámetros `is_public` agrupados por dominio: `{ "territory": { "zoneResolution", "conquestThreshold", "ownershipWindowDays" }, "activity": { "maxPoints", "maxDurationH", "autoPauseSpeedMps" }, "xp": { "levelCurve": { "base", "exponent" } }, "privacy": { "routeTrimM" } }`. Nunca expone `anticheat.*` ni otro parámetro privado. Hacer público un parámetro nuevo exige agregarlo a este contrato (una prueba compara la lista con las filas `is_public` de la semilla).
+
 **GET `/zones?bbox=-69.95,18.44,-69.88,18.50`**
 
 ```json
@@ -506,6 +594,23 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 
 Estados de una zona para el usuario: `free`, `in_progress` (1 a 4 de 7), `conquered` (5 o más, sin dominio), `owned_by_me`, `owned_by_other`. Si el área supera `map.max_zones_per_bbox` zonas, se responde `422 BBOX_TOO_LARGE` y la app pide al usuario acercar el mapa.
 
+Detalle del contrato del territorio (CTZ-41, D-41):
+
+- **Zona en la API:** su índice H3 de resolución `territory.zone_resolution` en hexadecimal en minúsculas (`"895f5e716bbffff"`). Un índice que no sea una celda válida de esa resolución responde `400` en `errors.h3`.
+- **GET `/zones?bbox=minLon,minLat,maxLon,maxLat`** (grados WGS84, `min < max`, sin cruzar el antimeridiano; si no, `400` en `errors.bbox`): solo devuelve las zonas que alguien ya tocó y que intersecan el área; la app pinta como `free` el resto. `free` también es una zona tocada por otros donde el corredor no tiene sub-celdas. `myProgress` = sub-celdas visitadas (0 a 7). El límite se mide sobre el **área** del bbox (área esférica ÷ área de la zona del centro) y no sobre los datos, así que la misma vista da siempre la misma respuesta. Polígonos cerrados (7 vértices, el primero repetido), en `[lon, lat]`.
+- **GET `/zones/{h3}`** (P-13): `{ h3, geometry, subCells: [{ position, geometry, isVisited }], center: [lon, lat], status, myProgress: { cellMask, visitedCells, conquestThreshold }, conqueredAt, totalConquerors, owner, pointsExpireOn, top }`. `subCells` trae el hexágono de cada una de las 7 sub-celdas (posición 0 = la central), para que la app las dibuje sin una librería H3 (CTZ-44). Una zona válida que nadie tocó responde `200` como `free`, con su geometría, para que se pueda tocar cualquier hexágono del mapa. `top`: hasta 5 corredores con más puntos en la zona en los últimos `territory.ownership_window_days` días (`visit_date >= hoy − ventana`, calendario AST; puntos = visitas a sub-celdas, §4.3), con desempate por quién llegó primero; de cada uno solo `id`, `handle` y `points` (§7.2).
+- **GET `/me/territory`** (P-15): `{ zonesConquered, zonesInProgress, zonesOwned, zonesAtRisk }`. En progreso = zonas con sub-celdas visitadas y sin conquista.
+- **GET `/me/conquests?limit=&cursor=`**: de la más reciente a la más antigua; `limit` de 1 a 50 (20 por defecto); `{ items: [{ h3, center, conqueredAt, activityId }], nextCursor }`.
+- **Territorio de una actividad (P-09, CTZ-44):** `GET /activities/{id}` incluye `territory: { zones: [{ h3, cellMask, cellsVisited, isNewConquest }] }`, con las zonas que tocó esa actividad, las sub-celdas que visitó en cada una y si la conquistó; primero las conquistadas. **Solo para el dueño** (`null` para los demás): las zonas del inicio y del final revelarían lo que oculta el recorte de 200 m (§7.2).
+- **Dominio (CTZ-50, D-43):** el estado sigue este orden: `owned_by_me`, `owned_by_other`, `conquered`, `in_progress`, `free`. `owner` = `{ id, handle, points }` del dueño (público, §7.2). `pointsExpireOn` solo se le muestra al dueño: es el día en que su punto más antiguo sale de la ventana (el primer día en que puede perder la zona por inactividad).
+- **Zona en riesgo** (`/me/territory.zonesAtRisk`, `isAtRisk`): sus puntos empiezan a vencer en `territory.at_risk_days` días o menos, o el segundo corredor está a `territory.at_risk_margin` puntos o menos.
+- **GET `/zones/{h3}/events?limit=`** (P-13, CTZ-54): `[{ type, user: { id, handle } | null, previousOwner: { id, handle } | null, points, occurredAt }]`, del más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto).
+- **GET `/me/xp?limit=&cursor=`** (P-24, CTZ-57; D-44): `{ totalXp, level, currentLevelXp, nextLevelXp, items: [{ reason, amount, activityId, createdAt }], nextCursor }`, del movimiento más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto); `cursor` = el `nextCursor` anterior. La barra de progreso va de `currentLevelXp` a `nextLevelXp`.
+- **Notificaciones (CTZ-62, D-45; P-06, P-27, CTZ-64, CTZ-65):** `POST /me/devices` (`{ expoToken: "ExponentPushToken[…]", platform: "android" | "ios" }`) → `204`; si el token era de otra cuenta, pasa al corredor actual y se reactiva. `DELETE /me/devices/{token}` (token codificado en la URL) → `204`, idempotente, solo borra el del corredor. `GET /me/notifications?limit=&cursor=` → `{ items: [{ id, type, title, body, data, readAt, createdAt }], nextCursor }`, de la más reciente a la más antigua; `data` es el enlace interno (`{ type: "zone_stolen", h3, zoneEventId }` abre P-13). `GET /me/notifications/unread-count` → `{ count }`. `POST /me/notifications/{id}/read` → `204` (idempotente; `404` si no es del corredor) y `POST /me/notifications/read-all` → `204`. El push lleva el mismo `data` más `notificationId`.
+- **GET `/feed?limit=&cursor=`** (P-14, CTZ-65; CTZ-61, D-46): el muro de la comunidad mientras no exista `follow`. Trae las actividades `processed` propias (de cualquier visibilidad), las `processed` y `public` de corredores sin perfil privado, y todas las conquistas, dominios ganados y robos (el territorio es público, §7.2). `{ items: [{ id, kind, occurredAt, runner: { id, handle }, activity, zone, previousOwner }], nextCursor }`, del más reciente al más antiguo; `kind` = `achievement` (con `achievement: { code, name, icon, xp }`; de un perfil privado solo lo ve su dueño, CTZ-70), `activity` (con `activity: { id, type, title, distanceM, movingTimeS, avgPaceSPerKm, newZones, xpEarned, route }`), `conquest`, `ownership_gained` o `zone_stolen` (con `zone: { h3, center }` y, en un robo, `previousOwner`). La `route` es la misma de `/activities/{id}/route`: completa para el dueño y sin los primeros ni los últimos `privacy.route_trim_m` metros para los demás. `limit` de 1 a 50 (20 por defecto). Las coronas de barrio (CTZ-94) serán un nuevo `kind` de la misma lista.
+- **Logros y retos (CTZ-70, D-47; P-16, P-24, P-25, P-26, CTZ-72):** `GET /achievements` → el catálogo activo con mi estado: `[{ code, name, description, icon, category, xp, isEarned, earnedAt, progress, target }]` (`progress` nulo para los logros de una sola actividad como «antes de las 7:00»; para «una salida de N km», mi actividad más larga). `GET /users/{id}/achievements` → `[{ code, name, icon, category, earnedAt }]`; vacío si el perfil es privado y no soy yo; `404` si no existe. `GET /challenges?status=active|upcoming|finished` (por defecto `active`) → `[{ id, title, description, metric, goal, startsAt, endsAt, xp, status, participants, mine: { progress, joinedAt, completedAt } | null }]`. `GET /challenges/{id}` → uno de esos. `POST /challenges/{id}/enrollment` → `200` con el reto (repetir no duplica; `422 BUSINESS_RULE_VIOLATION` si ya terminó). `DELETE /challenges/{id}/enrollment` → `204` (`422` si ya lo completé). `GET /challenges/{id}/standings` → hasta 50 `[{ rank, runnerId, handle, progress, completedAt }]`, primero los que completaron; los perfiles privados solo se ven a sí mismos.
+- **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
+
 ## 3.4 Catálogo de errores
 
 | HTTP | `code` | Cuándo |
@@ -528,6 +633,7 @@ Estados de una zona para el usuario: `free`, `in_progress` (1 a 4 de 7), `conque
 | 422 | `BUSINESS_RULE_VIOLATION` | Regla violada (por ejemplo, quitar al último admin de un club) |
 | 429 | `RATE_LIMITED` | Demasiadas solicitudes |
 | 500 | `INTERNAL_ERROR` | Error no controlado (con `traceId` para soporte) |
+| 503 | `SERVICE_UNAVAILABLE` | Falta o falla un servicio externo que la operación necesita (por ejemplo, R2 sin configurar, con llaves inválidas o sin responder, CTZ-105) |
 
 # 4. Algoritmos
 
@@ -543,28 +649,48 @@ process(activity):
   for each consecutive pair (a, b) in the same segment:
     d = haversine(a, b);  dt = b.recordedAt - a.recordedAt
     if dt <= 0                                          -> discard(b, "timestamp")
-    if d > anticheat.max_jump_m and dt < 5 s            -> discard(b, "jump")
+    if d > anticheat.max_jump_m and dt < anticheat.jump_window_s -> discard(b, "jump")
     if d / dt > anticheat.max_speed_kmh                 -> mark leg invalid
 
   # 2. Metrics (valid points only)
   distanceM      = sum haversine of valid legs within each segment
-  movingTimeS    = sum dt of valid legs with speed >= 0.5 m/s
+  movingTimeS    = sum dt of valid legs with speed >= activity.auto_pause_speed_mps
   avgPaceSPerKm  = movingTimeS / (distanceM / 1000)
   elevation      = 5-point moving average of altitude + 3 m hysteresis
   splits         = cut every 1000 m of cumulative distance (interpolating the exact instant)
   calories       = sum MET(leg speed) * weightKg * leg hours
   route          = Douglas-Peucker (5 m tolerance) over valid points
+                   # stored complete; the privacy trim for other users is applied on read (§7.2, MT-21)
 
   # 3. Anti-cheat verdict
   if elapsedTimeS < anticheat.min_duration_s           -> processed, no territory
   if avgPaceSPerKm < anticheat.min_pace_s_per_km        -> in_review (creates activity_review)
-  if more than 20 % of distance is in invalid legs      -> in_review
+  if invalid distance % > anticheat.max_invalid_distance_pct -> in_review
 
   # 4. Territory (only if processed and valid)  -> §4.2
   # 5. Progression: XP, stats, streaks, records, achievements, challenges -> §4.4
   # 6. Notifications -> outbox (notification table)
   everything in ONE transaction; on failure: attempts += 1, status = failed after 3 attempts
 ```
+
+Notas de la limpieza y el veredicto (CTZ-31a, D-36):
+
+- Los pares se forman entre el último punto **conservado** y el siguiente del mismo segmento: un punto descartado no corta el recorrido, y el cambio de segmento sí (MT-14). Un punto sin `accuracyM` se conserva.
+- El ritmo promedio se mide sobre la distancia válida. Con los parámetros actuales, la regla de ritmo mínimo solo salta sola entre 2:24 min/km (25 km/h) y 2:30 min/km; más rápido, todos los tramos son inválidos y lo que manda a revisión es la distancia inválida (así ocurre en MT-04, ver `docs/qa/04-CASOS/MT-04.md`).
+- `activity_review.violated_rules` guarda `[{ "rule", "value", "limit" }]` con nombres estables: `min_pace` e `invalid_distance`. La actividad queda `in_review` con `status_reason = anticheat`.
+- El cálculo vive en el proyecto puro `Terrun.Engine` (`Tracks/`: `Geo`, `TrackCleaner`, `AntiCheatJudge`), sin EF ni HTTP; la etapa `CleaningStep` lo conecta con la base.
+
+Notas de las métricas (CTZ-31b, D-37):
+
+- Las etapas activas en producción son `CleaningStep` (orden 100), `MetricsStep` (orden 200), `TerritoryStep` (orden 300, CTZ-40), `ProgressionStep` (orden 800, CTZ-51) y `StatsStep` (orden 900); las dos primeras entraron juntas (D-36). Una actividad `in_review` también recibe sus métricas, para que la revise un moderador.
+- `StatsStep` suma cada actividad `processed` a `user_stats` (`total_distance_m`, `total_time_s` con el tiempo en movimiento, `total_activities` y `last_activity_at`), dentro de la misma transacción, así que nunca cuenta dos veces. Una actividad `in_review` no suma hasta que se apruebe. Eliminar una actividad (CTZ-32) y aprobar una revisión tienen que ajustar estos totales. XP, nivel y rachas siguen en CTZ-51.
+- `elapsed_time_s = ended_at − started_at` (incluye las pausas); `moving_time_s` y el ritmo, solo los tramos válidos en movimiento; `max_speed_mps`, el tramo válido más rápido.
+- *Splits*: la duración de un kilómetro es la de sus tramos válidos, así que una pausa entre segmentos no lo vuelve más lento; su `elevation_m` es el cambio neto de la altitud suavizada (nulo si el teléfono no dio altitud). Los cortes se interpolan dentro del tramo que cruza cada 1000 m.
+- Elevación: media móvil centrada de 5 puntos (recortada en los bordes) e histéresis de 3 m, por segmento: lo que se sube durante una pausa no cuenta.
+- Calorías: una velocidad fuera de la tabla MET toma la fila más cercana; `walk` usa la tabla de caminata y `run`/`jog` la de carrera. El peso sale del perfil o, si no está, de `calories.default_weight_kg`. Solo cuentan los tramos válidos en movimiento.
+- Ruta: Douglas-Peucker con 5 m de tolerancia (en metros, con una proyección local) sobre los puntos conservados de cada segmento; los segmentos se unen en orden en un solo `LineString`.
+- MT-05: si `elapsed_time_s < anticheat.min_duration_s`, la actividad queda `processed` con `status_reason = too_short` y no es elegible para territorio (`ActivityProcessingContext.IsEligibleForTerritory`, que también es falso para una actividad `in_review`).
+- El recorte para terceros (§7.2, MT-21) es `RouteTrimmer.TrimForOthers` del motor; lo aplican los endpoints de lectura de CTZ-32.
 
 Tabla MET usada para las calorías (carrera): 8 km/h → 8,3; 9,7 km/h → 9,8; 11,3 km/h → 11,0; 12,9 km/h → 11,8; 14,5 km/h → 12,8; 16,1 km/h → 14,5. Caminata: 5 km/h → 3,5; 6,4 km/h → 5,0. Entre valores se interpola linealmente.
 
@@ -595,6 +721,16 @@ applyTerritory(activity):
 
 **Por qué se usa el índice y no la geometría:** las 7 hijas H3 de un hexágono no cubren exactamente al padre. Por eso la zona de un punto se obtiene con `cellToParent` de su sub-celda y no con una intersección geométrica. Así cada sub-celda pertenece a una única zona, sin ambigüedad.
 
+Notas de la implementación (CTZ-40, D-40):
+
+- **Librería H3:** `pocketken.H3` 4.5.0.1 (Apache 2.0), un puerto en C# de H3 v4, dentro del proyecto puro `Terrun.Engine` (`Territory/`: `H3Grid`, `TerritoryTracer`, `ZoneMask`). Se comparó con la librería oficial `h3-py` 4.5.1 en 2.000 puntos (Santo Domingo y todo el mundo): misma sub-celda, zona, posición y vértices.
+- **Tramos:** solo los válidos de la limpieza (§4.1); un tramo inválido, un punto descartado y el salto entre dos segmentos (pausa) no suman territorio. La interpolación es lineal en latitud y longitud, con un paso de `territory.densify_step_m`, e incluye los dos extremos de cada tramo.
+- **Etapa `TerritoryStep`** (orden 300, entre las métricas y `StatsStep`): solo corre si la actividad sigue `pending` y es elegible (no `in_review` ni `too_short`, MT-05). Guarda en `activity.new_zones` las zonas conquistadas por primera vez (P-09, MT-07) y suma `user_stats.zones_conquered` y `zone.total_conquerors`.
+- **`visit_date`:** el día de inicio de la actividad en el calendario del juego (`America/Santo_Domingo`), el mismo de `/me/summary` y de los trabajos.
+- **`zone`:** se crea la primera vez que una ruta la toca, con su hexágono y su centro calculados por el motor; `city`, `country` y el barrio llegan con CTZ-94.
+- **Concurrencia:** los cambios de territorio de un mismo corredor (procesar y borrar) van de uno en uno con `pg_advisory_xact_lock` por corredor; la máscara se actualiza con un `UPSERT` que hace `OR`, y la conquista con `ON CONFLICT DO NOTHING` sobre (`user_id`, `zone_h3`), así que nunca se cuenta dos veces.
+- **Lo que queda para después:** el dominio de 30 días (`recalculateOwnership`, `zone_ownership`, `zone_event`) entra con CTZ-50; el XP de la conquista lo paga CTZ-51 (referencia `conquest:<id>`; las anteriores las pagó la conciliación, D-44).
+
 ## 4.3 Dominio de una zona
 
 ```text
@@ -621,6 +757,14 @@ recalculateOwnership(zone):
   owner_club = club with most points summed across its active members
 ```
 
+Notas de la implementación (CTZ-50, D-43):
+
+- **Puntos:** las visitas a sub-celdas (`cell_visit`) con `visit_date >= hoy − territory.ownership_window_days` en el calendario AST; una actividad suma como máximo 7 puntos por zona. "Quién llegó primero" en un empate sin dueño = quien tiene la visita más antigua entre sus últimas (la menor de sus `max(id)`). El juez es puro (`Terrun.Engine/Territory/OwnershipJudge`).
+- **Cuándo se recalcula:** en la etapa de territorio, para cada zona que tocó la actividad; al borrar una actividad (§4.5), para sus zonas; y en `NightlyOwnershipJob`, para **todas las zonas con dueño** (no solo las que vencen ese día), así una noche sin correr no deja territorio sin perder. Una zona sin dueño no puede ganarlo solo porque venzan puntos.
+- **Concurrencia:** se bloquea la fila de `zone_ownership` (`FOR UPDATE`) y las zonas se recorren en orden ascendente; la segunda actividad cuenta las visitas de la primera cuando esta confirma.
+- **Eventos:** `ownership_gained`, `stolen` (también cuando el cambio viene del trabajo nocturno o de un borrado), `lost_inactivity` y `defended` (una actividad del dueño en una zona que conserva). `user_stats.zones_owned` y `total_steals` se ajustan con cada cambio.
+- **Lo que queda para después:** la notificación `zone_stolen` la crea CTZ-62 al registrar el robo (también si viene del trabajo nocturno o de un borrado); los +40 XP del robo y los +30 del dominio los paga CTZ-51 al registrar el evento (referencias `steal:<evento>` y `ownership:<evento>`, D-44); `owner_club_id`, CTZ-69; el rey o reina del barrio, CTZ-94.
+
 **Rey o reina del barrio.** Cada vez que una zona cambia de dueño se recalcula su barrio:
 
 ```text
@@ -640,17 +784,33 @@ Un **trabajo nocturno** (`NightlyOwnershipJob`, 03:00 hora de Santo Domingo) rec
 
 ## 4.4 Progresión
 
-- **XP:** cada otorgamiento inserta un `xp_transaction` con una `reference` única (por ejemplo, `conquest:<zone>`), lo que impide duplicarlo. `user_stats.total_xp` se actualiza en la misma transacción.
-- **Nivel:** el mayor `n` tal que `base × n^exponent ≤ total_xp` (parámetro `xp.level_curve`).
-- **Racha:** semanas ISO consecutivas (en la zona horaria del usuario) con al menos una actividad procesada. Se rompe si una semana completa termina sin actividad.
+- **XP:** cada otorgamiento inserta un `xp_transaction` con una `reference` única por corredor y motivo, lo que impide duplicarlo. `user_stats.total_xp` y `level` se actualizan en la misma transacción.
+- **Nivel (D-44):** `1 +` el mayor `n` tal que `base × n^exponent ≤ total_xp` (parámetro `xp.level_curve`), con cada umbral redondeado hacia arriba a XP enteros. Se empieza en nivel 1; con la semilla: nivel 2 a los 100 XP, 3 a los 283, 4 a los 520, 5 a los 800 y 10 a los 2.700 (MT-17).
+- **Racha:** semanas ISO consecutivas (en el calendario del juego, AST; D-47) con al menos una actividad procesada. Se rompe si una semana completa termina sin actividad.
 - **Récords:** ventana deslizante sobre la distancia acumulada para encontrar el menor tiempo en 1, 5, 10, 21,0975 y 42,195 km; `longest` = la mayor distancia.
 - **Logros:** después de cada actividad se evalúan las reglas `jsonb` de los logros activos que el usuario todavía no tiene. Métricas soportadas: `total_distance_m`, `activity_distance_m`, `total_activities`, `zones_conquered`, `zones_owned`, `total_steals`, `streak_weeks`, `started_before_hour` y `level`.
 - **Retos:** la actividad suma al `progress` de cada participación activa cuya ventana la contiene. Al llegar a la `goal` se fija `completed_at`, se otorga el XP y se notifica.
 
+Notas de la implementación (CTZ-51, D-44):
+
+- **Qué paga XP y cuándo:** distancia válida (`floor(distance_m × xp.per_km / 1000)`, referencia `activity:<id>`) en `ProgressionStep`; conquista (`xp.conquest`, `conquest:<id>`) al insertar la conquista; dominio ganado (`xp.ownership`, `ownership:<evento>`) y robo (`xp.steal`, `steal:<evento>`, sin el +30 del dominio) al registrar el evento, también cuando viene del trabajo nocturno o de un borrado. Una actividad `in_review` no gana XP hasta que se apruebe.
+- **`activity.xp_earned`:** la suma de los movimientos con su `activity_id` (P-09).
+- **Borrar una actividad** (§4.5, MT-13): se revierten su XP de distancia y el de las conquistas que se pierden, con un `adjustment` negativo (`revert:<transacción>`); el XP de dominio y de robo se conserva porque esos eventos ocurrieron.
+- **`XpReconciliationJob`** (03:30 AST): paga lo que falte (lo ganado antes de CTZ-51 y lo que un fallo haya saltado) y corrige los niveles si cambia `xp.level_curve`. Es seguro repetirlo.
+- **Fuera de CTZ-51:** las rachas (`current_streak_weeks`, `StreakJob`) y los logros y retos van con CTZ-70; los récords, con CTZ-75 (P2).
+
+Notas de la implementación (CTZ-70, D-47):
+
+- **Etapa `GamificationStep`** (orden 950, después de `StatsStep`): recalcula la racha, el progreso de los retos y los logros del corredor, y guarda `activity.xp_earned` con todo lo que ganó la actividad. Una actividad `in_review` no cuenta.
+- **Racha:** semanas ISO de lunes a domingo en el calendario del juego (AST; no hay zona horaria por usuario). Se recalcula desde las actividades procesadas al procesar, al borrar y en `StreakJob`; sigue viva durante una semana sin actividad todavía y se rompe cuando una semana completa termina vacía.
+- **Logros:** cada logro se gana una vez (`user_achievement`), paga su XP (referencia `achievement:<id>`), avisa (`achievement`) y sale en el muro. La revisión se repite mientras haya logros nuevos (el XP puede subir el nivel). `activity_distance_m` y `started_before_hour` (hora de inicio en AST) solo se cumplen justo después de esa actividad; los demás también se revisan cada día en la conciliación. Borrar una actividad no quita logros.
+- **Retos:** cuenta una actividad que empezó dentro de la ventana y después de inscribirse. `distance_m` suma la distancia, `activities` cuenta, `zones_conquered` cuenta las conquistas de la ventana y `zones_owned` toma las zonas dominadas actuales. Llegar a la meta fija `completed_at` una vez, paga el XP (`challenge:<id>`) y avisa (`challenge_completed`); completar no se deshace. Borrar una actividad recalcula los retos abiertos. Se puede abandonar mientras no se haya completado.
+- **Retos recurrentes:** `ChallengeCloseJob` cierra los vencidos y, si tienen `recurrence_days`, abre la siguiente edición desde el final de la anterior (saltando las que ya habrían terminado) y avisa (`challenge_new`) a quienes participaban.
+
 ## 4.5 Eliminación de una actividad o de una cuenta
 
-- **Actividad:** se borran sus visitas; se recalcula el `cell_mask` de `zone_progress` en las zonas afectadas a partir de las visitas restantes; si la zona queda por debajo del umbral, se elimina la conquista; se recalcula el dominio; se revierte su XP con transacciones de tipo `adjustment`.
-- **Cuenta:** `status = deleted` y revocación inmediata de las sesiones. `AccountDeletionJob` elimina en 24 h las actividades, puntos, visitas, progreso, conquistas, datos sociales y notificaciones del usuario; recalcula el dominio de sus zonas y anonimiza el registro de `app_user` (el correo se reemplaza por un hash) para conservar la integridad de la auditoría.
+- **Actividad:** se borran sus visitas; se recalcula el `cell_mask` de `zone_progress` en las zonas afectadas a partir de las visitas restantes; si la zona queda por debajo del umbral, se elimina la conquista; se recalcula el dominio; se revierte su XP con transacciones de tipo `adjustment`. Desde CTZ-40 se hacen las tres primeras partes (también `first_visit_at` y `last_visit_at`, y se descuentan `user_stats.zones_conquered` y `zone.total_conquerors`); si otras actividades siguen cubriendo el umbral, la conquista se conserva con `activity_id` nulo. El dominio se recalcula con CTZ-50 y el XP con CTZ-51.
+- **Cuenta:** `status = deleted` y revocación inmediata de las sesiones. `AccountDeletionJob` elimina en 24 h las actividades, puntos, visitas, progreso, conquistas, datos sociales, notificaciones y la foto de perfil del bucket (CTZ-105) del usuario; recalcula el dominio de sus zonas (con `zone_event` y `user_stats.zones_owned` de los nuevos dueños), descuenta `zone.total_conquerors` de sus conquistas y anonimiza el registro de `app_user` (el correo se reemplaza por un hash) para conservar la integridad de la auditoría.
 
 # 5. App móvil: diseño detallado
 
@@ -720,20 +880,23 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 - **Procesamiento de actividades:** `POST /activities` guarda la actividad como `pending` y deja su `id` en una cola en memoria (`Channel`) que un `BackgroundService` procesa de inmediato (§4.1); la subida es tráfico entrante, así que la API está despierta. Al arrancar, la API procesa las `pending` que hayan quedado (`FOR UPDATE SKIP LOCKED`), y la corrida programada recoge cualquier rezagada.
 - **Programador:** el workflow `.github/workflows/jobs.yml` de GitHub Actions corre cada hora en el minuto 17 (lejos del minuto 00, cuando GitHub más retrasa los programados) y llama a `POST /internal/jobs/run` con la cabecera `X-Jobs-Key` (secreto en GitHub Actions y en la variable `Jobs__Key` de Render). Espera hasta 3 minutos para cubrir el arranque en frío.
 - **Idempotencia:** el endpoint ejecuta solo los trabajos vencidos según `job_run` (último inicio, último éxito y último error de cada trabajo) y la expresión cron de cada uno (librería Cronos). Si GitHub retrasa o salta una corrida, la siguiente recupera lo pendiente.
+- **Detalle (CTZ-104, D-35):** `POST /api/v1/internal/jobs/run` es anónimo pero exige la cabecera `X-Jobs-Key` igual a `Jobs__Key` (comparación en tiempo constante); sin la clave correcta, o si `Jobs__Key` no está configurada, responde `401 INVALID_TOKEN`. No aparece en el OpenAPI. Responde `200` con `{ "jobs": [{ "name", "outcome" }] }`, donde `outcome` es `succeeded`, `failed`, `not_due` o `already_running`. Un trabajo vence cuando su cron (en la hora de República Dominicana, `America/Santo_Domingo`) tiene una ocurrencia posterior a su último éxito; uno que nunca tuvo éxito siempre está vencido, así que un error se reintenta en la siguiente corrida. Se reserva con un único `UPDATE` condicional, así que dos llamadas simultáneas no lo ejecutan dos veces; una reserva de más de 30 minutos sin terminar se retoma (el proceso que la tenía murió).
+- **Procesamiento por etapas (D-35):** el procesador toma cada actividad `pending` con `FOR UPDATE SKIP LOCKED` y ejecuta, en orden y en una sola transacción, las etapas registradas (`IActivityProcessingStep`: limpieza y veredicto en CTZ-31a, métricas en CTZ-31b, territorio y progresión después). Si ninguna etapa decide otro estado, la actividad queda `processed`. Un error deshace todo y suma un intento; al tercero queda `failed` con `status_reason = processing_failed`. Mientras no haya etapas registradas, no toma ninguna actividad y las subidas siguen `pending`.
 
 | Trabajo | Disparo | Qué hace |
 |---|---|---|
 | `ActivityProcessorJob` | Al subir una actividad, al arrancar y en cada corrida horaria (rezagadas) | Ejecuta §4.1 sobre las actividades `pending` |
-| `PushDispatchJob` | Después de procesar una actividad y en cada corrida horaria (reintentos) | Envía las notificaciones sin `push_sent_at` a Expo Push; desactiva los tokens inválidos; hasta 5 intentos |
-| `NightlyOwnershipJob` | Primera corrida después de las 03:00 (AST) | Recalcula las zonas cuyos puntos vencen ese día |
+| `PushDispatchJob` | Después de procesar una actividad y en cada corrida horaria (reintentos) | Envía las notificaciones sin `push_sent_at` a Expo Push (lotes de 100, filas bloqueadas con `FOR UPDATE SKIP LOCKED`); hasta 5 intentos; consulta los recibos de los envíos de hace más de 15 min y desactiva los tokens `DeviceNotRegistered` (D-45) |
+| `NightlyOwnershipJob` | Primera corrida después de las 03:00 (AST) | Recalcula todas las zonas con dueño, así una noche sin correr no deja territorio sin perder (D-43) |
+| `XpReconciliationJob` | Primera corrida después de las 03:30 (AST) | Paga el XP que falte (también de logros y retos), corrige los niveles y desbloquea los logros ganados sin actividad (D-44, D-47) |
 | `StreakJob` | Primera corrida después del lunes 00:10 | Cierra la semana y actualiza las rachas |
 | `LeaderboardSnapshotJob` | Primera corrida después del lunes 00:05 y del día 1 de cada mes | Guarda el ranking del periodo cerrado |
-| `ChallengeCloseJob` | Cada corrida horaria | Cierra los retos vencidos y notifica los resultados |
+| `ChallengeCloseJob` | Cada corrida horaria | Cierra los retos vencidos y abre la siguiente edición de los recurrentes, avisando a sus participantes (D-47) |
 | `AccountDeletionJob` | Cada corrida horaria | Ejecuta las eliminaciones de cuenta pendientes (§4.5), dentro de las 24 h |
-| `TokenCleanupJob` | Primera corrida de cada día | Borra refresh tokens y tokens de verificación vencidos |
+| `TokenCleanupJob` | Primera corrida de cada día | Borra refresh tokens y tokens de verificación vencidos (un refresh revocado pero no vencido se conserva para detectar su reutilización, §7.1) |
 
 - **Pruebas de campo y demo (RNF-08):** antes de empezar se despierta la API con `GET /health`; la app ya reintenta las subidas pendientes (CTZ-34), así que un arranque en frío no pierde datos.
-- **Producción (S4):** proyecto de Neon aparte (`terrun-prod`), con su propia cuota de cómputo, y servicio propio en Render. Con un despertar por hora, cada servicio usa cerca de 180 de las 750 horas gratis de la cuenta.
+- **Producción (CTZ-53, D-51):** proyecto de Neon aparte (`terrun-prod`), con su propia cuota de cómputo, y servicio propio en Render (`terrun-api-prod`). El mismo `jobs.yml` despierta los dos ambientes (variables `JOBS_API_URL`/`JOBS_API_URL_PROD`, secretos `JOBS_KEY`/`JOBS_KEY_PROD`); producción se salta mientras su variable no exista. Con un despertar por hora, cada servicio usa cerca de 180 de las 750 horas gratis de la cuenta.
 - **Implementación:** cada trabajo registra su inicio, su fin y sus errores en el log estructurado y en `job_run`.
 
 # 7. Seguridad detallada
@@ -756,8 +919,8 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | Actividad `public` | Todos los usuarios autenticados, excepto los bloqueados en cualquiera de los dos sentidos |
 | Actividad `followers` | El dueño y sus seguidores con estado `accepted` |
 | Actividad `private` | Solo el dueño (sigue sumando territorio) |
-| Ruta de una actividad, vista por terceros | Se recortan los puntos dentro de las zonas de privacidad del dueño |
-| Perfil privado | Nombre, foto y nivel para todos; el resto solo para seguidores aceptados |
+| Ruta de una actividad, vista por terceros | Se ocultan los primeros y los últimos `privacy.route_trim_m` metros, medidos sobre el recorrido completo de la actividad (no por segmento), y los puntos dentro de las zonas de privacidad del dueño. Si la ruta mide `2 × privacy.route_trim_m` o menos, a terceros no se les devuelve trazo. Se aplica al leer (`/activities/{id}/route`, `/feed` y cualquier vista futura), así que un cambio del parámetro aplica a todas las actividades. El dueño ve su ruta completa (D-29) |
+| Perfil privado | Nombre, foto y nivel para todos; el resto solo para seguidores aceptados. Mientras no exista `follow`, sus actividades no las ve nadie más, ni en `/activities/{id}` ni en `/feed`; su territorio sigue siendo público (D-46) |
 | Territorio (dueño de una zona) | Público, porque es la mecánica del juego. Solo se muestran el @handle y los puntos |
 | Endpoints `/admin/*` | Según el rol (`moderator` o `admin`), verificado con políticas de autorización |
 
@@ -766,11 +929,12 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 ## 7.3 Otros controles
 
 - Validación de todas las entradas (FluentValidation) y límites de tamaño de los cuerpos (2 MB en general, 8 MB para `POST /activities`).
+- Fotos (CTZ-105, D-50): solo claves del propio bucket, nunca URL externas; la URL de subida vive 5 min, sirve para una sola clave nueva y lleva firmados el tipo y el tamaño y la API revisa el archivo antes de aceptarlo. Las llaves de R2 viven solo en Render.
 - CORS cerrado (la app nativa no lo necesita; Swagger solo en QA).
 - Cabeceras de seguridad; HSTS en producción.
 - Los logs no registran coordenadas, tokens ni contraseñas.
 - Escaneo de dependencias (Dependabot) y de secretos en la CI.
-- Se registran en `audit_log`: inicio de sesión (éxito y fallo), cambio y restablecimiento de contraseña, eliminación de cuenta, cambio de rol, suspensión, resolución de reportes y revisiones, y cambios de parámetros.
+- Se registran en `audit_log`: inicio de sesión (éxito y fallo), cambio de `@handle` (`handle_changed`, D-32), cambio y restablecimiento de contraseña, eliminación de cuenta, cambio de rol, suspensión, resolución de reportes y revisiones, y cambios de parámetros.
 
 # 8. Configuración y observabilidad
 
@@ -781,8 +945,10 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 | `Google__ClientIds` | Client IDs de Android, iOS y web |
 | `Apple__ClientId`, `Apple__TeamId` | Validación de Sign in with Apple |
 | `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUsername`, `Email__SmtpPassword`, `Email__Sender`, `Email__SenderName` | Envío por SMTP con cualquier proveedor (D-26). Sin `Email__SmtpHost` no se envían correos: en `Development` el código aparece en el log y en los demás ambientes solo se registra que no se envió |
-| `Expo__AccessToken` | Envío de push |
-| `R2__Endpoint`, `R2__AccessKey`, `R2__SecretKey`, `R2__Bucket` | Almacenamiento de fotos |
+| `Expo__AccessToken` | Envío de push; opcional, solo si el proyecto de Expo exige "enhanced push security" (D-45) |
+| `R2__Endpoint`, `R2__AccessKey`, `R2__SecretKey`, `R2__Bucket`, `R2__PublicBaseUrl`, `R2__Region` | Fotos de perfil (CTZ-105, D-50). `R2__Endpoint` = `https://<cuenta>.r2.cloudflarestorage.com`; `R2__PublicBaseUrl` = dirección pública del bucket (r2.dev o dominio propio); `R2__Region` = `auto` por defecto. Sin los cinco primeros, los endpoints de la foto responden `503` y el resto de la API funciona |
+| `Photos__MaxBytes`, `Photos__UploadUrlMinutes` | Tamaño máximo de la foto (5 MB) y vigencia de la URL de subida (5 min) |
+| `Jobs__Key` | Clave de al menos 32 caracteres que exige `POST /internal/jobs/run` (§6); **secreta**, en Render y como secreto `JOBS_KEY` del repositorio. Sin ella la API arranca, pero no ejecuta trabajos programados. El workflow `jobs.yml` también necesita la variable de repositorio `JOBS_API_URL` |
 | `Jobs__Key` | Clave que exige `POST /internal/jobs/run`; la misma va como secreto en GitHub Actions (§6) |
 | `ASPNETCORE_ENVIRONMENT` | `Development` en local, `Staging` en QA (con Swagger) y `Production` en producción (sin Swagger) |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` en Render: la API respeta el `X-Forwarded-Proto` del proxy (HTTPS) |
@@ -790,7 +956,7 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 | `RateLimiting__PerCallerPerMinute`, `RateLimiting__AuthPerIpPerMinute` | Límites de tasa del §3.1 (100 y 10 por defecto) |
 | `Limits__MaxRequestBodyBytes` | Tamaño máximo del cuerpo de una solicitud (2 MB por defecto, §7.3) |
 
-Ambientes desplegados (D-21): QA en Render (`terrun-api-qa`, https://terrun-api-qa.onrender.com, se despliega solo con cada merge a `main`) sobre la rama `qa` de Neon; la rama `main` de Neon queda para producción.
+Ambientes desplegados (D-21, D-27, D-51): QA en Render (`terrun-api-qa`, https://terrun-api-qa.onrender.com, se despliega con cada merge a `development`) sobre la rama `qa` del proyecto de Neon `terrun`; producción en Render (`terrun-api-prod`, https://terrun-api-prod.onrender.com, se despliega con cada merge a `main`, `Production` sin Swagger) sobre el proyecto de Neon `terrun-prod`. Liberación y vuelta atrás: `docs/06-PRODUCCION.md`.
 
 - **Logs:** JSON en consola con el logger nativo de .NET (en `Development`, texto legible), con el `TraceId` de cada solicitud en el contexto y una línea por solicitud con método, ruta, estado y duración, sin la query string ni el cuerpo. El `traceId` de las respuestas de error es el mismo que el del log (D-24).
 - **Salud:** `/health` comprueba la API y la BD; Render la usa como health check.
@@ -822,6 +988,7 @@ Cada caso se calcula a mano y se documenta con su entrada y su resultado esperad
 | MT-18 | Punto en una sub-celda cuyo padre geométrico parece ser otra zona | La zona se asigna por `cellToParent` |
 | MT-19 | A domina 3 zonas de Naco y B le roba una (B queda con 1) | A pierde el título (2 < 3 mínimo): evento `ruler_lost` |
 | MT-20 | Empate de zonas dominadas entre el rey actual y un retador | El rey actual conserva el título |
+| MT-21 | Ruta de 3 km vista por otro usuario, y otra de 350 m | La de 3 km llega sin sus primeros ni sus últimos 200 m (medidos sobre el recorrido) y el dueño la ve completa; la de 350 m no devuelve trazo a terceros |
 
 # 10. Matriz de trazabilidad: tabla → endpoint → pantalla
 
@@ -835,7 +1002,7 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `verification_token` | `/auth/register`, `/auth/forgot-password`, `/auth/resend-verification` | `/auth/verify-email`, `/auth/reset-password` | P-04, P-05 |
 | `legal_document` | `/admin/legal` | `/legal/current` | P-01, P-02, P-32 |
 | `consent` | `/auth/register`, `/me/consents` | `/me`, `/me/export` | P-02, P-32 |
-| `profile` | `/auth/register`, `PATCH /me/profile`, `/me/photo/upload-url` | `/me`, `/users/{id}`, `/users?search=` | P-15, P-16, P-17, P-19 |
+| `profile` | `/auth/register`, `PATCH /me/profile`, `/me/photo/upload-url`, `PUT`/`DELETE /me/photo` | `/me`, `/users/{id}`, `/users?search=` | P-15, P-16, P-17, P-19 |
 | `user_preference` | `PUT /me/preferences` | `/me`, `ActivityProcessorJob` (visibilidad por defecto), `PushDispatchJob` | P-08, P-30 |
 | `privacy_zone` | `/me/privacy-zones` | `/activities/{id}/route`, `/feed` | P-31, P-11 |
 | `user_stats` | `ActivityProcessorJob`, `StreakJob` | `/me`, `/users/{id}`, `/leaderboards` | P-15, P-16, P-23, P-24 |
@@ -849,24 +1016,25 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `neighborhood_ruler` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/neighborhoods`, `/neighborhoods/{id}`, `/me/neighborhoods` | P-07, P-34, P-27 |
 | `cell_visit` | `ActivityProcessorJob` | Cálculo de dominio, `/zones/{h3}` (top 5) | P-13 |
 | `zone_progress` | `ActivityProcessorJob` | `/zones` (`myProgress`), `/zones/{h3}` | P-07, P-13 |
-| `conquest` | `ActivityProcessorJob` | `/me/conquests`, `/me/territory`, `/activities/{id}` | P-09, P-15 |
+| `conquest` | `ActivityProcessorJob` | `/me/conquests`, `/me/territory`, `/activities/{id}`, `/feed` | P-09, P-14, P-15 |
 | `zone_ownership` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/zones`, `/me/owned-zones`, `/users/{id}/territory`, `/clubs/{id}/territory`, `/leaderboards` | P-07, P-13, P-15, P-16, P-21, P-23 |
-| `zone_event` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/zones/{h3}/events` | P-13, P-27 |
-| `follow` | `/users/{id}/follow`, `/me/follow-requests/*` | `/feed`, `/followers`, `/following`, visibilidad, `/leaderboards?scope=friends` | P-14, P-16, P-18, P-23 |
+| `zone_event` | `ActivityProcessorJob`, `NightlyOwnershipJob` | `/zones/{h3}/events`, `/feed` | P-13, P-14, P-27 |
+| `follow` | `/users/{id}/follow`, `/me/follow-requests/*` | `/feed` (cuando exista, P2; hoy el muro es de la comunidad, D-46), `/followers`, `/following`, visibilidad, `/leaderboards?scope=friends` | P-14, P-16, P-18, P-23 |
 | `kudos` | `/activities/{id}/kudos` | `/activities/{id}/kudos`, `/feed` | P-11, P-14 |
 | `comment` | `/activities/{id}/comments`, `DELETE /comments/{id}` | `/activities/{id}/comments` | P-11 |
 | `user_block` | `/users/{id}/block` | `/me/blocked-users`, todas las reglas de visibilidad | P-16, P-31 |
 | `report` | `/reports` | `/admin/reports` | P-33, ADM |
 | `club` | `/clubs` | `/clubs`, `/clubs/{id}`, `/me/clubs` | P-20, P-21, P-22 |
 | `club_member` | `/clubs/{id}/members*` | `/clubs/{id}/members`, dominio de club, `/leaderboards?scope=club` | P-21, P-23 |
-| `xp_transaction` | `ActivityProcessorJob`, `ChallengeCloseJob` | `/me/xp` | P-09, P-24 |
-| `achievement` | `/admin/achievements` | `/achievements` | P-24 |
-| `user_achievement` | `ActivityProcessorJob` | `/achievements`, `/users/{id}/achievements` | P-09, P-16, P-24 |
-| `challenge` | `/admin/challenges` | `/challenges`, `/challenges/{id}` | P-25, P-26 |
-| `challenge_participant` | `/challenges/{id}/enrollment`, `ActivityProcessorJob` | `/challenges/{id}`, `/challenges/{id}/standings` | P-25, P-26 |
+| `xp_transaction` | `ActivityProcessorJob` (distancia, territorio, logros y retos), `NightlyOwnershipJob`, `XpReconciliationJob`, `DELETE /activities/{id}` | `/me/xp`, `/activities/{id}` (`xpEarned`) | P-09, P-24 |
+| `achievement` | Semilla (CTZ-70), `/admin/achievements` (sin historia) | `/achievements` | P-24 |
+| `user_achievement` | `ActivityProcessorJob`, `XpReconciliationJob` | `/achievements`, `/users/{id}/achievements`, `/feed` | P-09, P-14, P-16, P-24 |
+| `challenge` | Semilla (CTZ-70), `ChallengeCloseJob` (ediciones), `/admin/challenges` (P2) | `/challenges`, `/challenges/{id}` | P-25, P-26 |
+| `challenge_participant` | `/challenges/{id}/enrollment`, `ActivityProcessorJob`, `DELETE /activities/{id}` (recálculo) | `/challenges/{id}`, `/challenges/{id}/standings` | P-25, P-26 |
 | `leaderboard_snapshot` | `LeaderboardSnapshotJob` | `/leaderboards/history` | P-23 |
 | `push_device` | `/me/devices` | `PushDispatchJob` | P-06 |
-| `notification` | `ActivityProcessorJob`, social, clubes, retos | `/me/notifications`, `PushDispatchJob` | P-27 |
+| `push_ticket` | `PushDispatchJob` | `PushDispatchJob` (recibos) | — |
+| `notification` | `ActivityProcessorJob`, `NightlyOwnershipJob`, `DELETE /activities/{id}` (robos), social, clubes, retos | `/me/notifications`, `PushDispatchJob` | P-27 |
 | `activity_review` | `ActivityProcessorJob` | `/admin/reviews` | P-09 (aviso "en revisión"), ADM |
 | `audit_log` | Acciones sensibles (§7.3) | `/admin/audit-log` | ADM |
 | `system_setting` | `/admin/settings/{key}` | `ActivityProcessorJob`, `/settings/public` | P-08, P-13, ADM |

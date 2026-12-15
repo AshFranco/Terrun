@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Terrun.Api.Modules.Identity.Contracts;
 using Terrun.Api.Modules.Identity.Services;
 using Terrun.Api.Web;
+using Terrun.Domain.Errors;
 
 namespace Terrun.Api.Modules.Identity.Controllers;
 
@@ -12,11 +13,16 @@ namespace Terrun.Api.Modules.Identity.Controllers;
 [ApiController]
 [Route("auth")]
 [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
-public sealed class AuthController(AuthService auth, EmailVerificationService emailVerification) : ControllerBase
+public sealed class AuthController(
+    AuthService auth,
+    EmailVerificationService emailVerification,
+    PasswordResetService passwordReset) : ControllerBase
 {
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created)]
+    [ApiError(StatusCodes.Status400BadRequest, ErrorCodes.ConsentRequired)]
+    [ApiError(StatusCodes.Status409Conflict, ErrorCodes.EmailAlreadyRegistered, ErrorCodes.HandleTaken)]
     public async Task<ActionResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         var response = await auth.RegisterAsync(request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
@@ -25,11 +31,15 @@ public sealed class AuthController(AuthService auth, EmailVerificationService em
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [ApiError(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials)]
+    [ApiError(StatusCodes.Status403Forbidden, ErrorCodes.UserSuspended)]
     public Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken) =>
         auth.LoginAsync(request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
 
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [ApiError(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidToken)]
+    [ApiError(StatusCodes.Status403Forbidden, ErrorCodes.UserSuspended)]
     public Task<AuthResponse> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken) =>
         auth.RefreshAsync(request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
 
@@ -44,6 +54,7 @@ public sealed class AuthController(AuthService auth, EmailVerificationService em
 
     [HttpPost("verify-email")]
     [AllowAnonymous]
+    [ApiError(StatusCodes.Status400BadRequest, ErrorCodes.VerificationCodeInvalid)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken)
     {
@@ -59,5 +70,25 @@ public sealed class AuthController(AuthService auth, EmailVerificationService em
     {
         await emailVerification.ResendAsync(request.Email, cancellationToken);
         return Accepted();
+    }
+
+    // Always 202, whether or not the email has an active account (no account enumeration, RF-03)
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await passwordReset.RequestAsync(request.Email, HttpContext.Connection.RemoteIpAddress, cancellationToken);
+        return Accepted();
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [ApiError(StatusCodes.Status400BadRequest, ErrorCodes.VerificationCodeInvalid)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await passwordReset.ResetAsync(request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
+        return NoContent();
     }
 }

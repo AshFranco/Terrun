@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Terrun",
+    "slug": "terrun",
+    "owner": "terrun",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "terrun",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.terrun.app"
+    },
+    "android": {
+      "package": "com.terrun.app",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Terrun usa tu ubicación para registrar tus carreras y las zonas que recorres.",
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Terrun accede a tu galería solo cuando eliges una foto de perfil.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-font",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9ca8c8c5-510a-468e-9dce-d6e360efac90"
+      }
+    }
+  }
+}

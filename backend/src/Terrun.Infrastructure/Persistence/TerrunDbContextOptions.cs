@@ -1,8 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
+using Terrun.Domain.Moderation;
+using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Progression;
+using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence;
 
@@ -20,7 +25,18 @@ internal static class TerrunDbContextOptions
             .MapEnum<ConsentMethod>("consent_method")
             .MapEnum<Sex>("sex")
             .MapEnum<UnitSystem>("unit_system")
-            .MapEnum<Visibility>("visibility"))
+            .MapEnum<Visibility>("visibility")
+            .MapEnum<ActivityType>("activity_type")
+            .MapEnum<ActivityStatus>("activity_status")
+            .MapEnum<DiscardReason>("discard_reason")
+            .MapEnum<RecordType>("record_type")
+            .MapEnum<ReviewStatus>("review_status")
+            .MapEnum<ZoneEventType>("zone_event_type")
+            .MapEnum<XpReason>("xp_reason")
+            .MapEnum<DevicePlatform>("device_platform")
+            .MapEnum<NotificationType>("notification_type")
+            .MapEnum<AchievementCategory>("achievement_category")
+            .MapEnum<ChallengeMetric>("challenge_metric"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection

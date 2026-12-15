@@ -7,20 +7,25 @@ namespace Terrun.Api.Tests.Persistence;
 [Collection(MigratedDatabaseCollection.Name)]
 public sealed class MigrationTests(MigratedDatabaseFixture database)
 {
+    private const string _repositoryBlobUrl = "https://github.com/AshFranco/Terrun/blob/HEAD/";
+
     private static readonly string[] _expectedTables =
     [
-        "app_user", "audit_log", "consent", "external_login", "legal_document", "privacy_zone", "profile",
-        "refresh_token", "system_setting", "user_preference", "user_stats", "verification_token",
+        "achievement", "activity", "activity_review", "app_user", "audit_log", "cell_visit", "challenge",
+        "challenge_participant", "conquest", "consent", "external_login", "gps_point", "job_run", "legal_document",
+        "notification", "personal_record", "privacy_zone", "profile", "push_device", "push_ticket", "refresh_token",
+        "shoe", "split", "system_setting", "user_achievement", "user_preference", "user_stats", "verification_token",
+        "xp_transaction", "zone", "zone_event", "zone_ownership", "zone_progress",
     ];
 
     private static readonly string[] _publicSettings =
     [
-        "activity.auto_pause_speed_mps", "activity.max_points", "territory.conquest_threshold",
-        "territory.zone_resolution", "xp.level_curve",
+        "activity.auto_pause_speed_mps", "activity.max_duration_h", "activity.max_points", "privacy.route_trim_m", "territory.conquest_threshold",
+        "territory.ownership_window_days", "territory.zone_resolution", "xp.level_curve",
     ];
 
     [Fact]
-    public async Task Migrate_EmptyDatabase_CreatesTheTablesOfM1M2M13AndAuditLog()
+    public async Task Migrate_EmptyDatabase_CreatesTheTablesOfTheMvpModules()
     {
         await using var scope = database.CreateScope();
         var db = MigratedDatabaseFixture.Db(scope);
@@ -44,19 +49,22 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
         var extensions = await db.Database.SqlQuery<string>($"""SELECT extname AS "Value" FROM pg_extension""")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Subset(extensions.ToHashSet(), new HashSet<string> { "postgis", "citext", "pgcrypto" });
+        Assert.Subset(extensions.ToHashSet(), new HashSet<string> { "postgis", "citext", "pgcrypto", "btree_gist" });
     }
 
     [Fact]
-    public async Task Migrate_EmptyDatabase_SeedsTheTwentySystemSettings()
+    public async Task Migrate_EmptyDatabase_SeedsTheTwentySixSystemSettings()
     {
         await using var scope = database.CreateScope();
         var db = MigratedDatabaseFixture.Db(scope);
 
         var settings = await db.SystemSettings.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(20, settings.Count);
+        Assert.Equal(26, settings.Count);
+        Assert.Equal(("7", "2"), (settings.Single(s => s.Key == "territory.at_risk_days").Value, settings.Single(s => s.Key == "territory.at_risk_margin").Value));
+        Assert.Equal("24", settings.Single(s => s.Key == "activity.max_duration_h").Value);
         Assert.Equal("5", settings.Single(s => s.Key == "territory.conquest_threshold").Value);
+        Assert.Equal("200", settings.Single(s => s.Key == "privacy.route_trim_m").Value);
         Assert.Equal("30", settings.Single(s => s.Key == "territory.ownership_window_days").Value);
         Assert.Equal(_publicSettings, settings.Where(s => s.IsPublic).Select(s => s.Key).Order());
     }
@@ -77,6 +85,25 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
         Assert.Contains(documents, d => d.Type == LegalDocumentType.Privacy && d.Version == "1.0");
     }
 
+    // CTZ-27: the runner accepts the texts the seed points to, so each URL must match a file of the repository
+    [Fact]
+    public async Task Migrate_EmptyDatabase_SeedsLegalDocumentsThatExistInTheRepository()
+    {
+        await using var scope = database.CreateScope();
+        var db = MigratedDatabaseFixture.Db(scope);
+
+        var documents = await db.LegalDocuments.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+
+        var repositoryRoot = FindRepositoryRoot();
+        Assert.All(documents, d =>
+        {
+            Assert.StartsWith(_repositoryBlobUrl, d.Url, StringComparison.Ordinal);
+            var relativePath = d.Url[_repositoryBlobUrl.Length..];
+            Assert.True(File.Exists(Path.Combine(repositoryRoot, relativePath)), $"{d.Url} has no file at {relativePath}");
+            Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), d.EffectiveFrom);
+        });
+    }
+
     [Fact]
     public async Task Model_ComparedWithTheMigrations_HasNoPendingChanges()
     {
@@ -84,5 +111,16 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
         var db = MigratedDatabaseFixture.Db(scope);
 
         Assert.False(db.Database.HasPendingModelChanges(), "Run dotnet ef migrations add: the model changed without a migration.");
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "backend", "Terrun.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
 }

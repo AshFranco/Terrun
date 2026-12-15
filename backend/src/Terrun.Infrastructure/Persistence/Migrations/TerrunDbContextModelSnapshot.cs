@@ -6,9 +6,14 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
+using Terrun.Domain.Moderation;
+using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Progression;
+using Terrun.Domain.Territory;
 using Terrun.Infrastructure.Persistence;
 
 #nullable disable
@@ -25,19 +30,395 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.4")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "achievement_category", new[] { "consistency", "distance", "social", "special", "territory" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_status", new[] { "failed", "in_review", "pending", "processed", "processing", "rejected" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_type", new[] { "jog", "run", "walk" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "challenge_metric", new[] { "activities", "distance_m", "zones_conquered", "zones_owned" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "consent_method", new[] { "registration", "settings" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "device_platform", new[] { "android", "ios" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "legal_document_type", new[] { "privacy", "terms" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "login_provider", new[] { "apple", "google" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "notification_type", new[] { "achievement", "challenge_completed", "challenge_new", "club", "comment", "follow_request", "kudos", "neighborhood_ruler_gained", "neighborhood_ruler_lost", "new_follower", "system", "zone_owned", "zone_stolen" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "record_type", new[] { "half_marathon", "km1", "km10", "km5", "longest", "marathon" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "review_status", new[] { "approved", "pending", "rejected" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sex", new[] { "female", "male", "other", "undisclosed" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "token_type", new[] { "email_verification", "password_reset" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "unit_system", new[] { "imperial", "metric" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_role", new[] { "admin", "moderator", "runner" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_status", new[] { "active", "deleted", "suspended" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "visibility", new[] { "followers", "private", "public" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "xp_reason", new[] { "achievement", "adjustment", "challenge", "conquest", "distance", "ownership", "steal" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "zone_event_type", new[] { "defended", "lost_inactivity", "ownership_gained", "ruler_gained", "ruler_lost", "stolen" });
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pgcrypto");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Terrun.Domain.Activities.Activity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("AppVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("app_version");
+
+                    b.Property<short>("Attempts")
+                        .HasColumnType("smallint")
+                        .HasColumnName("attempts");
+
+                    b.Property<int?>("AvgPaceSPerKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("avg_pace_s_per_km");
+
+                    b.Property<int?>("Calories")
+                        .HasColumnType("integer")
+                        .HasColumnName("calories");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Device")
+                        .HasColumnType("text")
+                        .HasColumnName("device");
+
+                    b.Property<decimal?>("DistanceM")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("distance_m");
+
+                    b.Property<int?>("ElapsedTimeS")
+                        .HasColumnType("integer")
+                        .HasColumnName("elapsed_time_s");
+
+                    b.Property<decimal?>("ElevationGainM")
+                        .HasPrecision(7, 1)
+                        .HasColumnType("numeric(7,1)")
+                        .HasColumnName("elevation_gain_m");
+
+                    b.Property<decimal?>("ElevationLossM")
+                        .HasPrecision(7, 1)
+                        .HasColumnType("numeric(7,1)")
+                        .HasColumnName("elevation_loss_m");
+
+                    b.Property<DateTimeOffset>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<decimal?>("MaxSpeedMps")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("max_speed_mps");
+
+                    b.Property<int?>("MovingTimeS")
+                        .HasColumnType("integer")
+                        .HasColumnName("moving_time_s");
+
+                    b.Property<short>("NewZones")
+                        .HasColumnType("smallint")
+                        .HasColumnName("new_zones");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<LineString>("Route")
+                        .HasColumnType("geography (linestring, 4326)")
+                        .HasColumnName("route");
+
+                    b.Property<Guid?>("ShoeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shoe_id");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<ActivityStatus>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("activity_status")
+                        .HasDefaultValue(ActivityStatus.Pending)
+                        .HasColumnName("status");
+
+                    b.Property<string>("StatusReason")
+                        .HasColumnType("text")
+                        .HasColumnName("status_reason");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.Property<ActivityType>("Type")
+                        .HasColumnType("activity_type")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Visibility>("Visibility")
+                        .HasColumnType("visibility")
+                        .HasColumnName("visibility");
+
+                    b.Property<int>("XpEarned")
+                        .HasColumnType("integer")
+                        .HasColumnName("xp_earned");
+
+                    b.HasKey("Id")
+                        .HasName("pk_activity");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_activity_pending_created_at")
+                        .HasFilter("status = 'pending'");
+
+                    b.HasIndex("EndedAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_activity_processed_ended_at")
+                        .HasFilter("status = 'processed'");
+
+                    b.HasIndex("Route")
+                        .HasDatabaseName("ix_activity_route");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Route"), "gist");
+
+                    b.HasIndex("ShoeId")
+                        .HasDatabaseName("ix_activity_shoe_id");
+
+                    b.HasIndex("UserId", "ClientId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_activity_user_id_client_id");
+
+                    b.HasIndex("UserId", "StartedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_activity_user_id_started_at");
+
+                    b.ToTable("activity", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_activity_ended_after_started", "ended_at > started_at");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Activities.GpsPoint", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<int>("Seq")
+                        .HasColumnType("integer")
+                        .HasColumnName("seq");
+
+                    b.Property<float?>("AccuracyM")
+                        .HasColumnType("real")
+                        .HasColumnName("accuracy_m");
+
+                    b.Property<float?>("AltitudeM")
+                        .HasColumnType("real")
+                        .HasColumnName("altitude_m");
+
+                    b.Property<DiscardReason?>("DiscardReason")
+                        .HasColumnType("discard_reason")
+                        .HasColumnName("discard_reason");
+
+                    b.Property<bool>("IsDiscarded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_discarded");
+
+                    b.Property<double>("Lat")
+                        .HasColumnType("double precision")
+                        .HasColumnName("lat");
+
+                    b.Property<double>("Lon")
+                        .HasColumnType("double precision")
+                        .HasColumnName("lon");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<short>("Segment")
+                        .HasColumnType("smallint")
+                        .HasColumnName("segment");
+
+                    b.Property<float?>("SpeedMps")
+                        .HasColumnType("real")
+                        .HasColumnName("speed_mps");
+
+                    b.HasKey("ActivityId", "Seq")
+                        .HasName("pk_gps_point");
+
+                    b.ToTable("gps_point", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Activities.PersonalRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("AchievedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("achieved_at");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<RecordType>("Type")
+                        .HasColumnType("record_type")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_personal_record");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_personal_record_activity_id");
+
+                    b.HasIndex("UserId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("uk_personal_record_user_id_type");
+
+                    b.ToTable("personal_record", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Activities.Split", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<short>("Number")
+                        .HasColumnType("smallint")
+                        .HasColumnName("number");
+
+                    b.Property<decimal>("DistanceM")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("distance_m");
+
+                    b.Property<int>("DurationS")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_s");
+
+                    b.Property<decimal?>("ElevationM")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("elevation_m");
+
+                    b.Property<int>("PaceSPerKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("pace_s_per_km");
+
+                    b.HasKey("ActivityId", "Number")
+                        .HasName("pk_split");
+
+                    b.ToTable("split", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Equipment.Shoe", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("brand");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("InitialDistanceM")
+                        .HasColumnType("integer")
+                        .HasColumnName("initial_distance_m");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("nickname");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<short>("RetirementKm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)700)
+                        .HasColumnName("retirement_km");
+
+                    b.Property<long>("TotalDistanceM")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_distance_m");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shoe");
+
+                    b.HasIndex(new[] { "UserId" }, "uk_shoe_user_id_default")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shoe_user_id")
+                        .HasFilter("is_default");
+
+                    b.ToTable("shoe", (string)null);
+                });
 
             modelBuilder.Entity("Terrun.Domain.Identity.AppUser", b =>
                 {
@@ -242,17 +623,17 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e01"),
-                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Type = LegalDocumentType.Terms,
-                            Url = "https://github.com/AshFranco/Terrun/blob/main/docs/producto/legal/terminos-v1.0.md",
+                            Url = "https://github.com/AshFranco/Terrun/blob/HEAD/docs/producto/legal/terminos-v1.0.md",
                             Version = "1.0"
                         },
                         new
                         {
                             Id = new Guid("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e02"),
-                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            EffectiveFrom = new DateTimeOffset(new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Type = LegalDocumentType.Privacy,
-                            Url = "https://github.com/AshFranco/Terrun/blob/main/docs/producto/legal/privacidad-v1.0.md",
+                            Url = "https://github.com/AshFranco/Terrun/blob/HEAD/docs/producto/legal/privacidad-v1.0.md",
                             Version = "1.0"
                         });
                 });
@@ -374,6 +755,60 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.ToTable("verification_token", (string)null);
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Moderation.ActivityReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<ReviewStatus>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("review_status")
+                        .HasDefaultValue(ReviewStatus.Pending)
+                        .HasColumnName("status");
+
+                    b.Property<string>("ViolatedRules")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("violated_rules");
+
+                    b.HasKey("Id")
+                        .HasName("pk_activity_review");
+
+                    b.HasIndex("ActivityId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_activity_review_activity_id");
+
+                    b.HasIndex("ReviewerId")
+                        .HasDatabaseName("ix_activity_review_reviewer_id");
+
+                    b.ToTable("activity_review", (string)null);
+                });
+
             modelBuilder.Entity("Terrun.Domain.Moderation.AuditLog", b =>
                 {
                     b.Property<long>("Id")
@@ -424,6 +859,189 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_audit_log_user_id_occurred_at");
 
                     b.ToTable("audit_log", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
+                    b.Property<short>("PushAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("push_attempts");
+
+                    b.Property<DateTimeOffset?>("PushSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("push_sent_at");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.Property<NotificationType>("Type")
+                        .HasColumnType("notification_type")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notification");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_notification_push_pending")
+                        .HasFilter("push_sent_at IS NULL");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_notification_user_id_unread")
+                        .HasFilter("read_at IS NULL");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_notification_user_id_created_at");
+
+                    b.ToTable("notification", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("ExpoToken")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("expo_token");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<DevicePlatform>("Platform")
+                        .HasColumnType("device_platform")
+                        .HasColumnName("platform");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_device");
+
+                    b.HasIndex("ExpoToken")
+                        .IsUnique()
+                        .HasDatabaseName("uk_push_device_expo_token");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_push_device_user_id")
+                        .HasFilter("is_active");
+
+                    b.ToTable("push_device", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushTicket", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_ticket");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_push_ticket_created_at");
+
+                    b.HasIndex("DeviceId")
+                        .HasDatabaseName("ix_push_ticket_device_id");
+
+                    b.ToTable("push_ticket", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Platform.JobRun", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("LastFinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_finished_at");
+
+                    b.Property<DateTimeOffset?>("LastStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_started_at");
+
+                    b.Property<DateTimeOffset?>("LastSucceededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_succeeded_at");
+
+                    b.HasKey("Name")
+                        .HasName("pk_job_run");
+
+                    b.ToTable("job_run", (string)null);
                 });
 
             modelBuilder.Entity("Terrun.Domain.Platform.SystemSetting", b =>
@@ -488,8 +1106,8 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         {
                             Key = "territory.ownership_window_days",
                             Description = "Window of the ownership points, in days",
-                            IsPublic = false,
-                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 2, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "30"
                         },
                         new
@@ -515,6 +1133,22 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                             IsPublic = false,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "3"
+                        },
+                        new
+                        {
+                            Key = "territory.at_risk_days",
+                            Description = "An owned zone is at risk if its points start to expire within these days",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 29, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "7"
+                        },
+                        new
+                        {
+                            Key = "territory.at_risk_margin",
+                            Description = "An owned zone is at risk if the second runner is this many points or fewer behind",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 29, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "2"
                         },
                         new
                         {
@@ -551,10 +1185,26 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         new
                         {
                             Key = "anticheat.max_jump_m",
-                            Description = "Maximum jump in less than 5 seconds, in meters",
+                            Description = "Maximum jump within anticheat.jump_window_s, in meters",
                             IsPublic = false,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "200"
+                        },
+                        new
+                        {
+                            Key = "anticheat.jump_window_s",
+                            Description = "Window of a GPS jump, in seconds (D-36)",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "5"
+                        },
+                        new
+                        {
+                            Key = "anticheat.max_invalid_distance_pct",
+                            Description = "Share of distance in invalid legs that sends an activity to review, in percent (D-36)",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "20"
                         },
                         new
                         {
@@ -563,6 +1213,14 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                             IsPublic = true,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "30000"
+                        },
+                        new
+                        {
+                            Key = "activity.max_duration_h",
+                            Description = "Maximum duration of an activity, in hours (D-34)",
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "24"
                         },
                         new
                         {
@@ -607,7 +1265,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         new
                         {
                             Key = "xp.level_curve",
-                            Description = "XP for level n = base * n^exponent",
+                            Description = "Level n + 1 starts at base * n^exponent XP, rounded up; everyone starts at level 1",
                             IsPublic = true,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "{\"base\":100,\"exponent\":1.5}"
@@ -627,6 +1285,14 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                             IsPublic = false,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "2000"
+                        },
+                        new
+                        {
+                            Key = "privacy.route_trim_m",
+                            Description = "Meters hidden at the start and at the end of a route seen by other users",
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 17, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "200"
                         });
                 });
 
@@ -907,6 +1573,943 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.ToTable("user_stats", (string)null);
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Progression.Achievement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<AchievementCategory>("Category")
+                        .HasColumnType("achievement_category")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("icon");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Rule")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rule");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sort_order");
+
+                    b.Property<int>("Xp")
+                        .HasColumnType("integer")
+                        .HasColumnName("xp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_achievement");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_achievement_code");
+
+                    b.ToTable("achievement", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_achievement_xp", "xp >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000001"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "first_footprint",
+                            Description = "Completaste tu primera actividad en Terrun. Toda ruta empieza aquí.",
+                            Icon = "footsteps-outline",
+                            IsActive = true,
+                            Name = "Primera huella",
+                            Rule = "{\"metric\":\"total_activities\",\"threshold\":1}",
+                            SortOrder = (short)1,
+                            Xp = 50
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000002"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "steady_pulse",
+                            Description = "Cinco salidas registradas: ya estás construyendo tu propio ritmo.",
+                            Icon = "pulse-outline",
+                            IsActive = true,
+                            Name = "Pulso constante",
+                            Rule = "{\"metric\":\"total_activities\",\"threshold\":5}",
+                            SortOrder = (short)2,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000003"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "unstoppable_habit",
+                            Description = "Quince actividades completadas. Moverte ya es parte de tu semana.",
+                            Icon = "repeat-outline",
+                            IsActive = true,
+                            Name = "Hábito en marcha",
+                            Rule = "{\"metric\":\"total_activities\",\"threshold\":15}",
+                            SortOrder = (short)3,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000004"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "two_week_spark",
+                            Description = "Dos semanas seguidas saliendo al menos una vez. Tu constancia se nota.",
+                            Icon = "flame-outline",
+                            IsActive = true,
+                            Name = "Doble semana activa",
+                            Rule = "{\"metric\":\"streak_weeks\",\"threshold\":2}",
+                            SortOrder = (short)4,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000005"),
+                            Category = AchievementCategory.Consistency,
+                            Code = "golden_month",
+                            Description = "Cuatro semanas consecutivas en movimiento, a tu ritmo y sin rendirte.",
+                            Icon = "calendar-outline",
+                            IsActive = true,
+                            Name = "Mes de oro",
+                            Rule = "{\"metric\":\"streak_weeks\",\"threshold\":4}",
+                            SortOrder = (short)5,
+                            Xp = 250
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000006"),
+                            Category = AchievementCategory.Territory,
+                            Code = "first_territory",
+                            Description = "Conquistaste tu primera zona (5 de 7 sub-celdas). Ya dejaste marca en el mapa.",
+                            Icon = "flag-outline",
+                            IsActive = true,
+                            Name = "Bandera plantada",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":1}",
+                            SortOrder = (short)6,
+                            Xp = 50
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000007"),
+                            Category = AchievementCategory.Territory,
+                            Code = "neighborhood_trail",
+                            Description = "Cinco zonas conquistadas: empiezas a conocer cada esquina de tu sector.",
+                            Icon = "map-outline",
+                            IsActive = true,
+                            Name = "Rutas del barrio",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":5}",
+                            SortOrder = (short)7,
+                            Xp = 150
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000008"),
+                            Category = AchievementCategory.Territory,
+                            Code = "urban_compass",
+                            Description = "Quince zonas en tu historial. Ninguna calle te detiene.",
+                            Icon = "compass-outline",
+                            IsActive = true,
+                            Name = "Brújula urbana",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":15}",
+                            SortOrder = (short)8,
+                            Xp = 300
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000009"),
+                            Category = AchievementCategory.Territory,
+                            Code = "city_atlas",
+                            Description = "Treinta zonas conquistadas: convertiste la ciudad en tu propio tablero.",
+                            Icon = "globe-outline",
+                            IsActive = true,
+                            Name = "Atlas viviente",
+                            Rule = "{\"metric\":\"zones_conquered\",\"threshold\":30}",
+                            SortOrder = (short)9,
+                            Xp = 500
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000010"),
+                            Category = AchievementCategory.Territory,
+                            Code = "home_turf",
+                            Description = "Tomaste el dominio activo de tu primera zona en los últimos 30 días.",
+                            Icon = "shield-outline",
+                            IsActive = true,
+                            Name = "Cancha propia",
+                            Rule = "{\"metric\":\"zones_owned\",\"threshold\":1}",
+                            SortOrder = (short)10,
+                            Xp = 75
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000011"),
+                            Category = AchievementCategory.Territory,
+                            Code = "sector_bastion",
+                            Description = "Dominas cinco zonas a la vez. Tu presencia manda en el mapa.",
+                            Icon = "shield-checkmark-outline",
+                            IsActive = true,
+                            Name = "Bastión del sector",
+                            Rule = "{\"metric\":\"zones_owned\",\"threshold\":5}",
+                            SortOrder = (short)11,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000012"),
+                            Category = AchievementCategory.Territory,
+                            Code = "territory_shift",
+                            Description = "Superaste la marca reciente de otra persona y tomaste el dominio de su zona.",
+                            Icon = "swap-horizontal-outline",
+                            IsActive = true,
+                            Name = "Cambio de mando",
+                            Rule = "{\"metric\":\"total_steals\",\"threshold\":1}",
+                            SortOrder = (short)12,
+                            Xp = 75
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000013"),
+                            Category = AchievementCategory.Territory,
+                            Code = "bold_challenger",
+                            Description = "Cinco dominios disputados y ganados con esfuerzo propio en la calle.",
+                            Icon = "trophy-outline",
+                            IsActive = true,
+                            Name = "Espíritu retador",
+                            Rule = "{\"metric\":\"total_steals\",\"threshold\":5}",
+                            SortOrder = (short)13,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000014"),
+                            Category = AchievementCategory.Distance,
+                            Code = "five_k_milestone",
+                            Description = "Recorriste 5 km en una sola salida, a tu propio paso.",
+                            Icon = "ribbon-outline",
+                            IsActive = true,
+                            Name = "Meta 5K",
+                            Rule = "{\"metric\":\"activity_distance_m\",\"threshold\":5000}",
+                            SortOrder = (short)14,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000015"),
+                            Category = AchievementCategory.Distance,
+                            Code = "ten_k_milestone",
+                            Description = "Alcanzaste los 10 km en una misma actividad. Gran resistencia.",
+                            Icon = "medal-outline",
+                            IsActive = true,
+                            Name = "Horizonte 10K",
+                            Rule = "{\"metric\":\"activity_distance_m\",\"threshold\":10000}",
+                            SortOrder = (short)15,
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000016"),
+                            Category = AchievementCategory.Distance,
+                            Code = "half_marathon_feat",
+                            Description = "Completaste la distancia de medio maratón (21,1 km) en una sola jornada.",
+                            Icon = "star-outline",
+                            IsActive = true,
+                            Name = "Espíritu 21K",
+                            Rule = "{\"metric\":\"activity_distance_m\",\"threshold\":21097}",
+                            SortOrder = (short)16,
+                            Xp = 400
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000017"),
+                            Category = AchievementCategory.Distance,
+                            Code = "distance_25k",
+                            Description = "Sumaste 25 km acumulados explorando tus calles.",
+                            Icon = "trail-sign-outline",
+                            IsActive = true,
+                            Name = "Veinticinco en ruta",
+                            Rule = "{\"metric\":\"total_distance_m\",\"threshold\":25000}",
+                            SortOrder = (short)17,
+                            Xp = 150
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000018"),
+                            Category = AchievementCategory.Distance,
+                            Code = "distance_100k",
+                            Description = "¡100 km acumulados en Terrun! Cada kilómetro cuenta en tu historia.",
+                            Icon = "diamond-outline",
+                            IsActive = true,
+                            Name = "Centenario urbano",
+                            Rule = "{\"metric\":\"total_distance_m\",\"threshold\":100000}",
+                            SortOrder = (short)18,
+                            Xp = 350
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000019"),
+                            Category = AchievementCategory.Special,
+                            Code = "dawn_patrol",
+                            Description = "Saliste antes de las 7:00 a. m. mientras la ciudad apenas despertaba.",
+                            Icon = "sunny-outline",
+                            IsActive = true,
+                            Name = "Al alba",
+                            Rule = "{\"metric\":\"started_before_hour\",\"threshold\":7}",
+                            SortOrder = (short)19,
+                            Xp = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-000000000020"),
+                            Category = AchievementCategory.Special,
+                            Code = "rising_legend",
+                            Description = "Alcanzaste el nivel 5 sumando constancia, distancia y territorio.",
+                            Icon = "trending-up-outline",
+                            IsActive = true,
+                            Name = "Ascenso nivel 5",
+                            Rule = "{\"metric\":\"level\",\"threshold\":5}",
+                            SortOrder = (short)20,
+                            Xp = 200
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.Challenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("ClubId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("club_id");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<decimal>("Goal")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("goal");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<ChallengeMetric>("Metric")
+                        .HasColumnType("challenge_metric")
+                        .HasColumnName("metric");
+
+                    b.Property<short?>("RecurrenceDays")
+                        .HasColumnType("smallint")
+                        .HasColumnName("recurrence_days");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("Xp")
+                        .HasColumnType("integer")
+                        .HasColumnName("xp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_challenge");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_challenge_created_by");
+
+                    b.HasIndex("IsActive", "EndsAt")
+                        .HasDatabaseName("ix_challenge_is_active_ends_at");
+
+                    b.ToTable("challenge", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_challenge_ends_after_starts", "ends_at > starts_at");
+
+                            t.HasCheckConstraint("ck_challenge_goal", "goal > 0");
+
+                            t.HasCheckConstraint("ck_challenge_recurrence_days", "recurrence_days IS NULL OR recurrence_days > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-100000000001"),
+                            Description = "Registra 4 actividades válidas caminando, trotando o corriendo en 2 semanas. Sin importar la velocidad, lo que cuenta es salir.",
+                            EndsAt = new DateTimeOffset(new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Goal = 4.00m,
+                            IsActive = true,
+                            Metric = ChallengeMetric.Activities,
+                            RecurrenceDays = (short)14,
+                            StartsAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Title = "Desafío de Arranque: 4 salidas a tu ritmo",
+                            Xp = 200
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-100000000002"),
+                            Description = "Descubre calles nuevas y conquista 5 zonas completas (5 de 7 sub-celdas) durante el mes.",
+                            EndsAt = new DateTimeOffset(new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Goal = 5.00m,
+                            IsActive = true,
+                            Metric = ChallengeMetric.ZonesConquered,
+                            RecurrenceDays = (short)30,
+                            StartsAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Title = "Exploración de Barrio: 5 zonas nuevas",
+                            Xp = 300
+                        },
+                        new
+                        {
+                            Id = new Guid("7e70a000-0000-4000-8000-100000000003"),
+                            Description = "Acumula 25 km en un mes sumando todas tus salidas. Ideal para construir fondo y constancia.",
+                            EndsAt = new DateTimeOffset(new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Goal = 25000.00m,
+                            IsActive = true,
+                            Metric = ChallengeMetric.DistanceM,
+                            RecurrenceDays = (short)30,
+                            StartsAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, -4, 0, 0, 0)),
+                            Title = "Travesía Urbana: 25 km acumulados",
+                            Xp = 350
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.ChallengeParticipant", b =>
+                {
+                    b.Property<Guid>("ChallengeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("challenge_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<decimal>("Progress")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("progress");
+
+                    b.HasKey("ChallengeId", "UserId")
+                        .HasName("pk_challenge_participant");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_challenge_participant_user_id");
+
+                    b.HasIndex("ChallengeId", "Progress")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_challenge_participant_challenge_id_progress");
+
+                    b.ToTable("challenge_participant", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.UserAchievement", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("AchievementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("achievement_id");
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset>("EarnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("earned_at");
+
+                    b.HasKey("UserId", "AchievementId")
+                        .HasName("pk_user_achievement");
+
+                    b.HasIndex("AchievementId")
+                        .HasDatabaseName("ix_user_achievement_achievement_id");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_user_achievement_activity_id");
+
+                    b.HasIndex("EarnedAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_user_achievement_earned_at");
+
+                    b.ToTable("user_achievement", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.XpTransaction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<XpReason>("Reason")
+                        .HasColumnType("xp_reason")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("reference");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_xp_transaction");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_xp_transaction_activity_id");
+
+                    b.HasIndex("UserId", "Id")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_xp_transaction_user_id_id");
+
+                    b.HasIndex("UserId", "Reason", "Reference")
+                        .IsUnique()
+                        .HasDatabaseName("uk_xp_transaction_user_id_reason_reference");
+
+                    b.ToTable("xp_transaction", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<long>("CellH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cell_h3");
+
+                    b.Property<short>("Position")
+                        .HasColumnType("smallint")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateOnly>("VisitDate")
+                        .HasColumnType("date")
+                        .HasColumnName("visit_date");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cell_visit");
+
+                    b.HasIndex("ActivityId", "CellH3")
+                        .IsUnique()
+                        .HasDatabaseName("uk_cell_visit_activity_id_cell_h3");
+
+                    b.HasIndex("UserId", "ZoneH3")
+                        .HasDatabaseName("ix_cell_visit_user_id_zone_h3");
+
+                    b.HasIndex("ZoneH3", "VisitDate")
+                        .HasDatabaseName("ix_cell_visit_zone_h3_visit_date");
+
+                    b.ToTable("cell_visit", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cell_visit_position", "position BETWEEN 0 AND 6");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.Conquest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset>("ConqueredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conquered_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conquest");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_conquest_activity_id");
+
+                    b.HasIndex("ConqueredAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_conquest_conquered_at");
+
+                    b.HasIndex("ZoneH3")
+                        .HasDatabaseName("ix_conquest_zone_h3");
+
+                    b.HasIndex("UserId", "ConqueredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_conquest_user_id_conquered_at");
+
+                    b.HasIndex("UserId", "ZoneH3")
+                        .IsUnique()
+                        .HasDatabaseName("uk_conquest_user_id_zone_h3");
+
+                    b.ToTable("conquest", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.Zone", b =>
+                {
+                    b.Property<long>("H3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("h3");
+
+                    b.Property<Point>("Center")
+                        .IsRequired()
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("center");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("country")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Polygon>("Polygon")
+                        .IsRequired()
+                        .HasColumnType("geography (polygon, 4326)")
+                        .HasColumnName("polygon");
+
+                    b.Property<int>("TotalConquerors")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("total_conquerors");
+
+                    b.HasKey("H3")
+                        .HasName("pk_zone");
+
+                    b.HasIndex("Polygon")
+                        .HasDatabaseName("ix_zone_polygon");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Polygon"), "gist");
+
+                    b.ToTable("zone", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_zone_total_conquerors", "total_conquerors >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<Guid?>("PreviousOwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_owner_id");
+
+                    b.Property<ZoneEventType>("Type")
+                        .HasColumnType("zone_event_type")
+                        .HasColumnName("type");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.HasKey("Id")
+                        .HasName("pk_zone_event");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_zone_event_activity_id");
+
+                    b.HasIndex("OccurredAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_zone_event_feed_occurred_at")
+                        .HasFilter("type IN ('ownership_gained', 'stolen')");
+
+                    b.HasIndex("PreviousOwnerId")
+                        .HasDatabaseName("ix_zone_event_previous_owner_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_zone_event_user_id");
+
+                    b.HasIndex("ZoneH3", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_zone_event_zone_h3_occurred_at");
+
+                    b.ToTable("zone_event", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneOwnership", b =>
+                {
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.Property<DateTimeOffset?>("OwnedSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owned_since");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("OwnerPoints")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("owner_points");
+
+                    b.Property<DateTimeOffset>("RecalculatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recalculated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("version");
+
+                    b.HasKey("ZoneH3")
+                        .HasName("pk_zone_ownership");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_zone_ownership_owner_id");
+
+                    b.ToTable("zone_ownership", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_zone_ownership_owner_points", "owner_points >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneProgress", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("ZoneH3")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zone_h3");
+
+                    b.Property<short>("CellMask")
+                        .HasColumnType("smallint")
+                        .HasColumnName("cell_mask");
+
+                    b.Property<DateTimeOffset>("FirstVisitAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_visit_at");
+
+                    b.Property<DateTimeOffset>("LastVisitAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_visit_at");
+
+                    b.Property<short>("VisitedCells")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("smallint")
+                        .HasColumnName("visited_cells")
+                        .HasComputedColumnSql("bit_count(cell_mask::integer::bit(7))::smallint", true);
+
+                    b.HasKey("UserId", "ZoneH3")
+                        .HasName("pk_zone_progress");
+
+                    b.HasIndex("ZoneH3")
+                        .HasDatabaseName("ix_zone_progress_zone_h3");
+
+                    b.ToTable("zone_progress", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_zone_progress_cell_mask", "cell_mask BETWEEN 0 AND 127");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Activities.Activity", b =>
+                {
+                    b.HasOne("Terrun.Domain.Equipment.Shoe", null)
+                        .WithMany()
+                        .HasForeignKey("ShoeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_activity_shoes_shoe_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_activity_users_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Activities.GpsPoint", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_gps_point_activity_activity_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Activities.PersonalRecord", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_personal_record_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_personal_record_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Activities.Split", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_split_activity_activity_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Equipment.Shoe", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_shoe_app_user_user_id");
+                });
+
             modelBuilder.Entity("Terrun.Domain.Identity.Consent", b =>
                 {
                     b.HasOne("Terrun.Domain.Identity.LegalDocument", null)
@@ -954,6 +2557,22 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_verification_token_app_user_user_id");
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Moderation.ActivityReview", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_activity_review_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_activity_review_users_reviewer_id");
+                });
+
             modelBuilder.Entity("Terrun.Domain.Moderation.AuditLog", b =>
                 {
                     b.HasOne("Terrun.Domain.Identity.AppUser", null)
@@ -961,6 +2580,36 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_audit_log_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.Notification", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_notification_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushDevice", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_push_device_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Notifications.PushTicket", b =>
+                {
+                    b.HasOne("Terrun.Domain.Notifications.PushDevice", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_push_ticket_push_device_device_id");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Platform.SystemSetting", b =>
@@ -1010,6 +2659,179 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_stats_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.Challenge", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_challenge_app_user_created_by");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.ChallengeParticipant", b =>
+                {
+                    b.HasOne("Terrun.Domain.Progression.Challenge", null)
+                        .WithMany()
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_challenge_participant_challenge_challenge_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_challenge_participant_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.UserAchievement", b =>
+                {
+                    b.HasOne("Terrun.Domain.Progression.Achievement", null)
+                        .WithMany()
+                        .HasForeignKey("AchievementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_achievement_achievement_achievement_id");
+
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_achievement_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_achievement_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Progression.XpTransaction", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_xp_transaction_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_xp_transaction_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cell_visit_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cell_visit_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cell_visit_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.Conquest", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conquest_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conquest_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conquest_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneEvent", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_event_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousOwnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_event_app_user_previous_owner_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_event_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_event_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneOwnership", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_ownership_app_user_owner_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithOne()
+                        .HasForeignKey("Terrun.Domain.Territory.ZoneOwnership", "ZoneH3")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_ownership_zone_zone_h3");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.ZoneProgress", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_progress_app_user_user_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneH3")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_zone_progress_zone_zone_h3");
                 });
 #pragma warning restore 612, 618
         }

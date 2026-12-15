@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Terrun.Api.Modules.Notifications.Push;
 using Terrun.Infrastructure.Persistence;
 
 namespace Terrun.Api.Tests.Infrastructure;
@@ -32,9 +33,22 @@ public sealed class TerrunApiFactory(string connectionString, bool migrateOnStar
             builder.UseSetting(key, value);
         }
 
+        // CTZ-62: no test ever talks to Expo. Tests that check the push replace this with CapturingPushSender (AuthTestApp)
+        builder.ConfigureTestServices(services => services.AddScoped<IPushSender, SilentPushSender>());
+
         if (TestServices is not null)
         {
             builder.ConfigureTestServices(TestServices);
         }
     }
+}
+
+// Accepts every message without sending it anywhere
+internal sealed class SilentPushSender : IPushSender
+{
+    public Task<IReadOnlyList<PushTicket>> SendAsync(IReadOnlyList<PushMessage> messages, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PushTicket>>([.. messages.Select(_ => new PushTicket(PushTicketStatus.Ok))]);
+
+    public Task<IReadOnlyDictionary<string, PushTicketStatus>> GetReceiptsAsync(IReadOnlyList<string> ticketIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, PushTicketStatus>>(new Dictionary<string, PushTicketStatus>());
 }

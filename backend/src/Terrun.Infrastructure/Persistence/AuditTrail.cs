@@ -13,6 +13,9 @@ public static class AuditTrail
     public const string LoginFailed = "login_failed";
     public const string RefreshTokenReused = "refresh_token_reused";
     public const string LoggedOut = "logged_out";
+    public const string HandleChanged = "handle_changed";
+    public const string PasswordResetRequested = "password_reset_requested";
+    public const string PasswordReset = "password_reset";
 
     private const string _userEntity = "app_user";
 

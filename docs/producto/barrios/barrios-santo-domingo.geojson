@@ -1,0 +1,267 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Paraíso",
+        "slug": "paraiso",
+        "city": "Santo Domingo",
+        "country": "DO",
+        "source": "manual",
+        "reference": "N: Av. John F. Kennedy · E: Av. Abraham Lincoln · S: Av. Gustavo Mejía Ricart · O: Av. Winston Churchill",
+        "area_km2_approx": 0.77
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -69.946129,
+                18.482124
+              ],
+              [
+                -69.941401,
+                18.471884
+              ],
+              [
+                -69.9355,
+                18.474879
+              ],
+              [
+                -69.94081,
+                18.483911
+              ],
+              [
+                -69.946129,
+                18.482124
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Serrallés",
+        "slug": "serralles",
+        "city": "Santo Domingo",
+        "country": "DO",
+        "source": "manual",
+        "reference": "N: Av. John F. Kennedy · E: Av. Lope de Vega · S: Av. Gustavo Mejía Ricart · O: Av. Abraham Lincoln",
+        "area_km2_approx": 0.65
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -69.94081,
+                18.483911
+              ],
+              [
+                -69.9355,
+                18.474879
+              ],
+              [
+                -69.931437,
+                18.475475
+              ],
+              [
+                -69.931038,
+                18.482738
+              ],
+              [
+                -69.94081,
+                18.483911
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Piantini",
+        "slug": "piantini",
+        "city": "Santo Domingo",
+        "country": "DO",
+        "source": "manual",
+        "reference": "N: Av. Gustavo Mejía Ricart · E: Av. Lope de Vega · S: Av. 27 de Febrero · O: Av. Winston Churchill",
+        "area_km2_approx": 1.27
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -69.941401,
+                18.471884
+              ],
+              [
+                -69.936188,
+                18.462695
+              ],
+              [
+                -69.930224,
+                18.46562
+              ],
+              [
+                -69.926779,
+                18.467301
+              ],
+              [
+                -69.931437,
+                18.475475
+              ],
+              [
+                -69.9355,
+                18.474879
+              ],
+              [
+                -69.941401,
+                18.471884
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Naco",
+        "slug": "naco",
+        "city": "Santo Domingo",
+        "country": "DO",
+        "source": "manual",
+        "reference": "N: Av. John F. Kennedy · E: Av. Tiradentes · S: Av. 27 de Febrero · O: Av. Lope de Vega",
+        "area_km2_approx": 0.65
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -69.931038,
+                18.482738
+              ],
+              [
+                -69.931437,
+                18.475475
+              ],
+              [
+                -69.926779,
+                18.467301
+              ],
+              [
+                -69.923555,
+                18.468874
+              ],
+              [
+                -69.926809,
+                18.475426
+              ],
+              [
+                -69.929025,
+                18.482621
+              ],
+              [
+                -69.931038,
+                18.482738
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Evaristo Morales",
+        "slug": "evaristo-morales",
+        "city": "Santo Domingo",
+        "country": "DO",
+        "source": "manual",
+        "reference": "N: Av. Gustavo Mejía Ricart · E: Av. Winston Churchill · S: Av. 27 de Febrero · O: Av. Dr. Defilló",
+        "area_km2_approx": 1.41
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -69.951363,
+                18.467289
+              ],
+              [
+                -69.947802,
+                18.457881
+              ],
+              [
+                -69.936188,
+                18.462695
+              ],
+              [
+                -69.941401,
+                18.471884
+              ],
+              [
+                -69.951363,
+                18.467289
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bella Vista",
+        "slug": "bella-vista",
+        "city": "Santo Domingo",
+        "country": "DO",
+        "source": "manual",
+        "reference": "N: Av. Rómulo Betancourt · E: Av. Winston Churchill / Jiménez Moya · S: Av. Anacaona · O: Av. Núñez de Cáceres",
+        "area_km2_approx": 1.37
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -69.952703,
+                18.451329
+              ],
+              [
+                -69.950292,
+                18.446577
+              ],
+              [
+                -69.931579,
+                18.45457
+              ],
+              [
+                -69.934699,
+                18.460071
+              ],
+              [
+                -69.952703,
+                18.451329
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

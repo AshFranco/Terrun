@@ -8,7 +8,7 @@ Este archivo define **cómo trabaja el equipo** y es la primera lectura obligato
 - Stack: app **React Native + Expo (TypeScript)** en `mobile/`; API **.NET 10 + EF Core** en `backend/`; **PostgreSQL + PostGIS**.
 - Asignatura: Construcción de Software. Sprints semanales de **viernes a viernes**, con weekly cada viernes.
 - **Congelamiento de código: miércoles 6 de enero de 2027.** Entrega final: **miércoles 20 de enero de 2027**.
-- Diseño completo en `docs/01-HLD.md` y `docs/02-LLD.md` (42 tablas, 117 operaciones de API, 34 pantallas).
+- Diseño completo en `docs/01-HLD.md` y `docs/02-LLD.md` (42 tablas, 119 operaciones de API, 34 pantallas).
 
 ## 2. Mapa de documentos
 
@@ -20,6 +20,7 @@ Este archivo define **cómo trabaja el equipo** y es la primera lectura obligato
 | `docs/03-BACKLOG.md` | Todas las historias del proyecto, por sprint y persona | Diana (PO) |
 | `docs/04-ESTANDARES-DESARROLLO.md` | Reglas de código: idioma, nombres por capa, glosario, pruebas, formato | Ashley |
 | `docs/05-PRIMER-DIA.md` | Texto para que Claude Code clone, configure y revise el entorno de cada integrante | Ashley |
+| `docs/06-PRODUCCION.md` | Ambientes, liberación a producción y vuelta atrás | Ashley |
 | `docs/ESTADO.md` | **Lo que toca ahora**: sprint en curso, tareas por persona, bloqueos | Cada persona marca lo suyo; Ashley lo rehace en cada planificación |
 | [Tablero de GitHub Projects](https://github.com/users/AshFranco/projects/4) | Una tarjeta por historia CTZ (issue), en Pendiente / En curso / En revisión / Hecha | Cada persona mueve sus tarjetas; Diana lo mantiene |
 | `docs/BITACORA.md` | Histórico: qué se hizo, quién, cuándo y con qué evidencia | Cada persona al cerrar una sesión de trabajo |
@@ -68,7 +69,7 @@ Cuando alguien pregunte qué toca hacer, el asistente **debe**:
 4. Marcar la tarea en `ESTADO.md` como `🔄 en curso` y mover su tarjeta a **En curso** en el tablero.
 5. Trabajar **solo dentro de tu carpeta** (§3). Si hace falta un endpoint que no existe o un cambio de contrato: primero se actualiza `docs/02-LLD.md` §3 en un PR propio, se avisa a Ashley y, mientras tanto, el front trabaja con un mock.
 6. No adelantarse: si algo pertenece a un sprint futuro, no se construye ahora.
-7. **Antes de abrir el PR, revisión de completitud.** Cumplir los criterios de aceptación no basta: el asistente revisa la tarea contra el LLD completo (§1–§10, no solo las secciones que cita la historia), los estándares y los criterios de las historias que dependen de ella en `03-BACKLOG.md`. Busca reglas que el diseño exige en otras secciones (seguridad §7, auditoría, fechas, índices para consultas que vienen, validaciones). Lo que falte se agrega en la misma tarea si le corresponde; si no, se abre un issue. Si el propio LLD tiene un hueco, se corrige. El PR lo resume en su sección "Revisión de completitud" (D-23).
+7. **Antes de abrir el PR, revisión de completitud.** Cumplir los criterios de aceptación no basta: el asistente revisa la tarea contra el LLD completo (§1–§10, no solo las secciones que cita la historia), los estándares y los criterios de las historias que dependen de ella en `03-BACKLOG.md`. Busca reglas que el diseño exige en otras secciones (seguridad §7, auditoría, fechas, índices para consultas que vienen, validaciones). Lo que falte se agrega en la misma tarea si le corresponde; si no, se abre un issue. Si el propio LLD tiene un hueco, se corrige. El PR lo resume en su sección "Revisión de completitud" (D-23). Para no depender de la memoria, se parte de `python3 scripts/revision_completitud.py CTZ-XX --claves tabla,/endpoint,...`, que junta en un solo listado los criterios del backlog y de `docs/producto/criterios-*.md`, los de todas las historias que dependen de la tarea, las filas del LLD (§2, §3, §5.2, §6, §10) que mencionan esas claves, los casos MT y la DoD; cada punto se cierra con evidencia (prueba o archivo) o con una decisión registrada.
 
 ## 6. Protocolo: cerrar una sesión de trabajo
 
@@ -99,7 +100,7 @@ Después de la weekly, cuando Ashley pida "planifica el siguiente sprint":
 ## 8. Reglas no negociables
 
 1. **Autoría humana.** Los commits y PR los firman las personas. Prohibido `Co-authored-by` de herramientas de IA y firmas tipo "Generated with…". Lo bloquean el hook `commit-msg` y la CI.
-2. **Nadie hace push directo a `main` ni a `development`.** Todo entra por PR a `development` con los checks `autoria`, `integridad` y `backend` en verde; la revisión se pide siempre pero no bloquea el merge, y los cambios en `.github/` solo los hace Ashley (D-20). A `main` solo llega un PR desde `development`, cuando lo integrado se verificó en QA (D-27).
+2. **Nadie hace push directo a `main` ni a `development`.** Todo entra por PR a `development` con los checks `autoria`, `integridad`, `backend` y `mobile` en verde (D-49); la revisión se pide siempre pero no bloquea el merge, y los cambios en `.github/` solo los hace Ashley (D-20). A `main` solo llega un PR desde `development`, cuando lo integrado se verificó en QA (D-27).
 3. **El contrato de API vive en `docs/02-LLD.md` §3** y los tipos de la app se generan desde el OpenAPI. No se escriben a mano.
 4. **Ningún parámetro del juego en el código** (umbral 5, 30 días, 25 km/h, XP…): todo sale de `system_setting`.
 5. **El servidor siempre recalcula.** La app muestra; el backend decide la distancia oficial, la conquista y el dominio.

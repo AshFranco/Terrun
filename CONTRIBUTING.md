@@ -18,7 +18,7 @@ Usar asistentes para escribir código está bien; atribuirles autoría en el his
 
 Hay dos ramas protegidas (D-27):
 
-- **`development`** (rama por defecto): aquí llega todo el trabajo. Cada rama de tarea sale de `development` y vuelve a `development` por PR, con los checks `autoria`, `integridad` y `backend` en verde y la rama al día con `development`. QA se despliega desde aquí.
+- **`development`** (rama por defecto): aquí llega todo el trabajo. Cada rama de tarea sale de `development` y vuelve a `development` por PR, con los checks `autoria`, `integridad`, `backend` y `mobile` en verde (D-49) y la rama al día con `development`. QA se despliega desde aquí.
 - **`main`**: solo recibe PR **desde `development`** (el check `integridad` rechaza cualquier otro origen), cuando lo integrado se verificó en QA. Es lo estable y lo que se entrega.
 
 En ninguna de las dos se puede hacer push directo, push forzado ni borrarla, ni siquiera los administradores. La revisión se pide siempre pero no bloquea el merge, y los cambios en `.github/` (CI y reglas) solo los hace Ashley (D-20). Las etiquetas `v*` de las entregas no se pueden mover ni borrar.
@@ -72,7 +72,7 @@ Una historia se cierra solo si:
 - [ ] Tiene pruebas automatizadas (unitarias o de integración) y pasan.
 - [ ] Si toca el motor: hay casos calculados a mano (LLD §9).
 - [ ] Ningún parámetro del juego está fijo en el código.
-- [ ] Endpoints documentados en Swagger y tipos de la app regenerados.
+- [ ] Endpoints documentados en Swagger, con sus errores propios declarados con `[ApiError]` (D-33), y tipos de la app regenerados.
 - [ ] Probado en Android **y** en iOS si toca la app.
 - [ ] Sin `console.log`, `TODO`, credenciales ni coordenadas reales de usuarios en el código.
 - [ ] `docs/ESTADO.md` y `docs/BITACORA.md` actualizados.

@@ -1,0 +1,505 @@
+{
+  "app": {
+    "name": "Terrun",
+    "tagline": "Conquista tu zona · Cada carrera suma territorio"
+  },
+  "tabs": {
+    "map": "Mapa",
+    "feed": "Feed",
+    "record": "Trackear",
+    "clubs": "Clubes",
+    "profile": "Perfil",
+    "accessibility": {
+      "map": "Pestaña de mapa de territorio",
+      "feed": "Pestaña del muro de actividad",
+      "record": "Pestaña para trackear actividad",
+      "clubs": "Pestaña de clubes",
+      "profile": "Pestaña de mi perfil"
+    }
+  },
+  "auth": {
+    "loadingSession": "Cargando tu sesión…",
+    "passwordVisibility": {
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "showAccessibility": "Mostrar contraseña",
+      "hideAccessibility": "Ocultar contraseña"
+    },
+    "welcome": {
+      "badge": "Territorio en juego",
+      "title": "Cada carrera suma territorio",
+      "subtitle": "Recorre tu ciudad, conquista zonas hexagonales al sumar 5 de 7 sub-celdas y defiende tu dominio cada mes.",
+      "registerButton": "Crear cuenta",
+      "loginButton": "Iniciar sesión",
+      "legalNotice": "Documentos legales vigentes:",
+      "termsLink": "Términos v{{version}}",
+      "privacyLink": "Privacidad v{{version}}"
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "subtitle": "Empieza a conquistar hexágonos y registrar tus carreras.",
+      "displayNameLabel": "Nombre visible",
+      "displayNamePlaceholder": "Ej. Rowlis Trinidad",
+      "handleLabel": "Usuario (@handle)",
+      "handlePlaceholder": "ej. rowlis.run",
+      "handleHelper": "De 3 a 30 letras minúsculas, números, guion bajo o punto.",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Mínimo 10 caracteres",
+      "passwordHelper": "Al menos 10 caracteres. Evita contraseñas comunes.",
+      "legalSectionTitle": "Consentimiento legal (Ley 172-13)",
+      "loadingLegal": "Cargando documentos legales vigentes…",
+      "legalLoadError": "No pudimos cargar los documentos legales vigentes. Verifica tu conexión.",
+      "retryLegal": "Reintentar carga",
+      "acceptTerms": "Acepto los Términos y Condiciones (v{{version}}) y declaro tener al menos 18 años.",
+      "acceptPrivacy": "Acepto la Política de Privacidad (v{{version}}), incluido el uso del GPS y el recorte de 200 m.",
+      "openTerms": "Leer Términos",
+      "openPrivacy": "Leer Privacidad",
+      "submitButton": "Crear cuenta",
+      "alreadyHaveAccount": "¿Ya tienes cuenta? Inicia sesión",
+      "backToWelcome": "Volver al inicio"
+    },
+    "login": {
+      "title": "Iniciar sesión",
+      "subtitle": "Accede con tu correo y contraseña para sincronizar tus carreras y zonas.",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Tu contraseña",
+      "submitButton": "Entrar",
+      "forgotPassword": "¿Olvidaste tu contraseña?",
+      "passwordResetSuccess": "Tu contraseña se actualizó y cerramos las demás sesiones. Inicia sesión con tu nueva contraseña.",
+      "noAccountYet": "¿Aún no tienes cuenta? Crear cuenta",
+      "backToWelcome": "Volver al inicio"
+    },
+    "forgotPassword": {
+      "title": "Recuperar contraseña",
+      "requestSubtitle": "Escribe tu correo electrónico y te enviaremos un código de 6 dígitos para restablecer tu contraseña.",
+      "resetSubtitle": "Escribe el código de 6 dígitos enviado a tu correo y elige una nueva contraseña.",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "sendCodeButton": "Enviar código",
+      "resendCodeButton": "Reenviar código",
+      "resendCooldown": "Reenviar código ({{seconds}} s)",
+      "codeSentInfo": "Si el correo pertenece a una cuenta activa, enviamos un código de 6 dígitos (vigente por 1 hora).",
+      "alreadyHaveCode": "Ya tengo un código de 6 dígitos",
+      "codeLabel": "Código de 6 dígitos",
+      "codePlaceholder": "000000",
+      "codeHelper": "Vigente por 1 hora y de un solo uso (máximo 5 intentos).",
+      "newPasswordLabel": "Nueva contraseña",
+      "newPasswordPlaceholder": "Mínimo 10 caracteres",
+      "newPasswordHelper": "Al menos 10 caracteres. Evita contraseñas comunes.",
+      "confirmPasswordLabel": "Confirmar nueva contraseña",
+      "confirmPasswordPlaceholder": "Repite tu nueva contraseña",
+      "resetSubmitButton": "Restablecer contraseña",
+      "backToLogin": "Volver a iniciar sesión"
+    },
+    "verifyEmail": {
+      "title": "Verifica tu correo",
+      "subtitleWithEmail": "Enviamos un código de 6 dígitos a {{email}}. Escríbelo abajo para confirmar tu cuenta.",
+      "subtitleGeneric": "Escribe tu correo y el código de 6 dígitos que recibiste.",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "codeLabel": "Código de 6 dígitos",
+      "codePlaceholder": "000000",
+      "codeHelper": "Vigente por 24 horas (máximo 5 intentos).",
+      "submitButton": "Confirmar correo",
+      "resendButton": "Reenviar código",
+      "resendCooldown": "Reenviar código ({{seconds}} s)",
+      "resendSuccess": "Si la cuenta existe, enviamos un código nuevo a tu correo.",
+      "continueLater": "Continuar a la app por ahora",
+      "signOutAndChange": "Usar otra cuenta"
+    },
+    "validation": {
+      "displayNameRequired": "Escribe tu nombre visible.",
+      "displayNameTooLong": "El nombre visible no puede superar los 60 caracteres.",
+      "handleInvalid": "Usa de 3 a 30 letras minúsculas, números, '_' o '.', sin empezar ni terminar en punto.",
+      "emailRequired": "Escribe tu correo electrónico.",
+      "emailInvalid": "Escribe un correo electrónico válido.",
+      "passwordRequired": "Escribe tu contraseña.",
+      "passwordLength": "La contraseña debe tener entre 10 y 128 caracteres.",
+      "passwordRejected": "Elige una contraseña menos común de al menos 10 caracteres.",
+      "consentsRequired": "Debes marcar por separado la aceptación de los términos y de la privacidad vigentes.",
+      "codeInvalidFormat": "Escribe exactamente los 6 dígitos numéricos del código.",
+      "confirmPasswordRequired": "Repite tu nueva contraseña para confirmarla.",
+      "passwordsDoNotMatch": "Las contraseñas no coinciden."
+    }
+  },
+  "profileEdit": {
+    "title": "Editar perfil",
+    "subtitle": "Personaliza cómo apareces en Terrun y tus datos físicos para estimar calorías.",
+    "loading": "Cargando tu perfil…",
+    "loadError": "No pudimos cargar tu perfil.",
+    "retry": "Reintentar",
+    "photoSectionTitle": "Foto de perfil",
+    "photoHint": "Se redimensiona automáticamente a 512×512 px para ahorrar datos.",
+    "changePhoto": "Cambiar foto",
+    "removePhoto": "Quitar foto",
+    "photoUpdated": "Tu foto de perfil se actualizó.",
+    "photoRemoved": "Se quitó tu foto de perfil.",
+    "photoPermissionDenied": "Permite el acceso a tus fotos en Ajustes para elegir una imagen.",
+    "bioLabel": "Biografía",
+    "bioPlaceholder": "Cuéntanos por dónde corres (opcional, máx. 300 caracteres)",
+    "cityLabel": "Ciudad",
+    "cityPlaceholder": "Ej. Santo Domingo",
+    "countryLabel": "País (código ISO de 2 letras)",
+    "countryPlaceholder": "Ej. DO",
+    "countryHelper": "Dos letras (DO, CO, MX, ES…). Déjalo vacío para borrarlo.",
+    "birthDateLabel": "Fecha de nacimiento",
+    "birthDatePlaceholder": "AAAA-MM-DD (ej. 1999-05-10)",
+    "birthDateHelper": "Formato AAAA-MM-DD. Debes tener al menos 18 años.",
+    "sexLabel": "Sexo",
+    "sexOptions": {
+      "female": "Femenino",
+      "male": "Masculino",
+      "other": "Otro",
+      "undisclosed": "Prefiero no decir"
+    },
+    "weightLabel": "Peso (kg)",
+    "weightPlaceholder": "Ej. 68.5",
+    "weightHelper": "Entre 25 y 300 kg (se usa para estimar calorías).",
+    "heightLabel": "Estatura (cm)",
+    "heightPlaceholder": "Ej. 172",
+    "heightHelper": "Entre 100 y 250 cm.",
+    "privacyLabel": "Perfil privado (oculta tus actividades a otros corredores; tu territorio sigue siendo público)",
+    "saveButton": "Guardar cambios",
+    "savedBanner": "Cambios guardados en tu perfil.",
+    "noChangesBanner": "No hay cambios nuevos por guardar.",
+    "backButton": "Volver a mi perfil",
+    "openFromTab": "Editar mi perfil",
+    "validation": {
+      "bioTooLong": "La biografía no puede superar los 300 caracteres.",
+      "cityTooLong": "La ciudad no puede superar los 80 caracteres.",
+      "countryInvalid": "Escribe un código ISO de 2 letras (por ejemplo, DO).",
+      "birthDateFormat": "Usa una fecha válida en formato AAAA-MM-DD (desde 1900).",
+      "birthDateUnderage": "Debes tener al menos 18 años cumplidos.",
+      "weightRange": "El peso debe estar entre 25 y 300 kg (máximo 2 decimales).",
+      "heightRange": "La estatura debe ser un número entero entre 100 y 250 cm."
+    }
+  },
+  "myProfile": {
+    "loading": "Cargando tu perfil y estadísticas…",
+    "loadError": "No pudimos cargar tu perfil en este momento.",
+    "retry": "Reintentar",
+    "privateBadge": "Perfil privado",
+    "emptyBio": "Sin biografía todavía. Toca «Editar perfil» para presentarte a la comunidad.",
+    "unverifiedBanner": "Tu correo electrónico aún no está verificado. Confírmalo para proteger tu cuenta.",
+    "verifyEmailAction": "Verificar correo",
+    "progressionTitle": "Nivel y constancia",
+    "levelLabel": "Nivel",
+    "xpLabel": "XP total",
+    "streakLabel": "Racha semanal",
+    "streakWeeksUnit": "{{count}} sem.",
+    "bestStreakHint": "Mejor racha: {{count}} sem.",
+    "xp": {
+      "levelHeading": "Nivel {{level}}",
+      "earnedBadge": "+{{amount}} XP en esta actividad",
+      "progressFraction": "{{current}} / {{target}} XP",
+      "remainingToNext": "Faltan {{remaining}} XP para nivel {{nextLevel}}",
+      "percentAccessibility": "Progreso al nivel {{nextLevel}}: {{percent}}%",
+      "loading": "Cargando progreso de XP…",
+      "loadError": "No pudimos cargar el progreso de XP.",
+      "retry": "Reintentar XP",
+      "recentTitle": "Movimientos recientes de XP",
+      "emptyMovements": "Corre y conquista zonas para sumar tus primeros puntos de XP.",
+      "reasons": {
+        "distance": "Distancia válida",
+        "conquest": "Conquista de zona",
+        "ownership": "Dominio de zona",
+        "steal": "Robo de zona",
+        "achievement": "Logro desbloqueado",
+        "challenge": "Reto completado",
+        "adjustment": "Ajuste de XP"
+      }
+    },
+    "careerTitle": "Acumulado histórico",
+    "emptyCareer": "Aún no tienes actividades procesadas. ¡Sal a correr para estrenar tus estadísticas!",
+    "totalActivitiesLabel": "Carreras",
+    "totalDistanceLabel": "Distancia total",
+    "totalTimeLabel": "Tiempo total",
+    "territoryTitle": "Mi territorio",
+    "zonesConqueredLabel": "Conquistadas",
+    "zonesOwnedLabel": "Dominadas",
+    "zonesInProgressLabel": "En progreso",
+    "zonesAtRiskLabel": "En riesgo",
+    "totalStealsLabel": "Robos logrados",
+    "summaryTitle": "Resumen por periodo",
+    "summarySubtitle": "Compara tu rendimiento actual frente al periodo anterior.",
+    "periods": {
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año"
+    },
+    "summaryLoading": "Actualizando resumen del periodo…",
+    "summaryError": "No pudimos cargar el resumen de este periodo.",
+    "emptyPeriod": "Sin actividades procesadas en este periodo todavía.",
+    "metrics": {
+      "distance": "Distancia",
+      "activities": "Actividades",
+      "movingTime": "Tiempo en mov.",
+      "avgPace": "Ritmo prom.",
+      "elevationGain": "Desnivel +",
+      "calories": "Calorías"
+    },
+    "comparisonHeading": {
+      "week": "Frente a la semana anterior",
+      "month": "Frente al mes anterior",
+      "year": "Frente al año anterior"
+    },
+    "previousTotalsLine": "Anterior: {{distance}} en {{activities}} act.",
+    "deltaDistanceLine": "Diferencia de distancia: {{delta}}",
+    "deltaActivitiesLine": "Diferencia de actividades: {{delta}}",
+    "actionsTitle": "Accesos directos",
+    "historyAction": "Historial de actividades",
+    "editProfileAction": "Editar perfil",
+    "preferencesAction": "Preferencias",
+    "logoutAction": "Cerrar sesión"
+  },
+  "activityHistory": {
+    "backToProfile": "Volver a mi perfil"
+  },
+  "dates": {
+    "dateTime": "{{day}} {{month}} {{year}} · {{hour}}:{{minute}}",
+    "months": {
+      "jan": "ene",
+      "feb": "feb",
+      "mar": "mar",
+      "apr": "abr",
+      "may": "may",
+      "jun": "jun",
+      "jul": "jul",
+      "aug": "ago",
+      "sep": "sep",
+      "oct": "oct",
+      "nov": "nov",
+      "dec": "dic"
+    }
+  },
+  "activities": {
+    "noValue": "—",
+    "types": {
+      "run": "Carrera",
+      "jog": "Trote",
+      "walk": "Caminata"
+    },
+    "visibility": {
+      "public": "Pública",
+      "followers": "Seguidores",
+      "private": "Privada"
+    },
+    "status": {
+      "pending": "En cola",
+      "processing": "Procesando",
+      "processed": "Procesada",
+      "in_review": "En revisión",
+      "rejected": "Rechazada",
+      "failed": "Con error"
+    },
+    "statusReason": {
+      "anticheat": "Detectamos un tramo que no parece hecho a pie, así que no suma territorio por ahora.",
+      "too_short": "La actividad fue demasiado corta para otorgar territorio.",
+      "processing_failed": "No pudimos procesar esta actividad. Inténtalo de nuevo más tarde.",
+      "unknown": "Revisaremos esta actividad antes de contarla."
+    },
+    "untitled": "{{type}} del {{date}}",
+    "history": {
+      "title": "Historial de actividades",
+      "subtitle": "Todas tus salidas, de la más reciente a la más antigua.",
+      "loading": "Cargando tu historial…",
+      "loadError": "No pudimos cargar tu historial en este momento.",
+      "retry": "Reintentar",
+      "emptyAll": "Aún no tienes actividades. ¡Sal a correr para estrenar tu historial!",
+      "emptyFiltered": "No hay actividades con estos filtros. Prueba con otro tipo o con otras fechas.",
+      "loadMore": "Cargar más actividades",
+      "loadingMore": "Cargando más actividades…",
+      "loadMoreError": "No pudimos cargar más actividades.",
+      "endOfList": "Llegaste al final de tu historial.",
+      "openDetail": "Ver detalle de {{title}}",
+      "newZonesLine": "{{count}} zonas nuevas"
+    },
+    "filters": {
+      "title": "Filtros",
+      "typeLabel": "Tipo de actividad",
+      "typeAll": "Todas",
+      "dateFromLabel": "Desde (AAAA-MM-DD)",
+      "dateToLabel": "Hasta (AAAA-MM-DD)",
+      "datePlaceholder": "Ej. 2026-12-01",
+      "applyButton": "Aplicar filtros",
+      "clearButton": "Quitar filtros",
+      "dateFormatError": "Usa una fecha válida en formato AAAA-MM-DD.",
+      "dateRangeError": "La fecha inicial no puede ser posterior a la final."
+    },
+    "detail": {
+      "title": "Detalle de actividad",
+      "loading": "Cargando la actividad…",
+      "loadError": "No pudimos cargar esta actividad en este momento.",
+      "notFound": "No encontramos esta actividad o ya no está disponible.",
+      "retry": "Reintentar",
+      "backToHistory": "Volver al historial",
+      "processingNotice": "Estamos procesando tu actividad. Las métricas oficiales aparecerán en unos segundos.",
+      "metricsTitle": "Métricas oficiales",
+      "distance": "Distancia",
+      "movingTime": "Tiempo en movimiento",
+      "elapsedTime": "Tiempo total",
+      "avgPace": "Ritmo promedio",
+      "maxSpeed": "Velocidad máxima",
+      "elevationGain": "Desnivel positivo",
+      "elevationLoss": "Desnivel negativo",
+      "calories": "Calorías",
+      "newZones": "Zonas nuevas",
+      "xpEarned": "XP ganado",
+      "descriptionTitle": "Descripción",
+      "visibilityLine": "Visibilidad: {{visibility}}",
+      "splitsTitle": "Parciales por kilómetro",
+      "splitsEmpty": "Esta actividad no tiene parciales todavía.",
+      "splitsLoadError": "No pudimos cargar los parciales.",
+      "splitNumber": "Km",
+      "splitDistance": "Distancia",
+      "splitTime": "Tiempo",
+      "splitPace": "Ritmo",
+      "splitElevation": "Desnivel",
+      "routeTitle": "Recorrido",
+      "routeSummary": "Ruta registrada con {{points}} puntos.",
+      "routeTrimmed": "Por privacidad, esta ruta no muestra su inicio ni su final.",
+      "routeUnavailable": "Esta actividad todavía no tiene ruta disponible.",
+      "routeLoadError": "No pudimos cargar la ruta.",
+      "editAction": "Editar actividad"
+    },
+    "edit": {
+      "title": "Editar actividad",
+      "subtitle": "Corrige los datos de tu salida. Las métricas oficiales las calcula el servidor y no se pueden cambiar.",
+      "titleLabel": "Título",
+      "titlePlaceholder": "Ej. Rodaje suave por el Malecón",
+      "descriptionLabel": "Descripción",
+      "descriptionPlaceholder": "Cuéntanos cómo te sentiste",
+      "typeLabel": "Tipo de actividad",
+      "visibilityLabel": "Quién puede ver esta actividad",
+      "saveButton": "Guardar cambios",
+      "cancelButton": "Cancelar",
+      "noChangesBanner": "No hay cambios nuevos por guardar.",
+      "notOwner": "Solo quien registró la actividad puede editarla.",
+      "loading": "Cargando la actividad…",
+      "loadError": "No pudimos cargar esta actividad en este momento.",
+      "notFound": "No encontramos esta actividad o ya no está disponible.",
+      "retry": "Reintentar",
+      "dangerTitle": "Zona de peligro",
+      "deleteButton": "Eliminar actividad",
+      "deleteConfirmTitle": "¿Eliminar esta actividad?",
+      "deleteConfirmMessage": "Se borrará la actividad con su ruta y sus parciales, y se recalcularán tus estadísticas, tu XP y tu territorio. Esta acción no se puede deshacer.",
+      "deleteConfirmAction": "Sí, eliminar",
+      "deleteCancelAction": "No, conservar",
+      "validation": {
+        "titleTooLong": "El título no puede superar los 80 caracteres.",
+        "descriptionTooLong": "La descripción no puede superar los 500 caracteres."
+      }
+    }
+  },
+  "preferences": {
+    "title": "Preferencias",
+    "subtitle": "Configura unidades, visibilidad por defecto, auto-pausa y avisos (CTZ-54).",
+    "backToProfile": "Volver a mi perfil"
+  },
+  "errors": {
+    "VALIDATION_ERROR": "Revisa los campos marcados e inténtalo de nuevo.",
+    "INVALID_CREDENTIALS": "Correo o contraseña incorrectos.",
+    "INVALID_TOKEN": "Tu sesión venció. Vuelve a iniciar sesión.",
+    "EMAIL_NOT_VERIFIED": "Debes verificar tu correo electrónico antes de continuar.",
+    "VERIFICATION_CODE_INVALID": "El código de verificación no es válido, venció o superó el límite de intentos.",
+    "CONSENT_REQUIRED": "Debes aceptar los términos y la política de privacidad vigentes.",
+    "FORBIDDEN": "No tienes permiso para realizar esta acción.",
+    "USER_SUSPENDED": "Tu cuenta está suspendida. Escribe a soporte si crees que se trata de un error.",
+    "NOT_FOUND": "No encontramos lo que buscabas o ya no está disponible.",
+    "EMAIL_ALREADY_REGISTERED": "Este correo ya está registrado. Inicia sesión o usa otro.",
+    "HANDLE_TAKEN": "Ese @handle ya está ocupado. Prueba con otro.",
+    "ACTIVITY_OVERLAP": "Esta actividad se superpone en horario con otra carrera tuya.",
+    "CONCURRENCY_CONFLICT": "Los datos cambiaron mientras editabas. Actualiza e inténtalo de nuevo.",
+    "PAYLOAD_TOO_LARGE": "El envío supera el tamaño máximo permitido.",
+    "BBOX_TOO_LARGE": "Acerca el mapa para cargar las zonas de esta área.",
+    "BUSINESS_RULE_VIOLATION": "No se puede completar esta acción con el estado actual.",
+    "RATE_LIMITED": "Demasiadas solicitudes seguidas. Espera un momento e inténtalo de nuevo.",
+    "RATE_LIMITED_SECONDS": "Demasiadas solicitudes seguidas. Espera {{seconds}} s e inténtalo de nuevo.",
+    "INTERNAL_ERROR": "Ocurrió un problema inesperado. Código de soporte: {{traceId}}",
+    "INTERNAL_ERROR_NO_TRACE": "Ocurrió un problema inesperado. Inténtalo de nuevo en unos minutos.",
+    "SERVICE_UNAVAILABLE": "El servicio no está disponible temporalmente. Inténtalo en unos minutos.",
+    "NETWORK_ERROR": "No pudimos conectar con el servidor. Revisa tu conexión a internet."
+  },
+  "screens": {
+    "map": {
+      "title": "Mapa de territorio",
+      "subtitle": "Explora las zonas H3 de tu sector y planifica tu próxima ruta."
+    },
+    "feed": {
+      "title": "Muro de actividad",
+      "subtitle": "Carreras, conquistas y dominios recientes de la comunidad."
+    },
+    "record": {
+      "title": "Trackear actividad",
+      "subtitle": "Registra tu recorrido con GPS y conquista nuevas zonas."
+    },
+    "clubs": {
+      "title": "Clubes",
+      "subtitle": "Únete a un club para sumar territorio en equipo."
+    },
+    "profile": {
+      "title": "Mi perfil",
+      "subtitle": "Consulta tus estadísticas, zonas conquistadas y preferencias."
+    }
+  },
+  "gpsProbe": {
+    "title": "Prueba de GPS en segundo plano",
+    "intro": "Pantalla de prueba de CTZ-20. Toca Iniciar con la app abierta, bloquea la pantalla y corre 1 hora. Al terminar, toca Detener y exporta el archivo.",
+    "status": {
+      "idle": "Detenida",
+      "recording": "Grabando",
+      "interrupted": "Interrumpida: Android detuvo el servicio. Toca Detener para cerrar la prueba y poder exportarla."
+    },
+    "actions": {
+      "start": "Iniciar",
+      "stop": "Detener",
+      "refresh": "Actualizar",
+      "export": "Exportar puntos",
+      "startAnyway": "Iniciar y borrar la prueba anterior"
+    },
+    "notification": {
+      "title": "Terrun · Prueba de GPS",
+      "body": "Registrando tu ubicación con la pantalla bloqueada"
+    },
+    "summary": {
+      "points": "Puntos recibidos: {{count}}",
+      "duration": "Duración: {{minutes}} min",
+      "maxGap": "Hueco máximo: {{seconds}} s",
+      "gapsOver": "Huecos de más de {{threshold}} s: {{count}}",
+      "distance": "Distancia aproximada: {{km}} km",
+      "battery": "Batería: {{start}} % → {{end}} %",
+      "batteryOptimization": "Optimización de batería de Android: {{value}}",
+      "device": "Teléfono: {{brand}} {{model}} · Android {{os}}",
+      "taskErrors": "Errores del servicio: {{count}}",
+      "serviceAlive": "Servicio activo al tocar Detener: {{value}}"
+    },
+    "list": {
+      "title": "Últimos puntos",
+      "row": "{{time}} · precisión {{accuracy}} m",
+      "empty": "Todavía no hay puntos. Muévete unos metros: la app solo registra cada 5 m."
+    },
+    "values": {
+      "yes": "activada",
+      "no": "desactivada",
+      "unknown": "sin dato",
+      "affirmative": "sí",
+      "negative": "no"
+    },
+    "warnings": {
+      "unexported": "La prueba anterior no se ha exportado. Si inicias otra, se borra."
+    },
+    "errors": {
+      "permissionDenied": "Sin permiso de ubicación. Actívalo en Ajustes del teléfono para hacer la prueba.",
+      "locationServicesOff": "La ubicación del teléfono está apagada. Actívala y vuelve a intentarlo.",
+      "startFailed": "No se pudo iniciar el servicio de ubicación. Vuelve a intentarlo con la app abierta.",
+      "shareUnavailable": "Este teléfono no permite compartir archivos desde la app."
+    },
+    "accessibility": {
+      "export": "Exportar el archivo de puntos para enviarlo"
+    }
+  }
+}

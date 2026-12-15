@@ -1,8 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using Terrun.Domain.Activities;
+using Terrun.Domain.Equipment;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
+using Terrun.Domain.Notifications;
 using Terrun.Domain.Platform;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Progression;
+using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence;
 
@@ -28,9 +33,51 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
 
     public DbSet<UserStats> UserStats => Set<UserStats>();
 
+    public DbSet<Activity> Activities => Set<Activity>();
+
+    public DbSet<GpsPoint> GpsPoints => Set<GpsPoint>();
+
+    public DbSet<Split> Splits => Set<Split>();
+
+    public DbSet<PersonalRecord> PersonalRecords => Set<PersonalRecord>();
+
+    public DbSet<Shoe> Shoes => Set<Shoe>();
+
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
+    public DbSet<JobRun> JobRuns => Set<JobRun>();
+
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<ActivityReview> ActivityReviews => Set<ActivityReview>();
+
+    public DbSet<Zone> Zones => Set<Zone>();
+
+    public DbSet<CellVisit> CellVisits => Set<CellVisit>();
+
+    public DbSet<ZoneProgress> ZoneProgress => Set<ZoneProgress>();
+
+    public DbSet<Conquest> Conquests => Set<Conquest>();
+
+    public DbSet<ZoneOwnership> ZoneOwnerships => Set<ZoneOwnership>();
+
+    public DbSet<ZoneEvent> ZoneEvents => Set<ZoneEvent>();
+
+    public DbSet<XpTransaction> XpTransactions => Set<XpTransaction>();
+
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<PushTicket> PushTickets => Set<PushTicket>();
+
+    public DbSet<Achievement> Achievements => Set<Achievement>();
+
+    public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+
+    public DbSet<ChallengeParticipant> ChallengeParticipants => Set<ChallengeParticipant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,6 +85,9 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
         modelBuilder.HasPostgresExtension("postgis");
         modelBuilder.HasPostgresExtension("citext");
         modelBuilder.HasPostgresExtension("pgcrypto");
+
+        // D-34: lets the EXCLUDE constraint of activity compare user_id (=) together with the time range (&&)
+        modelBuilder.HasPostgresExtension("btree_gist");
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TerrunDbContext).Assembly);
     }

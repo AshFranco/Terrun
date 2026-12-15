@@ -65,6 +65,7 @@ Las comparten todos los módulos; ningún controlador las repite (D-24):
 
 - **JWT:** en local la clave sale de `appsettings.Development.json` (solo sirve en tu máquina). En QA y producción va en la variable secreta `Jwt__Key` de Render (al menos 32 bytes; genérala con `openssl rand -base64 48`). Sin ella la API no arranca.
 - **Probar en Swagger:** registra o inicia sesión en `/api/v1/auth/...`, copia el `accessToken` y pégalo en **Authorize**. Todo endpoint pide token salvo los marcados `[AllowAnonymous]`.
+- **Foto de perfil (CTZ-105):** sin las variables `R2__*` (LLD §8) los endpoints `/me/photo*` responden `503 SERVICE_UNAVAILABLE`; el resto de la API funciona igual. Las pruebas usan un servidor S3 real (Versity Gateway) en un contenedor.
 - **Correos:** sin `Email__SmtpHost` no se envían. En `Development` el código de verificación aparece en el log de la API (`Email not sent ... code for local testing`); en los demás ambientes solo se registra que no se envió. Con SMTP (variables `Email__Smtp*` del LLD §8) sale de verdad, con cualquier proveedor.
 
 ## Pruebas y formato

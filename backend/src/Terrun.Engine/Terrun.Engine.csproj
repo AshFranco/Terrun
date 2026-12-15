@@ -1,2 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- D-40: pocketken.H3 is a pure C# port of H3 v4 (Apache 2.0), checked against the official h3-py on 2,000 points -->
+  <ItemGroup>
+    <PackageReference Include="pocketken.H3" />
+  </ItemGroup>
+
 </Project>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentValidation;
@@ -22,9 +23,14 @@ internal static class ApiConventions
                 options.Conventions.Add(new GlobalRoutePrefixConvention(RoutePrefix));
                 options.Filters.Add<FluentValidationFilter>();
             })
-            .AddJsonOptions(options => UseSnakeCaseEnums(options.JsonSerializerOptions));
-        services.ConfigureHttpJsonOptions(options => UseSnakeCaseEnums(options.SerializerOptions));
+            .AddJsonOptions(options => UseApiJsonConventions(options.JsonSerializerOptions))
+            .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ValidationProblemResponse.Create);
+        services.ConfigureHttpJsonOptions(options => UseApiJsonConventions(options.SerializerOptions));
         services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
+
+        // Validation messages are for developers and always in English; the app shows its own Spanish text per field.
+        // Without this, FluentValidation follows the culture of the server
+        ValidatorOptions.Global.LanguageManager.Culture = CultureInfo.InvariantCulture;
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemDetailsSetup.Customize);
         services.AddExceptionHandler<DomainExceptionHandler>();
@@ -79,8 +85,13 @@ internal static class ApiConventions
         return app;
     }
 
-    private static void UseSnakeCaseEnums(JsonSerializerOptions options) =>
+    // D-24: enums in snake_case. D-42: numbers only as JSON numbers. The web defaults also accept "5" for 5, and then the
+    // OpenAPI types every number as number | string, so the app would have to handle strings it never receives
+    private static void UseApiJsonConventions(JsonSerializerOptions options)
+    {
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+        options.NumberHandling = JsonNumberHandling.Strict;
+    }
 
     // LLD §7.3: security headers. The API only returns JSON, so the strict policy is safe everywhere except Swagger UI
     private static Task AddSecurityHeaders(HttpContext context, RequestDelegate next)

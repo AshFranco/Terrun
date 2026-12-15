@@ -14,6 +14,395 @@ Formato:
 
 ---
 
+## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
+- Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
+- Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.
+- Decisiones: D-61 (se cierra caminando; no se repite corriendo).
+- Siguiente paso: CTZ-33 (tracker) y CTZ-34 (cola de subida); CTZ-29 con más teléfonos.
+
+## 2026-12-14 — Ashley — Destrabar el check `backend` (vulnerabilidad de `Microsoft.Bcl.Cryptography`)
+- Hecho: desde el 10/12 el check `backend` fallaba en el `restore` de todo PR (NU1903 como error) por GHSA-jhxf-6qff-p2jg en `Microsoft.Bcl.Cryptography 10.0.2`, que llega por `JwtBearer` → `Microsoft.IdentityModel.Tokens`. Se fija `10.0.16` en `Directory.Packages.props` con referencia directa en `Terrun.Api.csproj`.
+- Evidencia: `dotnet list package --vulnerable --include-transitive` sin hallazgos; `dotnet format --verify-no-changes`, build `Release` sin advertencias y `dotnet test` con 469 pruebas, 0 errores.
+- Decisiones: D-59.
+- Siguiente paso: tras el merge, Rowlis actualiza #184 y #185 con `development` para que `backend` pase.
+
+## 2026-12-13 — Rowlis — CTZ-57 Nivel y barra de progreso de XP en P-15 (y componente reutilizable para P-09)
+- Hecho: añadidos `fetchMyXp`, `useMyXpQuery` (condicionado a `status === 'authenticated'`) y tipos `XpResponse`/`XpMovement`/`XpReason` en `mobile/src/api/profile.ts`; creado el componente accesible `XpProgressBar` (`mobile/src/profile/XpProgressBar.tsx`) con cálculo puro `computeLevelProgress` basado exclusivamente en `currentLevelXp` y `nextLevelXp` devueltos por `GET /api/v1/me/xp` (sin parámetros de curva fijos en la app) y soporte opcional de insignia `+N XP` para `P-09`; integrado en la tarjeta «Nivel y constancia» de `P-15` (`mobile/app/(tabs)/profile.tsx`) junto con los últimos 5 movimientos de XP traducidos al español (`mobile/src/i18n/es.json`) y estado de error recuperable con reintento.
+- Evidencia: PR en revisión (cierra issue #67); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (`XpProgressBar.test.tsx`, `profile.test.ts`, `myProfile.test.tsx` y `profileSecurityFlow.test.tsx` verificando cero llamadas `/me/xp` tras cerrar sesión y limpieza de caché).
+- Siguiente paso: revisión de Ashley; Jorge reutiliza `XpProgressBar` en `P-09` al construir `CTZ-34`.
+
+## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
+- Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).
+- Evidencia: PR en revisión (cierra issue #31, apilado sobre PR #179 de `CTZ-15`); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nuevas pruebas de seguridad y router real (`auth.test.ts`, `authScreens.test.tsx` y `authFlow.test.tsx`).
+- Siguiente paso: revisión de Ashley sobre #179 (`CTZ-15`) y este PR (`CTZ-23b`).
+
+## 2026-12-06 — Rowlis — CTZ-15 Recuperar y restablecer contraseña por correo
+- Hecho: implementados `POST /api/v1/auth/forgot-password` (`202 Accepted` siempre, sin enumeración de cuentas aunque el correo no exista, esté suspendido/eliminado o falle el envío SMTP; código CSPRNG de 6 dígitos en `verification_token` con `TokenType.PasswordReset`, vigencia de 1 h, espera de 60 s y bloqueo transaccional por usuario) y `POST /api/v1/auth/reset-password` (`204 NoContent` o `400 VERIFICATION_CODE_INVALID`; comparación en tiempo constante, hash SHA-256 con separación de dominio e `id` de token, bloqueo tras 5 intentos fallidos incluso concurrentes, uso único, incremento de `security_version` para invalidar al instante los JWT activos, revocación de todos los `refresh_token` del usuario y registro en `audit_log`), plantilla en español `PasswordResetEmail` con escape HTML en `displayName` y tipos regenerados en `mobile/src/api/schema.d.ts`.
+- Evidencia: PR #179 en revisión (cierra issue #22; 4 checks de CI en verde en GitHub Actions); compilación `Release`, formato `.editorconfig`, pruebas `OpenApiTests`/`OpenApiErrorResponsesTests`, `Terrun.Engine.Tests` y suite de integración `PasswordResetTests` (11 escenarios de seguridad y concurrencia).
+- Decisiones: aplica D-26.
+- Siguiente paso: revisión de Ashley; implementar `CTZ-23b` (`P-05` recuperar y restablecer contraseña en la app).
+
+## 2026-12-03 — Rowlis — CTZ-35 Pantallas P-10 historial, P-11 detalle y P-12 editar o eliminar actividad
+- Hecho: cliente y hooks de actividades (`mobile/src/api/activities.ts`: `GET /me/activities` con cursor, `GET /activities/{id}`, `/splits`, `/route`, `PATCH` y `DELETE`), lógica y componentes en `mobile/src/activities/` (filtros por tipo y fecha, formulario de edición con *merge patch*, tarjeta de lista, tabla de *splits*, selector de opciones accesible) y las pantallas `P-10` (`app/profile/activities.tsx`, lista con paginación continua y filtros), `P-11` (`app/activity/[id]/index.tsx`, métricas oficiales idénticas a la API, *splits*, resumen de ruta y avisos de estado) y `P-12` (`app/activity/[id]/edit.tsx`, edición y eliminación con confirmación). `P-11` deja el hueco `activity-route-map-slot` para el mapa de Jorge. Seguridad: el `id` de la ruta solo llega a la API si es un UUID (enlaces profundos), se codifica en la URL, las consultas esperan a tener sesión, solo el dueño ve «Editar» y la pantalla de edición bloquea a quien no lo es, y al borrar se invalida todo `['me']` (estadísticas, territorio y resúmenes).
+- Evidencia: PR en revisión (cierra issue #44); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (25 suites, 160 pruebas; 29 nuevas con el router real: paginación, filtros, estados vacío y error, métricas y *splits*, no dueño, id malformado, edición mínima, confirmación y borrado).
+- Decisiones: D-57.
+- Siguiente paso: revisión de Ashley y Jorge; Jorge enchufa el mapa de la ruta en `P-11`.
+
+## 2026-12-02 — Ashley — CTZ-44 Ventana del dominio en `/settings/public`
+- Hecho: `territory.ownership_window_days` pasa a `is_public` (migración `PublishOwnershipWindowSetting`) y `/settings/public` lo devuelve como `territory.ownershipWindowDays`. Así P-13 puede decir «Más activos en los últimos N días» sin escribir el 30 en la app (estándares §3.1). Responde la pregunta de Jorge en #174. LLD v1.32 (§3.3) y `mobile/src/api/schema.d.ts` regenerado (solo agrega el campo).
+- Evidencia: `PublicSettingsEndpointTests` y `MigrationTests` actualizadas. Suite del backend 455/456: la que falla es `GamificationTests.Process_TwoActivitiesAtOnce_UnlockAndCompleteOnlyOnce` (espera 1 y da 2), que también falla en `development` sin este cambio; se revisa aparte.
+- Siguiente paso: Jorge usa `ownershipWindowDays` en el texto de P-13.
+
+## 2026-12-02 — Jorge — CTZ-44 Wireframe de P-13 (detalle de zona)
+- Hecho: mientras no se puede hacer la prueba de 1 hora de CTZ-20, se adelanta CTZ-44 por pedido de Ashley. Wireframe de P-13 en `docs/producto/wireframes/P-13-detalle-de-zona.md`: estructura, origen de cada dato en `GET /zones/{h3}`, los 5 estados de la zona con sus textos y su dibujo (D-52), los estados de la pantalla (cargando, sin conexión, 400, top vacío), accesibilidad y lo que queda fuera (historial de CTZ-54, barrios, perfil de P-16). Índice en `docs/producto/wireframes/README.md`, enlazado desde `docs/producto/README.md`.
+- Puntos abiertos: (1) la ventana de 30 días del top y del dominio no está en `/settings/public`, así que la app no puede escribir el número sin dejar un parámetro fijo: agregar `ownershipWindowDays` (contrato, Ashley) o usar "este mes"; (2) D-52 no define cómo se ve una zona `conquered` que nadie domina (Diana); (3) los textos los aprueba Diana.
+- Evidencia: el wireframe se basa en LLD §3.3 (`/zones/{h3}`, regla de dominio D-43), §5.2 (P-13) y los tipos generados en `mobile/src/api/schema.d.ts` (`ZoneDetailResponse`, `ZoneStatus`).
+- Siguiente paso: revisión del wireframe; PR de `react-native-svg` (archivo compartido, avisar al grupo); pantalla P-13 en `feat/CTZ-44-zone-detail`.
+
+## 2026-12-02 — Ashley — Vulnerabilidades de dependencias de la app (D-56)
+- Hecho: `overrides` en `mobile/package.json` para `cross-spawn`, `postcss`, `terser`, `node-forge`, `tar` (7.5.24), `glob` y `minimatch`; `npm audit` pasa de 15 a 4 avisos (todos *high*: `tar` < 8, `image-size`, `decode-uri-component`). De las 34 alertas de Dependabot se cierran 11, incluida la crítica (`cross-spawn`).
+- Evidencia: lint, formato, typecheck, 69 pruebas, `expo-doctor` 18/18, `expo export --platform android`, `expo prebuild --platform android` (en una copia) y `@expo/fingerprint` en verde. Se probaron y descartaron `tar` 8 (rompe el prebuild), `image-size` 2 (rompe el bundle) y `decode-uri-component` 0.5 (falla en el teléfono).
+- Decisiones: D-56.
+- Siguiente paso: las 23 alertas restantes se cierran al actualizar Expo SDK; descartarlas en Dependabot con el motivo de D-56 si se quiere limpiar el panel.
+
+## 2026-12-02 — Rowlis — CTZ-36 Actualización de #172 con #170 y pruebas de seguridad de cierre de sesión y aislamiento de caché
+- Hecho: integrada la rama actualizada de `CTZ-24` (#170) en `CTZ-36` (#172), quitado `<Stack.Screen name="profile" />` de `mobile/app/_layout.tsx` (Expo Router registra automáticamente las subrutas sin advertencias de rutas sobrantes) y condicionados `useMySummaryQuery` y `useMyTerritoryQuery` a `status === 'authenticated'` en `mobile/src/api/profile.ts` para evitar peticiones `401` en vuelo al cerrar sesión desde `P-15` (que de otro modo pisarían `lastSignOutReason: 'manual'` con `'expired'`). Ampliado `profileSecurityFlow.test.tsx` con router real probando cierre de sesión desde `P-15` con access token vencido (renovación, revocación del refresh nuevo, cero llamadas posteriores a `/me*`, limpieza total de caché y aterrizaje en `/welcome`), aislamiento entre dos cuentas consecutivas y navegación completa a `P-10`, `P-17` y `P-30`.
+- Evidencia: PR #172 actualizado; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (22 suites, 131 pruebas).
+- Siguiente paso: revisión de #170 y luego de #172 por Ashley.
+
+## 2026-12-02 — Rowlis — CTZ-24 Ajustes de revisión de #170 y pruebas de seguridad de permisos, rutas y R2
+- Hecho: aplicados los dos cambios solicitados en la revisión de #170: (1) en `mobile/app/settings/profile.tsx`, cambiar la foto ya no llama a `setValues(profileToFormValues(updated.profile))`, conservando cualquier edición sin guardar del formulario mientras el avatar se actualiza desde `meQueryKey`; (2) en `mobile/app.json`, fijados `cameraPermission: false` y `microphonePermission: false` en el plugin de `expo-image-picker` (verificado con `npx expo config --type introspect`: desaparecen `RECORD_AUDIO`, `NSCameraUsageDescription` y `NSMicrophoneUsageDescription`), documentado en `D-55`. Endurecida además la seguridad y consistencia de `CTZ-24`: validación estricta `https:` y limpieza de cabeceras `Authorization`/`Cookie` antes del `PUT` a R2, validación de esquema `https:` en `AvatarBadge`, liberación nativa garantizada con `try/finally` en `photoCompressor.ts`, `enabled: isAuthenticated` en `useMeQuery` para impedir peticiones `401` tras cerrar sesión y paridad exacta en año bisiesto (`29-feb` → `28-feb`) con `DateOnly.AddYears(-18)` del backend.
+- Evidencia: PR #170 actualizado; `npx expo config --type introspect`, `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nuevas suites de seguridad (`appPermissions.security.test.ts`, `profileSecurityFlow.test.tsx`, `profile.test.ts` y `profileEdit.test.tsx`).
+- Decisiones: D-55 actualizado.
+- Siguiente paso: cierre de la revisión de #170 y actualización de la rama de #172 (`CTZ-36`).
+
+## 2026-12-02 — Ashley — CTZ-23 Cambios de la revisión de #168 (P-04 tras registro y login)
+- Hecho: la guardia (`resolveAuthRedirect`) recibe `isEmailVerified` y lleva a `P-04` a quien sale de `(auth)` con el correo sin verificar. Antes, al registrarse o entrar sin verificar, la guardia reaccionaba a la sesión nueva antes que la pantalla y el corredor terminaba en el mapa (D-26 pide `P-04`). «Continuar a la app por ahora» sigue llevando al mapa. D-54 punto (3).
+- Evidencia: `src/navigation/authFlow.test.tsx` monta el router real con la guardia y las pantallas (`renderRouter`): 3 de sus 4 casos fallan sin el arreglo y pasan con él; lint, formato, typecheck y 106 pruebas en verde.
+- Siguiente paso: Rowlis hace `git pull` en sus ramas; revisar #170 y #172.
+
+## 2026-12-02 — Ashley — CTZ-22 Cambios de la revisión de #167 (cierre de sesión)
+- Hecho: en `mobile/src/api/client.ts`, (1) si `POST /auth/logout` responde `401 INVALID_TOKEN` (access de 15 min vencido), se renueva y se revoca el refresh nuevo; antes solo se borraba la sesión local y el refresh seguía válido 30 días en el servidor; (2) `logout()` espera la renovación en curso y `performRefresh` descarta la respuesta si la sesión cambió mientras esperaba; antes, cerrar sesión con un refresh en vuelo volvía a iniciarla. Un refresh fallido ya no borra una sesión más nueva. D-54 punto (5).
+- Evidencia: 3 pruebas nuevas en `client.test.ts` que fallan con el código anterior y pasan con el arreglo; lint, formato, typecheck y 93 pruebas en verde. Se trajo `development` (choques solo en BITACORA y DECISIONES).
+- Siguiente paso: Rowlis revisa el cambio y trae esta rama a #168, #170 y #172.
+
+## 2026-11-30 — Rowlis — CTZ-36 Pantalla P-15 de mi perfil con estadísticas propias y comparativa por periodo
+- Hecho: creada la capa de formato de unidades SI en `mobile/src/utils/formatMetrics.ts` (`04-ESTANDARES-DESARROLLO.md` §3.2), ampliado `mobile/src/api/profile.ts` con `fetchMySummary` (`GET /api/v1/me/summary?period=week|month|year`), `fetchMyTerritory` (`GET /api/v1/me/territory`), `useMySummaryQuery` y `useMyTerritoryQuery` (más `useLogoutMutation` en `auth.ts`), y construida la pantalla `P-15` (`mobile/app/(tabs)/profile.tsx` + `mobile/src/profile/PeriodComparisonCard.tsx`) con datos del corredor, aviso de correo pendiente, nivel/XP/racha semanal, acumulado histórico, balance territorial, selector interactivo `Semana`/`Mes`/`Año` comparando contra el periodo anterior, accesos directos a historial (`P-10`, `/profile/activities`), editar perfil (`P-17`, `/settings/profile`) y preferencias (`P-30`, `/settings/preferences`), y cierre de sesión.
+- Evidencia: PR en revisión (cierra issue #45); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (15 suites, 88 pruebas).
+- Siguiente paso: revisión y merge de la cadena `CTZ-22` (#167) → `CTZ-23` (#168) → `CTZ-24` (#170) → `CTZ-36` en `development`, y continuar con `CTZ-35` / `CTZ-46` o `CTZ-15` según priorice Ashley.
+
+## 2026-11-30 — Rowlis — CTZ-24 Pantalla P-17 de edición de perfil propio y foto en Cloudflare R2
+- Hecho: instaladas `expo-image-picker` y `expo-image-manipulator` (SDK 54) con plugin de permisos en `mobile/app.json`. Implementados los métodos y hooks TanStack Query de perfil (`GET /api/v1/me`, `PATCH /api/v1/me/profile` RFC 7396 y el flujo de 3 pasos para foto en R2 `POST /me/photo/upload-url` → `PUT` binario sin JWT → `PUT /me/photo` y `DELETE /me/photo` en `mobile/src/api/profile.ts`), la compresión en teléfono a `512 × 512 px` JPEG calidad `0.75` (~100–200 KB, protegiendo el plan gratis de R2) en `mobile/src/profile/photoCompressor.ts`, la validación de mayoría de edad (`≥ 18` años UTC), país ISO-2, peso, estatura y privacidad en `mobile/src/profile/validation.ts`, `AvatarBadge` y la pantalla completa `P-17` (`mobile/app/settings/profile.tsx`).
+- Evidencia: PR #170 (cierra issue #32); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (13 suites, 81 pruebas).
+- Decisiones: D-55.
+- Siguiente paso: revisión y merge del PR de `CTZ-24` en `development` (toca `package.json`, `app.json` y `app/_layout.tsx`) y continuar con `CTZ-36` (`P-15` mi perfil con estadísticas).
+
+## 2026-11-30 — Rowlis — CTZ-23 Pantallas P-01 a P-04 de bienvenida, registro, login y verificación de correo
+- Hecho: implementados los hooks TanStack Query de autenticación y documentos legales (`mobile/src/api/auth.ts`), la validación local y mapeo de errores por campo en español (`mobile/src/auth/validation.ts`), los bloques accesibles `LegalConsentCheckbox`, `PasswordField` y `AuthBanner` (`mobile/src/auth/`, sin tocar `src/components/`), y las 4 pantallas de `(auth)`: `P-01` bienvenida con enlaces legales desde `/legal/current`, `P-02` registro con las dos casillas independientes exigidas por la Ley 172-13 y declaración de mayoría de edad (`D-26`, `D-28`), `P-03` inicio de sesión y `P-04` verificación de correo de 6 dígitos con enfriamiento de 60 s para reenvío.
+- Evidencia: PR #168; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (11 suites, 72 pruebas, 8 nuevas sobre la base de CTZ-22).
+- Siguiente paso: revisión y merge del PR #168 en `development` (apilado sobre `CTZ-22`, cierra issue #30) y continuar con `CTZ-24` (`P-17` perfil propio y foto en R2) y `CTZ-36` (`P-15` mi perfil con estadísticas).
+
+## 2026-11-30 — Rowlis — CTZ-22 Navegación protegida, cliente API y sesión en SecureStore
+- Hecho: instaladas `expo-secure-store`, `zustand` y `@tanstack/react-query` (SDK 54). Implementado `sessionStore` (`mobile/src/state/sessionStore.ts`) sobre `SecureStore` con hidratación segura y limpieza de refresh vencidos; `ApiError` y `NetworkError` (`mobile/src/api/errors.ts`) con traducciones exhaustivas en `mobile/src/i18n/es.json` para los 19 códigos de `ErrorCode` (guarda en tiempo de compilación), soporte de `Retry-After` en `429` y `traceId` en `500` sin mostrar `detail`; cliente HTTP `createApiClient` (`mobile/src/api/client.ts`) con rotación *single-flight* en `401 INVALID_TOKEN`, preservación de sesión ante cortes de red y `logout`; y guardia `AuthNavigationGate` con grupo `(auth)` (`welcome`, `login`, `register`) y migración de `app/_layout.tsx` y `app/(tabs)/_layout.tsx` a `useTheme()`. Revisado y aprobado también el PR #166 de Jorge (`es.json` y ajustes compartidos).
+- Evidencia: PR #167; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (9 suites, 64 pruebas, 21 nuevas).
+- Decisiones: D-54.
+- Siguiente paso: revisión y merge del PR #167 en `development` (cierra issue #29; toca archivos compartidos `package.json`, `app.json`, `app/_layout.tsx` y `app/(tabs)/_layout.tsx`) y continuar con `CTZ-23` y `CTZ-24`.
+
+## 2026-11-30 — Diana — CTZ-93 Límites GeoJSON de los 6 barrios iniciales
+- Hecho: generados los polígonos en formato GeoJSON (`MultiPolygon`, WGS84, sentido antihorario RFC 7946, sin solapamientos ni huecos) de los 6 barrios iniciales del Distrito Nacional (Paraíso, Serrallés, Piantini, Naco, Evaristo Morales y Bella Vista) en `docs/producto/barrios/barrios-santo-domingo.geojson` con su documentación en `docs/producto/barrios/README.md`, usando intersecciones reales de avenidas de OpenStreetMap (Nominatim) y `source = "manual"` compatible con `LLD §2.3`; actualizados `docs/producto/README.md` y `docs/ESTADO.md`.
+- Evidencia: verificación visual por Diana en `geojson.io` sobre el mapa de Santo Domingo (0 errores de geometría, features verificados); rama `docs/CTZ-93-barrios-geojson` → `development`.
+- Decisiones: ninguna nueva (aplica D-04 y D-13).
+- Siguiente paso: revisión y merge de Ashley para desbloquear `CTZ-94` (semilla y reinado de barrios en el backend).
+
+## 2026-11-30 — Diana — Aprobaciones de producto (D-46, D-47, D-52) y ajuste de CTZ-20
+- Hecho: aprobadas formalmente como Product Owner las decisiones `D-46` (muro de comunidad en el MVP y privacidad de perfiles privados), `D-47` (retos recurrentes y reglas de logros/rachas) y los puntos 8–11 de `D-52` (`brand.onPrimary`, `border.strong`, ajustes de contraste en modo claro y escalas `spacing`/`typography.size`, dejando constancia de la aprobación de la marca el `26/11/2026`); actualizado `CTZ-20` en `docs/03-BACKLOG.md` a build `preview` de EAS y 1 hora con pantalla bloqueada (`RNF-02`, `D-53`) y actualizado `docs/ESTADO.md`.
+- Evidencia: rama `docs/po-aprobaciones-d46-d47-d52-ctz20` → `development`, `docs/DECISIONES.md`, `docs/03-BACKLOG.md` y `docs/ESTADO.md`.
+- Decisiones: cierre de validación de D-46, D-47 y D-52; alineación con D-53.
+- Siguiente paso: avanzar en `CTZ-93` (GeoJSON de los 6 barrios iniciales) para desbloquear `CTZ-94`.
+
+## 2026-11-30 — Jorge — CTZ-20 Cambios pedidos en la revisión de #166
+- Hecho: (1) si Android detiene el servicio a mitad de la prueba, la pantalla muestra «Interrumpida» y ofrece Detener (no Iniciar); Detener cierra la sesión con `serviceAliveAtStop: false` y deja exportarla; iniciar otra prueba con una sin exportar pide confirmación («Iniciar y borrar la prueba anterior»); (2) la tarea de ubicación se define en `mobile/index.ts`, nuevo `main` de `package.json`, antes de `expo-router/entry`; (3) los puntos recientes pasan por `normalizePoints` (sin claves repetidas). Claves nuevas dentro de `gpsProbe` en un commit aparte de `es.json`. D-53 indica quién aprobó qué: la parte técnica, Ashley (#163); la duración de 1 h, pendiente de Diana. El informe suma la columna «Servicio activo al detener».
+- Evidencia: typecheck, lint, formato y pruebas en verde con la caché vacía; `entry.test.ts` falla si se quita el import de la tarea en `index.ts` (comprobado); `npx expo export --platform android` genera el bundle con `index.ts` como entrada.
+- El build de EAS lanzado antes de estos cambios (a68b23d7) no sirve para la prueba de 1 hora: no tiene estos arreglos.
+- Siguiente paso: nuevo build `preview` con estos cambios; Rowlis revisa las claves nuevas de `es.json`; aviso al grupo del cambio de `main` en `package.json` (archivo compartido).
+
+## 2026-11-30 — Jorge — CTZ-20 Pantalla de prueba del GPS e informe
+- Hecho: en `mobile/src/recording/probe/`, tarea de ubicación con la configuración de LLD §5.1 (precisión máxima, 2 s o 5 m, servicio en primer plano con notificación), almacenamiento con un archivo por lote (un cierre forzado no pierde lo recibido), análisis de la prueba (puntos, hueco máximo y su hora, huecos de más de 10 s, distancia de referencia, precisión mediana) y exportación en JSON por el menú de compartir. La pantalla reemplaza el marcador de la pestaña Trackear (P-08) solo con `EXPO_PUBLIC_ENABLE_GPS_PROBE` (perfil `preview`). Bloque `gpsProbe` al final de `es.json`, en un commit aparte: decisión de Jorge, pendiente de revisión de Rowlis. Plantilla del informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`, con los resultados vacíos.
+- Arreglo de CTZ-10 en su propio commit `fix(theme)`: `typography.tabularNumbers` no se podía usar en un estilo y `Button` acepta `accessibilityLabel`. Pendiente de revisión de Rowlis y Ashley.
+- Numeración: D-52 es la marca (renumerada al mergear #160) y D-53 el GPS.
+- Evidencia: typecheck, lint, formato y pruebas en verde sobre el resultado final. No se ejecutó en un teléfono ni en un emulador.
+- Siguiente paso: mergear #163 y luego este PR; build `preview` con EAS y la prueba de 1 hora con un teléfono real; llenar el informe.
+
+## 2026-11-30 — Jorge — CTZ-20 Dependencias y build de prueba del GPS
+- Hecho: lectura de CTZ-20 (backlog, LLD §5.1, HLD RNF-02, D-18) y de la documentación y el código de `expo-location` para SDK 54. En la rama `chore/CTZ-20-location-deps` (archivos compartidos, PR propio): `expo-location`, `expo-task-manager`, `expo-file-system`, `expo-sharing`, `expo-battery` y `expo-font` con `npx expo install`; plugin de `expo-location` en `app.json` (servicio en primer plano, sin ubicación en segundo plano); `eas.json` nuevo con el perfil `preview` (APK interno).
+- Hallazgos: (1) Expo Go no permite servicios en primer plano en Android, así que hace falta un build nativo; (2) un *development build* carga el código desde Metro y no sirve para una prueba de 1 hora lejos de la computadora: se usa `preview`; (3) `development` ya traía `expo-font@58` duplicado por `@expo/vector-icons@15.1.1`, que podía romper el build nativo; `expo-font ~14.0.12` lo corrige (expo-doctor 18/18); (4) CTZ-20 pide 30 min y RNF-02 pide 1 hora: se prueba 1 hora.
+- Evidencia: `npx expo-doctor` 18/18; permisos Android resultantes (`expo config --type introspect`): `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, sin `ACCESS_BACKGROUND_LOCATION`; typecheck, lint, formato y pruebas en verde.
+- Decisiones: D-53.
+- Pendiente (aplazado): PR de Saira, Tabler y StatusBar (CTZ-10); el icono `alert-circle` del error de `TextField` espera a Tabler.
+- Siguiente paso: PR de dependencias (avisar al grupo; puede chocar con CTZ-09 de Rowlis en `package.json`, el lock y los plugins de `app.json`). Jorge corre `eas login` y `eas build --profile preview --platform android`. Después, la pantalla de prueba en `feat/CTZ-20-background-gps-poc` y el informe en `docs/qa/`.
+
+## 2026-11-30 — Ashley — Corrección: el MX de `terrun-info.com` está bien
+- Hecho: se revisó el aviso de la entrada "Correo (Resend) y R2 de producción". El MX es `1 smtp.google.com.` (Google Workspace) y coincide con el SPF de la raíz (`include:_spf.google.com`); lo responden igual los servidores de Squarespace, 1.1.1.1 y 8.8.8.8. El valor `ipnz74i5v1rm8q65.dom.` venía del DNS local de la máquina de Ashley, que pasa por un filtro de red que reescribe respuestas. No hay nada que cambiar.
+- Evidencia: `dig MX terrun-info.com @nsb1.squarespacedns.com` → `1 smtp.google.com.`
+- Siguiente paso: ninguno. Para diagnosticar DNS, consultar siempre un resolvedor público o el servidor autoritativo.
+
+## 2026-11-30 — Jorge — CTZ-10 Sistema de diseño base (tokens y componentes)
+- Hecho: valores de la marca en `mobile/src/theme/tokens.ts` sin cambiar la forma de los exports (`colors`, `spacing`, `typography`, `radius`, `layout`); los layouts compartidos siguen compilando sin tocarlos. Paletas `darkColors` y `lightColors` con la misma forma (`colors` es la oscura) y hook `useTheme()`. Nuevos: `typography.scale` (6 estilos), `typography.fontFamily` (un nombre de Saira por peso), `tabularNumbers`, `motion`, `opacity` e `icon`. Componentes `Button` (principal, secundario y fantasma; deshabilitado y cargando), `Card` (normal y como botón, con `accessibilityLabel` obligatorio por tipos) y `TextField` (etiqueta, ayuda, error y deshabilitado con `opacity.disabled`) en `mobile/src/components`.
+- Cambios visibles: el teal y el coral pasan al cian. `spacing` (4–32) y `typography.size` (11–34) cambian de valor con los mismos nombres (`spacing.md` 16 → 12); el layout de pestañas de Rowlis se ve distinto y debe revisarlo.
+- Hallazgos de la revisión de completitud: (1) los layouts compartidos siguen fijos en oscuro, así que seguir el esquema del sistema mezclaría pantallas claras con barras oscuras: `followSystemScheme = false` mantiene todo oscuro, como antes de CTZ-10, hasta el PR de layouts; (2) `border.strong` oscuro sobre `background.elevated` da 2,98:1, así que un campo no va sobre `elevated`; (3) el manual no trae un color de error: el error se marca con borde grueso y mensaje con rol de alerta; (4) P-02 (registro, CTZ-23) necesita aceptar los términos y no hay casilla de verificación en el sistema de diseño: se propone a Diana como componente nuevo.
+- Evidencia: `npm run typecheck`, `lint`, `format:check` y `test` en verde: 43 pruebas, 38 nuevas. `tokens.test.ts` comprueba AA del texto y 3:1 de bordes y gráficos del mapa en los dos modos.
+- Decisiones: D-52 (marca aprobada por Diana; `brand.onPrimary`, `border.strong`, ajustes del modo claro y escalas de `spacing` y `typography.size` pendientes de validar; fecha y captura por adjuntar).
+- Pendiente (aplazado hasta después del tracker y el mapa): PR de archivos compartidos con `@expo-google-fonts/saira` + `expo-font` (activar `brandFontEnabled`), `@tabler/icons-react-native` + `react-native-svg` (iconos de pestañas y el icono `alert-circle` junto al error de `TextField`, que no se añadió porque Tabler no está instalado), `StatusBar` según el esquema, migrar los layouts a `useTheme()` y activar `followSystemScheme`.
+- Siguiente paso: PR #160 en revisión (Rowlis revisa su layout de pestañas por el cambio de escalas). Los wireframes de P-01 a P-09 se entregan por pantalla, a pedido. Después, CTZ-20.
+
+## 2026-11-30 — Ashley — Correo (Resend) y R2 de producción
+- Hecho: dominio `terrun-info.com` verificado en Resend (registros DKIM `resend._domainkey`, CNAME `send` y `rsend`, DMARC `p=none` en el DNS de Squarespace; el SPF de Google de la raíz no se tocó); variables `Email__*` en QA y producción (`smtp.resend.com`, puerto 2587, remitente `no-reply@terrun-info.com`, una API key por ambiente); llaves de R2 de producción (token limitado a `terrun-photos`). Todo cargado con scripts que no muestran las llaves.
+- Evidencia: registro en QA con `delivered+…@resend.dev` → 201 y sin errores de SMTP en los logs; variables verificadas por nombre y largo en Render; producción `Healthy` tras el redespliegue.
+- Siguiente paso: primera liberación `development` → `main` cuando QA verifique lo integrado; revisar el MX de la raíz (`ipnz74i5v1rm8q65.dom.`), que no parece un servidor de correo válido para `privacidad@` y `soporte@`.
+
+## 2026-11-30 — Ashley — CTZ-53 Producción
+- Hecho: proyecto de Neon `terrun-prod` (Postgres 16, us-east-1, base `terrun`, PostGIS 3.3.10); servicio `terrun-api-prod` en Render desde `main` con `Production`, claves propias generadas sin mostrarse y secreto `JOBS_KEY_PROD` en GitHub; bucket R2 `terrun-photos` con acceso público; `jobs.yml` despierta QA y producción (producción se salta hasta la primera liberación); procedimiento de liberación y vuelta atrás en `docs/06-PRODUCCION.md`; LLD v1.31.
+- Evidencia: primer deploy `live` con el commit de `main` (3fe018f); `/health` → `Healthy`; `/swagger` → 404; `__EFMigrationsHistory` con las 2 migraciones de `main`; actionlint sin errores en `jobs.yml`.
+- Decisiones: D-51.
+- Siguiente paso: llaves de R2 de producción (panel de Cloudflare + script); correo con Resend; primera liberación `development` → `main` cuando QA verifique.
+
+## 2026-11-30 — Ashley — CTZ-105 R2 en QA y errores del bucket
+- Hecho: R2 activado en la cuenta de Cloudflare (plan gratis: 10 GB, 1 M escrituras y 10 M lecturas por mes); bucket `terrun-photos-qa` (ENAM) con acceso público r2.dev; token de R2 limitado a ese bucket; variables `R2__*` cargadas en Render QA con un script que no muestra las llaves. Arreglo: si el bucket rechaza las llaves o no responde, la API responde `503 SERVICE_UNAVAILABLE` en vez de `500`, y `DELETE /me/photo` igual quita la foto del perfil.
+- Evidencia: prueba real en QA: URL de subida 200 → PUT a R2 200 → otro tamaño 403 → confirmar 200 → URL pública 200 con los mismos bytes → quitar 204 → URL pública 404. 3 pruebas nuevas (llaves inválidas, bucket caído, borrar con bucket caído) que fallan con el código anterior.
+- Siguiente paso: QA verifica CTZ-105; el front reduce la foto antes de subirla (aviso al equipo sobre el plan gratis).
+
+## 2026-11-30 — Ashley — CTZ-105 Foto de perfil
+- Hecho: `POST /me/photo/upload-url` (URL prefirmada PUT de 5 min que firma tipo y tamaño exacto, clave nueva `profiles/{userId}/{uuid}.ext`), `PUT /me/photo` (confirma revisando el archivo en el bucket; borra la foto anterior) y `DELETE /me/photo`; `photoUrl` = `R2__PublicBaseUrl` + clave. Firma SigV4 propia; sin R2 configurado responde `503 SERVICE_UNAVAILABLE` (código nuevo). LLD v1.29 (§3.2, §3.3, §3.4, §4.5, §7.3, §8, §10) y tipos de la app regenerados.
+- Evidencia: 453 pruebas en verde. `S3RequestSignerTests` reproduce el ejemplo oficial de AWS; `ProfilePhotoTests` (23) sube de verdad a un servidor S3 que valida firmas (Versity Gateway en contenedor; las imágenes de MinIO ya no están disponibles): el bucket rechaza otro tamaño, otro tipo, otra clave y una URL vencida. Mutaciones (no firmar el tamaño, no validar el dueño de la clave, no borrar la foto anterior) → cada una la detecta una prueba.
+- Decisiones: D-50.
+- Siguiente paso: Ashley crea la cuenta y el bucket público de R2 y carga `R2__*` en Render; Diana agrega la fila de CTZ-105 en `docs/03-BACKLOG.md`; QA verifica.
+
+## 2026-11-30 — Ashley — Check `mobile` obligatorio
+- Hecho: `mobile` pasa a ser check requerido en `development` y `main` (antes solo `autoria`, `integridad` y `backend`); guía §8, `CONTRIBUTING.md` y LLD §1 (v1.28) actualizados. PR #157 (estado del S3 y enlaces legales) mergeado y verificado en QA: `/api/v1/legal/current` devuelve los enlaces `blob/HEAD` y ambos abren (200).
+- Evidencia: `gh api .../required_status_checks` → `["autoria","backend","integridad","mobile"]`.
+- Decisiones: D-49.
+- Siguiente paso: que el front atienda las 10 alertas de Dependabot de `mobile/package-lock.json`.
+
+## 2026-11-30 — Ashley — Scrum Master: estado del S3, cierre de S1 y S2, enlaces legales
+- Hecho: `docs/ESTADO.md` rehecho para el S3 (28/11 – 4/12) con tareas por persona, arrastres de S1 y S2, bloqueos y avance; `docs/sprints/S1.md` cerrado con el resultado real (10 de 23; hito GPS del 20/11 no cumplido); `S2.md` y `S3.md` creados. Las partes de la weekly (lo que se dijo, demo y retrospectiva) quedan para completar.
+- Hallazgo y arreglo: los enlaces de `/legal/current` apuntaban a `blob/main`, donde no están los textos legales (404 en QA) → ahora apuntan a `blob/HEAD`, con migración para las filas ya sembradas (D-48).
+- Evidencia: suite completa 391 de 394 en verde; las 3 que fallaron (`Upload_ShoeOfAnotherRunner…`, `Get_NotPublicActivityOfAnotherRunner…`, `AcceptConsents_SimultaneousOverlapping…`) pasan solas, son intermitentes y no tocan lo cambiado. `MigrationTests` y `LegalEndpointsTests` 14/14.
+- Decisiones: D-48.
+- Siguiente paso: PR de esta rama; cuentas de R2 y producción (CTZ-105, CTZ-53); seguimiento de CTZ-93 con Diana.
+
+## 2026-11-30 — Ashley — CTZ-70 Logros, rachas y retos
+- Hecho: tablas `achievement`, `user_achievement`, `challenge` (con `recurrence_days`) y `challenge_participant` con la semilla de CTZ-37 (20 logros, 3 retos recurrentes desde el 1-dic); motor `StreakCalculator` y `AchievementRule`; etapa `GamificationStep` (racha, progreso de retos, logros y `xp_earned`); `StreakJob` (lunes 00:10) y `ChallengeCloseJob` (cada hora, abre la siguiente edición); `GET /achievements`, `GET /users/{id}/achievements`, `GET /challenges`, `GET /challenges/{id}`, `POST`/`DELETE /challenges/{id}/enrollment`, `GET /challenges/{id}/standings`; logros en el muro y avisos `achievement`, `challenge_completed` y `challenge_new`. D-47, LLD v1.27.
+- Decisión de la usuaria: retos recurrentes. CTZ-93 (límites de barrios) queda para Diana; CTZ-94 espera esa entrega.
+- Hallazgo: la conciliación diaria no reponía el XP perdido de logros y retos → corregido.
+- Evidencia: 429 pruebas en verde (nuevas: `GamificationTests`, `StreakCalculatorTests`, `AchievementRuleTests`). Revalidación a pedido de la usuaria: mutación «contar carreras de antes de inscribirse» → la detecta `GamificationTests`; mutación «pagar el logro aunque ya exista» no la detectaba ninguna prueba → se agregó `Process_TwoActivitiesAtOnce_UnlockAndCompleteOnlyOnce` y `RunnerLock` también en `GamificationStep` y en el borrado. Dos carreras del mismo corredor ya se serializan por el bloqueo de fila de `user_stats` (por eso esa prueba pasa incluso sin las protecciones); las protecciones (`ON CONFLICT` + `inserted == 0`, `marked == 1`) cubren la conciliación diaria contra el procesamiento.
+- Para Diana (CTZ-93, issue #55): OpenStreetMap solo tiene el punto de cada barrio (Naco tiene algunos polígonos catastrales o postales; Serrallés no aparece) y la capa oficial de barrios de la ONE del Censo 2010 es de acceso restringido. Pistas: anexo I de la Ordenanza 18-2025 del ADN (plan de desarrollo urbano de los sectores, en adn.gob.do), el documento del ADN «Barrios y sub-barrios del Distrito Nacional» y los mapas por barrio de citypopulation.de.
+- Siguiente paso: PR de CTZ-70; CTZ-94 cuando Diana entregue CTZ-93.
+
+## 2026-11-30 — Ashley — CTZ-61 Muro de actividad
+- Hecho: `GET /feed` (comunidad mientras no exista «seguir»): actividades propias y públicas, conquistas, dominios y robos, con cursor por (hora, id); `RouteView` compartido con `/activities/{id}/route` para el recorte de 200 m; perfiles privados fuera de la vista de terceros en toda la API (`ActivityVisibility`); índices del muro (migración `AddFeedIndexes`). D-46, LLD v1.26.
+- Decisión de la usuaria: muro de la comunidad pública.
+- Hallazgos: (1) CTZ-32 dejaba ver a terceros las actividades públicas de un perfil privado (§7.2) → corregido; (2) la prueba de paginación encontró que, con empates de hora, la consulta podía saltar un ítem → ahora se ordena por hora e id también en SQL; (3) varias pruebas de API creaban la app sin sender falso y podían llamar al Expo real → ahora todas usan `SilentPushSender` por defecto; (4) los fallos intermitentes con 401 y las corridas de 40 min y 2,5 h eran el Mac suspendido durante las pruebas (tokens vencidos), confirmado con `pmset`; con `caffeinate` la suite pasa completa (394) en 84 s.
+- Evidencia: pruebas de mutación: sin el recorte falla la del muro y sin la regla de perfil privado falla la de visibilidad.
+- Siguiente paso: PR de CTZ-61; después CTZ-94 (barrios).
+
+## 2026-11-29 — Ashley — CTZ-62 Notificaciones
+- Hecho: tablas `push_device`, `notification` y `push_ticket` (enums `device_platform` y `notification_type`); aviso `zone_stolen` al registrar un robo (MT-10); `POST`/`DELETE /me/devices`, `GET /me/notifications` (cursor), `/unread-count`, `/{id}/read` y `/read-all`; `PushDispatcher` (Expo Push en lotes de 100, `FOR UPDATE SKIP LOCKED`, 5 intentos, preferencias `notify_*`) después de cada actividad y en `PushDispatchJob` (cada hora), que además revisa los recibos de Expo y desactiva tokens muertos. D-45, LLD v1.25.
+- Revisión de completitud al empezar y al cerrar: la de cierre encontró que Expo informa la mayoría de los `DeviceNotRegistered` en el recibo y no en el ticket; se agregó `push_ticket` y la consulta de recibos para cumplir de verdad "tokens inválidos se desactivan".
+- Evidencia: 387 pruebas en verde (nuevas: `NotificationTests`, 14); la prueba de dos envíos simultáneos falla si se quita el `FOR UPDATE SKIP LOCKED` (comprobado) y pasa con él. Ninguna prueba llama a Expo (`CapturingPushSender`).
+- Siguiente paso: PR de CTZ-62; en QA no hay teléfonos registrados todavía (llega con CTZ-55/CTZ-64), así que el push real se verificará con la app.
+
+## 2026-11-29 — Ashley — CTZ-51 XP y niveles
+- Hecho: tabla `xp_transaction` (enum `xp_reason`, referencia única por corredor y motivo); motor `Terrun.Engine/Progression` (`LevelCurve`, `XpRules`); `XpLedger` paga la conquista al insertarla, el dominio y el robo al registrar el evento (también desde el trabajo nocturno), y la distancia en la nueva etapa `ProgressionStep` (orden 800), que llena `activity.xp_earned`; borrar una actividad revierte su distancia y las conquistas que pierde; `XpReconciliationJob` (03:30 AST) paga lo anterior a CTZ-51 y corrige niveles; `GET /me/xp` con nivel, umbrales y movimientos. D-44, LLD v1.24; caso MT-17.
+- Decisión de la usuaria: se empieza en nivel 1 y cada umbral de la curva sube un nivel (2 a los 100 XP, 3 a los 283).
+- Revisión de completitud desde el inicio con `scripts/revision_completitud.py`, ampliado para leer también las viñetas del LLD (antes solo tablas, por eso no veía §4.4).
+- Evidencia: 373 pruebas en verde (nuevas: `LevelCurveTests`, `XpRulesTests`, `XpTests`); la conciliación corrida dos veces no paga dos veces.
+- Siguiente paso: PR de CTZ-51; luego CTZ-70 (logros, rachas y retos) o lo que priorice la usuaria.
+
+## 2026-11-29 — Ashley — CTZ-50 Dominio de 30 días
+- Hecho: tablas `zone_ownership` y `zone_event` (migración `AddZoneOwnershipAndEvents`, enum `zone_event_type`, parámetros `territory.at_risk_days` y `territory.at_risk_margin`); juez puro `OwnershipJudge`; recálculo al procesar, al borrar y en `NightlyOwnershipJob` (03:00 AST, todas las zonas con dueño); `user_stats.zones_owned` y `total_steals`; mapa y ficha con dueño, `owned_by_me` / `owned_by_other` y `pointsExpireOn` (solo para el dueño); `/me/territory` con dominadas y en riesgo; nuevos `GET /zones/{h3}/events` y `GET /me/owned-zones`. D-43, LLD v1.23; casos MT-10, MT-11 y MT-12 en `docs/qa/04-CASOS/`.
+- Decisiones de la usuaria: el robo queda en `zone_event` (notificación con CTZ-62, XP con CTZ-51); en riesgo = vence en 7 días o el segundo a 2 puntos o menos.
+- Evidencia: 332 pruebas en verde; prueba de concurrencia (dos actividades de dos corredores procesadas a la vez en la misma zona, 5 rondas) repetida 4 veces sin fallos; las pruebas del territorio ahora usan zonas propias (`TestZone.Fresh`) para no depender de otras pruebas.
+- Revisión de completitud (criterios de Diana en `docs/producto/criterios-S2-S3.md`, HLD y LLD §10): faltaban para CTZ-44 la geometría de las 7 sub-celdas en `/zones/{h3}` y el territorio de la actividad en `/activities/{id}` (P-09, solo para el dueño), y la prueba de RNF-04 (p95 < 500 ms de `/me/territory`, `/me/conquests` y `/me/owned-zones`). Agregados con sus pruebas; 338 en verde.
+- Segunda revisión, con `scripts/revision_completitud.py` (nuevo, en la guía §5 paso 7): faltaban `docs/qa/04-CASOS/MT-13.md` (lo pide CTZ-48 de Rangelis), una prueba del estado `conquered` en la API, y tres textos del LLD que no reflejaban lo implementado (§6 trabajo nocturno, §2.3 bloqueo de `zone_ownership`, §4.5 borrado de cuenta). Corregidos; 339 pruebas en verde; cobertura del motor 99,0 % de líneas y 91,7 % de ramas.
+- Siguiente paso: PR de CTZ-50 (después de #150 y de la rama de D-42); luego CTZ-51 (XP y niveles).
+
+## 2026-11-29 — Ashley — Números estrictos en el JSON de la API (D-42)
+- Hecho: `JsonNumberHandling.Strict` en la API; el OpenAPI ya no tipa los números como `number | string` y `mobile/src/api/schema.d.ts` regenerado (0 apariciones de `number | string`). LLD v1.22 (§3.1).
+- Evidencia: pruebas nuevas (`PostValidated_NumberWrittenAsText_…` y `GetOpenApiDocument_AnyNumber_IsTypedOnlyAsANumber`) que fallan sin el cambio y pasan con él; `typecheck`, `lint` y pruebas de la app en verde.
+- Siguiente paso: PR después de fusionar #150 (esta rama sale de la de CTZ-41).
+
+## 2026-11-29 — Ashley — CTZ-41 Endpoints del mapa y del territorio
+- Hecho: `GET /zones?bbox=` (GeoJSON con el estado para el corredor), `GET /zones/{h3}` (máscara, conquista, conquistadores y top 5 de 30 días), `GET /me/territory` y `GET /me/conquests` (cursor). Motor: `H3Grid.ToHex`, `TryParseZone` y `EstimateZonesInBox`. D-41, LLD v1.21. Tipos de la app regenerados.
+- Evidencia: 314 pruebas en verde (34 nuevas: `TerritoryEndpointsTests`, `H3GridTests` y OpenAPI); unas 2.000 zonas en el bbox responden en menos de 1 s (RNF-05); bbox de 1° × 1° → `422 BBOX_TOO_LARGE`.
+- Hallazgo (no es de esta historia): todos los números del OpenAPI salen como `number | string` en los tipos de la app, porque la API acepta números escritos como texto (opción por defecto de .NET).
+- Siguiente paso: PR de CTZ-41; después CTZ-50 (dominio de 30 días).
+
+## 2026-11-29 — Ashley — CTZ-40 Motor de territorio (conquista)
+- Hecho: tablas `zone`, `cell_visit`, `zone_progress` (con `visited_cells` generada) y `conquest` (migración `AddTerritoryConquestTables`); motor puro `Terrun.Engine/Territory` (`H3Grid`, `TerritoryTracer`, `ZoneMask`) con `pocketken.H3` 4.5.0.1; etapa `TerritoryStep` (orden 300) que guarda visitas, máscara y conquistas, y llena `activity.new_zones`, `user_stats.zones_conquered` y `zone.total_conquerors`; borrar una actividad revierte su territorio (§4.5). D-40, LLD v1.20. Casos MT-06, MT-07, MT-08 y MT-18 en `docs/qa/04-CASOS/` con referencia de `h3-py`.
+- Decisiones de la usuaria: el XP de la conquista va en CTZ-51; solo las tablas de la conquista (dominio con CTZ-50, barrios con CTZ-94).
+- Evidencia: `pocketken.H3` igual a `h3-py` en 2.000 puntos; 280 pruebas en verde (motor 63, cobertura del motor 98,8 % de líneas y 89,8 % de ramas); migración aplicada en una rama temporal de Neon copiada de `qa` (PostGIS 3.3.10) y borrada.
+- Siguiente paso: PR de CTZ-40 y, tras el merge, comprobar en QA una carrera que conquiste; después CTZ-41 (endpoints del mapa).
+
+## 2026-11-29 — Ashley — Revisión de CTZ-17 y CTZ-19 (PR #147 y #146)
+- Hecho (#147, CTZ-17): `POST /me/consents` ahora solo acepta las versiones vigentes (una versión superada responde `400`); las peticiones simultáneas del mismo corredor insertan en el mismo orden y reintentan ante el índice único (la prueba nueva encontró un `500` intermitente en la primera versión); `legalDocumentIds` es obligatorio en el contrato (antes salía `null | string[]` en los tipos de la app); contrato en LLD v1.19 (§3.3) y D-39; `schema.d.ts` regenerado con los tres endpoints desde la API local.
+- Hecho (#146, CTZ-19): la prueba de tipos ya no fija la cantidad de códigos de error (fallaba con cada código nuevo); `schema.d.ts` verificado idéntico al que genera QA.
+- Evidencia: 243 pruebas del backend en verde; la prueba de concurrencia corrida varias veces; `lint`, `format:check`, `typecheck` y `test` de la app en verde.
+- Siguiente paso: fusionar #146 y luego #147; tras el despliegue, comprobar los tres endpoints en QA.
+
+## 2026-11-27 — Diana — CTZ-37 Catálogo inicial de logros y retos
+- Hecho: definido el catálogo inicial de 20 logros (`achievement`) y 3 retos globales (`challenge`) en `docs/producto/logros-y-retos.md`, validado contra el esquema de `LLD §2.3` y las 9 métricas soportadas en `LLD §4.4` (con diseño motivacional *White Hat*, tono inclusivo sin sesgo de velocidad y criterios de accesibilidad para `P-24`/`P-25`); actualizado `docs/producto/README.md`.
+- Evidencia: rama `docs/CTZ-37-catalogo-logros-retos` → `development`, `docs/producto/logros-y-retos.md`.
+- Decisiones: ninguna nueva.
+- Siguiente paso: revisión de Ashley y carga en el seed de `CTZ-70`.
+
+## 2026-11-25 — Rowlis — CTZ-17 Endpoints legales vigentes, consentimientos y parámetros públicos
+- Hecho: implementados `GET /api/v1/legal/current` (público, última versión vigente por tipo según `TimeProvider`), `POST /api/v1/me/consents` (autenticado, registra aceptación de versiones vigentes con `method = settings` de forma idempotente sin sobrescribir la evidencia previa exigida por la Ley 172-13) y `GET /api/v1/settings/public` (público, esquema tipado por dominio vía `SystemSettingsReader` filtrando `is_public = true` sin exponer límites antitrampas). Verificado `/health` existente.
+- Evidencia: PR #147; compilación `Release` sin advertencias (`0 warnings`), formato verificado, pruebas del motor (`33/33`), contratos OpenAPI y convenciones en verde, y nuevas suites `LegalEndpointsTests` y `PublicSettingsEndpointTests`.
+- Siguiente paso: revisión y merge del PR #147 en `development` (cierra issue #24, revisa Ashley), y continuar con `CTZ-22`.
+
+## 2026-11-25 — Rowlis — CTZ-19 Tipos de la app generados desde el OpenAPI de QA
+- Hecho: verificado `/health` = `Healthy` en QA y regenerado `mobile/src/api/schema.d.ts` (1.817 líneas) con `openapi-typescript` desde `https://terrun-api-qa.onrender.com/openapi/v1.json`, incorporando los contratos de autenticación (`CTZ-14`), perfil (`CTZ-16`), errores `ApiProblem` (`CTZ-106`) y actividades (`CTZ-30` a `CTZ-32`). Exportados `ApiProblem` y la unión exhaustiva `ErrorCode` (18 códigos) en `mobile/src/api/index.ts`, con prueba automatizada en `mobile/src/api/index.test.ts` (incluyendo verificación negativa `@ts-expect-error` para códigos fuera del catálogo). Documentado el procedimiento en `README.md` y `mobile/README.md`.
+- Evidencia: PR #146; `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` (3 suites, 5 pruebas en verde).
+- Siguiente paso: revisión y merge del PR #146 en `development` (cierra issue #26, revisa Ashley), y continuar con `CTZ-22` y `CTZ-17`.
+
+## 2026-11-25 — Ashley — CTZ-32 Lectura y edición de actividades
+- Hecho: `GET /activities/{id}`, `/route` (GeoJSON, con el recorte de 200 m para terceros), `/splits`, `GET /me/activities` (cursor y filtros por tipo y fechas), `GET /me/summary` (semana, mes y año en AST, con el periodo anterior), `PATCH /activities/{id}` (*merge patch*; recalcula las calorías si cambia el tipo) y `DELETE /activities/{id}` (borra en cascada y resta de `user_stats`). La visibilidad va dentro de la consulta SQL (`ActivityVisibility`). Se extrajo `ProcessingSettings`, que comparten las etapas y el recálculo. LLD v1.18 (§3.3) con el entregable regenerado.
+- Hallazgos corregidos al generar los tipos de la app: los parámetros de consulta salían en PascalCase en el OpenAPI (`Limit`) y también en las claves de los errores, y los mensajes de validación seguían el idioma del servidor; además, `type` de la ruta GeoJSON salía opcional. Los tipos generados con `openapi-typescript` 7.13 ahora compilan con `tsc --strict`.
+- Evidencia: 232 pruebas en verde (34 más, en `ActivityEndpointsTests` y en las pruebas del OpenAPI, incluida una que vigila los parámetros en camelCase); las clases de actividades repetidas 3 veces sin fallas; `dotnet format` limpio.
+- Decisiones: D-38 (`followers` solo del dueño por ahora y recálculo de calorías al cambiar el tipo, decididos por la usuaria).
+- A tener en cuenta (quedan fuera de CTZ-32):
+  - **Parte social (P1):** ampliar `ActivityVisibility.VisibleTo` con los seguidores aceptados (`followers`) y excluir a los bloqueados en los dos sentidos (§7.2). Es un solo lugar.
+  - **Zonas de privacidad (P1):** el recorte de `/route` también tiene que ocultar los puntos dentro de ellas.
+  - **Jorge (CTZ-34, P-09):** sondear `GET /activities/{id}` hasta que `status` deje de ser `pending`; explicar en español `statusReason` (`anticheat` → en revisión, `too_short` → sin territorio, `processing_failed`); `/route` puede traer `geometry: null`.
+  - **Rowlis (CTZ-35, CTZ-36):** P-10 con `/me/activities` (pasar `nextCursor` tal cual); P-15 con `/me/summary`, cuyos totales salen de las `processed` y coinciden con `GET /me` `stats`; `DELETE` responde `204`. Los tipos se generan en CTZ-19.
+  - **CTZ-40 y CTZ-51:** al borrar una actividad hay que revertir también su territorio y su XP (§4.5, MT-13); hoy solo se restan los totales.
+  - **Moderación (#142):** al aprobar una revisión, la actividad tiene que sumarse a `user_stats`.
+  - Falta verificar en QA después del merge.
+- Siguiente paso: PR #145 a `development` (revisan Jorge y Rowlis); después del merge, verificar en QA.
+
+## 2026-11-24 — Ashley — CTZ-31b Métricas oficiales, splits y ruta
+- Hecho: motor `Terrun.Engine/Tracks` con `MetricsCalculator` (distancia, tiempo en movimiento, ritmo, velocidad máxima, elevación con media móvil de 5 puntos e histéresis de 3 m, calorías por tabla MET y peso, *splits* cada 1000 m interpolados) y la ruta simplificada con Douglas-Peucker en metros (`RouteSimplifier`), además de `RouteTrimmer` para lo que ven terceros (MT-21). Etapa `MetricsStep`: guarda las métricas, los *splits* y la ruta (`LineString` SRID 4326), y marca `too_short` (MT-05). **`CleaningStep` y `MetricsStep` quedan registradas en producción:** las subidas ya se procesan solas. `StatsStep` suma cada actividad procesada a los totales de `user_stats` que muestra `GET /me`. Cálculos a mano de MT-05, MT-15 y MT-21 en `docs/qa/04-CASOS/`. LLD v1.17 con el entregable regenerado.
+- Evidencia: 198 pruebas en verde (24 más: 17 del motor y 7 de punta a punta en `MetricsStepTests`, incluida una hora a 1 punto/s procesada en menos de 10 s, RNF-04); las clases de actividades y trabajos repetidas 3 veces sin fallas; `dotnet format` limpio. Se ajustaron las pruebas que daban por hecho que una subida quedaba `pending`.
+- Decisiones: D-37.
+- A tener en cuenta (quedan fuera de CTZ-31b):
+  - **Al fusionar, QA procesa todas las `pending`** (las de las pruebas de humo) en el arranque.
+  - **CTZ-32:** los endpoints de lectura aplican `RouteTrimmer.TrimForOthers` con `privacy.route_trim_m` a cualquiera que no sea el dueño; el dueño ve `activity.route` completa. `GET /activities/{id}` tiene que exponer `status_reason` (`anticheat`, `too_short`, `processing_failed`) para que P-09 lo explique.
+  - **CTZ-40 (territorio):** usar solo los tramos válidos (`context.Cleaning`) y respetar `context.IsEligibleForTerritory` (falso para `in_review` y `too_short`).
+  - **Totales del corredor (`user_stats`)**: adelantados de CTZ-51 a pedido de la usuaria. `StatsStep` suma distancia, tiempo en movimiento, número de actividades y última actividad de cada actividad `processed` (las `in_review` no suman). **CTZ-32** tiene que restarlos al eliminar una actividad, y la moderación (#142), sumarlos al aprobar una revisión. XP, nivel, rachas, récords (MT-16) y kilómetros de la zapatilla siguen en CTZ-51 y en la progresión (§4.4).
+  - Zonas de privacidad (P1): el recorte de §7.2 también tiene que ocultar los puntos dentro de ellas cuando existan.
+  - Falta verificar en QA después del merge.
+- Siguiente paso: PR #144 a `development` (revisa Jorge); después, CTZ-32.
+
+## 2026-11-24 — Ashley — CTZ-31a Limpieza de GPS y antitrampas
+- Hecho: motor puro `Terrun.Engine/Tracks` (`Geo.HaversineM`, `TrackCleaner` y `AntiCheatJudge`): descarta puntos por precisión, tiempo repetido o hacia atrás y saltos; mide los tramos entre puntos conservados del mismo segmento; marca inválidos los tramos sobre `anticheat.max_speed_kmh`; calcula la distancia válida e inválida y el tiempo en movimiento; y emite las violaciones `min_pace` e `invalid_distance`. Etapa `CleaningStep`: lee los límites de `system_setting` en una consulta, marca `gps_point.is_discarded` y `discard_reason`, y deja la actividad `in_review` (`status_reason = anticheat`) con su `activity_review`. Tabla `activity_review` y parámetros nuevos `anticheat.jump_window_s` y `anticheat.max_invalid_distance_pct`. Cálculos a mano de MT-01, MT-02, MT-03, MT-04 y MT-14 en `docs/qa/04-CASOS/`. LLD v1.16 con el entregable regenerado.
+- Evidencia: 174 pruebas en verde (19 nuevas: 14 del motor con `[Trait("Case", "MT-NN")]` y 5 de la etapa contra PostGIS real); `dotnet format` limpio.
+- Decisiones: D-36 (la etapa se activa junto con CTZ-31b y Ashley documenta los casos MT, ambas decididas por la usuaria).
+- A tener en cuenta (quedan fuera de CTZ-31a):
+  - **CTZ-31b:** registrar `CleaningStep` y su etapa de métricas en `ActivitiesModule` en el mismo PR. La prueba `Production_BeforeCtz31b_RegistersNoProcessingStage` va a fallar a propósito: hay que reemplazarla por una que compruebe las dos etapas. Las métricas usan `context.Cleaning` (solo tramos válidos); MT-05 (menos de `anticheat.min_duration_s`: `processed` sin territorio) es de CTZ-31b.
+  - Al activarse, el procesador toma todas las actividades `pending` de QA, incluidas las de las pruebas de humo.
+  - **MT-04 tal como está escrito** va a revisión por distancia inválida, no por ritmo: con 25 km/h de límite, la regla de ritmo mínimo solo salta sola entre 2:24 y 2:30 min/km. Está documentado en `docs/qa/04-CASOS/MT-04.md` y hay una prueba de ritmo solo.
+  - **Rangelis (CTZ-38):** revisar los cálculos de `docs/qa/04-CASOS/`.
+  - **Moderación en P2:** las actividades `in_review` solo se resuelven con CTZ-77 (cola de moderación), que es P2; en el MVP quedarían en revisión para siempre. Decisión pendiente de Diana (issue #142). P-09 (CTZ-34, Jorge) tiene que explicar en español que la actividad está en revisión.
+  - Falta verificar en QA después del merge (migración de `activity_review` y de los 2 parámetros).
+- Siguiente paso: PR #143 a `development` (revisa Jorge); después, CTZ-31b.
+
+## 2026-11-24 — Ashley — CTZ-104 Programador de trabajos
+- Hecho: tabla `job_run` (con `last_finished_at`); `JobScheduler` que ejecuta solo los trabajos vencidos según su cron (Cronos, hora AST) y los reserva con un `UPDATE` condicional y 30 min de reserva; `POST /api/v1/internal/jobs/run` con `X-Jobs-Key` (401 sin clave, con una clave incorrecta o si `Jobs__Key` no está configurada; fuera del OpenAPI); workflow `.github/workflows/jobs.yml` cada hora en el minuto 17, que espera hasta 3 min el arranque en frío. Cola en memoria (`ActivityQueue`) que `POST /activities` alimenta, `ActivityQueueWorker` que barre las `pending` al arrancar y procesa cada subida, y `ActivityProcessor` por etapas (SKIP LOCKED, una transacción, 3 intentos y luego `failed`), sin etapas registradas hasta CTZ-31a (D-35). Trabajos registrados: `activity_processor` y `token_cleanup`. LLD v1.15 con el entregable regenerado.
+- Corrección de CTZ-30 (ya en QA): las subidas de un mismo corredor se serializan con `pg_advisory_xact_lock`. Al probar aparecieron dos carreras: subidas superpuestas simultáneas podían caer en un *deadlock* de la restricción `EXCLUDE` (500 en vez de 409), y un reintento simultáneo del mismo `clientId` podía recibir 409 en vez de 200. La prueba de concurrencia ahora hace 3 rondas de 8 subidas; 0 fallas en 8 corridas.
+- Evidencia: 155 pruebas en verde (20 nuevas: `JobSchedulerTests`, `JobsEndpointTests`, `TokenCleanupJobTests`, `ActivityProcessingTests`), y las clases nuevas repetidas 3 veces sin fallas; `dotnet format` limpio; YAML del workflow validado.
+- Decisiones: D-35 (tubería sin etapas decidida por la usuaria).
+- A tener en cuenta (quedan fuera de CTZ-104):
+  - **Configurado el 24-nov antes del merge:** `Jobs__Key` en Render (`terrun-api-qa`), el secreto `JOBS_KEY` (el mismo valor) y la variable `JOBS_API_URL` en el repositorio. `jobs.yml` corre cada hora apenas llega a `development` (rama por defecto); si alguna vez se cambia la clave, hay que cambiarla en los dos lados.
+  - **CTZ-31a:** registrar su etapa en `ActivitiesModule` (`services.AddScoped<IActivityProcessingStep, ...>()`); con eso las actividades pasan a procesarse solas, incluidas todas las `pending` que haya en QA. La etapa usa `context.Db` (misma transacción) y fija `context.Activity.Status` si el veredicto no es `processed`.
+  - **Jorge (CTZ-34):** hasta CTZ-31a, las subidas quedan en `pending`; P-09 tiene que tolerar ese estado.
+  - Producción (S4): `jobs.yml` solo despierta QA; producción necesita su propia URL y clave.
+  - GitHub desactiva los workflows programados tras 60 días sin actividad en el repositorio; después de la entrega hay que reactivarlo a mano si se sigue usando.
+  - Falta verificar en QA después del merge (migración de `job_run` y una corrida manual del workflow).
+- Siguiente paso: PR #141 a `development` (revisa Jorge); tras el merge, correr `jobs.yml` a mano para verificar.
+
+## 2026-11-24 — Ashley — CTZ-30 Tablas M3/M4 y POST /activities
+- Hecho: tablas `activity`, `gps_point`, `split`, `personal_record` y `shoe` con sus enums e índices; restricción `EXCLUDE` contra la superposición (extensión `btree_gist`); parámetro `activity.max_duration_h` = 24 (público). `POST /activities`: idempotente por `clientId` (200 con la existente), 413 si pasa `activity.max_points`, 409 `ACTIVITY_OVERLAP`, validación de tiempos y puntos, zapatilla propia, visibilidad tomada de las preferencias y puntos guardados con `COPY` binario en la misma transacción. Lector `SystemSettingsReader` (Platform) y `FieldValidationException` para errores por campo desde un servicio. Los `400` de valores no convertibles ahora salen por ruta de campo y sin nombres internos. LLD v1.14 con el entregable regenerado.
+- Evidencia: 135 pruebas en verde (36 nuevas: `ActivityUploadTests`, `ActivityUploadSizeLimitTests` sobre Kestrel real, y 2 casos más en el OpenAPI), incluidas MT-09, subidas simultáneas con el mismo `clientId` y superpuestas, y 30.000 puntos guardados en pocos segundos; `dotnet format` limpio. Migración aplicada en una rama temporal de Neon copiada de `qa` (`btree_gist`, la restricción, las 5 tablas y 22 settings) y rama borrada.
+- Decisiones: D-34 (duración máxima de 24 h y no exigir el correo verificado, decididos por la usuaria).
+- A tener en cuenta (quedan fuera de CTZ-30):
+  - **Para Jorge (CTZ-34, cola de subida):** `202` y `200` son éxito (el `200` es un reintento de una actividad ya guardada) y ambos traen `id` y `status`. Se reintenta con el mismo `clientId` solo ante error de red, `429` (respetar `Retry-After`) o `5xx`. `400`, `409 ACTIVITY_OVERLAP` y `413` son definitivos: sacarlos de la cola y avisar al corredor, porque reintentarlos nunca va a funcionar. Reglas que el tracker tiene que cumplir: `seq` creciente, `segment` desde 0 que sube en cada pausa, `recordedAt` entre `startedAt` y `endedAt`, máximo 24 h y 30.000 puntos (unos 4 MB; el límite del cuerpo es 8 MB).
+  - **CTZ-104:** la subida deja la actividad `pending` pero todavía no la pone en la cola en memoria (`Channel`); eso y el arranque que procesa las `pending` rezagadas son parte de CTZ-104.
+  - **CTZ-31a/31b:** los puntos llegan con `is_discarded = false`; los motivos de descarte son `accuracy`, `timestamp` y `jump`. Las métricas, la ruta, `elapsed_time_s` y los resultados quedan nulos hasta que los calcula el procesador.
+  - **CTZ-32:** `GET /activities/{id}` todavía no existe; P-09 (CTZ-34) lo necesita para el sondeo.
+  - **CTZ-17 (Rowlis):** puede usar `SystemSettingsReader` para `/settings/public`; `activity.max_duration_h` ya es público.
+  - El 8 MB lo aplica Kestrel: si un cliente manda más sin `Expect: 100-continue`, ve un corte de conexión en vez del `413`. No le pasa a la app (30.000 puntos son unos 4 MB).
+  - Falta verificar en QA después del merge (la migración se aplica al arrancar).
+- Siguiente paso: PR #140 a `development` (revisa Jorge); después del merge, verificar en QA.
+
+## 2026-11-24 — Ashley — CTZ-106 Respuestas de error en el OpenAPI
+- Hecho: esquema `ApiProblem` (RFC 7807 + `code` como enum del catálogo §3.4 + `traceId` + `errors`) y transformador que declara en cada operación `400`, `429` y `500`; `413` y `415` si recibe cuerpo; `401` si está protegida. Atributo `[ApiError]` con los errores propios de `/auth/*` y `/me`. Regla agregada a los estándares §4, a la DoD y a la plantilla de PR; LLD v1.13 (§3.1) con el entregable regenerado.
+- Evidencia: 99 pruebas en verde (13 nuevas en `OpenApiErrorResponsesTests`, incluidas las que comprueban que el 401 sin token y el 415 escriben de verdad el `ApiProblem` declarado); `dotnet format` limpio; tipos generados con `openapi-typescript` 7.13 desde el OpenAPI local compilan con `tsc --strict` y un `code` fuera del catálogo no compila.
+- Decisiones: D-33.
+- A tener en cuenta (quedan fuera de CTZ-106):
+  - **Para Rowlis (CTZ-19 y CTZ-22): regenerar e integrar los tipos de error.**
+    1. Después del merge, abrir `https://terrun-api-qa.onrender.com/health` y esperar `Healthy` (Render duerme tras 15 min), confirmar que `/openapi/v1.json` trae `ApiProblem` y correr en `mobile/`: `OPENAPI_URL=https://terrun-api-qa.onrender.com/openapi/v1.json npm run api:types`. Nunca editar `src/api/schema.d.ts` a mano.
+    2. Exportar el tipo desde `src/api/index.ts`: `export type ApiProblem = components['schemas']['ApiProblem'];` y `export type ErrorCode = ApiProblem['code'];`.
+    3. En el cliente de CTZ-22: toda respuesta no 2xx con `content-type: application/problem+json` se lee como `ApiProblem` y se lanza como un error propio (por ejemplo `ApiError` con `status`, `code`, `traceId` y `errors`). Las pantallas nunca leen el cuerpo crudo.
+    4. Traducir por `code`, no por `status` ni por el texto: una clave `errors.<CODE>` en `src/i18n/es.json` por cada valor de `ErrorCode` (si se agrega un código al catálogo y falta su clave, que falle una prueba). `detail` es para desarrolladores y no se muestra.
+    5. `VALIDATION_ERROR`: `errors` trae los mensajes por campo en `camelCase` (`handle`, `birthDate`…), con los mismos nombres de los campos del cuerpo; se usa para marcar el campo del formulario, con texto propio en español.
+    6. `401 INVALID_TOKEN`: renovar una sola vez con `/auth/refresh` y repetir; si falla, cerrar sesión (criterio de CTZ-22). En `/auth/login` el 401 es `INVALID_CREDENTIALS` y no dispara el refresh.
+    7. `429 RATE_LIMITED`: respetar el encabezado `Retry-After`. `500 INTERNAL_ERROR`: mensaje genérico y mostrar el `traceId` para que soporte encuentre el log.
+    8. Los errores posibles de cada endpoint están en el OpenAPI (la descripción de cada respuesta lista los códigos); si el backend responde un código no declarado, es un defecto del backend: avisar a Ashley.
+  - 405 (método no permitido) no se declara: la app genera sus llamadas desde el contrato y no usa métodos inexistentes.
+  - `403 EMAIL_NOT_VERIFIED` aún no lo usa ningún endpoint; se declara con `[ApiError]` cuando alguno lo exija (regla de los estándares §4).
+  - Todas las operaciones declaran 400, aunque sean GET sin parámetros (criterio del issue #136).
+  - Falta verificar en QA que el OpenAPI desplegado trae `ApiProblem` (Ashley, tras el merge).
+- Siguiente paso: PR #139 a `development` (revisa Rowlis); tras el merge, Rowlis genera los tipos en CTZ-19 desde QA siguiendo los pasos de arriba.
+
+## 2026-11-24 — Ashley — CTZ-16 GET /me y PATCH /me/profile
+- Hecho: módulo `Profiles/` con `GET /me` (usuario, perfil, preferencias y estadísticas en una consulta) y `PATCH /me/profile` con semántica de *JSON merge patch*; validaciones del perfil (edad mínima 18, peso, estatura, país ISO, longitudes); cambio de `@handle` con 409 `HANDLE_TAKEN` y auditoría `handle_changed`; la foto queda para `/me/photo/upload-url` (P1). LLD v1.12 (§1.2, §3.3, §7.3) y entregable LLD regenerado (docx + pdf).
+- Evidencia: 86 pruebas en verde (23 nuevas en `MeTests`, incluido el criterio de CTZ-24: los cambios siguen tras un nuevo login); `dotnet format` sin cambios; OpenAPI revisado (bearer en ambos, `sex` como enum `snake_case`). Las pruebas hallaron un 500 con `"handle": null` (regla sin `Cascade(Stop)`), ya corregido.
+- Decisiones: D-32 (merge patch, `@handle` libre con auditoría, foto fuera del PATCH, módulo `Profiles/`).
+- Pendientes abiertos como issues (revisión de completitud): #135 CTZ-105 foto de perfil con R2 (CTZ-24 la pide y no tenía historia), #136 CTZ-106 respuestas de error en el OpenAPI (antes de CTZ-19), #137 pregunta a Diana sobre la prioridad de `PUT /me/preferences` y P-30 (LLD P0 vs CTZ-78 P1). Diana agrega CTZ-105 y CTZ-106 al backlog.
+- Siguiente paso: PR #138 a `development` (revisa Rowlis); tras el merge, verificar en QA y avisar a Rowlis (CTZ-24) y arrancar CTZ-19 con él.
+
+## 2026-11-21 — Ashley — Revisión y merge de CTZ-25 y CTZ-26
+- Hecho: revisé y mergeé los PR de Diana. PR #130 (CTZ-25): verifiqué que cada pregunta sume 28 respuestas, los promedios y el ranking (suma 28,00); decisión renumerada a D-31. PR #133 (CTZ-26): verifiqué las 22 historias contra el LLD tras dos rondas (`densify_step_m` 10 m, `409`/`413` del catálogo, umbral de auto-pausa desde `/settings/public`, `MT-15` solo en CTZ-31b, máscara de 7 bits) y resolví los conflictos con `development` en `BITACORA.md` y `ESTADO.md`.
+- Evidencia: PR #130 (`4c54d49`), PR #133 (`f9dd8de`) y este PR (CTZ-26 marcado como mergeado en `docs/ESTADO.md`, cierra la issue #34).
+- Decisiones: ninguna nueva (D-31 la registró Diana en CTZ-25).
+- Siguiente paso: arrancar S2 (21–27 nov) con los criterios de `docs/producto/criterios-S2-S3.md`.
+
+## 2026-11-19 — Diana — CTZ-26 Criterios de aceptación detallados de S2 y S3
+- Hecho: redactadas las 22 historias de los sprints S2 (12 historias) y S3 (10 historias) en `docs/producto/criterios-S2-S3.md` con descripción estructurada (*Como / Quiero / Para*) y criterios de aceptación verificables alineados con `docs/02-LLD.md` (incluyendo la aclaración de `CTZ-33` sobre métricas en pantalla y segundo plano, recorte de `200 m`, reversión de conquista `MT-13` y `CTZ-104`); enlazado en `docs/03-BACKLOG.md` y `docs/producto/README.md`, y actualizado `docs/ESTADO.md` a en revisión.
+- Evidencia: PR #133 (`docs/CTZ-26-criterios-S2-S3` → `development`).
+- Decisiones: ninguna nueva.
+- Siguiente paso: revisión de Ashley para aprobar *Definition of Ready* de S2 y S3 antes de la weekly del viernes 20.
+
+## 2026-11-19 — Diana — Actualización de ambos HLD y entregables
+- Hecho: precisados ambos documentos de alto nivel (`docs/01-HLD.md` y `docs/01-HLD-v1.2-post-MVP.md`) y sus entregables (`HLD-Terrun.docx`, `HLD-Terrun.pdf` y `HLD-Terrun-v1.2-post-MVP.docx`) para reflejar el recorte automático de 200 m al inicio y al final de cada ruta frente a terceros (`RF-09`, `RF-20`, `RF-32`, `RNF-07`), la reversión de conquista al eliminar las actividades que la originaron (`§1.4`, `§1.5`, `RF-20`, `RF-49`, `RF-53`) y `Resend` por SMTP autenticado como proveedor definitivo de correo (`D-03`, `§3.2`).
+- Evidencia: PR #132 (`docs/hld-correcciones` → `development`).
+- Decisiones: ninguna nueva (aplica D-27 y D-29).
+- Siguiente paso: revisión y merge de Ashley en PR #132 hacia `development`.
+
+## 2026-11-17 — Diana — CTZ-25 Análisis de encuesta a corredores (n = 28) y orden de P1
+- Hecho: tabuladas las 28 respuestas reales de `runner-survey` (meta de 15 superada en +87 %, 16 voluntarios beta sin correos en el repo) en `docs/producto/encuesta-corredores.md`, incluyendo limitaciones de la muestra y síntesis de respuestas abiertas; definido el orden tentativo de prioridad para P1 (Logros → Retos → Rankings → Clubes → Feed social, con avisos de voz como preferencia desactivable) y actualizado `docs/ESTADO.md`.
+- Evidencia: PR #130 (`docs/CTZ-25-survey-analysis` → `development`), `docs/producto/encuesta-corredores.md` (`## Análisis (CTZ-25)`), `docs/DECISIONES.md` (`D-31`) y `docs/ESTADO.md`.
+- Decisiones: D-31.
+- Siguiente paso: revisar resultados tras la beta y completar CTZ-26 (criterios de aceptación de S2 y S3).
+
+## 2026-11-17 — Rowlis — CTZ-08 Esqueleto de la app móvil
+- Hecho: esqueleto en `mobile/` con Expo SDK 54 (`expo ~54.0.36`, `react 19.1.0`, `react-native 0.81.5`), TypeScript `strict` (`noUncheckedIndexedAccess`), Expo Router (`typedRoutes`) con las 5 pestañas vacías (`Mapa`, `Feed`, `Trackear`, `Clubes`, `Perfil`), `src/i18n/es.json` con helper `t()` tipado en compilación, tokens iniciales en `src/theme/`, script `npm run api:types` (`openapi-typescript` → `src/api/schema.d.ts`), ESLint 9 (`no-explicit-any: error`, `no-console: error`), Prettier y Jest (`jest-expo` + React Native Testing Library). Vinculado al proyecto EAS de la organización `terrun` (`9ca8c8c5-510a-468e-9dce-d6e360efac90`, esquema `terrun://`, paquete `com.terrun.app`).
+- Evidencia: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` (2 suites, 4 pruebas en verde) y `npx expo export --platform android` exitosos en local.
+- Decisiones: D-30.
+- Siguiente paso: abrir el PR de `feat/CTZ-08-mobile-app-skeleton` contra `development` (cierra issue #15) y continuar con CTZ-09, CTZ-17 y CTZ-22.
+
+## 2026-11-17 — Ashley — Revisión de CTZ-27, semilla legal y recorte de 200 m
+- Hecho: revisé y mergeé el PR #128 de Diana tras dos rondas (versión 1.0 con los nombres de la semilla, conservación alineada con LLD §4.5, visibilidad por actividad, cookies, D-28). Migración `AlignLegalEffectiveDateAndAddRouteTrimSetting`: vigencia de los textos 1.0 al 17/11 y parámetro público `privacy.route_trim_m = 200`. Prueba nueva que comprueba que cada URL de `legal_document` corresponde a un archivo del repositorio. LLD v1.11 con el recorte en §2.4, §3, §4.1, §7.2 y el caso MT-21; backlog: CTZ-31b citaba MT-16 (récord de 5 km) en lugar del caso del recorte; README legal con las URLs de `main`, como la semilla.
+- Evidencia: 63 pruebas en verde (1 nueva), `dotnet format` sin cambios, build sin advertencias; PR de `fix/CTZ-27-legal-seed-and-route-trim`.
+- Decisiones: D-29.
+- Siguiente paso: tras el merge, QA aplica la migración al desplegar `development`; Rowlis puede empezar CTZ-17 (lee `privacy.route_trim_m` en `/settings/public`). El recorte se implementa en CTZ-31b/CTZ-32 con MT-21.
+
+## 2026-11-17 — Diana — CTZ-27 Términos y Condiciones y Política de Privacidad v1.0
+- Hecho: redactados y publicados los documentos legales v1.0 (vigencia desde 17/11/2026) en `docs/producto/legal/terminos-v1.0.md` y `privacidad-v1.0.md` con lenguaje cercano para el usuario final, cuadro "Lo esencial", cumplimiento de la Ley 172-13 (no uso de cookies, visibilidad por actividad, recorte de 200 m, borrado en 24 h con anonimización de auditoría, correos oficiales `privacidad@terrun-info.com` y `soporte@terrun-info.com`, regiones verificadas y plazo de respuesta de 10 días hábiles); actualizados `legal/README.md` (con `LegalDocumentSeed.cs` y las dos casillas separadas de registro con declaración de 18 años), `CUMPLIMIENTO.md`, `NOTA-FASE-REAL.md` y `ESTADO.md`.
+- Evidencia: PR #128 (`docs/CTZ-27-legal-documents-v1` → `development`).
+- Decisiones: D-28 (edad mínima 18 años, exclusión temporal de *handbike*, plazo de 10 días hábiles, proveedores y regiones).
+- Siguiente paso: tras el merge del PR #128, Ashley actualiza la vigencia en `LegalDocumentSeed.cs` y Rowlis consume `/legal/current` en `CTZ-17` y `CTZ-23`.
+
 ## 2026-11-17 — Ashley — Rama `development` antes de `main`
 - Hecho: `development` pasa a ser la rama de integración y la rama por defecto; `main` solo recibe PR desde `development`. Los workflows `backend`, `mobile`, `politica` e `integridad` corren en PR y push a las dos ramas; `integridad` rechaza PR a `main` desde cualquier otra rama (y se repite si cambian la base); el hook `pre-commit` bloquea commits directos en `development`; guía, CONTRIBUTING, primer día, README del backend y ESTADO apuntan a `development`.
 - Evidencia: PR de `chore/development-branch`.

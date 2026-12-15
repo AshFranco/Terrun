@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <!-- RNF-11 (CTZ-40): code coverage of the engine, target of at least 80 percent -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>
 
   <ItemGroup>

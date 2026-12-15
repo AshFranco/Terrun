@@ -1,5 +1,12 @@
+using Terrun.Api.Jobs;
+using Terrun.Api.Modules.Activities;
+using Terrun.Api.Modules.Feed;
 using Terrun.Api.Modules.Identity;
+using Terrun.Api.Modules.Notifications;
 using Terrun.Api.Modules.Platform;
+using Terrun.Api.Modules.Profiles;
+using Terrun.Api.Modules.Progression;
+using Terrun.Api.Modules.Territory;
 using Terrun.Api.Web;
 using Terrun.Infrastructure;
 using Terrun.Infrastructure.Persistence;
@@ -14,6 +21,13 @@ builder.Services.AddApiOpenApi();
 builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 builder.Services.AddPlatformModule();
 builder.AddIdentityModule();
+builder.Services.AddProfilesModule(builder.Configuration);
+builder.Services.AddActivitiesModule();
+builder.Services.AddTerritoryModule();
+builder.Services.AddProgressionModule();
+builder.AddNotificationsModule();
+builder.Services.AddFeedModule();
+builder.AddJobsModule();
 
 var app = builder.Build();
 
