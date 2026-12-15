@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-15 — Diana — CTZ-58 Registro de decisiones de la PO (D-63 a D-66)
+- Hecho: registradas en `DECISIONES.md` cuatro decisiones de la Product Owner tomadas el 10/12 y el 14/12 que no estaban escritas: sin cuenta de Apple Developer en la etapa académica (D-63), preferencias en P1 (D-64), restablecer la contraseña verifica el correo (D-65) y CTZ-92 en P2 con el nombre y el lema actuales para la demo (D-66).
+- Evidencia: PR de esta rama; revisión del Hito P0 en #68; CTZ-20b cerrada como «No aplica» en #79; #137; #179; corrección 10 de la fe de erratas en #182.
+- Decisiones: D-63, D-64, D-65 y D-66.
+- Siguiente paso: Ashley corrige el LLD (§3.2 y §5.2) por D-64; Rowlis quita el acceso de P-15 a P-30 (D-64) y hace el PR de D-65.
+
 ## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Aprobación de Diana: D-58, D-62 y fe de erratas
 
 - Hecho: D-58 y D-62 marcadas como aprobadas por Diana (14/12/2026) en `docs/DECISIONES.md`, citando su comentario en la PR #182 (https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831). En `FE-DE-ERRATAS.md`, la fe de erratas queda aprobada completa (correcciones 1 a 12), la corrección 10 recoge su decisión sobre CTZ-92 (queda en P2 y se mantienen el nombre y el lema para la demo académica) y la 12 queda aprobada. El `README.md` de la marca se actualizó igual.
