@@ -111,7 +111,7 @@ describe('ZoneProgress', () => {
         center={zone.center}
         cellRadius={11.5}
         accessibilityLabel="3 de 7 celdas visitadas. Estado: En progreso."
-        testID="zone-progress"
+        testID="zone-progress-cells"
       />,
     );
   }
@@ -133,7 +133,7 @@ describe('ZoneProgress', () => {
   it('is a single, non-interactive image for screen readers', () => {
     renderProgress(0b0000111);
 
-    const progress = screen.getByTestId('zone-progress');
+    const progress = screen.getByTestId('zone-progress-cells');
     expect(progress.props.accessible).toBe(true);
     expect(progress.props.accessibilityRole).toBe('image');
     expect(progress.props.accessibilityLabel).toBe('3 de 7 celdas visitadas. Estado: En progreso.');

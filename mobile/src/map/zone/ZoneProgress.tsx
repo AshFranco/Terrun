@@ -19,6 +19,7 @@ export type ZoneProgressProps = {
   cellRadius: number;
   /** Already-translated description, e.g. "3 de 7 celdas visitadas. Estado: En progreso." */
   accessibilityLabel: string;
+  /** The zone screen uses `zone-progress-cells`; `zone-progress` is its progress text. */
   testID?: string;
 };
 
