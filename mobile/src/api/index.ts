@@ -125,3 +125,23 @@ export {
   type XpReason,
   type XpResponse,
 } from './profile';
+
+export {
+  fetchZoneDetail,
+  isValidZoneH3,
+  useZoneDetailQuery,
+  zoneDetailQueryKey,
+  type ZoneDetail,
+  type ZoneGeometry,
+  type ZoneRunner,
+  type ZoneStatus,
+  type ZoneSubCell,
+} from './zones';
+
+export {
+  fetchPublicSettings,
+  PUBLIC_SETTINGS_STALE_MS,
+  publicSettingsQueryKey,
+  usePublicSettingsQuery,
+  type PublicSettings,
+} from './settings';

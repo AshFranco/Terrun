@@ -14,6 +14,23 @@ Formato:
 
 ---
 
+## 2026-12-14 — Jorge — CTZ-44 P-13: estados del dibujo según D-62
+- Hecho:
+  - `zoneDrawingStyle.ts` y `ZoneDrawing.tsx` aplican D-62: los puntos del contorno pasan a `conquered` («Mía»), y `owned_by_me` («Dominada») lleva un segundo borde interior y un reloj (trazo 2, dibujado con SVG porque Tabler todavía no está instalado).
+  - Las pruebas fijan que cada estado tiene un patrón distinto.
+  - En el wireframe de P-13 se actualizaron la tabla de estados y el punto abierto 2; el dibujo de Excalidraw se regenera cuando Diana apruebe D-62.
+  - La PR #181 sigue en borrador.
+- Evidencia:
+  - typecheck y lint en verde; `jest src/map/zone`: 39 pruebas en verde.
+  - Suite completa de `mobile`: en la primera corrida fallaron 3 pruebas (`profileEdit.test.tsx`, `appPermissions.security.test.ts` y `activityScreens.test.tsx`) en archivos que este cambio no toca.
+  - Esas 3 suites pasan corridas por separado (25 de 25), y la segunda corrida completa salió en verde (215 de 215).
+- Decisiones: D-62 (en la PR #182), pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Aprobación de Diana de D-62 y del diseño de alta fidelidad.
+  - Rehacer la capa visual de P-13 según el manual.
+  - Mirar el dibujo en el emulador.
+  - Quitar el borrador de la PR para la revisión de Rowlis.
+
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 - Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.
@@ -30,6 +47,12 @@ Formato:
 - Hecho: añadidos `fetchMyXp`, `useMyXpQuery` (condicionado a `status === 'authenticated'`) y tipos `XpResponse`/`XpMovement`/`XpReason` en `mobile/src/api/profile.ts`; creado el componente accesible `XpProgressBar` (`mobile/src/profile/XpProgressBar.tsx`) con cálculo puro `computeLevelProgress` basado exclusivamente en `currentLevelXp` y `nextLevelXp` devueltos por `GET /api/v1/me/xp` (sin parámetros de curva fijos en la app) y soporte opcional de insignia `+N XP` para `P-09`; integrado en la tarjeta «Nivel y constancia» de `P-15` (`mobile/app/(tabs)/profile.tsx`) junto con los últimos 5 movimientos de XP traducidos al español (`mobile/src/i18n/es.json`) y estado de error recuperable con reintento.
 - Evidencia: PR en revisión (cierra issue #67); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (`XpProgressBar.test.tsx`, `profile.test.ts`, `myProfile.test.tsx` y `profileSecurityFlow.test.tsx` verificando cero llamadas `/me/xp` tras cerrar sesión y limpieza de caché).
 - Siguiente paso: revisión de Ashley; Jorge reutiliza `XpProgressBar` en `P-09` al construir `CTZ-34`.
+
+## 2026-12-07 — Jorge — CTZ-44 Pantalla P-13 detalle de zona
+- Hecho: dibujo de la zona en `mobile/src/map/zone/` (proyección de los polígonos `[lon, lat]` de la API corregida por la latitud, sin librería H3; sub-celdas visitadas con relleno y punto; contorno encima con el estilo de cada estado según D-52). Pantalla P-13 en `app/zone/[h3]` con progreso, estado, conquistadores y top 5; estados de cargando, zona no válida (sin llamar a la API), `400`, error con reintentar y `/settings/public` caído. Fechas de solo día (`pointsExpireOn`) sin correrse a la víspera en UTC−4. Hooks `useZoneDetailQuery` y `usePublicSettingsQuery` en `src/api` (carpeta de Rowlis, con su revisión) y bloque `zone` al final de `es.json` (commit aparte). Wireframe actualizado: punto abierto 1 resuelto con #176 («Más activos en los últimos {n} días»).
+- Evidencia: typecheck, lint, formato y 206 pruebas en verde con la caché vacía (nuevas: geometría y máscara, dibujo, textos, API y la pantalla con el router real y un servidor falso). La máscara dibujada coincide con `cellMask` con el mismo orden de bits que el backend (`ZoneMask.Bit`). Verificación visual del dibujo de los 5 estados con Chrome sin ventana. No se probó todavía en un teléfono contra QA.
+- Pendiente: Diana aprueba los textos y el dibujo de `conquered` (puntos 2 y 3 del wireframe); la parte de P-09 de CTZ-44 espera al tracker (CTZ-33); CTZ-47 (demo de Diana) depende de CTZ-44.
+- Siguiente paso: PR de la pantalla con Rowlis (API y `es.json`) y Diana (textos) como revisoras; probar P-13 en el emulador contra QA.
 
 ## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
 - Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).
