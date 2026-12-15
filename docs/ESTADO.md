@@ -41,7 +41,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Jorge — Front, experiencia de usuario y núcleo técnico
 - ✅ **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Cumple RNF-02** (D-61): prueba de Rangelis del 13/12 en un Samsung Galaxy A14 5G, 65 min sin errores, batería del 95 % al 90 %. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`. *Desbloquea CTZ-33 y CTZ-34; CTZ-29 sigue con más teléfonos.*
 - ➡️ ⬜ **CTZ-09** Configuración de `expo-location` + `TaskManager` y MapLibre, con Rowlis.
-- ➡️ ⬜ **CTZ-33** (S2) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano.
+- ➡️ 🔄 **CTZ-33** (S2) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *Hecha la máquina de estados con auto-pausa y métricas en vivo (lógica pura, con pruebas). Boceto de P-08 en `docs/producto/wireframes/`. Faltan SQLite (espera el PR de `expo-sqlite`), la tarea en segundo plano y la pantalla. Los 10 s y el 1 m/s de la auto-pausa los decide Ashley; el chip de zona queda fuera (CTZ-43).*
 - ➡️ ⬜ **CTZ-34** (S2) Cola de subida con reintentos y P-09 (el backend devuelve `xpEarned`, `newZones` y el territorio de la actividad).
 - ➡️ ⬜ **CTZ-21** Mapa base MapLibre.
 - ⬜ **CTZ-43** (S3) Capa de hexágonos en P-07 (`/zones?bbox=` listo).
