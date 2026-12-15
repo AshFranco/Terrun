@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
-import { Slot } from 'expo-router';
+import { Slot, useLocalSearchParams } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
 import { Text } from 'react-native';
@@ -207,6 +207,11 @@ function makeSampleNotifications(): NotificationResponse[] {
   ];
 }
 
+function ZoneDetailStub() {
+  const { h3 } = useLocalSearchParams<{ h3?: string }>();
+  return <Text testID="zone-detail-screen">{h3 ?? 'missing'}</Text>;
+}
+
 function renderFeedApp(initialUrl: string) {
   return renderRouter(
     {
@@ -222,6 +227,7 @@ function renderFeedApp(initialUrl: string) {
       '(tabs)/feed': FeedScreen,
       notifications: NotificationsScreen,
       'activity/[id]': () => <Text testID="activity-detail-screen">Detalle actividad</Text>,
+      'zone/[h3]': ZoneDetailStub,
       'settings/profile': () => <Text testID="edit-profile-screen">Editar perfil</Text>,
     },
     { initialUrl },
@@ -355,7 +361,14 @@ describe('feed and notifications formatting and security helpers (CTZ-65)', () =
         ...baseNotification,
         data: { h3: VALID_H3 },
       }),
-    ).toEqual({ kind: 'map', pathname: '/(tabs)/map', h3: VALID_H3 });
+    ).toEqual({ kind: 'zone', pathname: `/zone/${VALID_H3}`, h3: VALID_H3 });
+
+    expect(
+      resolveNotificationTarget({
+        ...baseNotification,
+        data: { h3: VALID_H3.toUpperCase() },
+      }),
+    ).toEqual({ kind: 'zone', pathname: `/zone/${VALID_H3}`, h3: VALID_H3 });
 
     const maliciousPayloads: Record<string, string>[] = [
       { activityId: '../../settings/profile' },
@@ -658,6 +671,49 @@ describe('P-14 feed and P-27 notifications real-router security and integration 
       expect(postSpy).toHaveBeenCalledWith(`/api/v1/me/notifications/${NOTIF_UUID_1}/read`);
       expect(screen.getByTestId('activity-detail-screen')).toBeTruthy();
     });
+
+    view.unmount();
+  });
+
+  it('marks an unread zone notification as read and navigates to /zone/[h3] preserving the normalized h3', async () => {
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession('rowlis'));
+    });
+
+    const zoneNotification: NotificationResponse = {
+      id: NOTIF_UUID_1,
+      type: 'zone_stolen',
+      title: 'Te robaron una zona en Piantini',
+      body: '@luis.run tomó el dominio de tu hexágono.',
+      data: { h3: VALID_H3.toUpperCase() },
+      readAt: null,
+      createdAt: '2026-12-13T11:00:00Z',
+    };
+
+    getSpy.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/notifications') {
+        return { items: [zoneNotification], nextCursor: null };
+      }
+      if (path === '/api/v1/me/notifications/unread-count') {
+        return { count: 1 };
+      }
+      throw new Error(`Unexpected GET ${path}`);
+    });
+    postSpy.mockResolvedValue(undefined);
+
+    const view = renderFeedApp('/notifications');
+
+    await waitFor(() => {
+      expect(screen.getByTestId(`notification-item-${NOTIF_UUID_1}`)).toBeTruthy();
+    });
+
+    fireEvent.press(screen.getByTestId(`notification-item-${NOTIF_UUID_1}`));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(`/api/v1/me/notifications/${NOTIF_UUID_1}/read`);
+      expect(screen.getByTestId('zone-detail-screen')).toHaveTextContent(VALID_H3);
+    });
+    expect(view.getPathname()).toBe(`/zone/${VALID_H3}`);
 
     view.unmount();
   });

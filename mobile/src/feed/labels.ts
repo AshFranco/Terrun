@@ -109,12 +109,13 @@ export function formatNotificationTypeLabel(type: NotificationType): string {
 
 export type NotificationNavigationTarget =
   | { kind: 'activity'; pathname: `/activity/${string}` }
-  | { kind: 'map'; pathname: '/(tabs)/map'; h3: string }
+  | { kind: 'zone'; pathname: `/zone/${string}`; h3: string }
   | null;
 
 /**
  * Resolves a validated internal destination from `notification.data` (`LLD §3.3`, `CTZ-62`).
  * Untrusted strings from `data` are never passed raw to the router.
+ * Zone notifications target `/zone/{h3}` (`P-13`, `CTZ-44`).
  */
 export function resolveNotificationTarget(
   notification: NotificationResponse,
@@ -126,7 +127,8 @@ export function resolveNotificationTarget(
 
   const h3 = notification.data.h3;
   if (isValidH3Index(h3)) {
-    return { kind: 'map', pathname: '/(tabs)/map', h3 };
+    const normalizedH3 = h3.toLowerCase();
+    return { kind: 'zone', pathname: `/zone/${normalizedH3}`, h3: normalizedH3 };
   }
 
   return null;

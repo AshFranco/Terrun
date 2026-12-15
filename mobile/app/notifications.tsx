@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,12 +59,8 @@ export default function NotificationsScreen(): React.JSX.Element {
       return;
     }
 
-    if (target.kind === 'activity') {
-      router.push(target.pathname);
-      return;
-    }
-
-    router.push(target.pathname);
+    // `/zone/[h3]` (P-13) lands with CTZ-44 (#181); `target.pathname` is strictly UUID- or H3-validated.
+    router.push(target.pathname as Href);
   };
 
   const handleMarkAllRead = async () => {
