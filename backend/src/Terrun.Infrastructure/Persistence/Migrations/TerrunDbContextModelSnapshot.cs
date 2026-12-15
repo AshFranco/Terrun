@@ -1232,6 +1232,22 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Key = "activity.auto_pause_delay_s",
+                            Description = "Time below activity.auto_pause_speed_mps before the app pauses, in seconds",
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "10"
+                        },
+                        new
+                        {
+                            Key = "activity.auto_resume_speed_mps",
+                            Description = "Speed above which the app resumes an auto-paused activity, in m/s",
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "1.0"
+                        },
+                        new
+                        {
                             Key = "xp.per_km",
                             Description = "XP per kilometer",
                             IsPublic = false,

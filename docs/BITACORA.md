@@ -41,6 +41,11 @@ Formato:
 - Evidencia: lo detectó Jorge en el CI de #182 (`LegalEndpointsTests.AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument`, 500 en 1 de 6 peticiones; el registro muestra `40P01 deadlock detected`). Repitiendo esa prueba 200 veces en un mismo contenedor: 6 fallos antes del cambio y 0 después, en dos corridas. Formato, build `Release` y 469 pruebas en verde.
 - Siguiente paso: liberar el arreglo a producción con la próxima liberación. Solo afecta a aceptaciones simultáneas del mismo corredor, así que no frena la liberación en curso.
 
+## 2026-12-14 — Ashley — CTZ-33 Ajustes de auto-pausa en `/settings/public`
+- Hecho: la auto-pausa del LLD §5.1 usaba tres valores y solo uno estaba en `system_setting`. Se agregan `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos, con la migración `AddAutoPauseTimingSettings`. `/settings/public` los devuelve en `activity` como `autoPauseDelayS` y `autoResumeSpeedMps`. LLD v1.33 (§2.4, §3.2 y §5.1) y tipos de la app regenerados desde el OpenAPI local.
+- Evidencia: pruebas de `/settings/public` y de la semilla (28 parámetros, lista de públicos) actualizadas. Formato, build `Release` y 469 pruebas en verde; `npm run typecheck` en `mobile/` sin errores.
+- Siguiente paso: Jorge lee los tres valores de `/settings/public` en el tracker (CTZ-33) y quita las constantes de respaldo.
+
 ## 2026-12-14 — Ashley — CTZ-53 Primera liberación a producción
 - Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
 - Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
