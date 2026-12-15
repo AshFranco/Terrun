@@ -94,7 +94,7 @@ function createStyles(colors: ColorPalette) {
     },
     chipTextSelected: {
       color: colors.brand.onPrimary,
-      fontWeight: typography.weight.bold,
+      ...typography.font.bold,
     },
   });
 }
