@@ -65,45 +65,46 @@ export const spacing = {
 } as const;
 
 /**
- * Saira is the only typeface. In React Native each weight is its own family
- * (`@expo-google-fonts/saira`). `brandFontEnabled` stays false until the root layout loads the
- * fonts with expo-font (a shared file, changed in its own PR); until then `scale` uses the system
- * font with the same sizes and weights, so nothing logs "unrecognized font family".
+ * Saira is the only typeface, in four weights (D-67). In React Native each weight is its own
+ * family, so a weight is chosen by `fontFamily` alone: use `font.<weight>` (or a `scale` style)
+ * and never set `fontWeight`. Checked in the Android emulator: `fontWeight: '700'` next to a
+ * Saira family makes Android look for a bold variant that does not exist and draw the system
+ * font instead.
+ *
+ * The family names are fixed, not switched at runtime: Expo Router evaluates the route modules
+ * (and their `StyleSheet.create`) before the root layout mounts, so a flag flipped after loading
+ * would never reach them. Instead the root layout keeps the splash screen up until the fonts
+ * load (`useBrandFonts`). If loading fails, Android does not find the family and draws the
+ * system font, in its regular weight.
  */
-export const brandFontEnabled = false;
-
 const fontFamily = {
   regular: 'Saira_400Regular',
   medium: 'Saira_500Medium',
-  semibold: 'Saira_600SemiBold',
   bold: 'Saira_700Bold',
   extrabold: 'Saira_800ExtraBold',
 } as const;
 
-type FontWeightName = keyof typeof fontFamily;
+export type FontWeightName = keyof typeof fontFamily;
 
-const weight = {
-  regular: '400',
-  medium: '500',
-  semibold: '600',
-  bold: '700',
-  extrabold: '800',
-} as const;
+export type FontToken = {
+  fontFamily: (typeof fontFamily)[FontWeightName];
+};
 
-export type TextStyleToken = {
+export type TextStyleToken = FontToken & {
   fontSize: number;
   lineHeight: number;
-  fontWeight: (typeof weight)[FontWeightName];
-  fontFamily?: string;
+};
+
+/** Spread to change only the weight of a `scale` style, e.g. a selected chip. */
+const font: Record<FontWeightName, FontToken> = {
+  regular: { fontFamily: fontFamily.regular },
+  medium: { fontFamily: fontFamily.medium },
+  bold: { fontFamily: fontFamily.bold },
+  extrabold: { fontFamily: fontFamily.extrabold },
 };
 
 function textStyle(name: FontWeightName, fontSize: number, lineHeight: number): TextStyleToken {
-  return {
-    fontSize,
-    lineHeight,
-    fontWeight: weight[name],
-    ...(brandFontEnabled ? { fontFamily: fontFamily[name] } : {}),
-  };
+  return { fontSize, lineHeight, ...font[name] };
 }
 
 /**
@@ -119,8 +120,8 @@ const tabularNumbers: Pick<TextStyle, 'fontVariant'> = { fontVariant: ['tabular-
 export const typography = {
   size: { xs: 11, sm: 13, md: 14, lg: 16, xl: 22, xxl: 34 },
   lineHeight: { xs: 15, sm: 16, md: 21, lg: 20, xl: 26, xxl: 36 },
-  weight,
   fontFamily,
+  font,
   scale: {
     display: textStyle('extrabold', 34, 36),
     titleLg: textStyle('bold', 22, 26),
