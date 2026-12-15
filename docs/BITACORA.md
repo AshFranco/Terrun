@@ -36,6 +36,11 @@ Formato:
   - Aplicar D-62 en #181 (los puntos pasan a `conquered`; `owned_by_me` lleva doble borde y reloj).
   - Regenerar el PDF (v0.8).
 
+## 2026-12-14 — Ashley — CTZ-17 Bloqueo mutuo al aceptar consentimientos en paralelo
+- Hecho: `POST /me/consents` respondía 500 de vez en cuando si llegaban varias aceptaciones simultáneas del mismo corredor. La causa es un bloqueo mutuo de PostgreSQL (`40P01`) en `uk_consent_user_id_legal_document_id`: cada petición insertaba sus documentos en un solo lote, y dos lotes podían esperarse entre sí. El servicio solo atrapaba el choque de duplicados (`23505`). Ahora `LegalConsentService.AcceptAsync` guarda un consentimiento por transacción, así una transacción nunca espera por una segunda fila; si otra petición ya guardó el mismo consentimiento, el choque de duplicados se ignora porque ya está registrado. Se quita el ciclo de reintentos.
+- Evidencia: lo detectó Jorge en el CI de #182 (`LegalEndpointsTests.AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument`, 500 en 1 de 6 peticiones; el registro muestra `40P01 deadlock detected`). Repitiendo esa prueba 200 veces en un mismo contenedor: 6 fallos antes del cambio y 0 después, en dos corridas. Formato, build `Release` y 469 pruebas en verde.
+- Siguiente paso: liberar el arreglo a producción con la próxima liberación. Solo afecta a aceptaciones simultáneas del mismo corredor, así que no frena la liberación en curso.
+
 ## 2026-12-14 — Ashley — CTZ-33 Ajustes de auto-pausa en `/settings/public`
 - Hecho: la auto-pausa del LLD §5.1 usaba tres valores y solo uno estaba en `system_setting`. Se agregan `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos, con la migración `AddAutoPauseTimingSettings`. `/settings/public` los devuelve en `activity` como `autoPauseDelayS` y `autoResumeSpeedMps`. LLD v1.33 (§2.4, §3.2 y §5.1) y tipos de la app regenerados desde el OpenAPI local.
 - Evidencia: pruebas de `/settings/public` y de la semilla (28 parámetros, lista de públicos) actualizadas. Formato, build `Release` y 469 pruebas en verde; `npm run typecheck` en `mobile/` sin errores.
