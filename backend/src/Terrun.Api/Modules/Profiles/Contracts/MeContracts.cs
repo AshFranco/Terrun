@@ -91,3 +91,16 @@ public sealed class UpdateProfileRequest
         _sentFields.Add(fieldName);
     }
 }
+
+// CTZ-78 (RF-11): PUT /me/preferences replaces all runner preferences and returns the full MeResponse
+public sealed record UpdatePreferencesRequest(
+    UnitSystem Units,
+    Visibility DefaultVisibility,
+    bool IsAutoPauseEnabled,
+    bool IsVoiceCuesEnabled,
+    decimal VoiceCueIntervalKm,
+    bool NotifyZoneStolen,
+    bool NotifyKudos,
+    bool NotifyComments,
+    bool NotifyFollowers,
+    bool NotifyChallenges);

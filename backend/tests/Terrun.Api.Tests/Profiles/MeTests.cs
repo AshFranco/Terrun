@@ -230,6 +230,131 @@ public sealed class MeTests(MigratedDatabaseFixture database) : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, profile.GetProperty("photoUrl").ValueKind);
     }
 
+    // CTZ-78 (RF-11): PUT /me/preferences persists every flag (including turning defaults off) and refreshes /me
+    [Fact]
+    public async Task PutPreferences_ValidPayload_PersistsAllFieldsAndReturnsUpdatedMe()
+    {
+        var token = await RegisterAsync(AuthTestApp.NewEmail());
+
+        var response = await PutPreferencesAsync(token, """
+            {
+              "units": "imperial",
+              "defaultVisibility": "private",
+              "isAutoPauseEnabled": false,
+              "isVoiceCuesEnabled": false,
+              "voiceCueIntervalKm": 2.5,
+              "notifyZoneStolen": false,
+              "notifyKudos": false,
+              "notifyComments": false,
+              "notifyFollowers": false,
+              "notifyChallenges": false
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = (await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("preferences");
+        Assert.Equal("imperial", updated.GetProperty("units").GetString());
+        Assert.Equal("private", updated.GetProperty("defaultVisibility").GetString());
+        Assert.False(updated.GetProperty("isAutoPauseEnabled").GetBoolean());
+        Assert.False(updated.GetProperty("isVoiceCuesEnabled").GetBoolean());
+        Assert.Equal(2.5m, updated.GetProperty("voiceCueIntervalKm").GetDecimal());
+        Assert.False(updated.GetProperty("notifyZoneStolen").GetBoolean());
+        Assert.False(updated.GetProperty("notifyKudos").GetBoolean());
+        Assert.False(updated.GetProperty("notifyComments").GetBoolean());
+        Assert.False(updated.GetProperty("notifyFollowers").GetBoolean());
+        Assert.False(updated.GetProperty("notifyChallenges").GetBoolean());
+
+        var reloaded = (await (await SendAsync(HttpMethod.Get, "/api/v1/me", token))
+            .Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("preferences");
+        Assert.Equal("imperial", reloaded.GetProperty("units").GetString());
+        Assert.Equal("private", reloaded.GetProperty("defaultVisibility").GetString());
+        Assert.False(reloaded.GetProperty("isAutoPauseEnabled").GetBoolean());
+        Assert.False(reloaded.GetProperty("isVoiceCuesEnabled").GetBoolean());
+        Assert.Equal(2.5m, reloaded.GetProperty("voiceCueIntervalKm").GetDecimal());
+        Assert.False(reloaded.GetProperty("notifyChallenges").GetBoolean());
+    }
+
+    [Fact]
+    public async Task PutPreferences_WithoutToken_Returns401()
+    {
+        using var content = new StringContent("""
+            {
+              "units": "metric",
+              "defaultVisibility": "followers",
+              "isAutoPauseEnabled": true,
+              "isVoiceCuesEnabled": true,
+              "voiceCueIntervalKm": 1,
+              "notifyZoneStolen": true,
+              "notifyKudos": true,
+              "notifyComments": true,
+              "notifyFollowers": true,
+              "notifyChallenges": true
+            }
+            """, Encoding.UTF8, "application/json");
+        var response = await _app.Client.PutAsync("/api/v1/me/preferences", content, AuthTestApp.Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("50.01")]
+    [InlineData("1.125")]
+    public async Task PutPreferences_InvalidVoiceCueInterval_Returns400ValidationError(string interval)
+    {
+        var token = await RegisterAsync(AuthTestApp.NewEmail());
+
+        var response = await PutPreferencesAsync(token, $$"""
+            {
+              "units": "metric",
+              "defaultVisibility": "public",
+              "isAutoPauseEnabled": true,
+              "isVoiceCuesEnabled": true,
+              "voiceCueIntervalKm": {{interval}},
+              "notifyZoneStolen": true,
+              "notifyKudos": true,
+              "notifyComments": true,
+              "notifyFollowers": true,
+              "notifyChallenges": true
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        Assert.Equal("VALIDATION_ERROR", problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task PutPreferences_DoesNotAffectAnotherRunner()
+    {
+        var tokenA = await RegisterAsync(AuthTestApp.NewEmail());
+        var tokenB = await RegisterAsync(AuthTestApp.NewEmail());
+
+        var update = await PutPreferencesAsync(tokenA, """
+            {
+              "units": "imperial",
+              "defaultVisibility": "private",
+              "isAutoPauseEnabled": false,
+              "isVoiceCuesEnabled": false,
+              "voiceCueIntervalKm": 5,
+              "notifyZoneStolen": false,
+              "notifyKudos": false,
+              "notifyComments": false,
+              "notifyFollowers": false,
+              "notifyChallenges": false
+            }
+            """);
+        update.EnsureSuccessStatusCode();
+
+        var preferencesB = (await (await SendAsync(HttpMethod.Get, "/api/v1/me", tokenB))
+            .Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("preferences");
+        Assert.Equal("metric", preferencesB.GetProperty("units").GetString());
+        Assert.Equal("followers", preferencesB.GetProperty("defaultVisibility").GetString());
+        Assert.True(preferencesB.GetProperty("isAutoPauseEnabled").GetBoolean());
+        Assert.Equal(1m, preferencesB.GetProperty("voiceCueIntervalKm").GetDecimal());
+    }
+
     private async Task<string> RegisterAsync(string email, string? handle = null)
     {
         var response = await _app.RegisterAsync(email, handle);
@@ -240,6 +365,9 @@ public sealed class MeTests(MigratedDatabaseFixture database) : IAsyncLifetime
 
     private Task<HttpResponseMessage> PatchAsync(string token, string json) =>
         SendAsync(HttpMethod.Patch, "/api/v1/me/profile", token, json);
+
+    private Task<HttpResponseMessage> PutPreferencesAsync(string token, string json) =>
+        SendAsync(HttpMethod.Put, "/api/v1/me/preferences", token, json);
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string token, string? json = null)
     {
