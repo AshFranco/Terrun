@@ -1,7 +1,7 @@
 # Fe de erratas · Manual de Identidad Terrun (variante «Seis de siete»)
 
 - **Manual al que corrige:** `TERRUN_Manual_de_Identidad_Seis-de-siete.pdf` (35 páginas, 30/11/2026), el de la PR #182.
-- **Estado:** propuesta de Jorge, 14/12/2026. **Pendiente del visto bueno de Diana** (Product Owner).
+- **Estado:** propuesta de Jorge, 14/12/2026. **Aprobada completa por Diana** (Product Owner), correcciones 1 a 12 con sus dos tablas, el 14/12/2026 en la PR #182 ([comentario](https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831)).
 - **Regla:** hasta que se regenere el PDF, esta fe de erratas manda sobre el manual en todo lo que lo contradiga.
 - **Fuentes de las correcciones:**
   - las observaciones de Diana en la PR #183 (1 a 11);
@@ -23,9 +23,9 @@
 | 7 | 4 | «…convierte tu barrio en territorio que se gana a pie» | «…territorio que se gana corriendo». Es la única aparición de «a pie»: en las pp. 6, 11 y 33, la búsqueda encuentra «pieza» («en ninguna pieza de Terrun», «en una pieza», «de cada pieza pública»). |
 | 8 | 1 | «Propuesta del equipo · pendiente de aprobación de Diana» | «Decidido (D-52)». D-52 registra la aprobación de Diana de la marca (26/11/2026) y de los puntos 8 a 11 (30/11/2026). |
 | 9 | 25, 35 | Notas de trabajo dirigidas a una herramienta de programación («la implementación se hace en…», «cuando digas "pásalo a…"») | Se quitan. La p. 35 («Próximos pasos») es una hoja de ruta de trabajo: sale del manual y pasa a `ESTADO.md` o al backlog. |
-| 10 | 4, 34 | «CTZ-92 decide antes del 11/12» | «La fecha que decida Diana para CTZ-92». El 11/12 ya pasó: confirmar con Diana si CTZ-92 se cerró y, si se cerró, actualizar el nombre y el lema. |
+| 10 | 4, 34 | «CTZ-92 decide antes del 11/12» | «CTZ-92 queda en P2: para la demo académica se mantienen el nombre y el lema actuales». Lo decidió Diana el 14/12/2026 en la PR #182; la decisión se registra en un PR aparte de Diana. |
 | 11 | 25 | «Botón a todo el ancho, alto mín. 48 pt» | «Alto del botón principal: 48 pt. El mínimo para cualquier área táctil es 44 × 44 pt» (`layout.minTouchTargetSize`). |
-| 12 | 29 | `zone.lost`: «Perdiste la zona. Recupérala corriendo.» | **No está en la lista de Diana; salió al revisar.** La conquista es permanente, así que lo que se pierde es el dominio: «Perdiste el dominio de la zona. Recupéralo corriendo.» Necesita el visto bueno de Diana. |
+| 12 | 29 | `zone.lost`: «Perdiste la zona. Recupérala corriendo.» | **No estaba en la lista de Diana; salió al revisar.** La conquista es permanente, así que lo que se pierde es el dominio: «Perdiste el dominio de la zona. Recupéralo corriendo.» Aprobada por Diana el 14/12/2026. |
 
 ## Equivalencia de tokens (corrección 5)
 
@@ -91,9 +91,8 @@ Cada estado se diferencia por color **y** por patrón o trazo, como pide la regl
 
 ## Decisión que se deriva
 
-Va en `docs/DECISIONES.md` como **D-62**: la propone Jorge y está pendiente de la aprobación de Diana. Precisa D-52, que solo decía «mío = puntos».
+Va en `docs/DECISIONES.md` como **D-62**: la propuso Jorge y la aprobó Diana el 14/12/2026. Precisa D-52, que solo decía «mío = puntos».
 
 ## Pendiente
 
-- El visto bueno de Diana a esta fe de erratas y a D-62.
 - Regenerar el PDF desde una fuente editable (v0.8) y retirar esta fe de erratas.

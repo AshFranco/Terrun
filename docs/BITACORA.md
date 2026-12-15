@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Aprobación de Diana: D-58, D-62 y fe de erratas
+
+- Hecho: D-58 y D-62 marcadas como aprobadas por Diana (14/12/2026) en `docs/DECISIONES.md`, citando su comentario en la PR #182 (https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831). En `FE-DE-ERRATAS.md`, la fe de erratas queda aprobada completa (correcciones 1 a 12), la corrección 10 recoge su decisión sobre CTZ-92 (queda en P2 y se mantienen el nombre y el lema para la demo académica) y la 12 queda aprobada. El `README.md` de la marca se actualizó igual.
+- Evidencia: el comentario de Diana citado arriba.
+- Decisiones: ninguna nueva. La de CTZ-92 la registra Diana en un PR aparte, con el número D-63 reservado para ella.
+- Siguiente paso: Diana vuelve a aprobar #182 si el push descarta su aprobación; después del merge, rebasar #190 (Saira) sobre `development`.
+
 ## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Fe de erratas del manual y estados del territorio
 - Hecho:
   - Diana cerró #183, así que el manual vigente queda en #182.

@@ -1,11 +1,11 @@
 # Marca de Terrun — referencia
 
-Fuente de la identidad visual aprobada (decisión D-52 en `docs/DECISIONES.md`). El nombre «Terrun» se mantiene; la verificación formal sigue en CTZ-92.
+Fuente de la identidad visual aprobada (decisión D-52 en `docs/DECISIONES.md`). El nombre «Terrun» y el lema actuales se mantienen para la demo académica; CTZ-92 queda en P2 (Diana, 14/12/2026).
 
 ## Contenido
 - `TERRUN_Manual_de_Identidad_Seis-de-siete.pdf`: manual completo (referencia para personas).
 - `TERRUN_Modos_de_Uso_Seis-de-siete.pdf`: modo oscuro y modo claro.
-- `FE-DE-ERRATAS.md`: correcciones al manual, que mandan sobre el PDF hasta que se regenere (pendiente del visto bueno de Diana).
+- `FE-DE-ERRATAS.md`: correcciones al manual, que mandan sobre el PDF hasta que se regenere (aprobada por Diana el 14/12/2026).
 - `svg/`: logotipo, isotipo, versión simplificada, lockups, wordmark, íconos de app. Cada uno en `oscuro`, `claro`, `mono-blanco` y `mono-negro`.
 - `png/`: los mismos archivos ya rasterizados en varios tamaños.
 
@@ -26,7 +26,7 @@ Fuente de la identidad visual aprobada (decisión D-52 en `docs/DECISIONES.md`).
 
 El ícono de notificación (96 × 96, blanco sobre transparente, desde `isotipo-simplificado_mono-blanco`) se agrega con CTZ-64, cuando se instale `expo-notifications`.
 
-## Versión vigente (D-58, propuesta por Jorge y pendiente de aprobación de Diana)
+## Versión vigente (D-58, aprobada por Diana el 14/12/2026)
 
 - Esta carpeta es la versión vigente. El wordmark y los lockups son los de **esquinas achaflanadas**, los que muestra la página 10 del manual. Las variantes claras usan **`#006B96`**, como las páginas 13, 18, 19 y 27 del manual y D-52 (punto 10).
 - No se usan los kits sueltos anteriores (`TERRUN_kit*.zip`): llevan el acento claro viejo `#00709E` y un wordmark con esquinas redondeadas que no coincide con el manual. El isotipo, los íconos de app y el favicon de esos kits son idénticos a los de aquí.
