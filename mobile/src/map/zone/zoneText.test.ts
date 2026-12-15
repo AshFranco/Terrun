@@ -33,12 +33,12 @@ describe('formatZoneDate', () => {
 
 describe('progress texts', () => {
   it('counts the visited sub-cells out of 7', () => {
-    expect(zoneProgressText({ myProgress: progress(3) })).toBe('3 de 7 sub-celdas');
+    expect(zoneProgressText({ myProgress: progress(3) })).toBe('3 de 7 celdas');
   });
 
   it('uses the conquest threshold from the API, never a fixed 5', () => {
     expect(zoneProgressHint({ myProgress: progress(0, 6), conqueredAt: null })).toBe(
-      'Recorre 6 de sus 7 sub-celdas para conquistarla.',
+      'Recorre 6 de sus 7 celdas para conquistarla.',
     );
     expect(zoneProgressHint({ myProgress: progress(3, 6), conqueredAt: null })).toBe(
       'Te faltan 3 para conquistarla.',

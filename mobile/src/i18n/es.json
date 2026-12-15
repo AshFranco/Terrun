@@ -614,10 +614,10 @@
     "retry": "Reintentar",
     "notFound": "Esta zona no existe.",
     "backToMap": "Volver al mapa",
-    "progress": "{{visited}} de {{total}} sub-celdas",
+    "progress": "{{visited}} de {{total}} celdas",
     "remaining": "Te faltan {{count}} para conquistarla.",
     "remainingOne": "Te falta 1 para conquistarla.",
-    "freeHint": "Recorre {{threshold}} de sus {{total}} sub-celdas para conquistarla.",
+    "freeHint": "Recorre {{threshold}} de sus {{total}} celdas para conquistarla.",
     "conqueredOn": "La conquistaste el {{date}}.",
     "status": {
       "free": "Zona libre",
@@ -643,7 +643,7 @@
       "empty": "Nadie ha corrido aquí en los últimos {{days}} días. Sé el primero.",
       "emptyNoWindow": "Nadie ha corrido aquí todavía. Sé el primero."
     },
-    "drawing": "{{visited}} de {{total}} sub-celdas visitadas. Estado: {{status}}.",
+    "drawing": "{{visited}} de {{total}} celdas visitadas. Estado: {{status}}.",
     "date": "{{day}} {{month}} {{year}}"
   }
 }

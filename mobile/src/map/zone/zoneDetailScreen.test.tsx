@@ -153,7 +153,7 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     installFakeServer(makeServer());
     await openZone();
 
-    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('3 de 7 sub-celdas');
+    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('3 de 7 celdas');
     expect(screen.getByTestId('zone-progress-hint')).toHaveTextContent(
       'Te faltan 2 para conquistarla.',
     );
@@ -164,7 +164,7 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     expect(screen.getByText('12 corredores la han conquistado.')).toBeTruthy();
     expect(await screen.findByText('Más activos en los últimos 30 días')).toBeTruthy();
     expect(screen.getByTestId('zone-drawing').props.accessibilityLabel).toBe(
-      '3 de 7 sub-celdas visitadas. Estado: En progreso.',
+      '3 de 7 celdas visitadas. Estado: En progreso.',
     );
     for (const position of [0, 1, 2]) {
       expect(screen.getByTestId(`sub-cell-mark-${position}`)).toBeTruthy();
@@ -241,7 +241,7 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     server.zoneStatus = 200;
     fireEvent.press(screen.getByTestId('zone-retry-button'));
 
-    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('3 de 7 sub-celdas');
+    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('3 de 7 celdas');
   });
 
   it('still works when the public settings fail, with a title without a number', async () => {
