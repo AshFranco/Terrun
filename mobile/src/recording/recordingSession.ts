@@ -16,7 +16,10 @@ export type RecordingState = 'idle' | 'recording' | 'paused' | 'finished';
 /** `interrupted`: the OS killed the app mid-run; the runner chooses to resume or finish. */
 export type PauseReason = 'manual' | 'auto' | 'interrupted';
 
-/** Auto-pause thresholds. None is fixed in code: the caller passes them in. */
+/**
+ * Auto-pause thresholds. The caller passes them in; the LLD §5.1 values to use until the live
+ * settings arrive are in `autoPauseFallback.ts`.
+ */
 export type AutoPauseSettings = {
   isEnabled: boolean;
   /** Below this speed the runner counts as stopped (`activity.auto_pause_speed_mps`). */

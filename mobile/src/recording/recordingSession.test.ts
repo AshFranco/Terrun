@@ -14,16 +14,12 @@ import {
   type RecordedPoint,
   type RecordingSession,
 } from './recordingSession';
+import { AUTO_PAUSE_FALLBACK } from './autoPauseFallback';
 
 const T0 = Date.UTC(2026, 11, 14, 6, 0, 0);
 const s = (seconds: number): number => T0 + seconds * 1000;
 
-const settings: AutoPauseSettings = {
-  isEnabled: true,
-  pauseSpeedMps: 0.5,
-  pauseDelayS: 10,
-  resumeSpeedMps: 1,
-};
+const settings: AutoPauseSettings = { isEnabled: true, ...AUTO_PAUSE_FALLBACK };
 
 /** 0.0001° of latitude is about 11.1 m. */
 function fix(seconds: number, northSteps: number, speedMps: number | null = 3): LocationFix {
@@ -303,5 +299,11 @@ describe('recovery after a forced close (LLD §5.1)', () => {
     expect(interruptRecording(idle)).toBe(idle);
     const finished = finishRecording(startRecording(idle, s(0)), s(5));
     expect(interruptRecording(finished)).toBe(finished);
+  });
+});
+
+describe('auto-pause fallback', () => {
+  it('matches LLD §5.1: below 0.5 m/s for 10 s pauses, above 1 m/s resumes', () => {
+    expect(AUTO_PAUSE_FALLBACK).toEqual({ pauseSpeedMps: 0.5, pauseDelayS: 10, resumeSpeedMps: 1 });
   });
 });

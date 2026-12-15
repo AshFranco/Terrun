@@ -14,18 +14,14 @@ import {
   type LocationFix,
   type RecordingSession,
 } from '@/recording/recordingSession';
+import { AUTO_PAUSE_FALLBACK } from '@/recording/autoPauseFallback';
 
 import { RecordingStoreError, type RecordingStore } from './recordingStore';
 
 const T0 = Date.UTC(2026, 11, 14, 6, 0, 0);
 const s = (seconds: number): number => T0 + seconds * 1000;
 
-const settings: AutoPauseSettings = {
-  isEnabled: true,
-  pauseSpeedMps: 0.5,
-  pauseDelayS: 10,
-  resumeSpeedMps: 1,
-};
+const settings: AutoPauseSettings = { isEnabled: true, ...AUTO_PAUSE_FALLBACK };
 
 function fix(seconds: number, northSteps: number): LocationFix {
   return {
