@@ -4,4 +4,5 @@ Cada pantalla tiene tres archivos, escritos justo antes de construirla: la espec
 
 | Pantalla | Archivo | Historia | Estado |
 |---|---|---|---|
+| P-08 Trackear carrera | [`P-08-tracker.md`](P-08-tracker.md) (imagen `P-08-tracker.png`, fuente `P-08-tracker.svg`) | CTZ-33 | Boceto de baja fidelidad |
 | P-13 Detalle de zona | [`P-13-detalle-de-zona.md`](P-13-detalle-de-zona.md) | CTZ-44 | Borrador para revisión |
