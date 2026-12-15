@@ -36,6 +36,8 @@ public sealed class PublicSettingsEndpointTests(MigratedDatabaseFixture database
         Assert.Equal(30000, settings.GetProperty("activity").GetProperty("maxPoints").GetInt32());
         Assert.Equal(24, settings.GetProperty("activity").GetProperty("maxDurationH").GetInt32());
         Assert.Equal(0.5, settings.GetProperty("activity").GetProperty("autoPauseSpeedMps").GetDouble());
+        Assert.Equal(10, settings.GetProperty("activity").GetProperty("autoPauseDelayS").GetInt32());
+        Assert.Equal(1.0, settings.GetProperty("activity").GetProperty("autoResumeSpeedMps").GetDouble());
         Assert.Equal(100, settings.GetProperty("xp").GetProperty("levelCurve").GetProperty("base").GetInt32());
         Assert.Equal(1.5, settings.GetProperty("xp").GetProperty("levelCurve").GetProperty("exponent").GetDouble());
         Assert.Equal(200, settings.GetProperty("privacy").GetProperty("routeTrimM").GetInt32());

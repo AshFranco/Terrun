@@ -41,6 +41,11 @@ Formato:
 - Evidencia: lo detectó Jorge en el CI de #182 (`LegalEndpointsTests.AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument`, 500 en 1 de 6 peticiones; el registro muestra `40P01 deadlock detected`). Repitiendo esa prueba 200 veces en un mismo contenedor: 6 fallos antes del cambio y 0 después, en dos corridas. Formato, build `Release` y 469 pruebas en verde.
 - Siguiente paso: liberar el arreglo a producción con la próxima liberación. Solo afecta a aceptaciones simultáneas del mismo corredor, así que no frena la liberación en curso.
 
+## 2026-12-14 — Ashley — CTZ-33 Ajustes de auto-pausa en `/settings/public`
+- Hecho: la auto-pausa del LLD §5.1 usaba tres valores y solo uno estaba en `system_setting`. Se agregan `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos, con la migración `AddAutoPauseTimingSettings`. `/settings/public` los devuelve en `activity` como `autoPauseDelayS` y `autoResumeSpeedMps`. LLD v1.33 (§2.4, §3.2 y §5.1) y tipos de la app regenerados desde el OpenAPI local.
+- Evidencia: pruebas de `/settings/public` y de la semilla (28 parámetros, lista de públicos) actualizadas. Formato, build `Release` y 469 pruebas en verde; `npm run typecheck` en `mobile/` sin errores.
+- Siguiente paso: Jorge lee los tres valores de `/settings/public` en el tracker (CTZ-33) y quita las constantes de respaldo.
+
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 - Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.

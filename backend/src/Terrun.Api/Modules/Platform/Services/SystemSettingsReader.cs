@@ -20,6 +20,8 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
     public const string ActivityMaxPoints = "activity.max_points";
     public const string ActivityMaxDurationHours = "activity.max_duration_h";
     public const string ActivityAutoPauseSpeedMps = "activity.auto_pause_speed_mps";
+    public const string ActivityAutoPauseDelayS = "activity.auto_pause_delay_s";
+    public const string ActivityAutoResumeSpeedMps = "activity.auto_resume_speed_mps";
     public const string AntiCheatMaxAccuracyM = "anticheat.max_accuracy_m";
     public const string AntiCheatMaxJumpM = "anticheat.max_jump_m";
     public const string AntiCheatJumpWindowS = "anticheat.jump_window_s";
@@ -43,6 +45,8 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
         ActivityMaxPoints,
         ActivityMaxDurationHours,
         ActivityAutoPauseSpeedMps,
+        ActivityAutoPauseDelayS,
+        ActivityAutoResumeSpeedMps,
         XpLevelCurve,
         PrivacyRouteTrimM,
     ];
@@ -98,7 +102,9 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
             Activity: new ActivityPublicSettings(
                 MaxPoints: Parse<int>(ActivityMaxPoints, values[ActivityMaxPoints]),
                 MaxDurationH: Parse<int>(ActivityMaxDurationHours, values[ActivityMaxDurationHours]),
-                AutoPauseSpeedMps: Parse<double>(ActivityAutoPauseSpeedMps, values[ActivityAutoPauseSpeedMps])),
+                AutoPauseSpeedMps: Parse<double>(ActivityAutoPauseSpeedMps, values[ActivityAutoPauseSpeedMps]),
+                AutoPauseDelayS: Parse<int>(ActivityAutoPauseDelayS, values[ActivityAutoPauseDelayS]),
+                AutoResumeSpeedMps: Parse<double>(ActivityAutoResumeSpeedMps, values[ActivityAutoResumeSpeedMps])),
             Xp: new XpPublicSettings(
                 LevelCurve: Parse<LevelCurvePublicSettings>(XpLevelCurve, values[XpLevelCurve])),
             Privacy: new PrivacyPublicSettings(
