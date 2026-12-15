@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-14 — Ashley — CTZ-17 Bloqueo mutuo al aceptar consentimientos en paralelo
+- Hecho: `POST /me/consents` respondía 500 de vez en cuando si llegaban varias aceptaciones simultáneas del mismo corredor. La causa es un bloqueo mutuo de PostgreSQL (`40P01`) en `uk_consent_user_id_legal_document_id`: cada petición insertaba sus documentos en un solo lote, y dos lotes podían esperarse entre sí. El servicio solo atrapaba el choque de duplicados (`23505`). Ahora `LegalConsentService.AcceptAsync` guarda un consentimiento por transacción, así una transacción nunca espera por una segunda fila; si otra petición ya guardó el mismo consentimiento, el choque de duplicados se ignora porque ya está registrado. Se quita el ciclo de reintentos.
+- Evidencia: lo detectó Jorge en el CI de #182 (`LegalEndpointsTests.AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument`, 500 en 1 de 6 peticiones; el registro muestra `40P01 deadlock detected`). Repitiendo esa prueba 200 veces en un mismo contenedor: 6 fallos antes del cambio y 0 después, en dos corridas. Formato, build `Release` y 469 pruebas en verde.
+- Siguiente paso: liberar el arreglo a producción con la próxima liberación. Solo afecta a aceptaciones simultáneas del mismo corredor, así que no frena la liberación en curso.
+
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 - Evidencia: archivo `terrun-gps-probe-202612132324.json` (fuera del repositorio, con ubicaciones reales) y capturas de Rangelis.
