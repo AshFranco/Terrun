@@ -59,6 +59,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **CTZ-15** (P1, backend) Recuperar y restablecer contraseña por correo (`POST /auth/forgot-password` y `POST /auth/reset-password`, tipos OpenAPI regenerados). *En revisión (PR #179, D-26, issue #22, revisa Ashley).*
 - 👀 **CTZ-23b** (P1) Pantalla P-05 recuperar y restablecer contraseña por correo (`(auth)/forgot-password`) enlazada desde P-03. *En revisión (issue #31).*
 - 👀 **CTZ-57** (S4, P1) Nivel y barra de progreso de XP en P-15 (`GET /me/xp`) y componente `XpProgressBar` reutilizable para P-09. *En revisión (issue #67; P-09 queda listo para enchufarse cuando Jorge cierre CTZ-34).*
+- 👀 **CTZ-78** (S5, P1, con Jorge) Parte de Rowlis lista en 2 PRs pequeños: `PUT /me/preferences` + tipos OpenAPI (#199) y pantalla `P-30` Preferencias (`settings/preferences`). *Falta la síntesis de voz en segundo plano (`RF-15`) a cargo de Jorge sobre CTZ-33 (issue #75).*
 - ✅ CTZ-08 (esqueleto de la app); 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146), esperando la verificación de QA.
 
 ### Rangelis — QA

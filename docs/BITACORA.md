@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-15 — Rowlis — CTZ-78 Endpoint PUT /me/preferences y pantalla P-30 Preferencias
+- Hecho: completada la parte de Rowlis en `CTZ-78` dividida en 2 PRs pequeños: (1/2, PR #199) endpoint `PUT /api/v1/me/preferences` en `MeController`/`ProfileService`/`ProfileValidators` con validación de enums y rango/precisión `0.25–50 km` (2 decimales, acorde con `numeric(4,2)`), pruebas de persistencia/seguridad en `MeTests.cs` y tipos OpenAPI regenerados en `mobile/src/api/schema.d.ts`; (2/2) `updateMyPreferences`/`useUpdatePreferencesMutation` en `mobile/src/api/profile.ts` y pantalla completa `P-30` (`mobile/app/settings/preferences.tsx`, reemplazando el placeholder) con unidades, visibilidad por defecto, auto-pausa, avisos de voz con frecuencia en km y 5 interruptores de notificaciones, sin usos de `fontWeight` (compatible con #190).
+- Evidencia: PR #199 y PR 2/2 (`Refs #75`, la síntesis de voz en segundo plano `RF-15` queda para Jorge sobre `CTZ-33`); `dotnet build --configuration Release` sin advertencias, `OpenApiTests`/`OpenApiErrorResponsesTests` (26/26), `Terrun.Engine.Tests` (134/134), `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con nueva suite `preferencesScreen.test.tsx` (router real, redirección sin sesión/expirada con cero llamadas, guardado y caché, saneamiento de errores conservando cambios y purga al cerrar sesión).
+- Siguiente paso: revisión de Ashley y Jorge; Jorge lee `me.preferences` en el tracker (`CTZ-33`) para conectar los avisos de voz `RF-15`.
+
 ## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Aprobación de Diana: D-58, D-62 y fe de erratas
 
 - Hecho: D-58 y D-62 marcadas como aprobadas por Diana (14/12/2026) en `docs/DECISIONES.md`, citando su comentario en la PR #182 (https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831). En `FE-DE-ERRATAS.md`, la fe de erratas queda aprobada completa (correcciones 1 a 12), la corrección 10 recoge su decisión sobre CTZ-92 (queda en P2 y se mantienen el nombre y el lema para la demo académica) y la 12 queda aprobada. El `README.md` de la marca se actualizó igual.
