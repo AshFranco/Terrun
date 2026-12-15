@@ -14,6 +14,18 @@ Formato:
 
 ---
 
+## 2026-12-14 — Jorge — CTZ-33 Recuperación tras cierre forzado y almacenamiento del recorrido
+
+- Hecho:
+  - En `recordingSession.ts`, `interruptRecording`: una sesión restaurada después de un cierre forzado queda en pausa (`pauseReason: 'interrupted'`), y su tramo se cierra en el último punto guardado. Si el corredor termina sin reanudar, la hora de fin es la del cierre, no la de la recuperación.
+  - `mobile/src/storage/recordingStore.ts`, interfaz `RecordingStore`. Métodos: crear, `appendPoint` atómico (punto y sesión juntos; `seq` en orden), guardar sesión, leer, listar puntos, buscar la grabación sin terminar y borrar.
+  - Primera implementación en memoria (`memoryRecordingStore.ts`). Las pruebas de contrato (`recordingStore.contract.ts`) servirán también para la versión SQLite.
+  - Todavía no está acoplado a `expo-sqlite` (espera el PR #191).
+  - Sin claves nuevas en `es.json`: el módulo no muestra texto.
+- Evidencia: commits `3d0336b` y `96aebd3` en `feat/CTZ-33-tracker` (sin subir). `npx jest` completo: 28 suites, 204 pruebas en verde. `typecheck` y `lint` sin errores.
+- Decisiones: ninguna.
+- Siguiente paso: implementación SQLite del contrato cuando entre #191; pantalla P-08 cuando entren #190 y #191. La rama no se sube hasta que entren las dependencias.
+
 ## 2026-12-14 — Jorge — CTZ-33 Máquina de estados del tracker
 
 - Hecho: `mobile/src/recording/recordingSession.ts`, la sesión de grabación como máquina de estados pura (`idle → recording ↔ paused → finished`, LLD §5.1). Hace cinco cosas:
