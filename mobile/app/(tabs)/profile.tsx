@@ -283,6 +283,13 @@ export default function ProfileScreen(): React.JSX.Element {
         <Card style={styles.card}>
           <Text style={styles.sectionTitle}>{t('myProfile.actionsTitle')}</Text>
           <Button
+            label={t('myProfile.achievementsAction')}
+            variant="secondary"
+            onPress={() => router.push('/achievements')}
+            fullWidth
+            testID="my-profile-achievements-button"
+          />
+          <Button
             label={t('myProfile.historyAction')}
             variant="secondary"
             onPress={() => router.push('/profile/activities')}
