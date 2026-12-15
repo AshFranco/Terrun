@@ -20,7 +20,10 @@ Formato:
   - Las pruebas fijan que cada estado tiene un patrón distinto.
   - En el wireframe de P-13 se actualizaron la tabla de estados y el punto abierto 2; el dibujo de Excalidraw se regenera cuando Diana apruebe D-62.
   - La PR #181 sigue en borrador.
-- Evidencia: typecheck y lint en verde; `jest src/map/zone`: 39 pruebas en verde.
+- Evidencia:
+  - typecheck y lint en verde; `jest src/map/zone`: 39 pruebas en verde.
+  - Suite completa de `mobile`: en la primera corrida fallaron 3 pruebas (`profileEdit.test.tsx`, `appPermissions.security.test.ts` y `activityScreens.test.tsx`) en archivos que este cambio no toca.
+  - Esas 3 suites pasan corridas por separado (25 de 25), y la segunda corrida completa salió en verde (215 de 215).
 - Decisiones: D-62 (en la PR #182), pendiente de aprobación de Diana.
 - Siguiente paso:
   - Aprobación de Diana de D-62 y del diseño de alta fidelidad.
