@@ -1,0 +1,60 @@
+/**
+ * Local storage of the run being recorded (CTZ-33, LLD §5.1). Every GPS point is written as soon
+ * as it arrives, together with the session it updated, so a forced close never loses points and
+ * the session can be rebuilt on reopen.
+ *
+ * This is the interface only. `createMemoryRecordingStore` implements it for tests; the SQLite
+ * version (D-65) implements the same contract and must pass `recordingStore.contract.ts`.
+ *
+ * The API is synchronous on purpose: expo-sqlite's synchronous calls make "written before the
+ * next fix arrives" a guarantee instead of a race.
+ */
+import type { RecordedPoint, RecordingSession } from '@/recording/recordingSession';
+
+export type StoredRecording = {
+  /** UUID generated on the phone; the same id goes to `POST /activities` (rule 6: no duplicates). */
+  clientId: string;
+  /** The latest snapshot of the state machine. */
+  session: RecordingSession;
+  /** When the snapshot was written (ms since epoch). */
+  updatedAt: number;
+};
+
+export class RecordingStoreError extends Error {
+  constructor(
+    message: string,
+    readonly code: 'already_exists' | 'not_found' | 'finished' | 'out_of_order',
+  ) {
+    super(message);
+    this.name = 'RecordingStoreError';
+  }
+}
+
+export type RecordingStore = {
+  /** Stores a new session. Fails with `already_exists` if the clientId is taken. */
+  create(clientId: string, session: RecordingSession, now: number): void;
+
+  /**
+   * Stores a point and the session it produced, atomically: either both are written or neither.
+   * Fails with `not_found`, with `finished` once the session was finished, and with
+   * `out_of_order` if `point.seq` is not the next sequence number.
+   */
+  appendPoint(clientId: string, point: RecordedPoint, session: RecordingSession, now: number): void;
+
+  /** Stores a state change without a point (pause, resume, auto-pause, finish). */
+  saveSession(clientId: string, session: RecordingSession, now: number): void;
+
+  get(clientId: string): StoredRecording | null;
+
+  /** Points of a session in `seq` order. */
+  listPoints(clientId: string): RecordedPoint[];
+
+  /**
+   * The session left recording or paused, if any: what a forced close leaves behind. With more
+   * than one (it should not happen), the most recently updated.
+   */
+  findUnfinished(): StoredRecording | null;
+
+  /** Deletes a session and its points (discarded run, or uploaded in CTZ-34). */
+  remove(clientId: string): void;
+};
