@@ -86,9 +86,27 @@ describe('typography', () => {
     expect(Math.min(...Object.values(typography.size))).toBe(11);
   });
 
-  it('exposes one Saira family per weight', () => {
-    expect(typography.fontFamily.extrabold).toBe('Saira_800ExtraBold');
-    expect(Object.keys(typography.fontFamily)).toHaveLength(5);
+  it('exposes one Saira family per weight, only the four the brand uses (D-67)', () => {
+    expect(typography.fontFamily).toEqual({
+      regular: 'Saira_400Regular',
+      medium: 'Saira_500Medium',
+      bold: 'Saira_700Bold',
+      extrabold: 'Saira_800ExtraBold',
+    });
+  });
+
+  it('never sets fontWeight, which makes Android drop a Saira family for the system font', () => {
+    for (const style of [...Object.values(typography.font), ...Object.values(typography.scale)]) {
+      expect(style).not.toHaveProperty('fontWeight');
+      expect(Object.values(typography.fontFamily)).toContain(style.fontFamily);
+    }
+  });
+
+  it('names a family in every scale style, since React Native ignores fontWeight for it', () => {
+    expect(typography.scale.display.fontFamily).toBe('Saira_800ExtraBold');
+    expect(typography.scale.titleLg.fontFamily).toBe('Saira_700Bold');
+    expect(typography.scale.label.fontFamily).toBe('Saira_500Medium');
+    expect(typography.scale.body.fontFamily).toBe('Saira_400Regular');
   });
 
   it('adds +0.08 em of tracking to uppercase labels', () => {
