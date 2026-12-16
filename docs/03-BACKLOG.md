@@ -135,6 +135,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-95 | Capa de barrios en P-07 y pantalla P-34 (detalle de barrio con su rey o reina y tabla de posiciones, `RF-23`) | Jorge (mapa) + Rowlis (pantalla) | P1 | CTZ-94 | Nombres y límites de los 6 barrios visibles en el mapa; corona visible |
 | CTZ-45 | Pantalla P-23 rankings individuales y por barrio (`RF-27`) | Jorge | P1 | CTZ-42 | Cambio de categoría y de barrio sin recargar la pantalla |
 | CTZ-72 | Pantallas P-24 logros y racha (`RF-25`) y P-25/P-26 retos deportivos (`RF-26`) | Rowlis | P1 | CTZ-70 | Inscripción a reto y progreso automático tras cada carrera |
+| CTZ-77a | Moderación mínima de actividades en revisión (`D-70`, issue #142): `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve` para `moderator`/`admin`, auditoría y script de moderación para producción. El resto de CTZ-77 sigue en P2 | Ashley | P1 | CTZ-31a | Aprobar reprocesa la actividad y suma territorio y XP; rechazar la deja `rejected`; un corredor recibe 403; cada decisión queda en `audit_log` |
 
 ## S7 — 26 al 30 de diciembre · Validación integral de P1 y preparación de pilotos (weekly el miércoles 30)
 
