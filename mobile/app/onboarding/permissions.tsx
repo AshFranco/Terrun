@@ -58,8 +58,8 @@ const HIGHLIGHTS: readonly HighlightItem[] = [
 ];
 
 /**
- * P-06 (`CTZ-46`, `RF-06`, `LLD §5.2`): prominent Spanish disclosure before any native GPS dialog.
- * Denying location permission or disabling GPS never breaks or locks the app.
+ * P-06 (`CTZ-46`, `RF-06`, `LLD §5.2`, `D-53`, `D-61`): prominent Spanish disclosure before any
+ * native GPS dialog. Denying location permission or disabling GPS never breaks or locks the app.
  */
 export default function PermissionsOnboardingScreen(): React.JSX.Element {
   const router = useRouter();
@@ -154,7 +154,6 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
 
   const needsSettingsAction =
     snapshot.level === 'services_disabled' ||
-    snapshot.level === 'foreground_only' ||
     (snapshot.level === 'denied' && !snapshot.canAskAgain);
 
   const canPromptAgain =
@@ -238,17 +237,6 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
               </View>
             ) : null}
 
-            {snapshot.level === 'foreground_only' ? (
-              <View style={styles.statusBlock} testID="permissions-status-foreground-only">
-                <Text style={styles.statusTitle}>
-                  {t('onboarding.permissions.status.foregroundOnlyTitle')}
-                </Text>
-                <Text style={styles.statusBody}>
-                  {t('onboarding.permissions.status.foregroundOnlyBody')}
-                </Text>
-              </View>
-            ) : null}
-
             {snapshot.level === 'denied' ? (
               <View style={styles.statusBlock} testID="permissions-status-denied">
                 <Text style={styles.statusTitle}>
@@ -271,17 +259,6 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
               </View>
             ) : null}
           </View>
-        </Card>
-
-        {/* Slot reserved for CTZ-55 (Expo Push token registration via POST /me/devices) */}
-        <Card style={styles.notificationsCard} testID="permissions-notifications-slot">
-          <View style={styles.cardHeaderRow}>
-            <Ionicons name="notifications-outline" size={20} color={colors.text.secondary} />
-            <Text style={styles.notificationsTitle}>
-              {t('onboarding.permissions.notifications.title')}
-            </Text>
-          </View>
-          <Text style={styles.statusBody}>{t('onboarding.permissions.notifications.body')}</Text>
         </Card>
 
         <View style={styles.actions}>
@@ -440,16 +417,6 @@ function createStyles(colors: ColorPalette) {
     statusBody: {
       ...typography.scale.caption,
       color: colors.text.secondary,
-    },
-    notificationsCard: {
-      padding: spacing.lg,
-      gap: spacing.xs,
-    },
-    notificationsTitle: {
-      ...typography.scale.label,
-      ...typography.font.medium,
-      color: colors.text.primary,
-      flex: 1,
     },
     actions: {
       marginTop: spacing.xs,

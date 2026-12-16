@@ -42,8 +42,6 @@ describe('derivePermissionSnapshot', () => {
     const result = derivePermissionSnapshot({
       foregroundStatus: Location.PermissionStatus.GRANTED,
       foregroundCanAskAgain: true,
-      backgroundStatus: Location.PermissionStatus.GRANTED,
-      backgroundCanAskAgain: true,
       servicesEnabled: false,
     });
 
@@ -51,33 +49,20 @@ describe('derivePermissionSnapshot', () => {
     expect(result.servicesEnabled).toBe(false);
   });
 
-  it('returns granted only when both foreground and background permissions are granted', () => {
+  it('returns granted with foreground permission + GPS enabled (D-53, D-61)', () => {
     const granted = derivePermissionSnapshot({
       foregroundStatus: Location.PermissionStatus.GRANTED,
       foregroundCanAskAgain: true,
-      backgroundStatus: Location.PermissionStatus.GRANTED,
-      backgroundCanAskAgain: true,
       servicesEnabled: true,
     });
     expect(granted.level).toBe('granted');
-
-    const foregroundOnly = derivePermissionSnapshot({
-      foregroundStatus: Location.PermissionStatus.GRANTED,
-      foregroundCanAskAgain: true,
-      backgroundStatus: Location.PermissionStatus.DENIED,
-      backgroundCanAskAgain: false,
-      servicesEnabled: true,
-    });
-    expect(foregroundOnly.level).toBe('foreground_only');
-    expect(foregroundOnly.canAskAgain).toBe(false);
+    expect(granted.foregroundGranted).toBe(true);
   });
 
   it('distinguishes denied from undetermined foreground permissions', () => {
     const denied = derivePermissionSnapshot({
       foregroundStatus: Location.PermissionStatus.DENIED,
       foregroundCanAskAgain: false,
-      backgroundStatus: Location.PermissionStatus.DENIED,
-      backgroundCanAskAgain: false,
       servicesEnabled: true,
     });
     expect(denied.level).toBe('denied');
@@ -86,8 +71,6 @@ describe('derivePermissionSnapshot', () => {
     const undetermined = derivePermissionSnapshot({
       foregroundStatus: Location.PermissionStatus.UNDETERMINED,
       foregroundCanAskAgain: true,
-      backgroundStatus: Location.PermissionStatus.UNDETERMINED,
-      backgroundCanAskAgain: true,
       servicesEnabled: true,
     });
     expect(undetermined.level).toBe('undetermined');
@@ -99,14 +82,8 @@ describe('locationPermissions async helpers', () => {
     jest.clearAllMocks();
   });
 
-  it('reads current status passively without ever invoking request* dialogs', async () => {
+  it('reads current status passively without invoking request* or background permission APIs', async () => {
     mockedLocation.getForegroundPermissionsAsync.mockResolvedValue({
-      status: Location.PermissionStatus.UNDETERMINED,
-      canAskAgain: true,
-      granted: false,
-      expires: 'never',
-    });
-    mockedLocation.getBackgroundPermissionsAsync.mockResolvedValue({
       status: Location.PermissionStatus.UNDETERMINED,
       canAskAgain: true,
       granted: false,
@@ -118,6 +95,39 @@ describe('locationPermissions async helpers', () => {
 
     expect(snapshot.level).toBe('undetermined');
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockedLocation.getBackgroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('reaches granted even when getBackgroundPermissionsAsync throws NoPermissionInManifestException (D-53)', async () => {
+    mockedLocation.getBackgroundPermissionsAsync.mockRejectedValue(
+      new Error('NoPermissionInManifestException: ACCESS_BACKGROUND_LOCATION is not in manifest'),
+    );
+    mockedLocation.requestBackgroundPermissionsAsync.mockRejectedValue(
+      new Error('NoPermissionInManifestException: ACCESS_BACKGROUND_LOCATION is not in manifest'),
+    );
+    mockedLocation.getForegroundPermissionsAsync.mockResolvedValue({
+      status: Location.PermissionStatus.GRANTED,
+      canAskAgain: true,
+      granted: true,
+      expires: 'never',
+    });
+    mockedLocation.hasServicesEnabledAsync.mockResolvedValue(true);
+
+    const passive = await readLocationPermissionsSnapshot();
+    expect(passive.level).toBe('granted');
+
+    mockedLocation.requestForegroundPermissionsAsync.mockResolvedValue({
+      status: Location.PermissionStatus.GRANTED,
+      canAskAgain: true,
+      granted: true,
+      expires: 'never',
+    });
+
+    const requested = await requestLocationPermissionsFlow();
+    expect(requested.error).toBeNull();
+    expect(requested.snapshot.level).toBe('granted');
+    expect(mockedLocation.getBackgroundPermissionsAsync).not.toHaveBeenCalled();
     expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
@@ -129,7 +139,7 @@ describe('locationPermissions async helpers', () => {
     expect(snapshot.level).toBe('undetermined');
   });
 
-  it('requests foreground then background when granted, and skips background when foreground is denied', async () => {
+  it('handles denied and granted foreground requests cleanly without requesting background', async () => {
     mockedLocation.hasServicesEnabledAsync.mockResolvedValue(true);
     mockedLocation.requestForegroundPermissionsAsync.mockResolvedValueOnce({
       status: Location.PermissionStatus.DENIED,
@@ -150,28 +160,17 @@ describe('locationPermissions async helpers', () => {
       granted: true,
       expires: 'never',
     });
-    mockedLocation.requestBackgroundPermissionsAsync.mockResolvedValueOnce({
-      status: Location.PermissionStatus.GRANTED,
-      canAskAgain: true,
-      granted: true,
-      expires: 'never',
-    });
 
     const grantedResult = await requestLocationPermissionsFlow();
     expect(grantedResult.error).toBeNull();
     expect(grantedResult.snapshot.level).toBe('granted');
+    expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
   it('catches native request exceptions without crashing', async () => {
     mockedLocation.hasServicesEnabledAsync.mockResolvedValue(true);
     mockedLocation.requestForegroundPermissionsAsync.mockRejectedValue(new Error('dialog crashed'));
     mockedLocation.getForegroundPermissionsAsync.mockResolvedValue({
-      status: Location.PermissionStatus.UNDETERMINED,
-      canAskAgain: true,
-      granted: false,
-      expires: 'never',
-    });
-    mockedLocation.getBackgroundPermissionsAsync.mockResolvedValue({
       status: Location.PermissionStatus.UNDETERMINED,
       canAskAgain: true,
       granted: false,

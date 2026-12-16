@@ -84,7 +84,6 @@ const routes = {
 
 function setPassiveLocationState(
   foreground: Location.PermissionStatus,
-  background: Location.PermissionStatus,
   servicesEnabled = true,
   canAskAgain = true,
 ): void {
@@ -94,26 +93,17 @@ function setPassiveLocationState(
     granted: foreground === Location.PermissionStatus.GRANTED,
     expires: 'never',
   });
-  mockedLocation.getBackgroundPermissionsAsync.mockResolvedValue({
-    status: background,
-    canAskAgain,
-    granted: background === Location.PermissionStatus.GRANTED,
-    expires: 'never',
-  });
   mockedLocation.hasServicesEnabledAsync.mockResolvedValue(servicesEnabled);
 }
 
-describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06)', () => {
+describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
   const originalFetch = global.fetch;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     queryClient.clear();
     mockSecureStoreMemory.clear();
-    setPassiveLocationState(
-      Location.PermissionStatus.UNDETERMINED,
-      Location.PermissionStatus.UNDETERMINED,
-    );
+    setPassiveLocationState(Location.PermissionStatus.UNDETERMINED);
     await act(async () => {
       await sessionStore.getState().clearSession('none');
     });
@@ -132,7 +122,7 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06)', () => {
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it('shows Diana approved Spanish prominent disclosure before any native OS permission request', async () => {
+  it('shows Diana approved Spanish prominent disclosure before any native OS permission request and omits non-functional notifications card', async () => {
     await act(async () => {
       await sessionStore.getState().setSession(makeSession(true));
     });
@@ -142,22 +132,23 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06)', () => {
     const disclosure = await screen.findByTestId('permissions-disclosure-text');
     expect(disclosure.props.children).toBe(t('onboarding.permissions.disclosureBody'));
     expect(await screen.findByTestId('permissions-status-undetermined')).toBeTruthy();
+    expect(screen.queryByTestId('permissions-notifications-slot')).toBeNull();
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
     expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it('grants foreground and background permissions on user tap and navigates to /(tabs)/map', async () => {
+  it('reaches granted and navigates to /(tabs)/map even when getBackgroundPermissionsAsync throws NoPermissionInManifestException (D-53)', async () => {
     await act(async () => {
       await sessionStore.getState().setSession(makeSession(true));
     });
 
+    mockedLocation.getBackgroundPermissionsAsync.mockRejectedValue(
+      new Error('NoPermissionInManifestException: ACCESS_BACKGROUND_LOCATION is not in manifest'),
+    );
+    mockedLocation.requestBackgroundPermissionsAsync.mockRejectedValue(
+      new Error('NoPermissionInManifestException: ACCESS_BACKGROUND_LOCATION is not in manifest'),
+    );
     mockedLocation.requestForegroundPermissionsAsync.mockResolvedValue({
-      status: Location.PermissionStatus.GRANTED,
-      canAskAgain: true,
-      granted: true,
-      expires: 'never',
-    });
-    mockedLocation.requestBackgroundPermissionsAsync.mockResolvedValue({
       status: Location.PermissionStatus.GRANTED,
       canAskAgain: true,
       granted: true,
@@ -174,6 +165,24 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06)', () => {
     await screen.findByTestId('map-destination');
     expect(view.getPathname()).toBe('/map');
     expect(mockSecureStoreMemory.get('terrun.permissions_onboarding_v1')).toBe('1');
+    expect(mockedLocation.getBackgroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('shows granted state cleanly when opened from profile while foreground permission and GPS are already active', async () => {
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(true));
+    });
+
+    mockedLocation.getBackgroundPermissionsAsync.mockRejectedValue(
+      new Error('NoPermissionInManifestException: ACCESS_BACKGROUND_LOCATION is not in manifest'),
+    );
+    setPassiveLocationState(Location.PermissionStatus.GRANTED, true);
+
+    renderRouter(routes, { initialUrl: '/onboarding/permissions?from=profile' });
+
+    expect(await screen.findByTestId('permissions-status-granted')).toBeTruthy();
+    expect(screen.getByTestId('permissions-continue-button')).toBeTruthy();
   });
 
   it('does not crash when permission is denied, explains GPS impact, opens settings and allows continuing', async () => {
@@ -210,32 +219,15 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06)', () => {
     expect(view.getPathname()).toBe('/map');
   });
 
-  it('informs runner when only foreground permission is granted and still allows continuing', async () => {
+  it('informs runner when device GPS services are off and allows opening settings or continuing', async () => {
     await act(async () => {
       await sessionStore.getState().setSession(makeSession(true));
     });
 
-    mockedLocation.requestForegroundPermissionsAsync.mockResolvedValue({
-      status: Location.PermissionStatus.GRANTED,
-      canAskAgain: true,
-      granted: true,
-      expires: 'never',
-    });
-    mockedLocation.requestBackgroundPermissionsAsync.mockResolvedValue({
-      status: Location.PermissionStatus.DENIED,
-      canAskAgain: false,
-      granted: false,
-      expires: 'never',
-    });
+    setPassiveLocationState(Location.PermissionStatus.GRANTED, false);
 
     const view = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
-    await screen.findByTestId('permissions-status-undetermined');
-
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('permissions-allow-button'));
-    });
-
-    expect(await screen.findByTestId('permissions-status-foreground-only')).toBeTruthy();
+    expect(await screen.findByTestId('permissions-status-services-disabled')).toBeTruthy();
     expect(screen.getByTestId('permissions-open-settings-button')).toBeTruthy();
 
     await act(async () => {
