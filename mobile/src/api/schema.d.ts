@@ -2216,6 +2216,217 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["ReviewStatus"];
+                    Limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReviewResponse"][];
+                        "application/json": components["schemas"]["ReviewResponse"][];
+                        "text/json": components["schemas"]["ReviewResponse"][];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: FORBIDDEN. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResolveReviewRequest"];
+                    "text/json": components["schemas"]["ResolveReviewRequest"];
+                    "application/*+json": components["schemas"]["ResolveReviewRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReviewResponse"];
+                        "application/json": components["schemas"]["ReviewResponse"];
+                        "text/json": components["schemas"]["ReviewResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: FORBIDDEN. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: NOT_FOUND. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: REVIEW_ALREADY_RESOLVED. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: PAYLOAD_TOO_LARGE. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -4035,7 +4246,7 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
             /** @enum {string} */
-            code: "VALIDATION_ERROR" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "EMAIL_NOT_VERIFIED" | "VERIFICATION_CODE_INVALID" | "CONSENT_REQUIRED" | "FORBIDDEN" | "USER_SUSPENDED" | "NOT_FOUND" | "EMAIL_ALREADY_REGISTERED" | "HANDLE_TAKEN" | "ACTIVITY_OVERLAP" | "CONCURRENCY_CONFLICT" | "PAYLOAD_TOO_LARGE" | "BBOX_TOO_LARGE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE";
+            code: "VALIDATION_ERROR" | "INVALID_CREDENTIALS" | "INVALID_TOKEN" | "EMAIL_NOT_VERIFIED" | "VERIFICATION_CODE_INVALID" | "CONSENT_REQUIRED" | "FORBIDDEN" | "USER_SUSPENDED" | "NOT_FOUND" | "EMAIL_ALREADY_REGISTERED" | "HANDLE_TAKEN" | "ACTIVITY_OVERLAP" | "REVIEW_ALREADY_RESOLVED" | "CONCURRENCY_CONFLICT" | "PAYLOAD_TOO_LARGE" | "BBOX_TOO_LARGE" | "BUSINESS_RULE_VIOLATION" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE";
             traceId: string;
             /** @description Only in 400 VALIDATION_ERROR: messages per field, in camelCase. */
             errors?: {
@@ -4418,6 +4629,49 @@ export interface components {
             code: string;
             newPassword: string;
         };
+        ResolveReviewRequest: {
+            decision: null | components["schemas"]["ReviewDecision"];
+            note?: null | string;
+        };
+        ReviewActivityResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            handle: string;
+            type: components["schemas"]["ActivityType"];
+            status: components["schemas"]["ActivityStatus"];
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt: string;
+            /** Format: double */
+            distanceM: null | number;
+            /** Format: int32 */
+            movingTimeS: null | number;
+            /** Format: int32 */
+            avgPaceSPerKm: null | number;
+            /** Format: double */
+            maxSpeedMps: null | number;
+        };
+        /** @enum {unknown} */
+        ReviewDecision: "approve" | "reject" | null;
+        ReviewResponse: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ReviewStatus"];
+            violatedRules: components["schemas"]["ViolatedRuleResponse"][];
+            activity: components["schemas"]["ReviewActivityResponse"];
+            /** Format: uuid */
+            reviewerId: null | string;
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt: null | string;
+        };
+        /** @enum {unknown} */
+        ReviewStatus: "pending" | "approved" | "rejected";
         RouteGeometry: {
             type: string;
             coordinates: number[][];
@@ -4527,6 +4781,13 @@ export interface components {
         VerifyEmailRequest: {
             email: string;
             code: string;
+        };
+        ViolatedRuleResponse: {
+            rule: string;
+            /** Format: double */
+            value: number;
+            /** Format: double */
+            limit: number;
         };
         /** @enum {unknown} */
         Visibility: "public" | "followers" | "private";

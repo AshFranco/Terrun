@@ -102,6 +102,7 @@ function renderPreferencesApp(initialUrl: string) {
       '(auth)/welcome': () => <Text testID="welcome-screen">Bienvenida</Text>,
       '(auth)/login': () => <Text testID="login-screen">Login</Text>,
       '(auth)/register': () => <Text testID="register-screen">Registro</Text>,
+      '(auth)/forgot-password': () => <Text testID="forgot-screen">Forgot</Text>,
       '(auth)/verify-email': () => <Text testID="verify-email-screen">Verify</Text>,
       '(tabs)/_layout': () => <Slot />,
       '(tabs)/map': () => <Text testID="map-screen">Mapa</Text>,
@@ -169,14 +170,20 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
       await sessionStore.getState().setSession(makeSession('rowlis'));
     });
 
-    const initial = makeMe();
+    const initial = makeMe({
+      notifyKudos: false,
+      notifyComments: true,
+      notifyFollowers: false,
+    });
     const updated = makeMe({
-      units: 'imperial',
       defaultVisibility: 'private',
       isAutoPauseEnabled: false,
       isVoiceCuesEnabled: true,
       voiceCueIntervalKm: 2,
       notifyZoneStolen: false,
+      notifyKudos: false,
+      notifyComments: true,
+      notifyFollowers: false,
       notifyChallenges: false,
     });
 
@@ -189,7 +196,13 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
       expect(screen.getByTestId('preferences-save-button')).toBeDisabled();
     });
 
-    fireEvent.press(screen.getByTestId('preferences-unit-imperial'));
+    // Product decision on #200: Imperial and P2 social toggles (kudos, comments, followers) stay hidden
+    expect(screen.getByTestId('preferences-unit-metric')).toBeTruthy();
+    expect(screen.queryByTestId('preferences-unit-imperial')).toBeNull();
+    expect(screen.queryByTestId('preferences-switch-notify-kudos')).toBeNull();
+    expect(screen.queryByTestId('preferences-switch-notify-comments')).toBeNull();
+    expect(screen.queryByTestId('preferences-switch-notify-followers')).toBeNull();
+
     fireEvent.press(screen.getByTestId('preferences-visibility-private'));
     fireEvent(screen.getByTestId('preferences-switch-auto-pause'), 'valueChange', false);
     fireEvent.press(screen.getByTestId('preferences-voice-interval-2'));

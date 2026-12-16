@@ -24,7 +24,8 @@ import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-const UNIT_OPTIONS: readonly UnitSystem[] = ['metric', 'imperial'];
+// Product decision on #200: only 'metric' is exposed until imperial unit formatting exists
+const UNIT_OPTIONS: readonly UnitSystem[] = ['metric'];
 const VISIBILITY_OPTIONS: readonly ActivityVisibility[] = ['public', 'followers', 'private'];
 const VOICE_INTERVAL_OPTIONS: readonly number[] = [0.5, 1, 2, 5];
 
@@ -279,30 +280,6 @@ export default function PreferencesScreen(): React.JSX.Element {
                 value={draft.notifyZoneStolen}
                 onValueChange={(next) => patchDraft('notifyZoneStolen', next)}
                 testID="preferences-switch-notify-zone-stolen"
-                colors={colors}
-                styles={styles}
-              />
-              <PreferenceToggleRow
-                label={t('preferences.notifyKudos')}
-                value={draft.notifyKudos}
-                onValueChange={(next) => patchDraft('notifyKudos', next)}
-                testID="preferences-switch-notify-kudos"
-                colors={colors}
-                styles={styles}
-              />
-              <PreferenceToggleRow
-                label={t('preferences.notifyComments')}
-                value={draft.notifyComments}
-                onValueChange={(next) => patchDraft('notifyComments', next)}
-                testID="preferences-switch-notify-comments"
-                colors={colors}
-                styles={styles}
-              />
-              <PreferenceToggleRow
-                label={t('preferences.notifyFollowers')}
-                value={draft.notifyFollowers}
-                onValueChange={(next) => patchDraft('notifyFollowers', next)}
-                testID="preferences-switch-notify-followers"
                 colors={colors}
                 styles={styles}
               />

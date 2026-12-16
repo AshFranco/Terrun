@@ -92,15 +92,27 @@ public sealed class UpdateProfileRequest
     }
 }
 
-// CTZ-78 (RF-11): PUT /me/preferences replaces all runner preferences and returns the full MeResponse
-public sealed record UpdatePreferencesRequest(
-    UnitSystem Units,
-    Visibility DefaultVisibility,
-    bool IsAutoPauseEnabled,
-    bool IsVoiceCuesEnabled,
-    decimal VoiceCueIntervalKm,
-    bool NotifyZoneStolen,
-    bool NotifyKudos,
-    bool NotifyComments,
-    bool NotifyFollowers,
-    bool NotifyChallenges);
+// CTZ-78 (RF-11): PUT /me/preferences replaces all runner preferences and returns the full MeResponse.
+// Uses required properties so System.Text.Json rejects partial bodies instead of silently resetting flags to defaults.
+public sealed class UpdatePreferencesRequest
+{
+    public required UnitSystem Units { get; init; }
+
+    public required Visibility DefaultVisibility { get; init; }
+
+    public required bool IsAutoPauseEnabled { get; init; }
+
+    public required bool IsVoiceCuesEnabled { get; init; }
+
+    public required decimal VoiceCueIntervalKm { get; init; }
+
+    public required bool NotifyZoneStolen { get; init; }
+
+    public required bool NotifyKudos { get; init; }
+
+    public required bool NotifyComments { get; init; }
+
+    public required bool NotifyFollowers { get; init; }
+
+    public required bool NotifyChallenges { get; init; }
+}

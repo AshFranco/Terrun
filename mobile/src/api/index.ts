@@ -129,3 +129,39 @@ export {
   type XpReason,
   type XpResponse,
 } from './profile';
+
+export {
+  achievementsQueryKey,
+  fetchAchievements,
+  fetchUserAchievements,
+  isValidUserId,
+  useAchievementsQuery,
+  useUserAchievementsQuery,
+  userAchievementsQueryKey,
+  type AchievementCategory,
+  type AchievementResponse,
+  type EarnedAchievementResponse,
+} from './achievements';
+
+export {
+  challengeDetailQueryKey,
+  challengesListQueryKey,
+  challengesQueryKey,
+  challengeStandingsQueryKey,
+  enrollInChallenge,
+  fetchChallengeDetail,
+  fetchChallenges,
+  fetchChallengeStandings,
+  isValidChallengeId,
+  leaveChallenge,
+  useChallengeDetailQuery,
+  useChallengesQuery,
+  useChallengeStandingsQuery,
+  useEnrollChallengeMutation,
+  useLeaveChallengeMutation,
+  type ChallengeMetric,
+  type ChallengeResponse,
+  type ChallengeStanding,
+  type ChallengeStatus,
+  type MyChallengeProgress,
+} from './challenges';
