@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-12-15 — Diana — CTZ-58 Registro de decisiones de la PO (D-63 a D-66)
+- Hecho: registradas en `DECISIONES.md` cuatro decisiones de la Product Owner tomadas el 10/12 y el 14/12 que no estaban escritas: sin cuenta de Apple Developer en la etapa académica (D-63), preferencias en P1 (D-64), restablecer la contraseña verifica el correo (D-65) y CTZ-92 en P2 con el nombre y el lema actuales para la demo (D-66).
+- Evidencia: PR de esta rama; revisión del Hito P0 en #68; CTZ-20b cerrada como «No aplica» en #79; #137; #179; corrección 10 de la fe de erratas en #182.
+- Decisiones: D-63, D-64, D-65 y D-66.
+- Responsables: CTZ-34 pasa a Rowlis y CTZ-46 queda solo en Rowlis (reparto del P0 aprobado por Ashley el 16/12).
+- Siguiente paso: Ashley corrige el LLD (§3.2 y §5.2) por D-64; Rowlis hace el PR de D-65. P-30 y `PUT /me/preferences` siguen en CTZ-78 (#199, #200).
+
 ## 2026-12-15 — Rowlis — CTZ-72 Pantallas P-24 logros y racha y P-25/P-26 retos deportivos
 - Hecho: implementada `CTZ-72` dividida en 3 PRs pequeños siguiendo `CONTRIBUTING.md`: (1/3, PR #196) cliente API tipado y hooks en `mobile/src/api/achievements.ts` y `mobile/src/api/challenges.ts` con validación estricta de UUID, consultas condicionadas a sesión y actualización/invalidación de caché; (2/3, PR #197) pantalla `P-24` (`mobile/app/achievements.tsx`) reutilizando `XpProgressBar`, tarjeta de racha semanal desde `/me`, filtros por categoría y barras de progreso accesibles; (3/3) pantallas `P-25` (`mobile/app/challenges.tsx`) con pestañas `active`/`upcoming`/`finished` y `P-26` (`mobile/app/challenge/[id].tsx`) con progreso, inscripción/abandono (`POST`/`DELETE /enrollment`), clasificación (`/standings`) y validación estricta de UUID en enlaces profundos, accesibles desde `P-15` (`mobile/app/(tabs)/profile.tsx`), sin usos de `fontWeight` (compatible con #190).
 - Evidencia: PRs #196, #197 y PR 3/3 (cierra issue #85); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (29 suites, 185 pruebas) incluyendo `gamification.test.tsx`, `achievementsScreen.test.tsx` y `challengesScreens.test.tsx` con router real (`renderRouter`: redirección sin sesión con cero llamadas, rechazo sin red de IDs malformados / *path traversal*, inscripción y abandono, errores `422` saneados y purga de caché al cerrar sesión).
