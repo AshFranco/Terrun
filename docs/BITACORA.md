@@ -18,7 +18,7 @@ Formato:
 - Hecho: registradas en `DECISIONES.md` cuatro decisiones de la Product Owner tomadas el 10/12 y el 14/12 que no estaban escritas: sin cuenta de Apple Developer en la etapa académica (D-63), preferencias en P1 (D-64), restablecer la contraseña verifica el correo (D-65) y CTZ-92 en P2 con el nombre y el lema actuales para la demo (D-66).
 - Evidencia: PR de esta rama; revisión del Hito P0 en #68; CTZ-20b cerrada como «No aplica» en #79; #137; #179; corrección 10 de la fe de erratas en #182.
 - Decisiones: D-63, D-64, D-65 y D-66.
-- Siguiente paso: Ashley corrige el LLD (§3.2 y §5.2) por D-64; Rowlis quita el acceso de P-15 a P-30 (D-64) y hace el PR de D-65.
+- Siguiente paso: Ashley corrige el LLD (§3.2 y §5.2) por D-64; Rowlis hace el PR de D-65. P-30 y `PUT /me/preferences` siguen en CTZ-78 (#199, #200).
 
 ## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Aprobación de Diana: D-58, D-62 y fe de erratas
 
