@@ -1,5 +1,6 @@
 using Terrun.Api.Jobs;
 using Terrun.Api.Modules.Activities;
+using Terrun.Api.Modules.Clubs;
 using Terrun.Api.Modules.Feed;
 using Terrun.Api.Modules.Identity;
 using Terrun.Api.Modules.Notifications;
@@ -25,6 +26,7 @@ builder.Services.AddProfilesModule(builder.Configuration);
 builder.Services.AddActivitiesModule();
 builder.Services.AddTerritoryModule();
 builder.Services.AddProgressionModule();
+builder.Services.AddClubsModule();
 builder.AddNotificationsModule();
 builder.Services.AddFeedModule();
 builder.AddJobsModule();
