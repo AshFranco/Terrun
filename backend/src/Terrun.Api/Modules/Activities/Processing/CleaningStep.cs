@@ -26,8 +26,9 @@ public sealed class CleaningStep(ProcessingSettings settings) : IActivityProcess
         context.Cleaning = cleaning;
         await MarkDiscardedAsync(context, cleaning.Discarded, cancellationToken);
 
+        // CTZ-77a (D-70): a moderator approved this activity, so the same violations no longer send it back to review
         var violations = AntiCheatJudge.Judge(cleaning, rules);
-        if (violations.Count > 0)
+        if (violations.Count > 0 && !await IsApprovedAsync(context, cancellationToken))
         {
             activity.Status = ActivityStatus.InReview;
             activity.StatusReason = InReviewReason;
@@ -40,6 +41,9 @@ public sealed class CleaningStep(ProcessingSettings settings) : IActivityProcess
             });
         }
     }
+
+    private static Task<bool> IsApprovedAsync(ActivityProcessingContext context, CancellationToken cancellationToken) =>
+        context.Db.ActivityReviews.AnyAsync(r => r.ActivityId == context.Activity.Id && r.Status == ReviewStatus.Approved, cancellationToken);
 
     // One UPDATE per reason, inside the processing transaction; reprocessing an activity first clears the old marks
     private static async Task MarkDiscardedAsync(ActivityProcessingContext context, IReadOnlyList<DiscardedPoint> discarded, CancellationToken cancellationToken)

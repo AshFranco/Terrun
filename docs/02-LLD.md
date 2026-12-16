@@ -2,8 +2,8 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.33
-fecha: 14 de diciembre de 2026
+version: 1.34
+fecha: 16 de diciembre de 2026
 ---
 
 # Control del documento
@@ -21,6 +21,7 @@ fecha: 14 de diciembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.34 | 16/12/2026 | Moderación mínima de actividades en revisión (CTZ-77a, D-70, issue #142): contrato de `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve`, error `409 REVIEW_ALREADY_RESOLVED`, auditoría de la decisión, reproceso de la actividad aprobada (§4.1) y script de moderación para producción | Ashley |
 | 1.33 | 14/12/2026 | Auto-pausa (CTZ-33): `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos en `/settings/public` como `autoPauseDelayS` y `autoResumeSpeedMps`, para que la app no escriba los valores de §5.1 | Ashley |
 | 1.32 | 02/12/2026 | Parámetros públicos (CTZ-44): `/settings/public` expone `territory.ownershipWindowDays` para que la app muestre la ventana del dominio sin escribir el número | Ashley |
 | 1.31 | 30/11/2026 | Producción (CTZ-53, D-51): `terrun-api-prod` + proyecto Neon `terrun-prod`, trabajos programados en los dos ambientes | Ashley |
@@ -443,8 +444,8 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 
 | Método | Ruta | Rol | Descripción | P |
 |---|---|---|---|---|
-| GET | `/admin/reviews` | mod | Actividades en revisión | P1 |
-| POST | `/admin/reviews/{id}/resolve` | mod | Aprueba (la actividad suma territorio) o rechaza | P1 |
+| GET | `/admin/reviews` | mod | Actividades en revisión, las más antiguas primero (CTZ-77a, D-70) | P1 |
+| POST | `/admin/reviews/{id}/resolve` | mod | Aprueba (la actividad se reprocesa y suma territorio) o rechaza (CTZ-77a, D-70) | P1 |
 | GET | `/admin/reports` | mod | Reportes abiertos | P1 |
 | POST | `/admin/reports/{id}/resolve` | mod | Resuelve o descarta; puede ocultar contenido o suspender | P1 |
 | POST | `/admin/users/{id}/suspend` | mod | Suspende o reactiva a un usuario | P1 |
@@ -613,6 +614,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **GET `/feed?limit=&cursor=`** (P-14, CTZ-65; CTZ-61, D-46): el muro de la comunidad mientras no exista `follow`. Trae las actividades `processed` propias (de cualquier visibilidad), las `processed` y `public` de corredores sin perfil privado, y todas las conquistas, dominios ganados y robos (el territorio es público, §7.2). `{ items: [{ id, kind, occurredAt, runner: { id, handle }, activity, zone, previousOwner }], nextCursor }`, del más reciente al más antiguo; `kind` = `achievement` (con `achievement: { code, name, icon, xp }`; de un perfil privado solo lo ve su dueño, CTZ-70), `activity` (con `activity: { id, type, title, distanceM, movingTimeS, avgPaceSPerKm, newZones, xpEarned, route }`), `conquest`, `ownership_gained` o `zone_stolen` (con `zone: { h3, center }` y, en un robo, `previousOwner`). La `route` es la misma de `/activities/{id}/route`: completa para el dueño y sin los primeros ni los últimos `privacy.route_trim_m` metros para los demás. `limit` de 1 a 50 (20 por defecto). Las coronas de barrio (CTZ-94) serán un nuevo `kind` de la misma lista.
 - **Logros y retos (CTZ-70, D-47; P-16, P-24, P-25, P-26, CTZ-72):** `GET /achievements` → el catálogo activo con mi estado: `[{ code, name, description, icon, category, xp, isEarned, earnedAt, progress, target }]` (`progress` nulo para los logros de una sola actividad como «antes de las 7:00»; para «una salida de N km», mi actividad más larga). `GET /users/{id}/achievements` → `[{ code, name, icon, category, earnedAt }]`; vacío si el perfil es privado y no soy yo; `404` si no existe. `GET /challenges?status=active|upcoming|finished` (por defecto `active`) → `[{ id, title, description, metric, goal, startsAt, endsAt, xp, status, participants, mine: { progress, joinedAt, completedAt } | null }]`. `GET /challenges/{id}` → uno de esos. `POST /challenges/{id}/enrollment` → `200` con el reto (repetir no duplica; `422 BUSINESS_RULE_VIOLATION` si ya terminó). `DELETE /challenges/{id}/enrollment` → `204` (`422` si ya lo completé). `GET /challenges/{id}/standings` → hasta 50 `[{ rank, runnerId, handle, progress, completedAt }]`, primero los que completaron; los perfiles privados solo se ven a sí mismos.
 - **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
+- **Moderación de actividades en revisión (CTZ-77a, D-70; issue #142):** solo `moderator` y `admin` (claim `role`; un corredor recibe `403 FORBIDDEN`). **GET `/admin/reviews?status=&limit=`**: `status` = `pending` (por defecto), `approved` o `rejected`; `limit` de 1 a 100 (50 por defecto); las pendientes salen de la más antigua a la más reciente y las resueltas, de la última decisión hacia atrás. Cada elemento: `{ id, status, violatedRules: [{ rule, value, limit }], activity: { id, userId, handle, type, status, startedAt, endedAt, distanceM, movingTimeS, avgPaceSPerKm, maxSpeedMps }, reviewerId, note, createdAt, resolvedAt }`. **POST `/admin/reviews/{id}/resolve`** con `{ decision: "approve" | "reject", note? }` (`decision` obligatorio; `note` hasta 500 caracteres) → `200` con la revisión resuelta; `404 NOT_FOUND` si no existe; `409 REVIEW_ALREADY_RESOLVED` si ya estaba resuelta. Cada decisión deja una fila en `audit_log` (`activity_review_approved` o `activity_review_rejected`, entidad `activity_review`, con el `activityId` en `data`). Como Swagger está apagado en producción (§7.3), allí se modera con `scripts/moderation/reviews.sh` (`list`, `approve`, `reject`).
 
 ## 3.4 Catálogo de errores
 
@@ -630,6 +632,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 | 409 | `EMAIL_ALREADY_REGISTERED` | Registro con un correo existente |
 | 409 | `HANDLE_TAKEN` | @handle ocupado |
 | 409 | `ACTIVITY_OVERLAP` | Se solapa en el tiempo con otra actividad propia |
+| 409 | `REVIEW_ALREADY_RESOLVED` | La revisión de la actividad ya fue aprobada o rechazada (CTZ-77a) |
 | 409 | `CONCURRENCY_CONFLICT` | Modificación simultánea del mismo recurso |
 | 413 | `PAYLOAD_TOO_LARGE` | Más de `activity.max_points` puntos |
 | 422 | `BBOX_TOO_LARGE` | El área del mapa excede el límite |
@@ -681,12 +684,13 @@ Notas de la limpieza y el veredicto (CTZ-31a, D-36):
 - Los pares se forman entre el último punto **conservado** y el siguiente del mismo segmento: un punto descartado no corta el recorrido, y el cambio de segmento sí (MT-14). Un punto sin `accuracyM` se conserva.
 - El ritmo promedio se mide sobre la distancia válida. Con los parámetros actuales, la regla de ritmo mínimo solo salta sola entre 2:24 min/km (25 km/h) y 2:30 min/km; más rápido, todos los tramos son inválidos y lo que manda a revisión es la distancia inválida (así ocurre en MT-04, ver `docs/qa/04-CASOS/MT-04.md`).
 - `activity_review.violated_rules` guarda `[{ "rule", "value", "limit" }]` con nombres estables: `min_pace` e `invalid_distance`. La actividad queda `in_review` con `status_reason = anticheat`.
+- **Resolución por un moderador (CTZ-77a, D-70):** aprobar deja la revisión `approved` y devuelve la actividad a `pending` (sin `status_reason` y con `attempts = 0`) en la misma transacción, bloqueando primero la actividad y después la revisión (el mismo orden que el procesador y el borrado). La cola la vuelve a procesar con todas las etapas; `CleaningStep` no la manda otra vez a revisión si ya tiene una revisión aprobada, así que suma territorio, XP, logros y `user_stats` como cualquier actividad `processed`. Rechazar la deja `rejected` para siempre, con `status_reason = anticheat`, sin territorio ni XP, y libera su horario para otra actividad (la restricción de superposición excluye `rejected`).
 - El cálculo vive en el proyecto puro `Terrun.Engine` (`Tracks/`: `Geo`, `TrackCleaner`, `AntiCheatJudge`), sin EF ni HTTP; la etapa `CleaningStep` lo conecta con la base.
 
 Notas de las métricas (CTZ-31b, D-37):
 
 - Las etapas activas en producción son `CleaningStep` (orden 100), `MetricsStep` (orden 200), `TerritoryStep` (orden 300, CTZ-40), `ProgressionStep` (orden 800, CTZ-51) y `StatsStep` (orden 900); las dos primeras entraron juntas (D-36). Una actividad `in_review` también recibe sus métricas, para que la revise un moderador.
-- `StatsStep` suma cada actividad `processed` a `user_stats` (`total_distance_m`, `total_time_s` con el tiempo en movimiento, `total_activities` y `last_activity_at`), dentro de la misma transacción, así que nunca cuenta dos veces. Una actividad `in_review` no suma hasta que se apruebe. Eliminar una actividad (CTZ-32) y aprobar una revisión tienen que ajustar estos totales. XP, nivel y rachas siguen en CTZ-51.
+- `StatsStep` suma cada actividad `processed` a `user_stats` (`total_distance_m`, `total_time_s` con el tiempo en movimiento, `total_activities` y `last_activity_at`), dentro de la misma transacción, así que nunca cuenta dos veces. Una actividad `in_review` no suma hasta que se apruebe. Eliminar una actividad (CTZ-32) tiene que ajustar estos totales; aprobar una revisión los suma al reprocesarla (CTZ-77a). XP, nivel y rachas siguen en CTZ-51.
 - `elapsed_time_s = ended_at − started_at` (incluye las pausas); `moving_time_s` y el ritmo, solo los tramos válidos en movimiento; `max_speed_mps`, el tramo válido más rápido.
 - *Splits*: la duración de un kilómetro es la de sus tramos válidos, así que una pausa entre segmentos no lo vuelve más lento; su `elevation_m` es el cambio neto de la altitud suavizada (nulo si el teléfono no dio altitud). Los cortes se interpolan dentro del tramo que cruza cada 1000 m.
 - Elevación: media móvil centrada de 5 puntos (recortada en los bordes) e histéresis de 3 m, por segmento: lo que se sube durante una pausa no cuenta.
@@ -874,7 +878,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | P-32 | Cuenta (`settings/account`) | `/me/password`, `/me/export`, `DELETE /me`, `/me/consents` | Rowlis | P1 |
 | P-33 | Reportar, modal (`report`) | `/reports` | Rowlis | P1 |
 | P-34 | Detalle de barrio (`neighborhood/[id]`) y capa de barrios en P-07 | `/neighborhoods`, `/neighborhoods/{id}`, `/me/neighborhoods` | Jorge (capa del mapa) / Rowlis (pantalla) | P1 |
-| ADM | Moderación y administración | `/admin/*` (vía Swagger durante el curso) | Ashley | P1 |
+| ADM | Moderación y administración | `/admin/*` (vía Swagger en QA; en producción, `scripts/moderation/reviews.sh` para las revisiones, D-70) | Ashley | P1 |
 
 # 6. Trabajos en segundo plano
 
@@ -1038,7 +1042,7 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `push_device` | `/me/devices` | `PushDispatchJob` | P-06 |
 | `push_ticket` | `PushDispatchJob` | `PushDispatchJob` (recibos) | — |
 | `notification` | `ActivityProcessorJob`, `NightlyOwnershipJob`, `DELETE /activities/{id}` (robos), social, clubes, retos | `/me/notifications`, `PushDispatchJob` | P-27 |
-| `activity_review` | `ActivityProcessorJob` | `/admin/reviews` | P-09 (aviso "en revisión"), ADM |
+| `activity_review` | `ActivityProcessorJob`, `/admin/reviews/{id}/resolve` (CTZ-77a) | `/admin/reviews` | P-09 (aviso "en revisión"), ADM |
 | `audit_log` | Acciones sensibles (§7.3) | `/admin/audit-log` | ADM |
 | `system_setting` | `/admin/settings/{key}` | `ActivityProcessorJob`, `/settings/public` | P-08, P-13, ADM |
 | `job_run` | `POST /internal/jobs/run` | `POST /internal/jobs/run` | — |

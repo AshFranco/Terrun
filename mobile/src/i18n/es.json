@@ -474,6 +474,7 @@
     "EMAIL_ALREADY_REGISTERED": "Este correo ya está registrado. Inicia sesión o usa otro.",
     "HANDLE_TAKEN": "Ese @handle ya está ocupado. Prueba con otro.",
     "ACTIVITY_OVERLAP": "Esta actividad se superpone en horario con otra carrera tuya.",
+    "REVIEW_ALREADY_RESOLVED": "Esta revisión ya fue resuelta por otro moderador.",
     "CONCURRENCY_CONFLICT": "Los datos cambiaron mientras editabas. Actualiza e inténtalo de nuevo.",
     "PAYLOAD_TOO_LARGE": "El envío supera el tamaño máximo permitido.",
     "BBOX_TOO_LARGE": "Acerca el mapa para cargar las zonas de esta área.",

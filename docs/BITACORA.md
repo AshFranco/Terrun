@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-16 — Ashley — CTZ-77a Moderación mínima de actividades en revisión (D-70)
+- Hecho: `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve` (módulo `Moderation/`, solo `moderator` y `admin`). Aprobar devuelve la actividad a `pending` y la cola la reprocesa completa; `CleaningStep` ya no la manda otra vez a revisión si tiene una revisión aprobada. Rechazar la deja `rejected`. Cada decisión va a `audit_log`. Error nuevo `409 REVIEW_ALREADY_RESOLVED` (también en `mobile/src/api/errors.ts` y `es.json`, que lo exigen por tipo) y tipos de la app regenerados. Script `scripts/moderation/reviews.sh` (`list`, `approve`, `reject`) para moderar en producción, donde Swagger está apagado. LLD v1.34.
+- Evidencia: 11 pruebas nuevas (`ActivityReviewEndpointsTests`); sin el cambio en `CleaningStep`, la aprobación falla con `uk_activity_review_activity_id`. Backend 480/480, app 191/191, `tsc` y `lint` sin errores. Prueba de punta a punta del script contra una API local con base PostGIS desechable: lista la revisión, aprueba (la actividad pasa a `processed` con 1497 XP), repetir da 409 y un corredor recibe 403.
+- Decisiones: D-70 (opción 1 de #142, decidida por Diana el 15/12).
+- Siguiente paso: PR #207 (Closes #142) abierto con CI en verde; pedir revisión. Diana revisa la fila CTZ-77a del backlog; Rowlis, el código de error en `errors.ts`/`es.json`.
+
 ## 2026-12-15 — Diana — CTZ-58 Registro de decisiones de la PO (D-63 a D-66)
 - Hecho: registradas en `DECISIONES.md` cuatro decisiones de la Product Owner tomadas el 10/12 y el 14/12 que no estaban escritas: sin cuenta de Apple Developer en la etapa académica (D-63), preferencias en P1 (D-64), restablecer la contraseña verifica el correo (D-65) y CTZ-92 en P2 con el nombre y el lema actuales para la demo (D-66).
 - Evidencia: PR de esta rama; revisión del Hito P0 en #68; CTZ-20b cerrada como «No aplica» en #79; #137; #179; corrección 10 de la fe de erratas en #182.
