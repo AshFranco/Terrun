@@ -25,6 +25,15 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       'no-console': 'error',
+      // With Saira, fontWeight makes Android fall back to the system font (D-67).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Property[key.name='fontWeight'], Property[key.value='fontWeight']",
+          message:
+            'Con Saira no se usa fontWeight: usa typography.font.<peso> o typography.scale (D-67).',
+        },
+      ],
     },
   },
 );

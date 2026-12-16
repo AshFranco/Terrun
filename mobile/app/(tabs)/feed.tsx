@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import React, { useMemo } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -60,7 +60,7 @@ export default function FeedScreen(): React.JSX.Element {
             : t('feed.notificationsButton')
         }
         variant="secondary"
-        onPress={() => router.push('/notifications')}
+        onPress={() => router.push('/notifications' as Href)}
         fullWidth
         testID="feed-notifications-button"
       />
