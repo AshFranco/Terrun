@@ -184,13 +184,14 @@ export function useMyTerritoryQuery() {
   });
 }
 
-export function useMyXpQuery(limit: number = 20) {
+export function useMyXpQuery(limit: number = 20, options?: { enabled?: boolean }) {
   const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+  const extraEnabled = options?.enabled ?? true;
 
   return useQuery({
     queryKey: myXpQueryKey(limit),
     queryFn: ({ signal }) => fetchMyXp({ limit }, apiClient, signal),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && extraEnabled,
   });
 }
 

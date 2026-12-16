@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-16 — Rowlis — CTZ-34 Pantalla P-09 resumen post-carrera con sondeo (1/2, RF-18)
+- Hecho: implementada la primera mitad de `CTZ-34` (reparto del P0 aprobado el 16/12): pantalla `P-09` en `mobile/app/activity/[id]/summary.tsx` sin dependencias nuevas y sin `fontWeight` (D-67 Saira). Sondea `GET /api/v1/activities/{id}` cada `5 s` mientras el estado es `pending` o `processing` y, al terminar, invalida `['me']` y muestra las métricas oficiales, el progreso de experiencia y nivel reutilizando `XpProgressBar` (`GET /me/xp` + insignia `+xpEarned XP`), la tabla de parciales (`SplitsTable`), el resumen de ruta y el hueco `activity-summary-new-zones-slot` con el conteo de `newZones` y zonas recorridas listo para que Jorge conecte el dibujo de zonas nuevas de `CTZ-44`. Valida estrictamente UUID en `[id]`, exige sesión y propiedad (`isOwner === true`), y traduce estados `in_review` / `rejected` / `failed` a español sin exponer códigos internos.
+- Evidencia: PR 1/2 de `CTZ-34` (`Refs #43`); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde incluyendo `activitySummaryScreen.test.tsx` con router real (`renderRouter`: redirección sin sesión/expirada con cero llamadas, rechazo de IDs malformados / *path traversal* sin red, bloqueo si `isOwner === false`, sondeo `pending → processing → processed` que se detiene al completar y aviso en español para `in_review`).
+- Siguiente paso: revisión de Ashley y Jorge sobre `P-09`; Jorge enchufa las zonas nuevas de `CTZ-44` en `activity-summary-new-zones-slot`, y Rowlis construye el PR 2/2 (cola de subida offline con reintentos exponenciales `RF-16`) en cuanto entre el almacenamiento `SQLite` del tracker (`CTZ-33` / #191, D-68).
+
 ## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
 - Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
 - Evidencia: este PR (Refs #137).
