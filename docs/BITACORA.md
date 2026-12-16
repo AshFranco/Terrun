@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-16 — Rowlis — CTZ-15 Restablecer la contraseña verifica el correo (D-65)
+- Hecho: aplicada la decisión `D-65` (#195) en `PasswordResetService.ResetAsync`: si la cuenta tenía `IsEmailVerified == false`, al restablecer la contraseña con un código válido enviado a ese buzón queda marcada con `IsEmailVerified = true`, vence cualquier código `email_verification` pendiente de uso y registra `email_verified` en `audit_log` en la misma transacción. Si el correo ya estaba verificado o si el código de restablecimiento falla, no altera ni duplica `email_verified`.
+- Evidencia: PR de `D-65` (Refs #22); compilación `Release` sin advertencias y prueba `ResetPassword_UnverifiedEmail_MarksEmailVerifiedOnlyWhenResetSucceeds` en `PasswordResetTests.cs`.
+- Decisiones: aplica `D-65` (registrada en `docs/DECISIONES.md` por Diana en #195).
+- Siguiente paso: revisión de Ashley sobre este PR.
+
 ## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
 - Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
 - Evidencia: este PR (Refs #137).
