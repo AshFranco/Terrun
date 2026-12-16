@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.34
+version: 1.35
 fecha: 16 de diciembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 16 de diciembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.35 | 16/12/2026 | Preferencias en P1 (D-64, #137): `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como RF-11 en el HLD; se construyen en CTZ-78 y, mientras tanto, rigen las preferencias por defecto | Ashley |
 | 1.34 | 16/12/2026 | Moderación mínima de actividades en revisión (CTZ-77a, D-70, issue #142): contrato de `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve`, error `409 REVIEW_ALREADY_RESOLVED`, auditoría de la decisión, reproceso de la actividad aprobada (§4.1) y script de moderación para producción | Ashley |
 | 1.33 | 14/12/2026 | Auto-pausa (CTZ-33): `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos en `/settings/public` como `autoPauseDelayS` y `autoResumeSpeedMps`, para que la app no escriba los valores de §5.1 | Ashley |
 | 1.32 | 02/12/2026 | Parámetros públicos (CTZ-44): `/settings/public` expone `territory.ownershipWindowDays` para que la app muestre la ventana del dominio sin escribir el número | Ashley |
@@ -332,7 +333,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/me/photo/upload-url` | aut | URL firmada de R2 para subir la foto (tipo y tamaño fijos) | P1 |
 | PUT | `/me/photo` | aut | Confirma la foto subida (la API la revisa en el bucket) | P1 |
 | DELETE | `/me/photo` | aut | Quita la foto del perfil y del bucket | P1 |
-| PUT | `/me/preferences` | aut | Actualiza las preferencias | P0 |
+| PUT | `/me/preferences` | aut | Actualiza las preferencias (CTZ-78; hasta entonces rigen las de por defecto de CTZ-16, D-64) | P1 |
 | GET | `/me/privacy-zones` | aut | Lista las zonas de privacidad | P1 |
 | POST | `/me/privacy-zones` | aut | Crea una zona de privacidad | P1 |
 | DELETE | `/me/privacy-zones/{id}` | aut | Elimina una zona de privacidad | P1 |
@@ -873,7 +874,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | P-27 | Notificaciones (`notifications`) | `/me/notifications`, `/unread-count`, `/read`, `/read-all` | Rowlis | P1 |
 | P-28 | Zapatillas (`settings/shoes`) | `/me/shoes` | Rowlis | P1 |
 | P-29 | Récords y estadísticas (`profile/records`) | `/me/personal-records`, `/me/summary` | Rowlis | P1 |
-| P-30 | Preferencias (`settings/preferences`) | `PUT /me/preferences` | Rowlis | P0 |
+| P-30 | Preferencias (`settings/preferences`), con acceso desde P-15 (D-64) | `PUT /me/preferences` | Rowlis | P1 |
 | P-31 | Privacidad y zonas de privacidad (`settings/privacy-zones`) | `/me/privacy-zones`, `/me/blocked-users` | Jorge | P1 |
 | P-32 | Cuenta (`settings/account`) | `/me/password`, `/me/export`, `DELETE /me`, `/me/consents` | Rowlis | P1 |
 | P-33 | Reportar, modal (`report`) | `/reports` | Rowlis | P1 |

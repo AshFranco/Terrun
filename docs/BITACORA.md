@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
+- Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
+- Evidencia: este PR (Refs #137).
+- Decisiones: ninguna nueva (aplica D-64 de Diana).
+- Siguiente paso: Diana cierra #137 cuando entre.
+
 ## 2026-12-16 — Ashley — CTZ-77a Moderación mínima de actividades en revisión (D-70)
 - Hecho: `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve` (módulo `Moderation/`, solo `moderator` y `admin`). Aprobar devuelve la actividad a `pending` y la cola la reprocesa completa; `CleaningStep` ya no la manda otra vez a revisión si tiene una revisión aprobada. Rechazar la deja `rejected`. Cada decisión va a `audit_log`. Error nuevo `409 REVIEW_ALREADY_RESOLVED` (también en `mobile/src/api/errors.ts` y `es.json`, que lo exigen por tipo) y tipos de la app regenerados. Script `scripts/moderation/reviews.sh` (`list`, `approve`, `reject`) para moderar en producción, donde Swagger está apagado. LLD v1.34.
 - Evidencia: 11 pruebas nuevas (`ActivityReviewEndpointsTests`); sin el cambio en `CleaningStep`, la aprobación falla con `uk_activity_review_activity_id`. Backend 480/480, app 191/191, `tsc` y `lint` sin errores. Prueba de punta a punta del script contra una API local con base PostGIS desechable: lista la revisión, aprueba (la actividad pasa a `processed` con 1497 XP), repetir da 409 y un corredor recibe 403.
