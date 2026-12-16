@@ -326,6 +326,25 @@ public sealed class MeTests(MigratedDatabaseFixture database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PutPreferences_IncompletePayload_Returns400ValidationErrorAndKeepsCurrentValues()
+    {
+        var token = await RegisterAsync(AuthTestApp.NewEmail());
+
+        var response = await PutPreferencesAsync(token, """{ "units": "imperial", "voiceCueIntervalKm": 1 }""");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        Assert.Equal("VALIDATION_ERROR", problem.GetProperty("code").GetString());
+
+        var current = (await (await SendAsync(HttpMethod.Get, "/api/v1/me", token))
+            .Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("preferences");
+        Assert.Equal("metric", current.GetProperty("units").GetString());
+        Assert.Equal("followers", current.GetProperty("defaultVisibility").GetString());
+        Assert.True(current.GetProperty("isAutoPauseEnabled").GetBoolean());
+        Assert.True(current.GetProperty("notifyZoneStolen").GetBoolean());
+    }
+
+    [Fact]
     public async Task PutPreferences_DoesNotAffectAnotherRunner()
     {
         var tokenA = await RegisterAsync(AuthTestApp.NewEmail());
