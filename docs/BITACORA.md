@@ -14,10 +14,29 @@ Formato:
 
 ---
 
+## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
+- Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
+- Evidencia: este PR (Refs #137).
+- Decisiones: ninguna nueva (aplica D-64 de Diana).
+- Siguiente paso: Diana cierra #137 cuando entre.
+
+## 2026-12-16 — Ashley — CTZ-77a Moderación mínima de actividades en revisión (D-70)
+- Hecho: `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve` (módulo `Moderation/`, solo `moderator` y `admin`). Aprobar devuelve la actividad a `pending` y la cola la reprocesa completa; `CleaningStep` ya no la manda otra vez a revisión si tiene una revisión aprobada. Rechazar la deja `rejected`. Cada decisión va a `audit_log`. Error nuevo `409 REVIEW_ALREADY_RESOLVED` (también en `mobile/src/api/errors.ts` y `es.json`, que lo exigen por tipo) y tipos de la app regenerados. Script `scripts/moderation/reviews.sh` (`list`, `approve`, `reject`) para moderar en producción, donde Swagger está apagado. LLD v1.34.
+- Evidencia: 11 pruebas nuevas (`ActivityReviewEndpointsTests`); sin el cambio en `CleaningStep`, la aprobación falla con `uk_activity_review_activity_id`. Backend 480/480, app 191/191, `tsc` y `lint` sin errores. Prueba de punta a punta del script contra una API local con base PostGIS desechable: lista la revisión, aprueba (la actividad pasa a `processed` con 1497 XP), repetir da 409 y un corredor recibe 403.
+- Decisiones: D-70 (opción 1 de #142, decidida por Diana el 15/12).
+- Siguiente paso: PR #207 (Closes #142) abierto con CI en verde; pedir revisión. Diana revisa la fila CTZ-77a del backlog; Rowlis, el código de error en `errors.ts`/`es.json`.
+
 ## 2026-12-15 — Rowlis — CTZ-52 Endpoint POST /auth/google (RF-04)
 - Hecho: implementado `POST /api/v1/auth/google` en `Terrun.Api/Modules/Identity` (`GoogleAuthOptions`, `GoogleIdTokenVerifier`, `GoogleAuthService`, `GoogleAuthRequest`, `GoogleAuthRequestValidator`, `AuthController.GoogleAsync`) sin agregar paquetes NuGet (reutilizando `Microsoft.IdentityModel.Protocols.OpenIdConnect` y `JsonWebTokenHandler` incluidos con `JwtBearer`). Valida firma RS256 contra las JWKS OIDC de Google, `aud` contra `Google__ClientIds` (LLD §7.4, soporta arreglo y lista separada por comas), `iss`, `exp` y `email_verified=true`; falla cerrado con `503 SERVICE_UNAVAILABLE` si `Google__ClientIds` no está configurado o falla el descubrimiento OIDC. Vincula automáticamente `external_login` solo si existe una cuenta con el mismo correo **ya verificada** (`403 EMAIL_NOT_VERIFIED` si no está verificada, evitando secuestro previo de cuentas) y exige consentimientos legales vigentes (Ley 172-13, `400 CONSENT_REQUIRED`) en el primer registro. Tipos OpenAPI regenerados en `mobile/src/api/schema.d.ts`.
-- Evidencia: PR de `CTZ-52` (cierra issue #61); `dotnet build --configuration Release` sin advertencias; pruebas criptográficas unitarias (`GoogleIdTokenVerifierTests`, 10 casos con llaves RSA-2048 reales: firma inválida, audiencia incorrecta → `401`, emisor incorrecto, expiración, confusión HS256, `email_verified=false`, falta de configuración y caída OIDC), pruebas de contrato OpenAPI (`OpenApiTests`, `OpenApiErrorResponsesTests`) y pruebas de integración (`GoogleAuthTests` sobre PostGIS).
-- Siguiente paso: revisión de Ashley sobre el PR de `CTZ-52` y configuración de `Google__ClientIds` en QA/Render para habilitar pruebas de integración desde la app móvil.
+- Evidencia: PR #205 (cierra issue #61); `dotnet build --configuration Release` sin advertencias; pruebas criptográficas unitarias (`GoogleIdTokenVerifierTests`, 12 casos con llaves RSA-2048 reales: firma inválida, audiencia incorrecta → `401`, emisor incorrecto, expiración, confusión HS256, `email_verified=false`, falta de configuración y caída OIDC), pruebas de contrato OpenAPI (`OpenApiTests`, `OpenApiErrorResponsesTests`) y pruebas de integración (`GoogleAuthTests` sobre PostGIS).
+- Siguiente paso: revisión de Ashley sobre el PR #205 y configuración de `Google__ClientIds` en QA/Render para habilitar pruebas de integración desde la app móvil.
+
+## 2026-12-15 — Diana — CTZ-58 Registro de decisiones de la PO (D-63 a D-66)
+- Hecho: registradas en `DECISIONES.md` cuatro decisiones de la Product Owner tomadas el 10/12 y el 14/12 que no estaban escritas: sin cuenta de Apple Developer en la etapa académica (D-63), preferencias en P1 (D-64), restablecer la contraseña verifica el correo (D-65) y CTZ-92 en P2 con el nombre y el lema actuales para la demo (D-66).
+- Evidencia: PR de esta rama; revisión del Hito P0 en #68; CTZ-20b cerrada como «No aplica» en #79; #137; #179; corrección 10 de la fe de erratas en #182.
+- Decisiones: D-63, D-64, D-65 y D-66.
+- Responsables: CTZ-34 pasa a Rowlis y CTZ-46 queda solo en Rowlis (reparto del P0 aprobado por Ashley el 16/12).
+- Siguiente paso: Ashley corrige el LLD (§3.2 y §5.2) por D-64; Rowlis hace el PR de D-65. P-30 y `PUT /me/preferences` siguen en CTZ-78 (#199, #200).
 
 ## 2026-12-15 — Rowlis — CTZ-72 Pantallas P-24 logros y racha y P-25/P-26 retos deportivos
 - Hecho: implementada `CTZ-72` dividida en 3 PRs pequeños siguiendo `CONTRIBUTING.md`: (1/3, PR #196) cliente API tipado y hooks en `mobile/src/api/achievements.ts` y `mobile/src/api/challenges.ts` con validación estricta de UUID, consultas condicionadas a sesión y actualización/invalidación de caché; (2/3, PR #197) pantalla `P-24` (`mobile/app/achievements.tsx`) reutilizando `XpProgressBar`, tarjeta de racha semanal desde `/me`, filtros por categoría y barras de progreso accesibles; (3/3) pantallas `P-25` (`mobile/app/challenges.tsx`) con pestañas `active`/`upcoming`/`finished` y `P-26` (`mobile/app/challenge/[id].tsx`) con progreso, inscripción/abandono (`POST`/`DELETE /enrollment`), clasificación (`/standings`) y validación estricta de UUID en enlaces profundos, accesibles desde `P-15` (`mobile/app/(tabs)/profile.tsx`), sin usos de `fontWeight` (compatible con #190).

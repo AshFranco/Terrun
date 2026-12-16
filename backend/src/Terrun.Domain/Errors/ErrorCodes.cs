@@ -15,6 +15,7 @@ public static class ErrorCodes
     public const string EmailAlreadyRegistered = "EMAIL_ALREADY_REGISTERED";
     public const string HandleTaken = "HANDLE_TAKEN";
     public const string ActivityOverlap = "ACTIVITY_OVERLAP";
+    public const string ReviewAlreadyResolved = "REVIEW_ALREADY_RESOLVED";
     public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
     public const string PayloadTooLarge = "PAYLOAD_TOO_LARGE";
     public const string BboxTooLarge = "BBOX_TOO_LARGE";
