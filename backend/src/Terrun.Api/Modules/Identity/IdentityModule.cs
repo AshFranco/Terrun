@@ -28,12 +28,17 @@ public static class IdentityModule
 
         services.AddAuthorization();
 
+        services.AddOptions<GoogleAuthOptions>()
+            .Configure<IConfiguration>(GoogleAuthOptions.Bind);
+
         services.AddSingleton<AccessTokenIssuer>();
+        services.AddSingleton<IGoogleTokenVerifier, GoogleIdTokenVerifier>();
         services.AddScoped<RefreshTokenService>();
         services.AddScoped<EmailVerificationService>();
         services.AddScoped<PasswordResetService>();
         services.AddScoped<LegalConsentService>();
         services.AddScoped<AuthService>();
+        services.AddScoped<GoogleAuthService>();
 
         return builder;
     }

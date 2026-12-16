@@ -60,6 +60,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **CTZ-23b** (P1) Pantalla P-05 recuperar y restablecer contraseña por correo (`(auth)/forgot-password`) enlazada desde P-03. *En revisión (issue #31).*
 - 👀 **CTZ-57** (S4, P1) Nivel y barra de progreso de XP en P-15 (`GET /me/xp`) y componente `XpProgressBar` reutilizable para P-09. *En revisión (issue #67; P-09 queda listo para enchufarse cuando Jorge cierre CTZ-34).*
 - 👀 **CTZ-72** (S6, P1) Pantallas P-24 logros y racha (`RF-25`) y P-25/P-26 retos deportivos (`RF-26`) divididas en 3 PRs pequeños (#196 API/caché, #197 P-24 y PR P-25/P-26). *En revisión (issue #85).*
+- 👀 **CTZ-52** (S4, P1, backend) `POST /api/v1/auth/google` (`RF-04`): validación criptográfica RS256 contra JWKS OIDC de Google (`aud`, `iss`, `exp`, `email_verified`), vinculación segura solo con cuentas verificadas (`403 EMAIL_NOT_VERIFIED` si no está verificada), registro con consentimientos vigentes (Ley 172-13) y tipos OpenAPI regenerados. *En revisión (issue #61, revisa Ashley).*
 - ✅ CTZ-08 (esqueleto de la app); 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146), esperando la verificación de QA.
 
 ### Rangelis — QA
