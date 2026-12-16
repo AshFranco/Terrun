@@ -256,6 +256,7 @@
     "historyAction": "Historial de actividades",
     "editProfileAction": "Editar perfil",
     "preferencesAction": "Preferencias",
+    "permissionsAction": "Permisos de ubicación",
     "logoutAction": "Cerrar sesión"
   },
   "activityHistory": {
@@ -562,6 +563,45 @@
     },
     "accessibility": {
       "export": "Exportar el archivo de puntos para enviarlo"
+    }
+  },
+  "onboarding": {
+    "permissions": {
+      "eyebrow": "PERMISO DE UBICACIÓN",
+      "title": "Activa tu ubicación para conquistar zonas",
+      "subtitle": "Antes de que tu teléfono te lo pida, te explicamos para qué usamos el GPS.",
+      "disclosureTitle": "Aviso sobre tu ubicación GPS",
+      "disclosureBody": "Para trackear tus carreras y conquistar zonas hexagonales aunque lleves el teléfono en el bolsillo con la pantalla bloqueada, Terrun necesita acceso a tu ubicación GPS en primer y segundo plano únicamente mientras tengas una actividad en curso. Tu ubicación nunca se muestra en vivo a otros usuarios y tus rutas en el muro recortan automáticamente los primeros y últimos 200 metros para proteger tu privacidad.",
+      "highlights": {
+        "activeOnlyTitle": "Solo durante tu actividad",
+        "activeOnlyBody": "El GPS se enciende únicamente al iniciar una actividad y se apaga en cuanto la terminas.",
+        "backgroundTitle": "Funciona con pantalla bloqueada",
+        "backgroundBody": "Mientras grabas verás una notificación fija de Terrun; así el GPS sigue funcionando con la pantalla bloqueada.",
+        "privacyTitle": "Tu privacidad primero",
+        "privacyBody": "Nunca mostramos tu posición en tiempo real y recortamos los primeros y últimos 200 m al compartir."
+      },
+      "status": {
+        "checking": "Comprobando el estado actual de los permisos…",
+        "undetermined": "Aún no has concedido el permiso de ubicación.",
+        "grantedTitle": "Ubicación activada, también con la pantalla bloqueada",
+        "grantedBody": "Ya puedes grabar tus carreras y conquistar zonas aunque bloquees la pantalla.",
+        "deniedTitle": "Permiso de ubicación desactivado",
+        "deniedBody": "Sin permiso de ubicación no podrás grabar carreras ni conquistar zonas, pero la app sigue funcionando con normalidad para ver tu perfil, logros, retos y comunidad. Puedes activarlo cuando quieras.",
+        "servicesDisabledTitle": "GPS del teléfono apagado",
+        "servicesDisabledBody": "Los servicios de ubicación del teléfono están desactivados. Actívalos en los ajustes del sistema para poder grabar carreras, o continúa explorando la app por ahora."
+      },
+      "actions": {
+        "allowLocation": "Permitir ubicación",
+        "openSettings": "Abrir ajustes del teléfono",
+        "retryLocation": "Volver a intentar",
+        "continueToApp": "Continuar a la app",
+        "continueLater": "Ahora no, continuar a la app",
+        "backToProfile": "Volver a mi perfil"
+      },
+      "errors": {
+        "requestFailed": "No pudimos abrir el diálogo de permisos en este dispositivo. Puedes revisar los permisos en los ajustes del teléfono o continuar a la app.",
+        "openSettingsFailed": "No pudimos abrir los ajustes automáticamente. Ábrelos manualmente desde la configuración de tu teléfono."
+      }
     }
   }
 }

@@ -61,6 +61,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **CTZ-23b** (P1) Pantalla P-05 recuperar y restablecer contraseña por correo (`(auth)/forgot-password`) enlazada desde P-03. *En revisión (issue #31).*
 - 👀 **CTZ-57** (S4, P1) Nivel y barra de progreso de XP en P-15 (`GET /me/xp`) y componente `XpProgressBar` reutilizable para P-09. *En revisión (issue #67; P-09 queda listo para enchufarse cuando Jorge cierre CTZ-34).*
 - 👀 **CTZ-72** (S6, P1) Pantallas P-24 logros y racha (`RF-25`) y P-25/P-26 retos deportivos (`RF-26`) divididas en 3 PRs pequeños (#196 API/caché, #197 P-24 y PR P-25/P-26). *En revisión (issue #85).*
+- 👀 **CTZ-46** (S3, P0) Pantalla P-06 permisos y onboarding (`mobile/app/onboarding/permissions.tsx`, `RF-06`, `D-53`): aviso destacado en español aprobado por Diana (`docs/producto/legal/README.md` §3.2) antes de solicitar permiso de ubicación en primer plano (servicio con notificación fija para pantalla bloqueada, `D-61`), manejo seguro de rechazo/GPS apagado y acceso desde `P-04` y `P-15`. *En revisión (PR #206, issue #53).*
 - ✅ CTZ-08 (esqueleto de la app); 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146), esperando la verificación de QA.
 
 ### Rangelis — QA

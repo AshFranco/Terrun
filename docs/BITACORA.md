@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-16 — Rowlis — CTZ-46 Pantalla P-06 permisos y onboarding (RF-06)
+- Hecho: implementada la pantalla `P-06` (`mobile/app/onboarding/permissions.tsx` y `mobile/app/onboarding/_layout.tsx`, descubierta automáticamente por `expo-router`) junto con el módulo `mobile/src/onboarding/locationPermissions.ts`, sin dependencias nuevas (reutilizando `expo-location`, `expo-linking` y `expo-secure-store`) y sin `fontWeight` (D-67 Saira). Muestra el aviso destacado previo en español aprobado por Diana (`docs/producto/legal/README.md` §3.2) con los ajustes editoriales de voz e inclusión de la revisión; solicita únicamente permiso de ubicación en primer plano (`requestForegroundPermissionsAsync`) conforme a `D-53` y `D-61` (`isAndroidBackgroundLocationEnabled: false`, servicio en primer plano con notificación fija y sin `ACCESS_BACKGROUND_LOCATION`), considerando `granted` cuando hay permiso en primer plano + GPS encendido. Re-comprueba al volver de Ajustes (`AppState`), omite tarjetas sin funcionalidad (las notificaciones entran con `CTZ-55`) y nunca bloquea ni rompe la app si el corredor rechaza el permiso, tiene el GPS apagado o falla el módulo nativo. Enlazada al terminar de verificar correo en `P-04` (primera vez) y desde `P-15` («Permisos de ubicación»).
+- Evidencia: PR #206 (cierra issue #53); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde, incluyendo `locationPermissions.test.ts` y `permissionsScreen.test.tsx` con router real (`renderRouter`: redirección sin sesión con cero llamadas a `expo-location`, texto literal aprobado antes del diálogo nativo, llegada a `granted` incluso cuando `getBackgroundPermissionsAsync` lanza `NoPermissionInManifestException` como en Android real, denegación con apertura de ajustes y continuación segura, GPS apagado, fallo nativo, sanitización de parámetro `from` y transición `P-04` → `P-06`).
+- Siguiente paso: nueva revisión de Ashley, Diana y Jorge sobre #206; desbloquea `CTZ-55` (Jorge) y la redirección desde el tracker en `CTZ-33` cuando falte el permiso.
+
 ## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
 - Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
 - Evidencia: este PR (Refs #137).

@@ -318,6 +318,13 @@ export default function ProfileScreen(): React.JSX.Element {
             testID="my-profile-preferences-button"
           />
           <Button
+            label={t('myProfile.permissionsAction')}
+            variant="secondary"
+            onPress={() => router.push('/onboarding/permissions?from=profile' as Href)}
+            fullWidth
+            testID="my-profile-permissions-button"
+          />
+          <Button
             label={t('myProfile.logoutAction')}
             variant="ghost"
             loading={logoutMutation.isPending}
