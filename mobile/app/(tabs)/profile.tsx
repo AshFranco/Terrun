@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -282,6 +282,20 @@ export default function ProfileScreen(): React.JSX.Element {
 
         <Card style={styles.card}>
           <Text style={styles.sectionTitle}>{t('myProfile.actionsTitle')}</Text>
+          <Button
+            label={t('myProfile.achievementsAction')}
+            variant="secondary"
+            onPress={() => router.push('/achievements')}
+            fullWidth
+            testID="my-profile-achievements-button"
+          />
+          <Button
+            label={t('myProfile.challengesAction')}
+            variant="secondary"
+            onPress={() => router.push('/challenges' as Href)}
+            fullWidth
+            testID="my-profile-challenges-button"
+          />
           <Button
             label={t('myProfile.historyAction')}
             variant="secondary"

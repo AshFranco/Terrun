@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Terrun.Domain.Moderation;
 
 namespace Terrun.Infrastructure.Persistence;
@@ -16,8 +17,11 @@ public static class AuditTrail
     public const string HandleChanged = "handle_changed";
     public const string PasswordResetRequested = "password_reset_requested";
     public const string PasswordReset = "password_reset";
+    public const string ActivityReviewApproved = "activity_review_approved";
+    public const string ActivityReviewRejected = "activity_review_rejected";
 
     private const string _userEntity = "app_user";
+    private const string _reviewEntity = "activity_review";
 
     public static void Record(this TerrunDbContext db, string action, Guid? userId, IPAddress? ip) =>
         db.AuditLogs.Add(new AuditLog
@@ -26,6 +30,18 @@ public static class AuditTrail
             Entity = _userEntity,
             EntityId = userId?.ToString(),
             UserId = userId,
+            Ip = ip,
+        });
+
+    // CTZ-77a (D-70): who resolved which review; only ids, never the route
+    public static void RecordReview(this TerrunDbContext db, string action, Guid moderatorId, Guid reviewId, Guid activityId, IPAddress? ip) =>
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = action,
+            Entity = _reviewEntity,
+            EntityId = reviewId.ToString(),
+            UserId = moderatorId,
+            Data = JsonSerializer.Serialize(new { activityId }, JsonSerializerOptions.Web),
             Ip = ip,
         });
 }
