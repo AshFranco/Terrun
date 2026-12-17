@@ -20,6 +20,11 @@ Formato:
 - Decisiones: aplica `D-65` (registrada en `docs/DECISIONES.md` por Diana en #195).
 - Siguiente paso: revisión de Ashley sobre este PR.
 
+## 2026-12-16 — Rowlis — CTZ-78 Endpoint PUT /me/preferences y pantalla P-30 Preferencias
+- Hecho: completada la parte de Rowlis en `CTZ-78` dividida en 2 PRs pequeños: (1/2, PR #199) endpoint `PUT /api/v1/me/preferences` en `MeController`/`ProfileService`/`ProfileValidators` con `UpdatePreferencesRequest` usando propiedades `required` (rechaza cuerpos incompletos con `400 VALIDATION_ERROR`), validación de enums y rango/precisión `0.25–50 km` (2 decimales, acorde con `numeric(4,2)`), pruebas de persistencia/seguridad en `MeTests.cs` y tipos OpenAPI regenerados en `mobile/src/api/schema.d.ts`; (2/2, PR #200) `updateMyPreferences`/`useUpdatePreferencesMutation` en `mobile/src/api/profile.ts` y pantalla `P-30` (`mobile/app/settings/preferences.tsx`) exponiendo solo «Métrico (km)» y los avisos activos del MVP (robo de zona y retos) mientras oculta «Imperial (mi)» y los avisos P2 (kudos, comentarios y nuevos seguidores) según decisión de Diana en #200, sin usos de `fontWeight` (D-67).
+- Evidencia: PR #199 y PR #200 (`Refs #75`, la síntesis de voz en segundo plano `RF-15` queda para Jorge sobre `CTZ-33`); `dotnet build --configuration Release` sin advertencias, `OpenApiTests`/`OpenApiErrorResponsesTests` (26/26), `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con `preferencesScreen.test.tsx` (router real, redirección sin sesión/expirada con cero llamadas, ocultamiento de Imperial y avisos P2 preservando sus valores al enviar `PUT`, saneamiento de errores y purga al cerrar sesión).
+- Siguiente paso: revisión final de Ashley sobre #199 y #200; Jorge lee `me.preferences` en el tracker (`CTZ-33`) para conectar los avisos de voz `RF-15`.
+
 ## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
 - Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
 - Evidencia: este PR (Refs #137).
