@@ -61,6 +61,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **CTZ-23b** (P1) Pantalla P-05 recuperar y restablecer contraseña por correo (`(auth)/forgot-password`) enlazada desde P-03. *En revisión (issue #31).*
 - 👀 **CTZ-57** (S4, P1) Nivel y barra de progreso de XP en P-15 (`GET /me/xp`) y componente `XpProgressBar` reutilizable para P-09. *En revisión (issue #67; P-09 queda listo para enchufarse cuando Jorge cierre CTZ-34).*
 - 👀 **CTZ-72** (S6, P1) Pantallas P-24 logros y racha (`RF-25`) y P-25/P-26 retos deportivos (`RF-26`) divididas en 3 PRs pequeños (#196 API/caché, #197 P-24 y PR P-25/P-26). *En revisión (issue #85).*
+- 👀 **CTZ-78** (S5, P1, con Jorge) Parte de Rowlis lista en 2 PRs pequeños: `PUT /me/preferences` con todos los campos obligatorios + tipos OpenAPI (#199) y pantalla `P-30` Preferencias (`settings/preferences`, #200, mostrando solo Métrico y los avisos del MVP de robo de zona y retos). *Falta la síntesis de voz en segundo plano (`RF-15`) a cargo de Jorge sobre CTZ-33 (issue #75).*
 - ✅ CTZ-08 (esqueleto de la app); 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146), esperando la verificación de QA.
 
 ### Rangelis — QA
