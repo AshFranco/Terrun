@@ -418,8 +418,31 @@
   },
   "preferences": {
     "title": "Preferencias",
-    "subtitle": "Configura unidades, visibilidad por defecto, auto-pausa y avisos (CTZ-54).",
-    "backToProfile": "Volver a mi perfil"
+    "subtitle": "Configura tus unidades, visibilidad por defecto, auto-pausa, avisos de voz y notificaciones.",
+    "backToProfile": "Volver a mi perfil",
+    "loading": "Cargando tus preferencias…",
+    "retry": "Reintentar",
+    "savedBanner": "Preferencias guardadas correctamente.",
+    "saveAction": "Guardar preferencias",
+    "unitsTitle": "Sistema de unidades",
+    "units": {
+      "metric": "Métrico (km)",
+      "imperial": "Imperial (mi)"
+    },
+    "visibilityTitle": "Visibilidad por defecto de nuevas carreras",
+    "trackingTitle": "Carrera y avisos de voz",
+    "autoPauseLabel": "Auto-pausa",
+    "autoPauseHint": "Pausa automáticamente cuando te detienes durante una salida.",
+    "voiceCuesLabel": "Avisos de voz",
+    "voiceCuesHint": "Anuncia tu ritmo y tiempo en español mientras corres.",
+    "voiceIntervalLabel": "Frecuencia de avisos de voz",
+    "voiceIntervalOption": "Cada {{km}} km",
+    "notificationsTitle": "Notificaciones",
+    "notifyZoneStolen": "Robo de zona dominada",
+    "notifyKudos": "Kudos en mis carreras",
+    "notifyComments": "Comentarios",
+    "notifyFollowers": "Nuevos seguidores",
+    "notifyChallenges": "Retos deportivos"
   },
   "achievements": {
     "title": "Logros y racha",
