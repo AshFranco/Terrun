@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.35
+version: 1.36
 fecha: 16 de diciembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 16 de diciembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.36 | 16/12/2026 | Restablecimiento de contraseña (CTZ-15, D-65): `POST /auth/reset-password` (§3.2) marca el correo como verificado si no lo estaba y vence los códigos de verificación de correo pendientes | Rowlis |
 | 1.35 | 16/12/2026 | Preferencias en P1 (D-64, #137): `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como RF-11 en el HLD; se construyen en CTZ-78 y, mientras tanto, rigen las preferencias por defecto | Ashley |
 | 1.34 | 16/12/2026 | Moderación mínima de actividades en revisión (CTZ-77a, D-70, issue #142): contrato de `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve`, error `409 REVIEW_ALREADY_RESOLVED`, auditoría de la decisión, reproceso de la actividad aprobada (§4.1) y script de moderación para producción | Ashley |
 | 1.33 | 14/12/2026 | Auto-pausa (CTZ-33): `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos en `/settings/public` como `autoPauseDelayS` y `autoResumeSpeedMps`, para que la app no escriba los valores de §5.1 | Ashley |
@@ -317,7 +318,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/auth/refresh` | pub | Rota el refresh token; si se reutiliza uno ya rotado, revoca toda la familia | P0 |
 | POST | `/auth/logout` | aut | Revoca el refresh token actual | P0 |
 | POST | `/auth/forgot-password` | pub | Envía un correo de restablecimiento (siempre responde 202) | P0 |
-| POST | `/auth/reset-password` | pub | Cambia la contraseña con el token y revoca todas las sesiones | P0 |
+| POST | `/auth/reset-password` | pub | Cambia la contraseña con el código recibido, revoca todas las sesiones y, si el correo no estaba verificado, lo marca como verificado (D-65) | P0 |
 | PUT | `/me/password` | aut | Cambia la contraseña (requiere la actual) | P1 |
 | GET | `/legal/current` | pub | Términos y política de privacidad vigentes | P0 |
 | POST | `/me/consents` | aut | Acepta una nueva versión de un documento legal | P0 |

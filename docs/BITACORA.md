@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-16 — Rowlis — CTZ-15 Restablecer la contraseña verifica el correo (D-65)
+- Hecho: aplicada la decisión `D-65` (#195) en `PasswordResetService.ResetAsync`: si la cuenta tenía `IsEmailVerified == false`, al restablecer la contraseña con un código válido enviado a ese buzón queda marcada con `IsEmailVerified = true`, vence cualquier código `email_verification` pendiente de uso y registra `email_verified` en `audit_log` en la misma transacción. Si el correo ya estaba verificado o si el código de restablecimiento falla, no altera ni duplica `email_verified`.
+- Evidencia: PR de `D-65` (Refs #22); compilación `Release` sin advertencias y prueba `ResetPassword_UnverifiedEmail_MarksEmailVerifiedOnlyWhenResetSucceeds` en `PasswordResetTests.cs`.
+- Decisiones: aplica `D-65` (registrada en `docs/DECISIONES.md` por Diana en #195).
+- Siguiente paso: revisión de Ashley sobre este PR.
+
 ## 2026-12-16 — Rowlis — CTZ-78 Endpoint PUT /me/preferences y pantalla P-30 Preferencias
 - Hecho: completada la parte de Rowlis en `CTZ-78` dividida en 2 PRs pequeños: (1/2, PR #199) endpoint `PUT /api/v1/me/preferences` en `MeController`/`ProfileService`/`ProfileValidators` con `UpdatePreferencesRequest` usando propiedades `required` (rechaza cuerpos incompletos con `400 VALIDATION_ERROR`), validación de enums y rango/precisión `0.25–50 km` (2 decimales, acorde con `numeric(4,2)`), pruebas de persistencia/seguridad en `MeTests.cs` y tipos OpenAPI regenerados en `mobile/src/api/schema.d.ts`; (2/2, PR #200) `updateMyPreferences`/`useUpdatePreferencesMutation` en `mobile/src/api/profile.ts` y pantalla `P-30` (`mobile/app/settings/preferences.tsx`) exponiendo solo «Métrico (km)» y los avisos activos del MVP (robo de zona y retos) mientras oculta «Imperial (mi)» y los avisos P2 (kudos, comentarios y nuevos seguidores) según decisión de Diana en #200, sin usos de `fontWeight` (D-67).
 - Evidencia: PR #199 y PR #200 (`Refs #75`, la síntesis de voz en segundo plano `RF-15` queda para Jorge sobre `CTZ-33`); `dotnet build --configuration Release` sin advertencias, `OpenApiTests`/`OpenApiErrorResponsesTests` (26/26), `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con `preferencesScreen.test.tsx` (router real, redirección sin sesión/expirada con cero llamadas, ocultamiento de Imperial y avisos P2 preservando sus valores al enviar `PUT`, saneamiento de errores y purga al cerrar sesión).
