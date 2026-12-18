@@ -20,7 +20,7 @@ Detalle y criterios de cada historia: `docs/03-BACKLOG.md` y `docs/producto/crit
 Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a otros.
 
 ### Ashley — Scrum Master + Backend
-- ⬜ **CTZ-63** (S4, P0, con Jorge) Perfiles EAS `qa` y `prod` e instalador para los teléfonos de prueba. *La parte de Jorge (ícono, splash, marca D-58) está mergeada (PR #182). **Bloquea la aceptación del P0 (CTZ-58) y las pruebas de campo de Jaime.***
+- 🔄 **CTZ-63** (S4, P0, con Jorge) Perfiles EAS `qa` y `prod` (APK interno contra la API de cada ambiente, D-71) e instalador para los teléfonos de prueba; procedimiento en `docs/06-PRODUCCION.md` §5. *La parte de Jorge (ícono, splash, marca D-58) está mergeada (PR #182). Falta compilar el primer APK `qa` y que alguien del equipo lo instale. **Bloquea la aceptación del P0 (CTZ-58) y las pruebas de campo de Jaime.***
 - ⬜ **CTZ-94** (S6, P1) Barrios en el backend. *Desbloqueada: Diana entregó los límites (CTZ-93, PR #171).*
 - ⬜ Revisar los PR de backend de Rowlis: **CTZ-69** (#203 + #204, cambios pedidos el 17/12), **#211** (refresco de las llaves de Google) y **CTZ-42** cuando llegue.
 - ⬜ Pedir al front que atienda las **31 alertas de Dependabot** (24 altas, 6 medias y 1 baja), todas de `mobile/package-lock.json`.
