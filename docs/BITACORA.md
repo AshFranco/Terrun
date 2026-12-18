@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-12-18 — Ashley — Weekly del S5: ESTADO al día y archivos de sprint S3, S4 y S5
+- Hecho: reescribí `docs/ESTADO.md` con el estado real al 18/12: historias de Rowlis mergeadas en S3 a S5 (CTZ-22, 23, 23b, 24, 35, 36, 57, 72) pasan de «en revisión» a «mergeadas esperando QA»; CTZ-20 ✅; CTZ-93 ✅ y CTZ-94 desbloqueada; CTZ-53 con la liberación del 14/12; CTZ-20b cerrada «No aplica» (D-63); bloqueos rehechos (tracker, mapa, instalador, verificación de QA y #211); avance del S5 y propuesta del S6.
+- Hecho: completé `docs/sprints/S3.md` (resultados y métricas) y creé `S4.md` (hito P0 no cumplido, plan B D-60) y `S5.md` (compromiso, resumen para el profesor y métricas). S3 y S4 se completaron a posteriori con lo que consta en GitHub.
+- Evidencia: PR mergeados del 28/11 al 18/12 (#146 a #214) e issues cerrados en GitHub; 31 alertas de Dependabot abiertas en `mobile/package-lock.json` (24 altas).
+- Decisiones: ninguna nueva. El plan del S6 queda como propuesta hasta la weekly.
+- Siguiente paso: en la weekly, completar la demo del S5 y planificar el S6 (primero el P0: CTZ-33, CTZ-34 2/2, CTZ-46, mapa y CTZ-63). Ashley: perfiles EAS de CTZ-63 y CTZ-94.
+
 ## 2026-12-17 — Ashley — Revisión y merge de CTZ-78, CTZ-15 (D-65), CTZ-34 (P-09) y CTZ-52; cambios pedidos en CTZ-69
 - Hecho (#199 y #200, CTZ-78): aprobé `PUT /me/preferences` con las 10 propiedades `required` (un cuerpo incompleto responde `400 VALIDATION_ERROR` sin tocar los valores guardados) y la pantalla P-30. #200 estaba apilado sobre #199: cambié su base a `development` antes de borrar la rama de #199, actualicé la rama y lo volví a aprobar (la actualización descartó la aprobación).
 - Hecho (#209, CTZ-15, D-65): aprobé que restablecer la contraseña verifique el correo dentro de la misma transacción y bloqueo de `ResetAsync`, venza los códigos `email_verification` pendientes y registre `email_verified` una sola vez. Nit: `VerifyAsync` no toma el mismo bloqueo (posible `email_verified` duplicado en `audit_log` si coinciden).
