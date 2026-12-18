@@ -52,6 +52,25 @@ internal sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
     }
 }
 
+internal sealed class GoogleAuthRequestValidator : AbstractValidator<GoogleAuthRequest>
+{
+    private const int _idTokenMaxLength = 4096;
+
+    public GoogleAuthRequestValidator()
+    {
+        RuleFor(r => r.IdToken)
+            .Must(token => !string.IsNullOrWhiteSpace(token))
+            .WithMessage("The Google ID token is required.")
+            .MaximumLength(_idTokenMaxLength);
+        When(r => !string.IsNullOrWhiteSpace(r.Handle), () =>
+            RuleFor(r => r.Handle!)
+                .Must(handle => System.Text.RegularExpressions.Regex.IsMatch(AuthRules.NormalizeHandle(handle), AuthRules.HandlePattern))
+                .WithMessage("The handle must have 3 to 30 letters, digits, '_' or '.'."));
+        RuleFor(r => r.AppVersion).MaximumLength(AuthRules.AppVersionMaxLength);
+        RuleFor(r => r.Device).MaximumLength(AuthRules.DeviceMaxLength);
+    }
+}
+
 internal sealed class RefreshRequestValidator : AbstractValidator<RefreshRequest>
 {
     public RefreshRequestValidator()
