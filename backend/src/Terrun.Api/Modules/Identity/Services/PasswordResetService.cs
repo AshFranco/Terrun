@@ -118,6 +118,17 @@ public sealed partial class PasswordResetService(
         token.UsedAt = now;
         user.PasswordHash = passwordHasher.Hash(request.NewPassword);
         user.SecurityVersion += 1;
+
+        // D-65: proving possession of the password-reset code sent to the inbox also verifies an unverified email
+        if (!user.IsEmailVerified)
+        {
+            user.IsEmailVerified = true;
+            await db.VerificationTokens
+                .Where(t => t.UserId == user.Id && t.Type == TokenType.EmailVerification && t.UsedAt == null && t.ExpiresAt > now)
+                .ExecuteUpdateAsync(set => set.SetProperty(t => t.ExpiresAt, now), cancellationToken);
+            db.Record(AuditTrail.EmailVerified, user.Id, ip);
+        }
+
         await db.RefreshTokens
             .Where(t => t.UserId == user.Id && t.RevokedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);

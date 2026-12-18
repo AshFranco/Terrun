@@ -23,6 +23,12 @@ public sealed class MeController(ProfileService profiles, ProfilePhotoService ph
     public Task<MeResponse> UpdateProfileAsync(UpdateProfileRequest request, CancellationToken cancellationToken) =>
         profiles.UpdateProfileAsync(CurrentUserId, request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
 
+    // CTZ-78 (RF-11): replaces units, default visibility, auto-pause, voice cues and alert toggles
+    [HttpPut("preferences")]
+    [ApiError(StatusCodes.Status404NotFound, ErrorCodes.NotFound)]
+    public Task<MeResponse> UpdatePreferencesAsync(UpdatePreferencesRequest request, CancellationToken cancellationToken) =>
+        profiles.UpdatePreferencesAsync(CurrentUserId, request, cancellationToken);
+
     // CTZ-105 (D-50): signed URL to upload the photo straight to the bucket; it fixes the type and the exact size
     [HttpPost("photo/upload-url")]
     [ApiError(StatusCodes.Status503ServiceUnavailable, ErrorCodes.ServiceUnavailable)]
