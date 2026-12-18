@@ -395,6 +395,25 @@
         "titleTooLong": "El título no puede superar los 80 caracteres.",
         "descriptionTooLong": "La descripción no puede superar los 500 caracteres."
       }
+    },
+    "summary": {
+      "eyebrow": "RESUMEN DE ACTIVIDAD",
+      "title": "Actividad completada",
+      "loading": "Cargando el resumen de tu actividad…",
+      "loadError": "No pudimos cargar el resumen de tu actividad en este momento.",
+      "notFound": "No encontramos este resumen o no pertenece a tu cuenta.",
+      "retry": "Reintentar",
+      "processingTitle": "Calculando tus resultados…",
+      "processingBody": "Estamos validando tu ruta y calculando tus métricas oficiales, zonas y XP. Esta pantalla se actualiza sola en unos segundos.",
+      "xpTitle": "Experiencia y nivel",
+      "xpEarnedFallback": "Ganaste +{{xp}} XP en esta actividad.",
+      "xpZeroFallback": "Esta actividad sumó {{xp}} XP.",
+      "territoryTitle": "Territorio de la actividad",
+      "newZonesCount": "Zonas nuevas conquistadas: {{count}}",
+      "visitedZonesCount": "Zonas recorridas en esta actividad: {{count}}",
+      "noNewZones": "Sin zonas nuevas conquistadas en esta actividad.",
+      "openDetailAction": "Ver detalle completo",
+      "backToMapAction": "Volver al mapa"
     }
   },
   "preferences": {
