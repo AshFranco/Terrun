@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Terrun.Domain.Activities;
+using Terrun.Domain.Clubs;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
@@ -36,7 +37,10 @@ internal static class TerrunDbContextOptions
             .MapEnum<DevicePlatform>("device_platform")
             .MapEnum<NotificationType>("notification_type")
             .MapEnum<AchievementCategory>("achievement_category")
-            .MapEnum<ChallengeMetric>("challenge_metric"))
+            .MapEnum<ChallengeMetric>("challenge_metric")
+            .MapEnum<ClubPrivacy>("club_privacy")
+            .MapEnum<ClubRole>("club_role")
+            .MapEnum<ClubMemberStatus>("member_status"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection

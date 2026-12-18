@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Terrun.Domain.Activities;
+using Terrun.Domain.Clubs;
 using Terrun.Domain.Equipment;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
@@ -78,6 +79,10 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
     public DbSet<Challenge> Challenges => Set<Challenge>();
 
     public DbSet<ChallengeParticipant> ChallengeParticipants => Set<ChallengeParticipant>();
+
+    public DbSet<Club> Clubs => Set<Club>();
+
+    public DbSet<ClubMember> ClubMembers => Set<ClubMember>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

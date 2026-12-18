@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using Terrun.Domain.Activities;
+using Terrun.Domain.Clubs;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Moderation;
@@ -34,11 +35,14 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_status", new[] { "failed", "in_review", "pending", "processed", "processing", "rejected" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "activity_type", new[] { "jog", "run", "walk" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "challenge_metric", new[] { "activities", "distance_m", "zones_conquered", "zones_owned" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "club_privacy", new[] { "approval_required", "open" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "club_role", new[] { "admin", "member" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "consent_method", new[] { "registration", "settings" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "device_platform", new[] { "android", "ios" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "legal_document_type", new[] { "privacy", "terms" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "login_provider", new[] { "apple", "google" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "member_status", new[] { "active", "pending" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "notification_type", new[] { "achievement", "challenge_completed", "challenge_new", "club", "comment", "follow_request", "kudos", "neighborhood_ruler_gained", "neighborhood_ruler_lost", "new_follower", "system", "zone_owned", "zone_stolen" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "record_type", new[] { "half_marathon", "km1", "km10", "km5", "longest", "marathon" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "review_status", new[] { "approved", "pending", "rejected" });
@@ -350,6 +354,134 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasName("pk_split");
 
                     b.ToTable("split", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Clubs.Club", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("city");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("InviteCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("citext")
+                        .HasColumnName("invite_code");
+
+                    b.Property<int>("MemberCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("member_count");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("photo_url");
+
+                    b.Property<ClubPrivacy>("Privacy")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("club_privacy")
+                        .HasDefaultValue(ClubPrivacy.Open)
+                        .HasColumnName("privacy");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("citext")
+                        .HasColumnName("slug");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_club");
+
+                    b.HasIndex("City")
+                        .HasDatabaseName("ix_club_city");
+
+                    b.HasIndex("CreatorId")
+                        .HasDatabaseName("ix_club_creator_id");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasDatabaseName("uk_club_invite_code");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("uk_club_slug");
+
+                    b.ToTable("club", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_club_member_count", "member_count >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Clubs.ClubMember", b =>
+                {
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("club_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<ClubRole>("Role")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("club_role")
+                        .HasDefaultValue(ClubRole.Member)
+                        .HasColumnName("role");
+
+                    b.Property<ClubMemberStatus>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("member_status")
+                        .HasDefaultValue(ClubMemberStatus.Active)
+                        .HasColumnName("status");
+
+                    b.HasKey("ClubId", "UserId")
+                        .HasName("pk_club_member");
+
+                    b.HasIndex("UserId", "Status")
+                        .HasDatabaseName("ix_club_member_user_id_status");
+
+                    b.ToTable("club_member", (string)null);
                 });
 
             modelBuilder.Entity("Terrun.Domain.Equipment.Shoe", b =>
@@ -2514,6 +2646,33 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_split_activity_activity_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Clubs.Club", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_club_app_user_creator_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Clubs.ClubMember", b =>
+                {
+                    b.HasOne("Terrun.Domain.Clubs.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_club_member_club_club_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_club_member_app_user_user_id");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Equipment.Shoe", b =>

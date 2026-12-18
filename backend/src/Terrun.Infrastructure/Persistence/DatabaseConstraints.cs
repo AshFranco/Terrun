@@ -18,4 +18,9 @@ public static class DatabaseConstraints
 
     // LLD §2.3 (CTZ-62): a push token belongs to one phone, so to one runner at a time
     public const string PushDeviceTokenUnique = "uk_push_device_expo_token";
+
+    // LLD §2.3 (CTZ-69): each club has a unique slug and invite code
+    public const string ClubSlugUnique = "uk_club_slug";
+
+    public const string ClubInviteCodeUnique = "uk_club_invite_code";
 }
