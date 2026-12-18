@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-18 — Ashley — CTZ-63 Perfiles EAS `qa` y `prod` (D-71)
+- Hecho: `mobile/eas.json` suma los perfiles `qa` y `prod` (APK de Android de distribución interna, `EXPO_PUBLIC_API_URL` de cada ambiente, `autoIncrement` con `appVersionSource: remote`); `preview` se queda para la prueba del GPS (D-53). Procedimiento para compilar e instalar en `docs/06-PRODUCCION.md` §5; de paso, la nota de la primera liberación pasa de «pendiente» a hecha (14/12).
+- Evidencia: `eas config --profile qa|prod --platform android` válido con la cuenta de la organización `terrun` (paquete `com.terrun.app`, projectId `9ca8c8c5…`, API de QA y de producción respectivamente); `npm run format:check` en verde.
+- Decisiones: D-71 (mismo paquete para `qa` y `prod`, sin variante `.qa`).
+- Siguiente paso: compilar el primer APK `qa` desde `development` y que Rangelis lo instale para empezar a verificar lo mergeado; el `prod` sale tras la próxima liberación a `main`.
+
 ## 2026-12-18 — Ashley — Weekly del S5: ESTADO al día y archivos de sprint S3, S4 y S5
 - Hecho: reescribí `docs/ESTADO.md` con el estado real al 18/12: historias de Rowlis mergeadas en S3 a S5 (CTZ-22, 23, 23b, 24, 35, 36, 57, 72) pasan de «en revisión» a «mergeadas esperando QA»; CTZ-20 ✅; CTZ-93 ✅ y CTZ-94 desbloqueada; CTZ-53 con la liberación del 14/12; CTZ-20b cerrada «No aplica» (D-63); bloqueos rehechos (tracker, mapa, instalador, verificación de QA y #211); avance del S5 y propuesta del S6.
 - Hecho: completé `docs/sprints/S3.md` (resultados y métricas) y creé `S4.md` (hito P0 no cumplido, plan B D-60) y `S5.md` (compromiso, resumen para el profesor y métricas). S3 y S4 se completaron a posteriori con lo que consta en GitHub.

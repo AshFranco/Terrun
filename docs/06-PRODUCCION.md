@@ -39,12 +39,7 @@ Una liberación lleva a `main` lo que ya está en `development` y verificado en 
    - **No** se crean cuentas de prueba en producción: todavía no existe `DELETE /me` y quedarían como corredores reales. Lo nuevo se prueba en QA.
 6. Registrar la liberación en `docs/BITACORA.md` (commit, historias, resultado de la verificación).
 
-**Primera liberación (pendiente):** `main` quedó en el código del 17/11. Después de esa primera liberación hay que activar los trabajos programados de producción:
-```bash
-gh variable set JOBS_API_URL_PROD --repo AshFranco/Terrun --body "https://terrun-api-prod.onrender.com"
-gh workflow run jobs.yml --repo AshFranco/Terrun
-```
-Hasta entonces `jobs.yml` salta producción con un aviso, porque el código de `main` todavía no tiene `/internal/jobs/run`.
+**Primera liberación:** hecha el 14/12/2026 (PR #189, D-60, respaldo `pre-release-20261214`). Desde entonces los trabajos programados de producción corren con `JOBS_API_URL_PROD`.
 
 ## 3. Vuelta atrás
 
@@ -63,6 +58,32 @@ Hasta entonces `jobs.yml` salta producción con un aviso, porque el código de `
 
 Nunca se escriben en el repositorio, en un issue, en el chat del equipo ni en la conversación con el asistente.
 
-## 5. Planes gratis
+## 5. Instaladores de la app (CTZ-63, D-71)
 
-Render da 750 horas al mes por cuenta: con un despertar por hora, cada API usa cerca de 180. Neon da 100 horas de cómputo por proyecto, por eso producción tiene su propio proyecto. R2 gratis: 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes, sumando los dos buckets. Ashley revisa los consumos cada semana.
+La app se entrega como **APK de Android de distribución interna**, generado con EAS Build en la organización `terrun` de Expo. No se publica en tiendas hasta CTZ-91, y no hay build de iOS (D-63).
+
+| Perfil de `mobile/eas.json` | API | Para qué |
+|---|---|---|
+| `qa` | https://terrun-api-qa.onrender.com | Verificación de QA (Rangelis y Jaime) y pruebas del equipo. Cuentas y datos de prueba |
+| `prod` | https://terrun-api-prod.onrender.com | Aceptación de la Product Owner (CTZ-58), demo y pilotos con corredores reales. **No** se usa para probar |
+| `preview` | QA (valor por defecto del cliente) | Solo la pantalla de prueba del GPS de CTZ-20 (D-53) |
+
+Los dos perfiles usan el mismo paquete (`com.terrun.app`): en un teléfono hay una sola versión instalada a la vez, y al instalar la otra se reemplaza. Para cambiar de ambiente se desinstala primero, porque la sesión guardada es del otro servidor.
+
+**Generar un instalador** (lo hace Ashley o Jorge, cada uno con su sesión de Expo; no hay credenciales en el repositorio y el keystore de Android lo guarda EAS):
+
+```bash
+cd mobile
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile qa     # o --profile prod
+```
+
+- El `qa` se genera desde `development` actualizado; el `prod`, desde `main` después de una liberación (§2), para que la app y la API de producción tengan el mismo contrato.
+- El número de versión de Android (`versionCode`) lo lleva EAS y sube solo en cada build (`autoIncrement`). La versión visible (`expo.version` en `app.json`) se cambia a mano al liberar.
+- Al terminar, EAS da un enlace y un código QR de instalación. El enlace se comparte solo en el grupo del equipo, no en el repositorio, y se anota en `docs/BITACORA.md` el perfil, el commit y el número de build.
+
+**Instalar:** abrir el enlace en el teléfono Android, descargar el APK y permitir «instalar apps de origen desconocido» para el navegador cuando lo pida.
+
+## 6. Planes gratis
+
+Render da 750 horas al mes por cuenta: con un despertar por hora, cada API usa cerca de 180. Neon da 100 horas de cómputo por proyecto, por eso producción tiene su propio proyecto. R2 gratis: 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes, sumando los dos buckets. Ashley revisa los consumos cada semana. El plan gratis de EAS tiene un límite mensual de compilaciones: antes de compilar se revisa lo usado en expo.dev y no se compila por cada merge, solo cuando QA o la demo lo necesitan.
