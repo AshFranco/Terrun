@@ -1,9 +1,9 @@
 # Estado actual del proyecto
 
-> **Sprint en curso: S3 — Territorio H3 y calibración antitrampas** · del sábado 28 de noviembre al viernes 4 de diciembre de 2026
-> **Weekly:** viernes 4 de diciembre · **Objetivo:** al terminar una carrera aparecen las zonas en progreso y conquistadas en el mapa y se validan en la calle los umbrales antitrampas
-> **Próximo hito de control:** Hito P0 completo (producción + instalador), viernes 11 de diciembre · **Congelamiento de código:** miércoles 6 de enero de 2027
-> **Última actualización:** 30/11/2026 — Ashley
+> **Sprint en curso: S5 — Muro con privacidad, notificaciones, voz y clubes** · del sábado 12 al viernes 18 de diciembre de 2026
+> **Weekly:** viernes 18 de diciembre · **Objetivo:** completar los complementos de comunidad (muro con privacidad, notificaciones de robo, avisos de voz por km y clubes) y validar iOS si hay cuenta
+> **Próximo hito de control:** Hito P0 completo (producción + instalador + aceptación de la Product Owner), **vencido el viernes 11 de diciembre**: producción liberada el 14/12 (D-60); faltan el tracker y la cola de subida (CTZ-33, CTZ-34 2/2), el instalador (CTZ-63) y la aceptación de Diana (CTZ-58) · **Congelamiento de código:** miércoles 6 de enero de 2027
+> **Última actualización:** 17/12/2026 — Ashley
 
 Tablero: [Terrun — Backlog y Sprints](https://github.com/users/AshFranco/projects/4) · columnas Pendiente / En curso / En revisión / Hecha.
 
@@ -13,7 +13,7 @@ Detalle y criterios de cada historia: `docs/03-BACKLOG.md` y `docs/producto/crit
 
 ## Situación en una línea
 
-**El backend del MVP está terminado y desplegado en QA** (cuenta, actividades, territorio, dominio, XP, logros, rachas, retos, muro y notificaciones). **La app no tiene todavía pantallas ni GPS**: el hito del 20/11 sigue sin cumplirse y lo de Jorge, Rowlis, Rangelis y Jaime viene atrasado desde S1.
+**El backend del MVP está terminado y en producción desde el 14/12** (D-60). **La app ya tiene la mayoría de las pantallas** (cuenta, perfil, historial, logros, retos, preferencias y el resumen P-09; el muro y las notificaciones entran con #185), **pero todavía no registra carreras**: faltan el tracker con SQLite (CTZ-33, #191) y la cola de subida (CTZ-34 2/2), que son la ruta crítica del P0, y el mapa de zonas (CTZ-21, CTZ-43, CTZ-44).
 
 ## Tareas por persona
 
