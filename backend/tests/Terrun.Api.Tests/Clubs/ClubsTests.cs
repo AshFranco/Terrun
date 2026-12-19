@@ -225,6 +225,84 @@ public sealed class ClubsTests(MigratedDatabaseFixture database) : IAsyncLifetim
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"/api/v1/clubs/{clubId}", adminToken)).StatusCode);
     }
 
+    [Fact]
+    public async Task ExpelledMember_CannotRejoinWithOldInviteCode_WhileRotatedCodeWorksForNewMember()
+    {
+        var (_, adminToken) = await RegisterAsync();
+        var (expelledId, expelledToken) = await RegisterAsync();
+        var (_, newcomerToken) = await RegisterAsync();
+
+        var created = await (await SendAsync(HttpMethod.Post, "/api/v1/clubs", adminToken, """
+            { "name": "Club Rotacion Codigo", "privacy": "approval_required" }
+            """)).Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        var clubId = created.GetProperty("id").GetGuid();
+        var oldCode = created.GetProperty("inviteCode").GetString()!;
+
+        // Runner joins via invite code and sees it as an active member
+        var firstJoin = await SendAsync(HttpMethod.Post, "/api/v1/clubs/join", expelledToken, $$"""{ "code": "{{oldCode}}" }""");
+        Assert.Equal(HttpStatusCode.OK, firstJoin.StatusCode);
+
+        // Admin expels the runner -> invite code rotates
+        var kick = await SendAsync(HttpMethod.Delete, $"/api/v1/clubs/{clubId}/members/{expelledId}", adminToken);
+        Assert.Equal(HttpStatusCode.NoContent, kick.StatusCode);
+
+        // Expelled runner tries to come back with the old invite code -> 404
+        var rejoinWithOldCode = await SendAsync(HttpMethod.Post, "/api/v1/clubs/join", expelledToken, $$"""{ "code": "{{oldCode}}" }""");
+        Assert.Equal(HttpStatusCode.NotFound, rejoinWithOldCode.StatusCode);
+
+        var detailForAdmin = await (await SendAsync(HttpMethod.Get, $"/api/v1/clubs/{clubId}", adminToken))
+            .Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        var newCode = detailForAdmin.GetProperty("inviteCode").GetString()!;
+        Assert.NotEqual(oldCode, newCode);
+        Assert.Equal(1, detailForAdmin.GetProperty("memberCount").GetInt32());
+
+        // A new runner can join with the rotated invite code
+        var newcomerJoin = await SendAsync(HttpMethod.Post, "/api/v1/clubs/join", newcomerToken, $$"""{ "code": "{{newCode}}" }""");
+        Assert.Equal(HttpStatusCode.OK, newcomerJoin.StatusCode);
+    }
+
+    [Fact]
+    public async Task PendingMember_CannotBeAssignedAdminRole_AndSearchEscapesLikeWildcards()
+    {
+        var (_, adminToken) = await RegisterAsync();
+        var (requesterId, requesterToken) = await RegisterAsync();
+
+        var literalClub = await (await SendAsync(HttpMethod.Post, "/api/v1/clubs", adminToken, """
+            { "name": "Club 100% Velocidad", "city": "Santo_Domingo", "privacy": "approval_required" }
+            """)).Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        var literalClubId = literalClub.GetProperty("id").GetGuid();
+
+        var decoyClub = await (await SendAsync(HttpMethod.Post, "/api/v1/clubs", adminToken, """
+            { "name": "Club 1000 Metros", "city": "SantoXDomingo" }
+            """)).Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        var decoyClubId = decoyClub.GetProperty("id").GetGuid();
+
+        // % and _ in search and city must match literally, not as SQL wildcards
+        var byPercent = await (await SendAsync(HttpMethod.Get, "/api/v1/clubs?search=100%25", requesterToken))
+            .Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        Assert.Contains(byPercent.EnumerateArray(), c => c.GetProperty("id").GetGuid() == literalClubId);
+        Assert.DoesNotContain(byPercent.EnumerateArray(), c => c.GetProperty("id").GetGuid() == decoyClubId);
+
+        var byUnderscore = await (await SendAsync(HttpMethod.Get, "/api/v1/clubs?city=Santo_Domingo", requesterToken))
+            .Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        Assert.Contains(byUnderscore.EnumerateArray(), c => c.GetProperty("id").GetGuid() == literalClubId);
+        Assert.DoesNotContain(byUnderscore.EnumerateArray(), c => c.GetProperty("id").GetGuid() == decoyClubId);
+
+        // Requester submits join request (status = pending)
+        (await SendAsync(HttpMethod.Post, $"/api/v1/clubs/{literalClubId}/members", requesterToken)).EnsureSuccessStatusCode();
+
+        // Promoting a pending request to admin without approving status to active returns 400 VALIDATION_ERROR
+        var promotePending = await SendAsync(
+            HttpMethod.Patch,
+            $"/api/v1/clubs/{literalClubId}/members/{requesterId}",
+            adminToken,
+            """{ "role": "admin" }""");
+        Assert.Equal(HttpStatusCode.BadRequest, promotePending.StatusCode);
+        var problem = await promotePending.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        Assert.Equal("VALIDATION_ERROR", problem.GetProperty("code").GetString());
+        Assert.True(problem.GetProperty("errors").TryGetProperty("role", out _));
+    }
+
     private async Task<(Guid UserId, string AccessToken)> RegisterAsync()
     {
         var response = await _app.RegisterAsync(AuthTestApp.NewEmail());

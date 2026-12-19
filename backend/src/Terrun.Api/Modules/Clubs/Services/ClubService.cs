@@ -25,14 +25,14 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
         var clubsQuery = db.Clubs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = $"%{query.Search.Trim()}%";
-            clubsQuery = clubsQuery.Where(c => EF.Functions.ILike(c.Name, term) || EF.Functions.ILike(c.Slug, term));
+            var term = $"%{EscapeLikePattern(query.Search.Trim())}%";
+            clubsQuery = clubsQuery.Where(c => EF.Functions.ILike(c.Name, term, "\\") || EF.Functions.ILike(c.Slug, term, "\\"));
         }
 
         if (!string.IsNullOrWhiteSpace(query.City))
         {
-            var city = $"%{query.City.Trim()}%";
-            clubsQuery = clubsQuery.Where(c => c.City != null && EF.Functions.ILike(c.City, city));
+            var city = $"%{EscapeLikePattern(query.City.Trim())}%";
+            clubsQuery = clubsQuery.Where(c => c.City != null && EF.Functions.ILike(c.City, city, "\\"));
         }
 
         var clubs = await clubsQuery
@@ -142,6 +142,7 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
             club.Privacy = request.Privacy!.Value;
         }
 
+        club.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         return await GetDetailAsync(actorId, clubId, cancellationToken);
     }
@@ -266,6 +267,11 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
         if (request.Has(nameof(UpdateClubMemberRequest.Role)))
         {
             var nextRole = request.Role!.Value;
+            if (nextRole == ClubRole.Admin && member.Status != ClubMemberStatus.Active)
+            {
+                throw new FieldValidationException("role", "A pending join request cannot be assigned the administrator role.");
+            }
+
             if (member.Role == ClubRole.Admin && member.Status == ClubMemberStatus.Active && nextRole != ClubRole.Admin)
             {
                 await EnsureAnotherActiveAdminExistsAsync(clubId, targetUserId, cancellationToken);
@@ -309,6 +315,10 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
         {
             club.MemberCount = Math.Max(0, club.MemberCount - 1);
         }
+
+        // Rotate the invite code so an expelled runner cannot rejoin immediately with the code they previously saw
+        club.InviteCode = await GenerateUniqueInviteCodeAsync(cancellationToken, excludingCode: club.InviteCode);
+        club.UpdatedAt = clock.GetUtcNow();
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -491,11 +501,16 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
         return $"{baseSlug}-{Guid.CreateVersion7():N}"[..Math.Min(80, baseSlug.Length + 33)];
     }
 
-    private async Task<string> GenerateUniqueInviteCodeAsync(CancellationToken cancellationToken)
+    private async Task<string> GenerateUniqueInviteCodeAsync(CancellationToken cancellationToken, string? excludingCode = null)
     {
         for (var attempt = 0; attempt < 10; attempt++)
         {
             var candidate = RandomNumberGenerator.GetString(_inviteCodeAlphabet, _inviteCodeLength);
+            if (excludingCode is not null && string.Equals(candidate, excludingCode, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             if (!await db.Clubs.AsNoTracking().AnyAsync(c => c.InviteCode == candidate, cancellationToken))
             {
                 return candidate;
@@ -504,6 +519,11 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
 
         throw new InvalidOperationException("Could not generate a unique club invite code.");
     }
+
+    private static string EscapeLikePattern(string value) =>
+        value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
 
     private static string Slugify(string value)
     {
