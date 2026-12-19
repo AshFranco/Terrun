@@ -64,6 +64,7 @@ function makeZone(overrides: Partial<ZoneDetail> = {}): ZoneDetail {
     totalConquerors: 12,
     owner: null,
     pointsExpireOn: null,
+    neighborhood: null,
     top: [
       { id: 'u-ana', handle: 'ana_corre', points: 42 },
       { id: 'u-luis', handle: 'luis.km', points: 37 },
