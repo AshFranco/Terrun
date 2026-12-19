@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-18 — Ashley — #219 Borrado de cuenta a pedido
+- Hecho: `POST /admin/account-deletions` (solo `admin`, `202 { userId, requestedAt, purgeBy }`) bloquea la cuenta al momento (estado `deleted`, sesiones y dispositivos push borrados, tokens viejos rechazados). `AccountDeletionJob` (cada hora) borra la foto del bucket y los datos de la cuenta, libera sus zonas sin evento de robo para que las gane el siguiente corredor, recalcula las coronas y anonimiza la fila (hash de `id:email` + `@deleted.invalid`). Se conservan los consentimientos y la auditoría (`account_deletion_requested`, `account_purged`). Script `scripts/admin/delete-account.sh` y procedimiento en `06-PRODUCCION.md` §6.
+- Evidencia: `AccountDeletionTests` 9/9 (403 a corredor y moderador, 401, 404, 400, bloqueo inmediato, traspaso de zonas y corona sin robo, datos borrados y cuenta anonimizada, foto borrada del bucket y correo libre para registrarse otra vez, cuentas activas intactas).
+- Decisiones: D-73 (LLD v1.39, 120 operaciones).
+- Siguiente paso: PR a `development`; probar el script en QA con una cuenta descartable; crear la cuenta `admin` de producción; Diana nombra quién atiende el buzón.
+
 ## 2026-12-18 — Ashley — Revisión de incongruencias del repositorio
 - Hecho: LLD v1.38 alineado con el HLD v2.0 y el backlog: `/leaderboards` y P-23 a P1 (RF-27), recuperar contraseña y P-05 a P1 (RF-03), a P2 los 40 endpoints y 8 pantallas que el backlog tiene en P2 (CTZ-75, CTZ-76, CTZ-77, CTZ-79 y D-46), responsables de P-06 y P-09 (Rowlis), P-20 a P-23 (Jorge) y total de 43 tablas. Guía (sprints de sábado a viernes, 43 tablas), README (CTZ-01 a CTZ-106), ESTADO (CTZ-94 mergeada y probada en QA, D-68 y D-69 pendientes de sus PR) y `CUMPLIMIENTO.md` (CTZ-27 hecha).
 - Hecho: issues #219 (borrar una cuenta en 24 h como promete la política, sin procedimiento en producción), #220 (RNF-01: la distancia oficial caminando salió inflada; medir contra rutas conocidas) y #221 (el backend social de P2 no tiene historia).

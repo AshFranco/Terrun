@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using Terrun.Api.Jobs;
+using Terrun.Api.Modules.Identity.Jobs;
 using Terrun.Api.Modules.Identity.Services;
 using Terrun.Domain.Identity;
 using Terrun.Infrastructure.Persistence;
@@ -39,6 +41,8 @@ public static class IdentityModule
         services.AddScoped<LegalConsentService>();
         services.AddScoped<AuthService>();
         services.AddScoped<GoogleAuthService>();
+        services.AddScoped<AccountDeletionService>();
+        services.AddScoped<IScheduledJob, AccountDeletionJob>();
 
         return builder;
     }

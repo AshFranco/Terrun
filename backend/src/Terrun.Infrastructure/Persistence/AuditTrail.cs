@@ -19,6 +19,8 @@ public static class AuditTrail
     public const string PasswordReset = "password_reset";
     public const string ActivityReviewApproved = "activity_review_approved";
     public const string ActivityReviewRejected = "activity_review_rejected";
+    public const string AccountDeletionRequested = "account_deletion_requested";
+    public const string AccountPurged = "account_purged";
 
     private const string _userEntity = "app_user";
     private const string _reviewEntity = "activity_review";
@@ -42,6 +44,18 @@ public static class AuditTrail
             EntityId = reviewId.ToString(),
             UserId = moderatorId,
             Data = JsonSerializer.Serialize(new { activityId }, JsonSerializerOptions.Web),
+            Ip = ip,
+        });
+
+    // #219 (D-73): the deleted account is the entity; who asked for it goes in data (an admin, or the account itself)
+    public static void RecordAccountDeletion(this TerrunDbContext db, string action, Guid userId, Guid? requestedBy, IPAddress? ip) =>
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = action,
+            Entity = _userEntity,
+            EntityId = userId.ToString(),
+            UserId = requestedBy ?? userId,
+            Data = requestedBy is null ? null : JsonSerializer.Serialize(new { requestedBy }, JsonSerializerOptions.Web),
             Ip = ip,
         });
 }

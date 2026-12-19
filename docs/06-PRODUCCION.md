@@ -84,6 +84,23 @@ npx eas-cli@latest build --platform android --profile qa     # o --profile prod
 
 **Instalar:** abrir el enlace en el teléfono Android, descargar el APK y permitir «instalar apps de origen desconocido» para el navegador cuando lo pida.
 
-## 6. Planes gratis
+## 6. Borrar una cuenta a pedido (#219, D-73)
+
+La Política de Privacidad v1.0 promete que una cuenta pedida a privacidad@terrun-info.com se borra **en 24 horas**. Hasta que exista el botón en la app (`DELETE /me`, CTZ-76), se hace así:
+
+1. Confirmar que el pedido llega **desde el mismo correo de la cuenta**. Si llega de otra dirección, pedir que escriban desde la de la cuenta: no se borra nada sin eso.
+2. Ejecutar el script con una cuenta de rol `admin` del ambiente (la contraseña se pide sin mostrarla y nunca va en la línea de comandos):
+
+   ```bash
+   TERRUN_API=https://terrun-api-prod.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/delete-account.sh <correo de la cuenta>
+   ```
+
+   Pide escribir `DELETE` para confirmar y responde `userId`, `requestedAt` y `purgeBy`. La cuenta queda bloqueada en ese momento: no puede entrar, sus sesiones dejan de funcionar y no recibe más avisos.
+3. `AccountDeletionJob` purga y anonimiza la cuenta en la siguiente corrida horaria (LLD §4.5). Si una corrida falla (por ejemplo, el bucket de fotos no responde), no se borra nada a medias y se reintenta la hora siguiente; el error queda en `job_run.last_error`.
+4. Responder al correo con la fecha de `requestedAt` y anotar en `docs/BITACORA.md` solo el `userId` y la fecha, **nunca el correo**.
+
+No tiene vuelta atrás: el respaldo de Neon es la única forma de recuperar datos, y no se usa para eso. Nunca se borra una cuenta con `DELETE` directo en la base: dejaría mal el dominio de las zonas, las coronas y las estadísticas de otros corredores.
+
+## 7. Planes gratis
 
 Render da 750 horas al mes por cuenta: con un despertar por hora, cada API usa cerca de 180. Neon da 100 horas de cómputo por proyecto, por eso producción tiene su propio proyecto. R2 gratis: 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes, sumando los dos buckets. Ashley revisa los consumos cada semana. El plan gratis de EAS tiene un límite mensual de compilaciones: antes de compilar se revisa lo usado en expo.dev y no se compila por cada merge, solo cuando QA o la demo lo necesitan.
