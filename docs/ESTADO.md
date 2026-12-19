@@ -21,8 +21,9 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 
 ### Ashley — Scrum Master + Backend
 - 🔄 **CTZ-63** (S4, P0, con Jorge) Perfiles EAS `qa` y `prod` (APK interno contra la API de cada ambiente, D-71) e instalador para los teléfonos de prueba; procedimiento en `docs/06-PRODUCCION.md` §5. *La parte de Jorge (ícono, splash, marca D-58) está mergeada (PR #182). Primer APK `qa` compilado el 18/12 (build 2, desde la rama de PR #216); falta que alguien del equipo lo instale. **Bloquea la aceptación del P0 (CTZ-58) y las pruebas de campo de Jaime.***
-- 🔄 **CTZ-94** (S6, P1) Barrios en el backend (D-72, LLD v1.37): los 6 barrios por migración, zona asignada a su barrio, rey o reina (MT-19 y MT-20), `/neighborhoods?bbox=`, `/neighborhoods/{id}`, `/me/neighborhoods`, corona en el muro y avisos. *Rama `feat/CTZ-94-neighborhoods`; `POST /admin/neighborhoods/import` queda en #217. Desbloquea CTZ-42 (Rowlis) y CTZ-95 (Jorge y Rowlis).*
+- 👀 **CTZ-94** (S6, P1) Barrios en el backend (D-72, LLD v1.37): los 6 barrios por migración, zona asignada a su barrio, rey o reina (MT-19 y MT-20), `/neighborhoods?bbox=`, `/neighborhoods/{id}`, `/me/neighborhoods`, corona en el muro y avisos. *Mergeada (PR #218, cierra #80) y probada en QA por Ashley el 18/12 (los 6 barrios en `/neighborhoods`); falta la verificación de QA. `POST /admin/neighborhoods/import` queda en #217. Desbloquea CTZ-42 (Rowlis) y CTZ-95 (Jorge y Rowlis).*
 - ⬜ Revisar los PR de backend de Rowlis: **CTZ-69** (#203 + #204, cambios pedidos el 17/12), **#211** (refresco de las llaves de Google) y **CTZ-42** cuando llegue.
+- ⬜ **#219** Borrar una cuenta a pedido en producción (la Política de Privacidad promete 24 h): script de administración o `DELETE /me` en P1, a decidir con Diana. **#220** Distancia oficial contra rutas medidas (RNF-01), con Jaime.
 - ⬜ Pedir al front que atienda las **31 alertas de Dependabot** (24 altas, 6 medias y 1 baja), todas de `mobile/package-lock.json`.
 - 👀 **CTZ-77a** (S6, P1, D-70) Moderación mínima de actividades en revisión (issue #142): endpoints, auditoría, script `scripts/moderation/reviews.sh` y LLD v1.34. *Mergeada (PR #207), esperando la verificación de QA.*
 - 👀 **CTZ-53** (S4, P0) Producción (D-51): `terrun-api-prod` sobre Neon `terrun-prod`, R2 `terrun-photos` y Resend. **Primera liberación a `main` hecha el 14/12** (PR #189, D-60, respaldo de Neon `pre-release-20261214`). *Falta la verificación de QA.*
@@ -34,14 +35,15 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Diana — Product Owner
 - ⬜ **CTZ-58** (S4, P0) Aceptación del Hito P0 con acta en `docs/sprints/S4.md`. *Necesita la app instalable (CTZ-63) con tracker y mapa.* La parte de la cuenta de Apple ya está decidida: no hay cuenta en la etapa académica (D-63) y **CTZ-20b se cerró como «No aplica»** (#79).
 - ⬜ **CTZ-47** (S3) Demo interna con corredores y calibración de parámetros del motor. *Necesita la app; incluye la limpieza del ruido del GPS caminando (la prueba del 13/12 dio 6,26 km para unos 4,3 km reales).*
+- ⬜ Decidir **#219** (borrado de cuenta antes de los pilotos y quién atiende privacidad@terrun-info.com) y agregar la historia de backend social que pide **#221** (P2).
 - ⬜ Revisar los textos de #206 (P-06) y confirmar si se quita la tarjeta de notificaciones.
 - ✅ **CTZ-93** Límites de los 6 barrios (PR #171, issue #55 cerrado el 15/12). ✅ Decisiones D-63 a D-66 (PR #195): sin cuenta de Apple, preferencias en P1, el restablecimiento verifica el correo y el nombre «Terrun» se mantiene.
 - ✅ CTZ-25, CTZ-26, CTZ-27, CTZ-37 y las decisiones D-46, D-47, D-52 y D-53.
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *PR #191 (`expo-sqlite`, D-68) con conflictos. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.* Los parámetros de auto-pausa ya salen de `/settings/public` (PR #193).
+- 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *PR #191 (`expo-sqlite`, D-68, que entra en `DECISIONES.md` con ese PR) con conflictos. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.* Los parámetros de auto-pausa ya salen de `/settings/public` (PR #193).
 - ⬜ **CTZ-21** Mapa base MapLibre y **CTZ-43** (S3) capa de hexágonos en P-07 (`/zones?bbox=` listo).
-- 🔄 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla está en el borrador #181, con conflictos. #185 (CTZ-65 de Rowlis) espera a #181.*
+- 🔄 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla está en el borrador #181, con conflictos (su decisión de diseño entra como D-69, reservada para Jorge). #185 (CTZ-65 de Rowlis) espera a #181.*
 - ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62).
 - ⬜ **CTZ-09** MapLibre en la app (con Rowlis); `expo-location` y `TaskManager` ya entraron con CTZ-20.
 - ⬜ Pendientes del front: enchufar el mapa de la ruta en P-11 (hueco `activity-route-map-slot` de CTZ-35), la voz por kilómetro de **CTZ-78** (`RF-15`, issue #75), **CTZ-55** token push en P-06, **CTZ-64** push en la app y **CTZ-71** pantallas de clubes (espera CTZ-69).
@@ -65,7 +67,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ Prueba de 1 hora de CTZ-20 (13/12), que cerró la historia.
 
 ### Jaime — QA
-- ⬜ **CTZ-12** Plan de pruebas de campo e inventario de teléfonos. *Hace falta para medir el ruido del GPS contra recorridos medidos.*
+- ⬜ **CTZ-12** Plan de pruebas de campo e inventario de teléfonos, con 2 o 3 rutas medidas para **#220** (RNF-01: la distancia oficial caminando salió inflada en la prueba del 13/12).
 - ⬜ **CTZ-29** Campo de CTZ-20 en más teléfonos Android.
 - ⬜ **CTZ-39**, **CTZ-49**, **CTZ-82**, **CTZ-60** y **CTZ-68** Pruebas de campo de precisión, conquista, antitrampas, robo entre 2 usuarios y voz/push. *Dependen del tracker (CTZ-33) y del instalador (CTZ-63).*
 
