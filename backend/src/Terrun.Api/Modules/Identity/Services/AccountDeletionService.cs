@@ -42,11 +42,12 @@ public sealed partial class AccountDeletionService(
             return;
         }
 
-        var now = clock.GetUtcNow();
+        // Stored as PostgreSQL keeps it (microseconds), so asking again answers the same requestedAt (updated_at is set
+        // by TimestampsInterceptor)
         user.Status = UserStatus.Deleted;
-        user.DeletedAt = now;
+        var now = clock.GetUtcNow();
+        user.DeletedAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
         user.SecurityVersion += 1;
-        user.UpdatedAt = now;
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.RefreshTokens.Where(t => t.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
@@ -119,7 +120,6 @@ public sealed partial class AccountDeletionService(
         user.IsEmailVerified = false;
         user.LastLoginAt = null;
         user.SecurityVersion += 1;
-        user.UpdatedAt = clock.GetUtcNow();
         db.RecordAccountDeletion(AuditTrail.AccountPurged, user.Id, requestedBy: null, ip: null);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
