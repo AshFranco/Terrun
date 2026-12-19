@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — Alertas de Dependabot de la app
+- Hecho: revisadas las 31 alertas abiertas, todas de dependencias transitivas de `mobile/package-lock.json`. `minimatch` sube de 11.0.9 a 11.0.19 (dentro de `^11`, solo lint). Las otras 30 no se pueden cerrar dentro del SDK 54 de Expo (ya en su última versión, 54.0.38): `tar`, `image-size` y `glob` solo se usan al compilar o probar; `css-what` y `decode-uri-component` van en la app pero sus versiones corregidas son solo ESM y rompen a `react-native-svg` y `expo-router`. Se aceptan hasta subir de SDK después de la entrega (D-74).
+- Evidencia: en `mobile/`, `lint`, `typecheck`, `format:check` y 200/200 pruebas en verde con el lockfile nuevo.
+- Decisiones: D-74.
+- Siguiente paso: PR a `development` (archivo compartido: se avisa en el grupo); descartar en GitHub las 30 alertas con el motivo de D-74 cuando Ashley lo apruebe.
+
 ## 2026-12-19 — Ashley — Cierre del S5 y planificación del S6
 - Hecho: S5 cerrado por fecha (3 de 9; el 18/12 no hubo weekly con demo) con lo que entró el último día, la demo posible en QA y los puntos para la retrospectiva del 23 en `docs/sprints/S5.md`. Nuevo `docs/sprints/S6.md`: primero el P0 que arrastra (CTZ-33, CTZ-34 2/2, CTZ-46, CTZ-21, CTZ-43, CTZ-44, CTZ-54, CTZ-63, CTZ-58, CTZ-59, CTZ-28 y CTZ-12) y después lo del S6 (CTZ-42, CTZ-95, CTZ-45; CTZ-94, CTZ-70, CTZ-72 y CTZ-77a ya mergeadas). Clubes, push, voz y muro quedan fuera del compromiso salvo que cierre el P0. `ESTADO.md` pasa al S6.
 - Evidencia: PR de esta rama.
