@@ -16,6 +16,19 @@ public sealed record RegisterRequest(
 
 public sealed record LoginRequest(string Email, string Password, string? Device = null);
 
+public sealed class GoogleAuthRequest
+{
+    public required string IdToken { get; init; }
+
+    public IReadOnlyList<Guid>? AcceptedLegalDocumentIds { get; init; }
+
+    public string? Handle { get; init; }
+
+    public string? AppVersion { get; init; }
+
+    public string? Device { get; init; }
+}
+
 public sealed record RefreshRequest(string RefreshToken, string? Device = null);
 
 public sealed record LogoutRequest(string RefreshToken);

@@ -396,12 +396,54 @@
         "titleTooLong": "El título no puede superar los 80 caracteres.",
         "descriptionTooLong": "La descripción no puede superar los 500 caracteres."
       }
+    },
+    "summary": {
+      "eyebrow": "RESUMEN DE ACTIVIDAD",
+      "title": "Actividad completada",
+      "loading": "Cargando el resumen de tu actividad…",
+      "loadError": "No pudimos cargar el resumen de tu actividad en este momento.",
+      "notFound": "No encontramos este resumen o no pertenece a tu cuenta.",
+      "retry": "Reintentar",
+      "processingTitle": "Calculando tus resultados…",
+      "processingBody": "Estamos validando tu ruta y calculando tus métricas oficiales, zonas y XP. Esta pantalla se actualiza sola en unos segundos.",
+      "xpTitle": "Experiencia y nivel",
+      "xpEarnedFallback": "Ganaste +{{xp}} XP en esta actividad.",
+      "xpZeroFallback": "Esta actividad sumó {{xp}} XP.",
+      "territoryTitle": "Territorio de la actividad",
+      "newZonesCount": "Zonas nuevas conquistadas: {{count}}",
+      "visitedZonesCount": "Zonas recorridas en esta actividad: {{count}}",
+      "noNewZones": "Sin zonas nuevas conquistadas en esta actividad.",
+      "openDetailAction": "Ver detalle completo",
+      "backToMapAction": "Volver al mapa"
     }
   },
   "preferences": {
     "title": "Preferencias",
-    "subtitle": "Configura unidades, visibilidad por defecto, auto-pausa y avisos (CTZ-54).",
-    "backToProfile": "Volver a mi perfil"
+    "subtitle": "Configura tus unidades, visibilidad por defecto, auto-pausa, avisos de voz y notificaciones.",
+    "backToProfile": "Volver a mi perfil",
+    "loading": "Cargando tus preferencias…",
+    "retry": "Reintentar",
+    "savedBanner": "Preferencias guardadas correctamente.",
+    "saveAction": "Guardar preferencias",
+    "unitsTitle": "Sistema de unidades",
+    "units": {
+      "metric": "Métrico (km)",
+      "imperial": "Imperial (mi)"
+    },
+    "visibilityTitle": "Visibilidad por defecto de nuevas carreras",
+    "trackingTitle": "Carrera y avisos de voz",
+    "autoPauseLabel": "Auto-pausa",
+    "autoPauseHint": "Pausa automáticamente cuando te detienes durante una salida.",
+    "voiceCuesLabel": "Avisos de voz",
+    "voiceCuesHint": "Anuncia tu ritmo y tiempo en español mientras corres.",
+    "voiceIntervalLabel": "Frecuencia de avisos de voz",
+    "voiceIntervalOption": "Cada {{km}} km",
+    "notificationsTitle": "Notificaciones",
+    "notifyZoneStolen": "Robo de zona dominada",
+    "notifyKudos": "Kudos en mis carreras",
+    "notifyComments": "Comentarios",
+    "notifyFollowers": "Nuevos seguidores",
+    "notifyChallenges": "Retos deportivos"
   },
   "achievements": {
     "title": "Logros y racha",

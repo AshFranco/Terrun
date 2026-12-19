@@ -10,6 +10,9 @@ public static class TerritoryModule
     {
         services.AddScoped<TerritoryLedger>();
         services.AddScoped<TerritoryQueryService>();
+        services.AddScoped<NeighborhoodRulerLedger>();
+        services.AddScoped<NeighborhoodQueryService>();
+        services.AddScoped<NeighborhoodImportService>();
         services.AddScoped<IScheduledJob, NightlyOwnershipJob>();
 
         return services;

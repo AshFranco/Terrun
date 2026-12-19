@@ -12,7 +12,7 @@ namespace Terrun.Api.Modules.Territory.Services;
 
 // LLD §3.3 (CTZ-41, RF-19, RF-21, D-41; dominion CTZ-50, RF-22, D-43): what the map, the zone sheet and the runner's
 // territory show
-public sealed class TerritoryQueryService(TerrunDbContext db, SystemSettingsReader settings, TimeProvider clock)
+public sealed class TerritoryQueryService(TerrunDbContext db, SystemSettingsReader settings, TimeProvider clock, NeighborhoodQueryService neighborhoods)
 {
     private const int _wgs84Srid = 4326;
     private const int _topSize = 5;
@@ -102,6 +102,7 @@ public sealed class TerritoryQueryService(TerrunDbContext db, SystemSettingsRead
         DateOnly? expiresOn = owner?.Id == userId
             ? (await OwnedFactsAsync(userId, [zoneH3], rules, cancellationToken)).GetValueOrDefault(zoneH3)?.ExpiresOn
             : null;
+        var neighborhood = await neighborhoods.OfZoneAsync(zoneH3, cancellationToken);
 
         var boundary = H3Grid.ZoneBoundary(zoneH3);
         var center = H3Grid.ZoneCenter(zoneH3);
@@ -119,16 +120,18 @@ public sealed class TerritoryQueryService(TerrunDbContext db, SystemSettingsRead
             totalConquerors,
             owner,
             expiresOn,
-            top);
+            top,
+            neighborhood);
     }
 
-    // CTZ-54 (P-13): the latest gains, steals, defenses and losses of a zone, newest first
+    // CTZ-54 (P-13): the latest gains, steals, defenses and losses of a zone, newest first. The crowns its change moved
+    // belong to the neighborhood (CTZ-94), not to the history of the zone
     public async Task<IReadOnlyList<ZoneEventResponse>> EventsAsync(string h3, ZoneEventListQuery query, CancellationToken cancellationToken)
     {
         var zoneH3 = ParseZone(h3, await RulesAsync(cancellationToken));
         var events = await (
             from e in db.ZoneEvents.AsNoTracking()
-            where e.ZoneH3 == zoneH3
+            where e.ZoneH3 == zoneH3 && e.NeighborhoodId == null
             join user in db.Profiles.AsNoTracking() on e.UserId equals user.UserId into users
             from user in users.DefaultIfEmpty()
             join previous in db.Profiles.AsNoTracking() on e.PreviousOwnerId equals previous.UserId into previousOwners
