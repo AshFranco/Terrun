@@ -27,6 +27,8 @@ export function formatFeedKindBadge(kind: FeedItemKind): string {
       return t('feed.kinds.zoneStolen');
     case 'achievement':
       return t('feed.kinds.achievement');
+    case 'ruler_gained':
+      return t('feed.kinds.rulerGained');
   }
 }
 
@@ -52,6 +54,10 @@ export function formatFeedHeadline(item: FeedItem): string {
         handle,
         name: item.achievement?.name ?? t('feed.kinds.achievement'),
       });
+    case 'ruler_gained':
+      return item.neighborhood
+        ? t('feed.headlines.rulerGainedIn', { handle, neighborhood: item.neighborhood.name })
+        : t('feed.headlines.rulerGained', { handle });
   }
 }
 

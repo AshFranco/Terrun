@@ -235,7 +235,7 @@ function renderFeedApp(initialUrl: string) {
 }
 
 describe('feed and notifications formatting and security helpers (CTZ-65)', () => {
-  it('formats all 5 feed item kinds and headlines in Spanish', () => {
+  it('formats all 6 feed item kinds and headlines in Spanish', () => {
     const items = makeSampleFeedItems();
 
     expect(formatFeedKindBadge('activity')).toBe('Actividad');
@@ -243,6 +243,7 @@ describe('feed and notifications formatting and security helpers (CTZ-65)', () =
     expect(formatFeedKindBadge('ownership_gained')).toBe('Dominio');
     expect(formatFeedKindBadge('zone_stolen')).toBe('Robo de zona');
     expect(formatFeedKindBadge('achievement')).toBe('Logro');
+    expect(formatFeedKindBadge('ruler_gained')).toBe('Corona de barrio');
 
     expect(formatFeedHeadline(items[0]!)).toBe('@ana.run completó una salida');
     expect(formatFeedHeadline(items[1]!)).toBe('@carlos.run conquistó una zona');
@@ -252,6 +253,16 @@ describe('feed and notifications formatting and security helpers (CTZ-65)', () =
       '@luis.run robó una zona',
     );
     expect(formatFeedHeadline(items[4]!)).toBe('@pedro.run desbloqueó «Primeros 10 km»');
+    const ruler = {
+      ...items[1]!,
+      kind: 'ruler_gained' as const,
+      zone: null,
+      neighborhood: { id: 'n-1', name: 'Naco', slug: 'naco' },
+    };
+    expect(formatFeedHeadline(ruler)).toBe('@carlos.run ganó la corona de Naco');
+    expect(formatFeedHeadline({ ...ruler, neighborhood: null })).toBe(
+      '@carlos.run ganó la corona de un barrio',
+    );
   });
 
   it('formats route privacy summaries dynamically from backend trimM without hardcoding 200', () => {

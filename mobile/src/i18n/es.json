@@ -464,7 +464,8 @@
       "conquest": "Conquista",
       "ownershipGained": "Dominio",
       "zoneStolen": "Robo de zona",
-      "achievement": "Logro"
+      "achievement": "Logro",
+      "rulerGained": "Corona de barrio"
     },
     "headlines": {
       "activity": "{{handle}} completó una salida",
@@ -472,7 +473,9 @@
       "ownershipGained": "{{handle}} tomó el dominio de una zona",
       "zoneStolen": "{{handle}} robó una zona",
       "zoneStolenFrom": "{{handle}} le robó una zona a {{previousOwner}}",
-      "achievement": "{{handle}} desbloqueó «{{name}}»"
+      "achievement": "{{handle}} desbloqueó «{{name}}»",
+      "rulerGained": "{{handle}} ganó la corona de un barrio",
+      "rulerGainedIn": "{{handle}} ganó la corona de {{neighborhood}}"
     },
     "route": {
       "trimmedForPrivacy": "Ruta recortada por privacidad ({{meters}} m ocultos al inicio y final · {{points}} puntos)",
