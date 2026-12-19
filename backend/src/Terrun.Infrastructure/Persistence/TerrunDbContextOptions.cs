@@ -3,6 +3,7 @@ using Npgsql;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
+using Terrun.Domain.Leaderboards;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
@@ -37,7 +38,10 @@ internal static class TerrunDbContextOptions
             .MapEnum<DevicePlatform>("device_platform")
             .MapEnum<NotificationType>("notification_type")
             .MapEnum<AchievementCategory>("achievement_category")
-            .MapEnum<ChallengeMetric>("challenge_metric"))
+            .MapEnum<ChallengeMetric>("challenge_metric")
+            .MapEnum<LeaderboardPeriod>("leaderboard_period")
+            .MapEnum<LeaderboardMetric>("leaderboard_metric")
+            .MapEnum<LeaderboardScope>("leaderboard_scope"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection
