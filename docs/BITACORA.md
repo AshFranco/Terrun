@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — Fusión de los PR del 19/12
+- Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
+- Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
+- Siguiente paso: tras el despliegue de QA, `scripts/admin/import-neighborhoods.sh` con el GeoJSON de CTZ-94 (6 `unchanged`) y `scripts/qa/smoke-s6.sh`; avisar a Jorge (CTZ-45), Rowlis (CTZ-42 y clubes) y Diana (`challenges.sh` para CTZ-73).
+
 ## 2026-12-19 — Ashley — CTZ-42 rankings
 - Hecho: módulo `Leaderboards` con `GET /leaderboards` (zonas dominadas, zonas conquistadas, distancia y XP; semana, mes o todo; global o por barrio; mi puesto aunque quede fuera del top), `GET /leaderboards/history`, tabla `leaderboard_snapshot` (migración `AddLeaderboardSnapshots`) y `LeaderboardSnapshotJob` diario; la purga de una cuenta borra sus filas. Ashley tomó CTZ-42 de Rowlis (D-78). Revisión de los PR de clubes #203 y #204: sin cambios desde el 18/12 y con conflictos con `development` (snapshot del modelo, `MigrationTests`, ESTADO, bitácora y tipos de la app; su migración es anterior a la de barrios y hay que regenerarla).
 - Evidencia: `LeaderboardTests` 15/15 (tabla de barrio con top y puesto propio, empate y corredor suspendido, distancia de la semana igual a la suma de las carreras, snapshot de una semana cerrada sin duplicar al repetir el trabajo, 10 consultas inválidas, semana abierta, barrio inexistente y sin sesión). `GamificationTests.Run_FirstConquest_…` ahora recorre las páginas del muro: solo leía la primera y las carreras de otra prueba en una semana posterior empujaban sus medallas fuera (también explica su fallo intermitente del 15/12 en la CI). Suite completa 587/587 dos veces seguidas; en corridas anteriores fallaron una vez, cada una por separado, `ActivityUploadTests.Upload_OverlappingActivitiesAtTheSameTime_…` y `PasswordResetTests.ResetPassword_ConcurrentReplayOfSameCode_…` (pruebas de concurrencia que pasan 6 de 6 aisladas).
