@@ -63,6 +63,10 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
 
     public DbSet<ZoneEvent> ZoneEvents => Set<ZoneEvent>();
 
+    public DbSet<Neighborhood> Neighborhoods => Set<Neighborhood>();
+
+    public DbSet<NeighborhoodRuler> NeighborhoodRulers => Set<NeighborhoodRuler>();
+
     public DbSet<XpTransaction> XpTransactions => Set<XpTransaction>();
 
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();

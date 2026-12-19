@@ -226,6 +226,238 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/neighborhoods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MyNeighborhoodItem"][];
+                        "application/json": components["schemas"]["MyNeighborhoodItem"][];
+                        "text/json": components["schemas"]["MyNeighborhoodItem"][];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/neighborhoods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    bbox?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NeighborhoodFeatureCollection"];
+                        "application/json": components["schemas"]["NeighborhoodFeatureCollection"];
+                        "text/json": components["schemas"]["NeighborhoodFeatureCollection"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/neighborhoods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NeighborhoodDetailResponse"];
+                        "application/json": components["schemas"]["NeighborhoodDetailResponse"];
+                        "text/json": components["schemas"]["NeighborhoodDetailResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: NOT_FOUND. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/zones": {
         parameters: {
             query?: never;
@@ -4511,9 +4743,16 @@ export interface components {
             zone: null | components["schemas"]["FeedZone"];
             previousOwner: null | components["schemas"]["FeedRunner"];
             achievement?: null | components["schemas"]["FeedAchievement"];
+            neighborhood?: null | components["schemas"]["FeedNeighborhood"];
         };
         /** @enum {unknown} */
-        FeedItemKind: "activity" | "conquest" | "ownership_gained" | "zone_stolen" | "achievement";
+        FeedItemKind: "activity" | "conquest" | "ownership_gained" | "zone_stolen" | "achievement" | "ruler_gained";
+        FeedNeighborhood: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+        };
         FeedPage: {
             items: components["schemas"]["FeedItem"][];
             nextCursor: null | string;
@@ -4657,6 +4896,74 @@ export interface components {
             joinedAt: string;
             /** Format: date-time */
             completedAt: null | string;
+        };
+        MyNeighborhoodItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            /** Format: int32 */
+            myZonesOwned: number;
+            /** Format: int32 */
+            myRank: number;
+            isRuler: boolean;
+            ruler: null | components["schemas"]["NeighborhoodRulerResponse"];
+        };
+        NeighborhoodDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            city: string;
+            country: string;
+            geometry: components["schemas"]["NeighborhoodGeometry"];
+            center: number[];
+            ruler: null | components["schemas"]["NeighborhoodRulerResponse"];
+            /** Format: int32 */
+            minZonesForRuler: number;
+            top: components["schemas"]["NeighborhoodStandingResponse"][];
+            /** Format: int32 */
+            myZonesOwned: number;
+            /** Format: int32 */
+            myRank: null | number;
+        };
+        NeighborhoodFeature: {
+            type: string;
+            geometry: components["schemas"]["NeighborhoodGeometry"];
+            properties: components["schemas"]["NeighborhoodProperties"];
+        };
+        NeighborhoodFeatureCollection: {
+            type: string;
+            features: components["schemas"]["NeighborhoodFeature"][];
+        };
+        NeighborhoodGeometry: {
+            type: string;
+            coordinates: number[][][][];
+        };
+        NeighborhoodProperties: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            ruler: null | components["schemas"]["NeighborhoodRulerResponse"];
+        };
+        NeighborhoodRulerResponse: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            /** Format: int32 */
+            zonesOwned: number;
+            /** Format: date-time */
+            since: string;
+        };
+        NeighborhoodStandingResponse: {
+            /** Format: int32 */
+            rank: number;
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            /** Format: int32 */
+            zonesOwned: number;
         };
         NotificationPage: {
             items: components["schemas"]["NotificationResponse"][];
@@ -4963,6 +5270,7 @@ export interface components {
             /** Format: date */
             pointsExpireOn: null | string;
             top: components["schemas"]["ZoneRunnerResponse"][];
+            neighborhood: null | components["schemas"]["ZoneNeighborhoodResponse"];
         };
         ZoneEventResponse: {
             type: components["schemas"]["ZoneEventType"];
@@ -4992,6 +5300,12 @@ export interface components {
         ZoneGeometry: {
             type: string;
             coordinates: number[][][];
+        };
+        ZoneNeighborhoodResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
         };
         ZoneProgressResponse: {
             /** Format: int32 */

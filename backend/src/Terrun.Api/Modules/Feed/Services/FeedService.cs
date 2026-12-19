@@ -13,8 +13,8 @@ namespace Terrun.Api.Modules.Feed.Services;
 
 // LLD §3.2 (M6, RF-09, CTZ-61, D-46): the community feed while "follow" does not exist (P2). It shows the runner's own
 // processed activities, the processed public activities of runners whose profile is not private, and every conquest,
-// dominion gained and steal (the territory is public, §7.2). Routes of others never include the first and last
-// privacy.route_trim_m meters (RouteView). Newest first, with a keyset cursor over (time, item id)
+// dominion gained, steal and neighborhood crown (the territory is public, §7.2). Routes of others never include the first
+// and last privacy.route_trim_m meters (RouteView). Newest first, with a keyset cursor over (time, item id)
 public sealed class FeedService(TerrunDbContext db, SystemSettingsReader settings)
 {
     private const string _activityKind = "activity";
@@ -96,15 +96,19 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
             PreviousOwner: null))];
     }
 
+    // Dominions gained, steals and neighborhood crowns (CTZ-94: a crown has its neighborhood and the runner who lost it)
     private async Task<List<FeedItem>> ZoneEventsAsync(FeedCursor? cursor, int take, CancellationToken cancellationToken)
     {
         var events = db.ZoneEvents.AsNoTracking()
-            .Where(e => e.UserId != null && (e.Type == ZoneEventType.OwnershipGained || e.Type == ZoneEventType.Stolen));
+            .Where(e => e.UserId != null
+                && (e.Type == ZoneEventType.OwnershipGained || e.Type == ZoneEventType.Stolen || e.Type == ZoneEventType.RulerGained));
         var rows = await (
             from e in Window(events, e => e.OccurredAt, q => q.ThenByDescending(e => e.Id), cursor, take)
             join runner in db.Profiles on e.UserId equals runner.UserId
             join previous in db.Profiles on e.PreviousOwnerId equals previous.UserId into previousOwners
             from previous in previousOwners.DefaultIfEmpty()
+            join neighborhood in db.Neighborhoods on e.NeighborhoodId equals neighborhood.Id into neighborhoods
+            from neighborhood in neighborhoods.DefaultIfEmpty()
             select new
             {
                 e.Id,
@@ -115,16 +119,25 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
                 runner.Handle,
                 PreviousId = previous == null ? (Guid?)null : previous.UserId,
                 PreviousHandle = previous == null ? null : previous.Handle,
+                NeighborhoodId = neighborhood == null ? (Guid?)null : neighborhood.Id,
+                NeighborhoodName = neighborhood == null ? null : neighborhood.Name,
+                NeighborhoodSlug = neighborhood == null ? null : neighborhood.Slug,
             })
             .ToListAsync(cancellationToken);
         return [.. rows.Select(e => new FeedItem(
             $"{_eventKind}:{e.Id:D20}",
-            e.Type == ZoneEventType.Stolen ? FeedItemKind.ZoneStolen : FeedItemKind.OwnershipGained,
+            e.Type switch
+            {
+                ZoneEventType.Stolen => FeedItemKind.ZoneStolen,
+                ZoneEventType.RulerGained => FeedItemKind.RulerGained,
+                _ => FeedItemKind.OwnershipGained,
+            },
             e.OccurredAt,
             new FeedRunner(e.RunnerId, e.Handle),
             Activity: null,
-            Zone(e.ZoneH3),
-            e.Type == ZoneEventType.Stolen && e.PreviousId is { } id ? new FeedRunner(id, e.PreviousHandle!) : null))];
+            e.Type == ZoneEventType.RulerGained || e.ZoneH3 is not { } h3 ? null : Zone(h3),
+            e.Type is ZoneEventType.Stolen or ZoneEventType.RulerGained && e.PreviousId is { } id ? new FeedRunner(id, e.PreviousHandle!) : null,
+            Neighborhood: e.NeighborhoodId is { } n ? new FeedNeighborhood(n, e.NeighborhoodName!, e.NeighborhoodSlug!) : null))];
     }
 
     // CTZ-70: medals unlocked; the ones of a private profile are shown only to its owner (§7.2, D-46)

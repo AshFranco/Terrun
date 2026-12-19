@@ -20,10 +20,12 @@ internal sealed record TestZone(long H3, string Hex, (double Lat, double Lon)[] 
     public static readonly int[] AllSubCells = [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6];
 
     // Somewhere in the Atlantic, far from the fixed zones of the other tests
-    public static TestZone Fresh()
+    public static TestZone Fresh() => At(12 + (Random.Shared.NextDouble() * 2), -50 - (Random.Shared.NextDouble() * 5));
+
+    // The zone that contains the point (the neighborhoods of CTZ-94 group several of them)
+    public static TestZone At(double lat, double lon)
     {
-        var zone = H3Index.FromLatLng(
-            LatLng.FromCoordinate(new Coordinate(-50 - (Random.Shared.NextDouble() * 5), 12 + (Random.Shared.NextDouble() * 2))), 9);
+        var zone = H3Index.FromLatLng(LatLng.FromCoordinate(new Coordinate(lon, lat)), 9);
         var centers = Enumerable.Range(0, 7)
             .Select(position => zone.ChildPosToCell(position, 10).ToLatLng())
             .Select(c => (c.LatitudeDegrees, c.LongitudeDegrees))

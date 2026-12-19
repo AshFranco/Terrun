@@ -32,6 +32,7 @@ internal static class TerrunDbContextOptions
             .MapEnum<RecordType>("record_type")
             .MapEnum<ReviewStatus>("review_status")
             .MapEnum<ZoneEventType>("zone_event_type")
+            .MapEnum<NeighborhoodSource>("neighborhood_source")
             .MapEnum<XpReason>("xp_reason")
             .MapEnum<DevicePlatform>("device_platform")
             .MapEnum<NotificationType>("notification_type")
