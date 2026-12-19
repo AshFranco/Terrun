@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — Cierre del S5 y planificación del S6
+- Hecho: S5 cerrado por fecha (3 de 9; el 18/12 no hubo weekly con demo) con lo que entró el último día, la demo posible en QA y los puntos para la retrospectiva del 23 en `docs/sprints/S5.md`. Nuevo `docs/sprints/S6.md`: primero el P0 que arrastra (CTZ-33, CTZ-34 2/2, CTZ-46, CTZ-21, CTZ-43, CTZ-44, CTZ-54, CTZ-63, CTZ-58, CTZ-59, CTZ-28 y CTZ-12) y después lo del S6 (CTZ-42, CTZ-95, CTZ-45; CTZ-94, CTZ-70, CTZ-72 y CTZ-77a ya mergeadas). Clubes, push, voz y muro quedan fuera del compromiso salvo que cierre el P0. `ESTADO.md` pasa al S6.
+- Evidencia: PR de esta rama.
+- Decisiones: ninguna; el compromiso del S6 es una propuesta a confirmar en la weekly del 23.
+- Siguiente paso: weekly del miércoles 23 (revisión de S5 y S6, demo y retrospectiva); que alguien del equipo instale el APK `qa`.
+
 ## 2026-12-18 — Ashley — Buzones de privacidad y soporte
 - Hecho: `privacidad@terrun-info.com` y `soporte@terrun-info.com` creados como Grupos de Google en el Workspace del dominio (el MX es `smtp.google.com` según los DNS de Squarespace, de Google y de Cloudflare; el valor raro que da el DNS de la Mac del banco no es el real). Ambos aceptan correo externo, solo los miembros ven las conversaciones y solo se entra por invitación. Procedimiento en `06-PRODUCCION.md` §6.
 - Evidencia: configuración en admin.google.com (capturas de Ashley); correos de prueba enviados desde una cuenta de Gmail externa a los dos buzones llegaron sin rebotar.
