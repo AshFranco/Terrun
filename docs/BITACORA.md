@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — Retos y logros desde la administración
+- Hecho: CRUD de `/admin/challenges` (retos globales) y `/admin/achievements` con las reglas de D-77 (un reto empezado conserva métrica, meta e inicio; con participantes o ganado, se desactiva en vez de borrarse; código de logro fijo), auditoría y `scripts/admin/challenges.sh` para que Diana cree el reto de la demo (CTZ-73) en producción; LLD v1.42.
+- Evidencia: `AdminCatalogTests` 16/16 (reto creado visible y con inscripción, edición antes y después de empezar, borrado frente a cancelación, 5 cuerpos inválidos, logro en el catálogo con código único y fijo, borrado frente a desactivación de un logro ganado, 5 cuerpos inválidos, 403 y 401); `shellcheck` sin avisos.
+- Decisiones: D-77.
+- Siguiente paso: revisar los PR de clubes de Rowlis (#203 y #204) y CTZ-42.
+
 ## 2026-12-19 — Ashley — Parámetros del juego desde la administración
 - Hecho: revisión del backend contra el LLD (P0 y P1); faltaban `/admin/settings`, `/admin/challenges` y `/admin/achievements`, CTZ-42 rankings y CTZ-69 clubes (PR #203 y #204 de Rowlis), y `GET /users/{id}` figuraba en P0 cuando su pantalla y su historia son P2 (corregido). Hechos `GET /admin/settings` y `PUT /admin/settings/{key}` con validación de forma, auditoría `setting_changed` y `scripts/admin/settings.sh`; `06-PRODUCCION.md` §8, LLD v1.41 y D-76.
 - Evidencia: `AdminSettingsTests` 13/13 (lista, cambio leído al momento y auditado, decimales y objetos, 8 valores inválidos que no tocan el guardado, 404, 403 y 401); `shellcheck` sin avisos.

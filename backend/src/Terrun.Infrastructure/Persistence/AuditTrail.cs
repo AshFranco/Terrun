@@ -24,6 +24,12 @@ public static class AuditTrail
     public const string AccountPurged = "account_purged";
     public const string NeighborhoodsImported = "neighborhoods_imported";
     public const string SettingChanged = "setting_changed";
+    public const string ChallengeCreated = "challenge_created";
+    public const string ChallengeUpdated = "challenge_updated";
+    public const string ChallengeDeleted = "challenge_deleted";
+    public const string AchievementCreated = "achievement_created";
+    public const string AchievementUpdated = "achievement_updated";
+    public const string AchievementDeleted = "achievement_deleted";
 
     private const string _userEntity = "app_user";
     private const string _reviewEntity = "activity_review";
@@ -86,6 +92,17 @@ public static class AuditTrail
             UserId = adminId,
             Data = JsonSerializer.Serialize(
                 new { previous = JsonNode.Parse(previous), value = JsonNode.Parse(value) }, JsonSerializerOptions.Web),
+            Ip = ip,
+        });
+
+    // D-77: who changed which challenge or medal of the catalog
+    public static void RecordCatalogChange(this TerrunDbContext db, string action, string entity, Guid entityId, Guid adminId, IPAddress? ip) =>
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = action,
+            Entity = entity,
+            EntityId = entityId.ToString(),
+            UserId = adminId,
             Ip = ip,
         });
 }
