@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — Prueba de humo del backend del S6 para QA
+- Hecho: `scripts/qa/smoke-s6.sh` registra un corredor descartable en QA y comprueba CTZ-94 (6 barrios del Distrito Nacional con su geometría, detalle, 404, bbox mal formado, 401 y `/me/neighborhoods` vacío), #219 y CTZ-77a (un corredor recibe 403 y sin sesión 401). Es un apoyo para CTZ-28: no reemplaza la verificación de Rangelis ni el camino con cuenta admin (`scripts/admin/delete-account.sh` y `scripts/moderation/reviews.sh`).
+- Evidencia: corrida contra QA el 19/12 con 13/13 en verde; contra una API apagada reporta las 13 fallas y sale con código 1; `shellcheck` sin avisos. Quedaron 4 cuentas `qa-smoke-…@example.test` en QA, de las corridas de prueba.
+- Siguiente paso: Rangelis lo corre, registra el resultado en el informe del sprint y sigue con los casos de pantalla.
+
 ## 2026-12-19 — Ashley — Alertas de Dependabot de la app
 - Hecho: revisadas las 31 alertas abiertas, todas de dependencias transitivas de `mobile/package-lock.json`. `minimatch` sube de 11.0.9 a 11.0.19 (dentro de `^11`, solo lint). Las otras 30 no se pueden cerrar dentro del SDK 54 de Expo (ya en su última versión, 54.0.38): `tar`, `image-size` y `glob` solo se usan al compilar o probar; `css-what` y `decode-uri-component` van en la app pero sus versiones corregidas son solo ESM y rompen a `react-native-svg` y `expo-router`. Se aceptan hasta subir de SDK después de la entrega (D-74).
 - Evidencia: en `mobile/`, `lint`, `typecheck`, `format:check` y 200/200 pruebas en verde con el lockfile nuevo.
