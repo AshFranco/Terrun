@@ -14,6 +14,19 @@ Formato:
 
 ---
 
+## 2026-12-18 — Ashley — CTZ-94 Barrios en el backend: rey o reina, endpoints y muro (D-72)
+- Hecho: tablas `neighborhood` y `neighborhood_ruler`, `zone.neighborhood_id` y, en `zone_event`, `neighborhood_id` con `zone_h3` opcional (CHECK que separa eventos de zona y de barrio). La migración `AddNeighborhoodsAndRulers` carga los 6 barrios del GeoJSON de CTZ-93 (ids fijos UUID v5), crea su fila de corona y asigna las zonas existentes. Una zona nueva toma barrio, ciudad y país del barrio que contiene su centro.
+- Hecho: `NeighborhoodRulerLedger` recalcula la corona en la misma transacción que cambia el dueño de una zona (procesar, borrar y trabajo nocturno) con el juez del dominio: empate conserva (MT-20), por debajo de 3 zonas nadie la lleva (MT-19); `NightlyOwnershipJob` recalcula además todos los barrios. Eventos `ruler_gained`/`ruler_lost`, notificaciones `neighborhood_ruler_gained`/`_lost`, `ruler_gained` en el muro, `neighborhood` en `/zones/{h3}`, y `/zones/{h3}/events` sin coronas.
+- Hecho: endpoints `GET /neighborhoods?bbox=`, `GET /neighborhoods/{id}` (rey o reina, top 10, mis zonas y posición) y `GET /me/neighborhoods`; tipos de la app regenerados; LLD v1.37.
+- Evidencia: 10 pruebas nuevas en `NeighborhoodTests` (MT-19, MT-20, carga de los 6 barrios válidos y sin superposición, asignación de zonas, endpoints, 404, bbox inválido, muro y trabajo nocturno); casos a mano en `docs/qa/04-CASOS/MT-19.md` y `MT-20.md`. Suite completa: 521/521 en verde, `dotnet format` sin cambios y build Release sin advertencias; `typecheck` y `format:check` de la app en verde.
+- Decisiones: D-72.
+- Siguiente paso: PR a `development`; Rowlis arranca CTZ-42 (rankings por barrio) y Jorge/Rowlis CTZ-95 (capa y P-34). `POST /admin/neighborhoods/import` en #217.
+
+## 2026-12-18 — Ashley — CTZ-63 Primer APK `qa`
+- Hecho: build Android `qa` en EAS (build 2, `versionCode` 2, API de QA) desde la rama de PR #216, que es `development` al día más los perfiles.
+- Evidencia: build `9601e0c2-1708-4aa7-bc2e-3e867b736c5e` de la organización `terrun` en expo.dev, estado FINISHED. El enlace de instalación se comparte solo en el grupo del equipo.
+- Siguiente paso: que Rangelis lo instale y empiece a verificar lo mergeado (CTZ-28); falta instalarlo en los teléfonos de prueba para cerrar el criterio de CTZ-63.
+
 ## 2026-12-18 — Ashley — CTZ-63 Perfiles EAS `qa` y `prod` (D-71)
 - Hecho: `mobile/eas.json` suma los perfiles `qa` y `prod` (APK de Android de distribución interna, `EXPO_PUBLIC_API_URL` de cada ambiente, `autoIncrement` con `appVersionSource: remote`); `preview` se queda para la prueba del GPS (D-53). Procedimiento para compilar e instalar en `docs/06-PRODUCCION.md` §5; de paso, la nota de la primera liberación pasa de «pendiente» a hecha (14/12).
 - Evidencia: `eas config --profile qa|prod --platform android` válido con la cuenta de la organización `terrun` (paquete `com.terrun.app`, projectId `9ca8c8c5…`, API de QA y de producción respectivamente); `npm run format:check` en verde.

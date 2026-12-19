@@ -20,8 +20,8 @@ Detalle y criterios de cada historia: `docs/03-BACKLOG.md` y `docs/producto/crit
 Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a otros.
 
 ### Ashley — Scrum Master + Backend
-- 🔄 **CTZ-63** (S4, P0, con Jorge) Perfiles EAS `qa` y `prod` (APK interno contra la API de cada ambiente, D-71) e instalador para los teléfonos de prueba; procedimiento en `docs/06-PRODUCCION.md` §5. *La parte de Jorge (ícono, splash, marca D-58) está mergeada (PR #182). Falta compilar el primer APK `qa` y que alguien del equipo lo instale. **Bloquea la aceptación del P0 (CTZ-58) y las pruebas de campo de Jaime.***
-- ⬜ **CTZ-94** (S6, P1) Barrios en el backend. *Desbloqueada: Diana entregó los límites (CTZ-93, PR #171).*
+- 🔄 **CTZ-63** (S4, P0, con Jorge) Perfiles EAS `qa` y `prod` (APK interno contra la API de cada ambiente, D-71) e instalador para los teléfonos de prueba; procedimiento en `docs/06-PRODUCCION.md` §5. *La parte de Jorge (ícono, splash, marca D-58) está mergeada (PR #182). Primer APK `qa` compilado el 18/12 (build 2, desde la rama de PR #216); falta que alguien del equipo lo instale. **Bloquea la aceptación del P0 (CTZ-58) y las pruebas de campo de Jaime.***
+- 🔄 **CTZ-94** (S6, P1) Barrios en el backend (D-72, LLD v1.37): los 6 barrios por migración, zona asignada a su barrio, rey o reina (MT-19 y MT-20), `/neighborhoods?bbox=`, `/neighborhoods/{id}`, `/me/neighborhoods`, corona en el muro y avisos. *Rama `feat/CTZ-94-neighborhoods`; `POST /admin/neighborhoods/import` queda en #217. Desbloquea CTZ-42 (Rowlis) y CTZ-95 (Jorge y Rowlis).*
 - ⬜ Revisar los PR de backend de Rowlis: **CTZ-69** (#203 + #204, cambios pedidos el 17/12), **#211** (refresco de las llaves de Google) y **CTZ-42** cuando llegue.
 - ⬜ Pedir al front que atienda las **31 alertas de Dependabot** (24 altas, 6 medias y 1 baja), todas de `mobile/package-lock.json`.
 - 👀 **CTZ-77a** (S6, P1, D-70) Moderación mínima de actividades en revisión (issue #142): endpoints, auditoría, script `scripts/moderation/reviews.sh` y LLD v1.34. *Mergeada (PR #207), esperando la verificación de QA.*

@@ -29,3 +29,13 @@ internal sealed class ZoneEventListQueryValidator : AbstractValidator<ZoneEventL
         RuleFor(q => q.Limit).InclusiveBetween(1, ZoneEventListQuery.MaxLimit);
     }
 }
+
+internal sealed class NeighborhoodMapQueryValidator : AbstractValidator<NeighborhoodMapQuery>
+{
+    public NeighborhoodMapQueryValidator()
+    {
+        RuleFor(q => q.Bbox)
+            .Must(bbox => BoundingBox.TryParse(bbox, out _))
+            .WithMessage("bbox must be minLon,minLat,maxLon,maxLat in degrees, with min < max.");
+    }
+}
