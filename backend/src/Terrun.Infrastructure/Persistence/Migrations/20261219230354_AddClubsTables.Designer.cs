@@ -11,6 +11,7 @@ using Terrun.Domain.Activities;
 using Terrun.Domain.Clubs;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
+using Terrun.Domain.Leaderboards;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
@@ -23,7 +24,7 @@ using Terrun.Infrastructure.Persistence;
 namespace Terrun.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(TerrunDbContext))]
-    [Migration("20261216000643_AddClubsTables")]
+    [Migration("20261219230354_AddClubsTables")]
     partial class AddClubsTables
     {
         /// <inheritdoc />
@@ -43,9 +44,13 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "consent_method", new[] { "registration", "settings" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "device_platform", new[] { "android", "ios" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_metric", new[] { "distance_m", "xp", "zones_conquered", "zones_owned" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_period", new[] { "month", "week" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_scope", new[] { "global", "neighborhood" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "legal_document_type", new[] { "privacy", "terms" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "login_provider", new[] { "apple", "google" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "member_status", new[] { "active", "pending" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "neighborhood_source", new[] { "manual", "one", "osm" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "notification_type", new[] { "achievement", "challenge_completed", "challenge_new", "club", "comment", "follow_request", "kudos", "neighborhood_ruler_gained", "neighborhood_ruler_lost", "new_follower", "system", "zone_owned", "zone_stolen" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "record_type", new[] { "half_marathon", "km1", "km10", "km5", "longest", "marathon" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "review_status", new[] { "approved", "pending", "rejected" });
@@ -888,6 +893,75 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_verification_token_user_id_type");
 
                     b.ToTable("verification_token", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Leaderboards.LeaderboardSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<LeaderboardMetric>("Metric")
+                        .HasColumnType("leaderboard_metric")
+                        .HasColumnName("metric");
+
+                    b.Property<LeaderboardPeriod>("Period")
+                        .HasColumnType("leaderboard_period")
+                        .HasColumnName("period");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<int>("Rank")
+                        .HasColumnType("integer")
+                        .HasColumnName("rank");
+
+                    b.Property<LeaderboardScope>("Scope")
+                        .HasColumnType("leaderboard_scope")
+                        .HasColumnName("scope");
+
+                    b.Property<Guid?>("ScopeRef")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scope_ref");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_leaderboard_snapshot");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_leaderboard_snapshot_user_id");
+
+                    b.HasIndex("Period", "PeriodStart", "Metric", "Scope", "ScopeRef", "Rank")
+                        .HasDatabaseName("ix_leaderboard_snapshot_ranking");
+
+                    b.HasIndex("Period", "PeriodStart", "Metric", "Scope", "ScopeRef", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_leaderboard_snapshot_entry");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("Period", "PeriodStart", "Metric", "Scope", "ScopeRef", "UserId"), false);
+
+                    b.ToTable("leaderboard_snapshot", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_leaderboard_snapshot_rank", "rank > 0");
+                        });
                 });
 
             modelBuilder.Entity("Terrun.Domain.Moderation.ActivityReview", b =>
@@ -2398,6 +2472,118 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.ToTable("conquest", (string)null);
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Territory.Neighborhood", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<MultiPolygon>("Boundary")
+                        .IsRequired()
+                        .HasColumnType("geography (multipolygon, 4326)")
+                        .HasColumnName("boundary");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("country")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("citext")
+                        .HasColumnName("slug");
+
+                    b.Property<NeighborhoodSource>("Source")
+                        .HasColumnType("neighborhood_source")
+                        .HasColumnName("source");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_neighborhood");
+
+                    b.HasIndex("Boundary")
+                        .HasDatabaseName("ix_neighborhood_boundary");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Boundary"), "gist");
+
+                    b.HasIndex("Country", "City", "Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_neighborhood_country_city_slug");
+
+                    b.ToTable("neighborhood", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.NeighborhoodRuler", b =>
+                {
+                    b.Property<Guid>("NeighborhoodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("neighborhood_id");
+
+                    b.Property<DateTimeOffset>("RecalculatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recalculated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("RulerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ruler_id");
+
+                    b.Property<DateTimeOffset?>("RulerSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ruler_since");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("version");
+
+                    b.Property<int>("ZonesOwned")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("zones_owned");
+
+                    b.HasKey("NeighborhoodId")
+                        .HasName("pk_neighborhood_ruler");
+
+                    b.HasIndex("RulerId")
+                        .HasDatabaseName("ix_neighborhood_ruler_ruler_id");
+
+                    b.ToTable("neighborhood_ruler", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_neighborhood_ruler_zones_owned", "zones_owned >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Terrun.Domain.Territory.Zone", b =>
                 {
                     b.Property<long>("H3")
@@ -2426,6 +2612,10 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<Guid?>("NeighborhoodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("neighborhood_id");
+
                     b.Property<Polygon>("Polygon")
                         .IsRequired()
                         .HasColumnType("geography (polygon, 4326)")
@@ -2439,6 +2629,9 @@ namespace Terrun.Infrastructure.Persistence.Migrations
 
                     b.HasKey("H3")
                         .HasName("pk_zone");
+
+                    b.HasIndex("NeighborhoodId")
+                        .HasDatabaseName("ix_zone_neighborhood_id");
 
                     b.HasIndex("Polygon")
                         .HasDatabaseName("ix_zone_polygon");
@@ -2464,6 +2657,10 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("activity_id");
 
+                    b.Property<Guid?>("NeighborhoodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("neighborhood_id");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -2486,7 +2683,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.Property<long>("ZoneH3")
+                    b.Property<long?>("ZoneH3")
                         .HasColumnType("bigint")
                         .HasColumnName("zone_h3");
 
@@ -2499,7 +2696,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.HasIndex("OccurredAt")
                         .IsDescending()
                         .HasDatabaseName("ix_zone_event_feed_occurred_at")
-                        .HasFilter("type IN ('ownership_gained', 'stolen')");
+                        .HasFilter("type IN ('ownership_gained', 'stolen', 'ruler_gained')");
 
                     b.HasIndex("PreviousOwnerId")
                         .HasDatabaseName("ix_zone_event_previous_owner_id");
@@ -2507,11 +2704,18 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_zone_event_user_id");
 
+                    b.HasIndex("NeighborhoodId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_zone_event_neighborhood_id_occurred_at");
+
                     b.HasIndex("ZoneH3", "OccurredAt")
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_zone_event_zone_h3_occurred_at");
 
-                    b.ToTable("zone_event", (string)null);
+                    b.ToTable("zone_event", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_zone_event_subject", "CASE WHEN type IN ('ruler_gained', 'ruler_lost') THEN neighborhood_id IS NOT NULL ELSE zone_h3 IS NOT NULL AND neighborhood_id IS NULL END");
+                        });
                 });
 
             modelBuilder.Entity("Terrun.Domain.Territory.ZoneOwnership", b =>
@@ -2735,6 +2939,16 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_verification_token_app_user_user_id");
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Leaderboards.LeaderboardSnapshot", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_snapshot_app_user_user_id");
+                });
+
             modelBuilder.Entity("Terrun.Domain.Moderation.ActivityReview", b =>
                 {
                     b.HasOne("Terrun.Domain.Activities.Activity", null)
@@ -2951,6 +3165,31 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_conquest_zone_zone_h3");
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Territory.NeighborhoodRuler", b =>
+                {
+                    b.HasOne("Terrun.Domain.Territory.Neighborhood", null)
+                        .WithOne()
+                        .HasForeignKey("Terrun.Domain.Territory.NeighborhoodRuler", "NeighborhoodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_neighborhood_ruler_neighborhood_neighborhood_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RulerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_neighborhood_ruler_app_user_ruler_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Territory.Zone", b =>
+                {
+                    b.HasOne("Terrun.Domain.Territory.Neighborhood", null)
+                        .WithMany()
+                        .HasForeignKey("NeighborhoodId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_zone_neighborhood_neighborhood_id");
+                });
+
             modelBuilder.Entity("Terrun.Domain.Territory.ZoneEvent", b =>
                 {
                     b.HasOne("Terrun.Domain.Activities.Activity", null)
@@ -2958,6 +3197,12 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ActivityId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_zone_event_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Territory.Neighborhood", null)
+                        .WithMany()
+                        .HasForeignKey("NeighborhoodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_zone_event_neighborhood_neighborhood_id");
 
                     b.HasOne("Terrun.Domain.Identity.AppUser", null)
                         .WithMany()
@@ -2975,7 +3220,6 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ZoneH3")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_zone_event_zone_zone_h3");
                 });
 
