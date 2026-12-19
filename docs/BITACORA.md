@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-19 — Rowlis — CTZ-52 Refrescar llaves JWKS de Google ante un kid nuevo (#211)
+- Hecho: `GoogleIdTokenVerifier.VerifyAsync` detecta cuando un `idToken` firmado con `RS256` trae un `kid` ausente en las llaves cacheadas de Google, solicita `_configurationManager.RequestRefresh()` y reintenta una única vez con la configuración actualizada (respetando el intervalo de refresco del `ConfigurationManager` y sin refrescar nunca ante tokens `HS256`, sin `kid` o con `kid` ya conocido).
+- Evidencia: `GoogleIdTokenVerifierTests` 14/14 en verde, incluidas `VerifyAsync_RotatedKeyPublishedAfterInitialCache_RefreshesJwksAndAcceptsToken` y `VerifyAsync_UnknownKidStillMissingAfterRefresh_Throws401AfterSingleRefreshAndIgnoresNonRsa`; cierra #211.
+- Siguiente paso: revisión de Ashley para dejar el backend listo antes de configurar `Google__ClientIds` en producción y avanzar con `CTZ-56` (Google Sign-In en `P-03`).
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.

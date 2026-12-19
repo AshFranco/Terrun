@@ -1,7 +1,9 @@
+using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 using Terrun.Api.Modules.Identity.Services;
 using Terrun.Domain.Errors;
 
@@ -144,6 +146,79 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
         Assert.Contains("extra-id", options.ClientIds);
     }
 
+    [Fact]
+    public async Task VerifyAsync_RotatedKeyPublishedAfterInitialCache_RefreshesJwksAndAcceptsToken()
+    {
+        using var initialRsa = RSA.Create(2048);
+        using var rotatedRsa = RSA.Create(2048);
+        var initialKey = new RsaSecurityKey(initialRsa) { KeyId = "google-kid-initial" };
+        var rotatedKey = new RsaSecurityKey(rotatedRsa) { KeyId = "google-kid-rotated" };
+
+        var manager = new RotatableOidcConfigurationManager(initialKey);
+        var verifier = new GoogleIdTokenVerifier(
+            new GoogleAuthOptions { ClientIds = [GoogleTestKeyFixture.DefaultClientId] },
+            manager,
+            _clock,
+            NullLogger<GoogleIdTokenVerifier>.Instance);
+
+        // Warm the cached JWKS with the initial key
+        var firstToken = _keys.CreateIdToken(
+            "sub-initial",
+            "runner1@example.test",
+            _clock.GetUtcNow(),
+            overrideCredentials: new SigningCredentials(initialKey, SecurityAlgorithms.RsaSha256));
+        var firstClaims = await verifier.VerifyAsync(firstToken, Ct);
+        Assert.Equal("sub-initial", firstClaims.Subject);
+        Assert.Equal(0, manager.RefreshRequests);
+
+        // Google publishes a new key in JWKS, which only becomes visible once RequestRefresh() is called
+        manager.PublishNextKeyOnRefresh(rotatedKey);
+        var rotatedToken = _keys.CreateIdToken(
+            "sub-rotated",
+            "runner2@example.test",
+            _clock.GetUtcNow(),
+            overrideCredentials: new SigningCredentials(rotatedKey, SecurityAlgorithms.RsaSha256));
+
+        var rotatedClaims = await verifier.VerifyAsync(rotatedToken, Ct);
+
+        Assert.Equal("sub-rotated", rotatedClaims.Subject);
+        Assert.Equal("runner2@example.test", rotatedClaims.Email);
+        Assert.Equal(1, manager.RefreshRequests);
+        Assert.Equal(3, manager.GetConfigurationCalls);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_UnknownKidStillMissingAfterRefresh_Throws401AfterSingleRefreshAndIgnoresNonRsa()
+    {
+        using var initialRsa = RSA.Create(2048);
+        var initialKey = new RsaSecurityKey(initialRsa) { KeyId = "google-kid-initial" };
+        var manager = new RotatableOidcConfigurationManager(initialKey);
+        var verifier = new GoogleIdTokenVerifier(
+            new GoogleAuthOptions { ClientIds = [GoogleTestKeyFixture.DefaultClientId] },
+            manager,
+            _clock,
+            NullLogger<GoogleIdTokenVerifier>.Instance);
+
+        // Non-RS256 token (HS256 confusion attempt) never triggers a JWKS refresh
+        var hmacToken = _keys.CreateIdToken(
+            "sub-hmac",
+            "hmac@example.test",
+            _clock.GetUtcNow(),
+            overrideCredentials: GoogleTestKeyFixture.CreateHmacCredentials());
+        await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(hmacToken, Ct));
+        Assert.Equal(0, manager.RefreshRequests);
+
+        // Unknown RS256 kid refreshes once and fails closed with 401 INVALID_TOKEN when Google still does not publish it
+        var unknownRsaToken = _keys.CreateIdToken(
+            "sub-unknown",
+            "unknown@example.test",
+            _clock.GetUtcNow(),
+            overrideCredentials: GoogleTestKeyFixture.CreateDifferentRsaCredentials());
+        var exception = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(unknownRsaToken, Ct));
+        Assert.Equal(ErrorCodes.InvalidToken, exception.Code);
+        Assert.Equal(1, manager.RefreshRequests);
+    }
+
     private GoogleIdTokenVerifier CreateVerifier(IReadOnlyList<string> clientIds) =>
         new(
             new GoogleAuthOptions { ClientIds = clientIds },
@@ -158,6 +233,46 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
 
         public void RequestRefresh()
         {
+        }
+    }
+
+    private sealed class RotatableOidcConfigurationManager(SecurityKey initialKey) : IConfigurationManager<OpenIdConnectConfiguration>
+    {
+        private readonly List<SecurityKey> _activeKeys = [initialKey];
+        private SecurityKey? _pendingPublishedKey;
+        private bool _refreshRequested;
+
+        public int GetConfigurationCalls { get; private set; }
+
+        public int RefreshRequests { get; private set; }
+
+        public void PublishNextKeyOnRefresh(SecurityKey nextKey) => _pendingPublishedKey = nextKey;
+
+        public Task<OpenIdConnectConfiguration> GetConfigurationAsync(CancellationToken cancel)
+        {
+            GetConfigurationCalls++;
+            if (_refreshRequested)
+            {
+                _refreshRequested = false;
+                if (_pendingPublishedKey is not null && !_activeKeys.Contains(_pendingPublishedKey))
+                {
+                    _activeKeys.Add(_pendingPublishedKey);
+                }
+            }
+
+            var configuration = new OpenIdConnectConfiguration { Issuer = GoogleTestKeyFixture.DefaultIssuer };
+            foreach (var key in _activeKeys)
+            {
+                configuration.SigningKeys.Add(key);
+            }
+
+            return Task.FromResult(configuration);
+        }
+
+        public void RequestRefresh()
+        {
+            RefreshRequests++;
+            _refreshRequested = true;
         }
     }
 }

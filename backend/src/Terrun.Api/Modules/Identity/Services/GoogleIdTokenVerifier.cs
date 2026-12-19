@@ -55,34 +55,19 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
             throw new ServiceUnavailableException("Google Sign-In is not configured on this server.");
         }
 
-        OpenIdConnectConfiguration configuration;
-        try
+        var configuration = await LoadConfigurationAsync(cancellationToken);
+        var result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(configuration.SigningKeys));
+
+        // Issue #211: when Google rotates its JWKS signing keys, a valid RS256 token arrives with an unknown kid before the
+        // 12-hour automatic cache interval elapses. Request a refresh (throttled by ConfigurationManager.RefreshInterval)
+        // and retry once against the updated key set
+        if (!result.IsValid && ShouldRefreshSigningKeys(result, idToken, configuration.SigningKeys))
         {
-            configuration = await _configurationManager.GetConfigurationAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            _logger.LogWarning(exception, "Could not retrieve Google OIDC discovery metadata.");
-            throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
+            _configurationManager.RequestRefresh();
+            configuration = await LoadConfigurationAsync(cancellationToken);
+            result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(configuration.SigningKeys));
         }
 
-        var parameters = new TokenValidationParameters
-        {
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKeys = configuration.SigningKeys,
-            ValidateIssuer = true,
-            ValidIssuers = _validIssuers,
-            ValidateAudience = true,
-            ValidAudiences = _options.ClientIds,
-            ValidateLifetime = true,
-            RequireExpirationTime = true,
-            RequireSignedTokens = true,
-            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-            ClockSkew = _clockSkew,
-            LifetimeValidator = (notBefore, expires, _, _) => IsWithinLifetime(notBefore, expires),
-        };
-
-        var result = await _handler.ValidateTokenAsync(idToken, parameters);
         if (!result.IsValid)
         {
             throw InvalidToken();
@@ -107,6 +92,54 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
             email.Trim(),
             EmailVerified: true,
             string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim());
+    }
+
+    private async Task<OpenIdConnectConfiguration> LoadConfigurationAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _configurationManager.GetConfigurationAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(exception, "Could not retrieve Google OIDC discovery metadata.");
+            throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
+        }
+    }
+
+    private TokenValidationParameters BuildValidationParameters(ICollection<SecurityKey> signingKeys) =>
+        new()
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKeys = signingKeys,
+            ValidateIssuer = true,
+            ValidIssuers = _validIssuers,
+            ValidateAudience = true,
+            ValidAudiences = _options.ClientIds,
+            ValidateLifetime = true,
+            RequireExpirationTime = true,
+            RequireSignedTokens = true,
+            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+            ClockSkew = _clockSkew,
+            LifetimeValidator = (notBefore, expires, _, _) => IsWithinLifetime(notBefore, expires),
+        };
+
+    private bool ShouldRefreshSigningKeys(TokenValidationResult result, string idToken, ICollection<SecurityKey> cachedKeys)
+    {
+        if (!_handler.CanReadToken(idToken))
+        {
+            return false;
+        }
+
+        var jwt = _handler.ReadJsonWebToken(idToken);
+        if (!string.Equals(jwt.Alg, SecurityAlgorithms.RsaSha256, StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(jwt.Kid))
+        {
+            return false;
+        }
+
+        return result.Exception is SecurityTokenSignatureKeyNotFoundException
+            || !cachedKeys.Any(key => string.Equals(key.KeyId, jwt.Kid, StringComparison.Ordinal));
     }
 
     private bool IsWithinLifetime(DateTime? notBefore, DateTime? expires)
