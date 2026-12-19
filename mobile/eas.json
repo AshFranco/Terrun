@@ -12,6 +12,26 @@
       "env": {
         "EXPO_PUBLIC_ENABLE_GPS_PROBE": "true"
       }
+    },
+    "qa": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://terrun-api-qa.onrender.com"
+      }
+    },
+    "prod": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://terrun-api-prod.onrender.com"
+      }
     }
   }
 }

@@ -1,102 +1,105 @@
 # Estado actual del proyecto
 
-> **Sprint en curso: S3 — Territorio H3 y calibración antitrampas** · del sábado 28 de noviembre al viernes 4 de diciembre de 2026
-> **Weekly:** viernes 4 de diciembre · **Objetivo:** al terminar una carrera aparecen las zonas en progreso y conquistadas en el mapa y se validan en la calle los umbrales antitrampas
-> **Próximo hito de control:** Hito P0 completo (producción + instalador), viernes 11 de diciembre · **Congelamiento de código:** miércoles 6 de enero de 2027
-> **Última actualización:** 30/11/2026 — Ashley
+> **Sprint en curso: S6 — Barrios, logros, retos y rankings, y cierre del P0** · del sábado 19 al miércoles 23 de diciembre de 2026 (compromiso en `docs/sprints/S6.md`)
+> **Weekly:** miércoles 23 de diciembre (revisión de S5 y S6 y retrospectiva) · **Siguiente sprint:** S7 — Validación integral de P1 y preparación de pilotos, del 26 al 30 de diciembre
+> **Próximo hito de control:** Hito P0 completo (producción + instalador + aceptación de la Product Owner), **vencido el viernes 11 de diciembre**: producción liberada el 14/12 (D-60); faltan el tracker y la cola de subida (CTZ-33, CTZ-34 2/2), los permisos (CTZ-46), el mapa de zonas (CTZ-21, CTZ-43, CTZ-54), el instalador (CTZ-63) y la aceptación de Diana (CTZ-58) · **Congelamiento de código:** miércoles 6 de enero de 2027
+> **Última actualización:** 19/12/2026 — Ashley
 
 Tablero: [Terrun — Backlog y Sprints](https://github.com/users/AshFranco/projects/4) · columnas Pendiente / En curso / En revisión / Hecha.
 
 Leyenda: ⬜ pendiente · 🔄 en curso · 👀 en revisión o mergeado esperando la verificación de QA · ✅ hecha (mergeada y verificada por alguien distinto del autor) · ⛔ bloqueada (motivo) · ➡️ viene de un sprint anterior
 
-Detalle y criterios de cada historia: `docs/03-BACKLOG.md` y `docs/producto/criterios-S2-S3.md`. Compromiso y cierre de cada sprint: `docs/sprints/`. QA: https://terrun-api-qa.onrender.com (`/health`, `/swagger`; la primera llamada tarda ~1 min en despertar).
+Detalle y criterios de cada historia: `docs/03-BACKLOG.md` y `docs/producto/criterios-S2-S3.md`. Compromiso y cierre de cada sprint: `docs/sprints/`. QA: https://terrun-api-qa.onrender.com (`/health`, `/swagger`; la primera llamada tarda ~1 min en despertar). Producción: https://terrun-api-prod.onrender.com (sin Swagger).
 
 ## Situación en una línea
 
-**El backend del MVP está terminado y desplegado en QA** (cuenta, actividades, territorio, dominio, XP, logros, rachas, retos, muro y notificaciones). **La app no tiene todavía pantallas ni GPS**: el hito del 20/11 sigue sin cumplirse y lo de Jorge, Rowlis, Rangelis y Jaime viene atrasado desde S1.
+**El backend del MVP está terminado y en producción desde el 14/12** (D-60), y se le sumaron en S5 la moderación mínima (CTZ-77a), Google en el backend (CTZ-52) y las preferencias (CTZ-78). **La app ya tiene cuenta, perfil, historial, logros, retos, preferencias y el resumen P-09, pero todavía no registra carreras ni muestra el mapa**: la ruta crítica del P0 sigue siendo el tracker con SQLite (CTZ-33, #191), la cola de subida (CTZ-34 2/2), los permisos (CTZ-46, #206) y el mapa de zonas (CTZ-21, CTZ-43, CTZ-44). **QA no ha verificado ninguna historia mergeada** salvo la prueba de GPS de CTZ-20. El S5 cerró el 18/12 por fecha, sin weekly (3 de 9); **el S6 pone primero el P0 vencido** y la revisión de S5 y S6 se hace el miércoles 23.
 
 ## Tareas por persona
 
 Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a otros.
 
 ### Ashley — Scrum Master + Backend
-- 👀 **CTZ-40** (S3) Motor de territorio y conquista 5/7 (D-40). *Mergeado (PR #149) y verificado en QA por Ashley; falta CTZ-48 (Rangelis).*
-- 👀 **CTZ-41** (S3) `/zones?bbox=`, `/zones/{h3}` (con las 7 sub-celdas), `/me/territory`, `/me/conquests` (D-41). *Mergeado (PR #150) y verificado en QA por Ashley.*
+- 🔄 **CTZ-63** (S4, P0, con Jorge) Perfiles EAS `qa` y `prod` (APK interno contra la API de cada ambiente, D-71) e instalador para los teléfonos de prueba; procedimiento en `docs/06-PRODUCCION.md` §5. *La parte de Jorge (ícono, splash, marca D-58) está mergeada (PR #182). Primer APK `qa` compilado el 18/12 (build 2, desde la rama de PR #216); falta que alguien del equipo lo instale. **Bloquea la aceptación del P0 (CTZ-58) y las pruebas de campo de Jaime.***
+- 👀 **CTZ-94** (S6, P1) Barrios en el backend (D-72, LLD v1.37): los 6 barrios por migración, zona asignada a su barrio, rey o reina (MT-19 y MT-20), `/neighborhoods?bbox=`, `/neighborhoods/{id}`, `/me/neighborhoods`, corona en el muro y avisos. *Mergeada (PR #218, cierra #80) y probada en QA por Ashley el 18/12 (los 6 barrios en `/neighborhoods`); falta la verificación de QA. Desbloquea CTZ-42 (Rowlis) y CTZ-95 (Jorge y Rowlis).*
+- ⬜ Revisar los PR de backend de Rowlis: **CTZ-69** (#203 + #204, cambios pedidos el 17/12), **#211** (refresco de las llaves de Google) revisados de nuevo el 19/12: sin cambios desde la revisión y ahora con conflictos con `development` (la migración debe regenerarse después de la de barrios).
+- 👀 **CTZ-42** (S6, P1) Rankings individuales y por barrio (D-78, LLD v1.43): `/leaderboards`, `/leaderboards/history` y `LeaderboardSnapshotJob`. Desbloquea CTZ-45 (Jorge). *Mergeada (PR #232), espera QA.*
+- 👀 **Retos y logros desde la administración** (P1 del LLD, D-77): `/admin/challenges`, `/admin/achievements` y `scripts/admin/challenges.sh`; destraba CTZ-73 (Diana). *Mergeada (PR #231), espera QA.*
+- 👀 **Parámetros desde la administración** (P0 del LLD, D-76): `GET /admin/settings`, `PUT /admin/settings/{key}` y `scripts/admin/settings.sh`. *Mergeada (PR #230), espera QA.*
+- 👀 **#217** (P1) Importar o corregir límites de barrios (D-75, LLD v1.40): `POST /admin/neighborhoods/import` y `scripts/admin/import-neighborhoods.sh`, con reasignación de zonas y coronas. *Mergeada (PR #229), espera QA: importar en QA el GeoJSON de CTZ-94 (debe dar 6 `unchanged`).*
+- 👀 **#219** (P1) Borrar una cuenta a pedido en producción (la Política de Privacidad promete 24 h; D-73, LLD v1.39): `POST /admin/account-deletions`, `AccountDeletionJob` y `scripts/admin/delete-account.sh` (`06-PRODUCCION.md` §6). *Mergeada (PR #223) y probada en QA por Ashley el 18/12 con el script: bloqueo inmediato (token, renovación e inicio de sesión en 401) y purga por el trabajo horario (cuenta anonimizada, consentimientos y auditoría conservados). Cuenta `admin` de producción creada (`@terrunadmin`); el endpoint llega a producción con la próxima liberación a `main`. Los buzones `privacidad@` y `soporte@` ya existen como Grupos de Google (18/12). Falta que Diana diga quién responde los pedidos de privacidad y si `DELETE /me` sube a P1.* **#220** Distancia oficial contra rutas medidas (RNF-01), con Jaime.
+- 👀 **Dependabot de la app** (D-74): `minimatch` corregido (PR #227, mergeado); las otras 30 alertas (todas transitivas del SDK 54 de Expo) se aceptan hasta subir de SDK después de la entrega.
+- 👀 **CTZ-77a** (S6, P1, D-70) Moderación mínima de actividades en revisión (issue #142): endpoints, auditoría, script `scripts/moderation/reviews.sh` y LLD v1.34. *Mergeada (PR #207), esperando la verificación de QA.*
+- 👀 **CTZ-53** (S4, P0) Producción (D-51): `terrun-api-prod` sobre Neon `terrun-prod`, R2 `terrun-photos` y Resend. **Primera liberación a `main` hecha el 14/12** (PR #189, D-60, respaldo de Neon `pre-release-20261214`). *Falta la verificación de QA.*
+- 👀 **CTZ-40** y **CTZ-41** (S3) Motor de territorio y endpoints de zonas (PR #149 y #150). *Verificadas en QA por Ashley; falta CTZ-48 (Rangelis).*
 - 👀 Adelantadas de S4 a S6, mergeadas y verificadas en QA por Ashley: **CTZ-50** dominio de 30 días y robos (PR #152), **CTZ-51** XP y niveles (PR #153), **CTZ-62** notificaciones (PR #154), **CTZ-61** muro (PR #155), **CTZ-70** logros, rachas y retos (PR #156).
-- 👀 Mergeadas en S1 y S2, esperando la verificación de QA: **CTZ-13**, **CTZ-14**, **CTZ-16**, **CTZ-106**, **CTZ-19** (con Rowlis), **CTZ-30**, **CTZ-104**, **CTZ-31a**, **CTZ-31b**, **CTZ-32**.
-- ⛔ **CTZ-94** (S6) Barrios. *Bloqueada por CTZ-93 (Diana): faltan los límites de los 6 barrios.*
-- 👀 **CTZ-105** Foto de perfil (PR #159, D-50): **funcionando en QA con R2** (bucket `terrun-photos-qa`, acceso público por r2.dev); subida real verificada el 30/11. Falta la verificación de QA. La necesita CTZ-24.
-- 👀 **CTZ-53** (S4) Producción (D-51): `terrun-api-prod` en línea (https://terrun-api-prod.onrender.com, `Healthy`) sobre el proyecto de Neon `terrun-prod`; bucket R2 `terrun-photos`; procedimiento en `docs/06-PRODUCCION.md`. R2 y correo (Resend) cargados. *Falta solo la primera liberación de `development` a `main` (D-27).*
-- 🔄 **CTZ-63** (S4, con Jorge) Perfiles EAS e instalador. *Depende de que la app exista.* Parte de Jorge: ícono, ícono adaptativo, favicon y splash en `mobile/assets/` y `app.json`, con la marca en `docs/producto/marca/` (D-58, aprobada por Diana el 14/12). PR #182 en revisión. Faltan los perfiles `qa` y `prod` (Ashley).
-- ✅ **Resend** configurado en QA y producción: dominio `terrun-info.com` verificado (DKIM, SPF en `send`, DMARC `p=none`), envío por `smtp.resend.com:2587` desde `no-reply@terrun-info.com`.
-- 👀 **CTZ-77a** (S6, P1, D-70) Moderación mínima de actividades en revisión (issue #142): endpoints, auditoría, script `scripts/moderation/reviews.sh` y LLD v1.34 hechos en `feat/CTZ-77a-activity-review-moderation`; 480 pruebas de backend en verde. *En revisión (PR #207, Closes #142).*
-- ⬜ Revisar los PR de backend de Rowlis: **CTZ-15**, **CTZ-52**, **CTZ-69**, **CTZ-42**.
-- ✅ Check `mobile` obligatorio en `development` y `main` (D-49). ⬜ Pedir al front que atienda las 10 alertas de Dependabot (todas de `mobile/package-lock.json`).
+- 👀 Mergeadas en S1 y S2, esperando la verificación de QA: **CTZ-13**, **CTZ-14**, **CTZ-16**, **CTZ-106**, **CTZ-19** (con Rowlis), **CTZ-30**, **CTZ-104**, **CTZ-31a**, **CTZ-31b**, **CTZ-32** y **CTZ-105** (foto de perfil en R2).
+- ✅ Resend en QA y producción (`no-reply@terrun-info.com`) y check `mobile` obligatorio en `development` y `main` (D-49).
 
 ### Diana — Product Owner
-- 👀 **CTZ-93** (S3) Límites de los 6 barrios en GeoJSON en `docs/producto/barrios/barrios-santo-domingo.geojson` (validado visualmente en `geojson.io`). *En revisión; desbloquea CTZ-94.*
-- ⬜ **CTZ-47** (S3) Demo interna con corredores y calibración de parámetros del motor. *Necesita la app.*
-- ✅ Decisiones de producto aprobadas (30/11/2026): muro de la comunidad (D-46), retos recurrentes (D-47), sistema de diseño D-52 (marca aprobada el 26/11/2026; puntos 8–11 aprobados el 30/11/2026) y ajuste de CTZ-20 a build `preview` y 1 hora (D-53).
-- ✅ CTZ-25, CTZ-26, CTZ-27 y CTZ-37 (catálogo de logros y retos, ya cargado en el backend).
+- ⬜ **CTZ-58** (S4, P0) Aceptación del Hito P0 con acta en `docs/sprints/S4.md`. *Necesita la app instalable (CTZ-63) con tracker y mapa.* La parte de la cuenta de Apple ya está decidida: no hay cuenta en la etapa académica (D-63) y **CTZ-20b se cerró como «No aplica»** (#79).
+- ⬜ **CTZ-47** (S3) Demo interna con corredores y calibración de parámetros del motor. *Necesita la app; incluye la limpieza del ruido del GPS caminando (la prueba del 13/12 dio 6,26 km para unos 4,3 km reales).*
+- ⬜ Decidir **#219** (borrado de cuenta antes de los pilotos y quién atiende privacidad@terrun-info.com) y agregar la historia de backend social que pide **#221** (P2).
+- ⬜ Revisar los textos de #206 (P-06) y confirmar si se quita la tarjeta de notificaciones.
+- ✅ **CTZ-93** Límites de los 6 barrios (PR #171, issue #55 cerrado el 15/12). ✅ Decisiones D-63 a D-66 (PR #195): sin cuenta de Apple, preferencias en P1, el restablecimiento verifica el correo y el nombre «Terrun» se mantiene.
+- ✅ CTZ-25, CTZ-26, CTZ-27, CTZ-37 y las decisiones D-46, D-47, D-52 y D-53.
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- ✅ **CTZ-20** Prueba de concepto del GPS en segundo plano (Android, 1 hora con la pantalla bloqueada, D-53). **Cumple RNF-02** (D-61): prueba de Rangelis del 13/12 en un Samsung Galaxy A14 5G, 65 min sin errores, batería del 95 % al 90 %. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`. *Desbloquea CTZ-33 y CTZ-34; CTZ-29 sigue con más teléfonos.*
-- ➡️ ⬜ **CTZ-09** Configuración de `expo-location` + `TaskManager` y MapLibre, con Rowlis.
-- ➡️ ⬜ **CTZ-33** (S2) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano.
-- ➡️ ⬜ **CTZ-34** (S2) Cola de subida con reintentos y P-09 (el backend devuelve `xpEarned`, `newZones` y el territorio de la actividad).
-- ➡️ ⬜ **CTZ-21** Mapa base MapLibre.
-- ⬜ **CTZ-43** (S3) Capa de hexágonos en P-07 (`/zones?bbox=` listo).
-- 🔄 **CTZ-44** (S3) P-13 detalle de zona (`/zones/{h3}` trae las 7 sub-celdas dibujables). *Wireframe de P-13 en `docs/producto/wireframes/` para revisión de Diana y Ashley (2 puntos abiertos); después, el PR de `react-native-svg` y la pantalla. La parte de P-09 espera al tracker (CTZ-33).*
-- ⬜ **CTZ-46** (S3, con Rowlis) P-06 permisos y onboarding.
-- ➡️ 👀 **CTZ-10** Sistema de diseño y wireframes P-01 a P-09 (D-52). *En revisión (PR #160): tokens, botón, tarjeta y campo de texto; los wireframes van por pantalla.*
-- ➡️ ⬜ **CTZ-35** (S2, con Rowlis) P-10, P-11 y P-12.
+- 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *PR #191 (`expo-sqlite`, D-68, que entra en `DECISIONES.md` con ese PR) con conflictos. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.* Los parámetros de auto-pausa ya salen de `/settings/public` (PR #193).
+- ⬜ **CTZ-21** Mapa base MapLibre y **CTZ-43** (S3) capa de hexágonos en P-07 (`/zones?bbox=` listo).
+- 🔄 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla está en el borrador #181, con conflictos (su decisión de diseño entra como D-69, reservada para Jorge). #185 (CTZ-65 de Rowlis) espera a #181.*
+- ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62).
+- ⬜ **CTZ-09** MapLibre en la app (con Rowlis); `expo-location` y `TaskManager` ya entraron con CTZ-20.
+- ⬜ Pendientes del front: enchufar el mapa de la ruta en P-11 (hueco `activity-route-map-slot` de CTZ-35), la voz por kilómetro de **CTZ-78** (`RF-15`, issue #75), **CTZ-55** token push en P-06, **CTZ-64** push en la app y **CTZ-71** pantallas de clubes (espera CTZ-69).
+- 👀 **CTZ-10** Sistema de diseño (D-52): tokens y componentes (PR #160) y fuente Saira (PR #190, D-67) mergeados.
+- ✅ **CTZ-20** GPS en segundo plano en Android: cumple RNF-02 (D-61), 65 min sin errores en un Samsung Galaxy A14 5G. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 
 ### Rowlis — Front y apoyo puntual en Backend
-- 👀 **CTZ-22** Navegación `(auth)`/`(tabs)`, cliente API tipado y sesión en `SecureStore` con refresh *single-flight*. *En revisión (PR #167, D-54, issue #29).* **Bloquea todas sus pantallas.**
-- 👀 **CTZ-23** Pantallas P-01 a P-04 (bienvenida, registro con términos/privacidad vigentes, login y verificar correo contra QA). *En revisión (PR #168, issue #30).*
-- 👀 **CTZ-24** Pantalla P-17 perfil propio y foto en R2 redimensionada en el teléfono a `512 × 512 px` JPEG (~100–200 KB). *En revisión (PR #170, D-55, issue #32).*
-- 👀 **CTZ-36** (S2) Pantalla P-15 mi perfil con estadísticas acumuladas, territorio y comparativa por semana, mes y año. *En revisión (issue #45).*
-- 👀 **CTZ-35** (S2, con Jorge) P-10 historial con filtros y paginación, P-11 detalle con métricas y *splits* y P-12 editar o eliminar actividad. *En revisión (D-57, issue #44). Falta que Jorge enchufe el mapa de la ruta en P-11 (hueco `activity-route-map-slot`).*
-- 👀 **CTZ-15** (P1, backend) Recuperar y restablecer contraseña por correo (`POST /auth/forgot-password` y `POST /auth/reset-password`, tipos OpenAPI regenerados). *En revisión (PR #179, D-26, issue #22, revisa Ashley).*
-- 👀 **CTZ-23b** (P1) Pantalla P-05 recuperar y restablecer contraseña por correo (`(auth)/forgot-password`) enlazada desde P-03. *En revisión (issue #31).*
-- 👀 **CTZ-57** (S4, P1) Nivel y barra de progreso de XP en P-15 (`GET /me/xp`) y componente `XpProgressBar` reutilizable para P-09. *En revisión (issue #67; P-09 queda listo para enchufarse cuando Jorge cierre CTZ-34).*
-- 👀 **CTZ-65** (S5, P1) Pantallas P-14 muro de actividad (`RF-09`) y P-27 bandeja de notificaciones (`RF-10`) con paginación por cursor, contador de no leídas, marcar individual/todas como leídas y validación estricta de IDs y destinos de notificación. *En revisión (issue #77).*
-- 👀 **CTZ-72** (S6, P1) Pantallas P-24 logros y racha (`RF-25`) y P-25/P-26 retos deportivos (`RF-26`) divididas en 3 PRs pequeños (#196 API/caché, #197 P-24 y PR P-25/P-26). *En revisión (issue #85).*
-- ✅ CTZ-08 (esqueleto de la app); 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146), esperando la verificación de QA.
+- 🔄 **CTZ-46** (S3, P0) P-06 permisos y onboarding. *Cambios pedidos en PR #206 (permiso de segundo plano que D-53 no declara, tarjeta de notificaciones y textos de Diana); además tiene conflictos.*
+- 🔄 **CTZ-34** (S2, P0) P-09 mergeado (PR #210, 17/12). *Falta el PR 2/2: cola de subida con reintentos (`RF-16`) sobre CTZ-33, con las 2 sugerencias de la revisión de #210 (límite al sondeo y ocultar la tarjeta de territorio si la actividad no está `processed`).*
+- 🔄 **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204). *Cambios pedidos el 17/12: el expulsado vuelve a entrar con el código de invitación, y faltan `club.invite_code` y `POST /clubs/join` en el LLD. Entran juntos; cambiar la base de #204 antes de borrar la rama de #203.*
+- ⬜ **#211** Refrescar las llaves de Google cuando cambian. *Hay que resolverlo antes de configurar `Google__ClientIds` en producción.* Después, **CTZ-56** Google Sign-In en P-03.
+- 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones (PR #185, aprobado). *Espera a #181 (Jorge), que trae la ruta `/zone/[h3]`.*
+- ⬜ La pantalla de **CTZ-95** (P-34); CTZ-94 ya está mergeada. *CTZ-42 pasó a Ashley (D-78).*
+- 👀 Mergeadas, esperando la verificación de QA: **CTZ-22** navegación y sesión (PR #167), **CTZ-23** P-01 a P-04 (PR #168), **CTZ-24** P-17 perfil y foto (PR #170), **CTZ-36** P-15 (PR #172), **CTZ-15** recuperar contraseña (PR #179 y #209, D-65), **CTZ-23b** P-05 (PR #180), **CTZ-35** P-10/P-11/P-12 (PR #178), **CTZ-57** XP en P-15 (PR #184), **CTZ-72** P-24/P-25/P-26 (PR #196, #197 y #198), **CTZ-52** `POST /auth/google` (PR #205) y **CTZ-78** `PUT /me/preferences` y P-30 (PR #199 y #200).
+- 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146). ✅ CTZ-08 esqueleto de la app.
 
 ### Rangelis — QA
-- ➡️ ⬜ **CTZ-28** Casos de M1/M2 y colección de API contra QA. **Hay 18 historias de backend mergeadas esperando verificación**: sin ella no pasan a ✅.
-- ⬜ **CTZ-38** (S2) Pruebas de API de actividades.
-- ⬜ **CTZ-48** (S3) Verificar a mano los casos MT del motor (`docs/qa/04-CASOS/`: MT-01 a MT-08, MT-10 a MT-15, MT-17, MT-18 y MT-21).
-- ➡️ ⬜ **CTZ-11** Plan de pruebas v1.
+- ⬜ **CTZ-28** Casos de M1/M2 y colección de API contra QA. **Hay más de 30 historias mergeadas esperando verificación** (backend y pantallas): sin ella no pasan a ✅. Para empezar por el backend del S6: `scripts/qa/smoke-s6.sh` comprueba en QA CTZ-94, #219 y CTZ-77a con una cuenta descartable (13 verificaciones, sin cuenta admin).
+- ⬜ **CTZ-38** (S2) Pruebas de API de actividades y **CTZ-48** (S3) casos MT del motor a mano (`docs/qa/04-CASOS/`).
+- ⬜ **CTZ-59** (S4, P0) Regresión completa del P0 cuando haya instalador. ⬜ **CTZ-11** Plan de pruebas v1.
+- ✅ Prueba de 1 hora de CTZ-20 (13/12), que cerró la historia.
 
 ### Jaime — QA
-- ➡️ ⬜ **CTZ-12** Plan de pruebas de campo e inventario de teléfonos.
-- ➡️ ⬜ **CTZ-29** Prueba de campo de CTZ-20 en Android. *Depende de CTZ-20 (Jorge).*
-- ⬜ **CTZ-39** (S2), **CTZ-49** y **CTZ-82** (S3) Pruebas de campo de precisión, conquista real y antitrampas. *Dependen de la app.*
+- ⬜ **CTZ-12** Plan de pruebas de campo e inventario de teléfonos, con 2 o 3 rutas medidas para **#220** (RNF-01: la distancia oficial caminando salió inflada en la prueba del 13/12).
+- ⬜ **CTZ-29** Campo de CTZ-20 en más teléfonos Android.
+- ⬜ **CTZ-39**, **CTZ-49**, **CTZ-82**, **CTZ-60** y **CTZ-68** Pruebas de campo de precisión, conquista, antitrampas, robo entre 2 usuarios y voz/push. *Dependen del tracker (CTZ-33) y del instalador (CTZ-63).*
 
 ## Bloqueos abiertos
 
 | Desde | Bloqueo | Afecta a | Responsable de resolverlo |
 |---|---|---|---|
-| 20/11 | Sin GPS en segundo plano probado (CTZ-20) | Jorge (CTZ-33), Jaime (CTZ-29, CTZ-39, CTZ-49, CTZ-82), demo de Diana (CTZ-47) | Jorge |
-| 20/11 | Sin navegación ni sesión en la app (CTZ-22) | Todas las pantallas de Rowlis y Jorge | Rowlis |
-| 30/11 | Sin límites de barrios (CTZ-93) | CTZ-94 (Ashley), CTZ-95 (Jorge y Rowlis) | Diana |
+| 20/11 | Sin tracker ni cola de subida (CTZ-33 #191, CTZ-34 2/2) | CTZ-78 voz, demo de Diana (CTZ-47), aceptación del P0 (CTZ-58), todas las pruebas de campo de Jaime | Jorge, luego Rowlis |
+| 03/12 | Sin mapa de zonas (CTZ-21, CTZ-43, #181) | CTZ-44, CTZ-54, CTZ-65 (#185), CTZ-95, CTZ-49 | Jorge |
+| 30/11 | Sin instalador EAS (perfiles `qa` y `prod` de CTZ-63) | CTZ-58, CTZ-59, CTZ-60, CTZ-68 | Ashley |
+| 20/11 | Sin verificación de QA de lo mergeado | Que cualquier historia pase a ✅ | Rangelis |
+| 17/12 | Llaves de Google fijas (#211) | Activar Google en producción (CTZ-52, CTZ-56) | Rowlis |
 
-## Avance del sprint S3
+Resueltos: GPS en segundo plano (CTZ-20, 14/12), navegación y sesión (CTZ-22, 02/12) y límites de barrios (CTZ-93, 02/12).
 
-Historias comprometidas en S3 (las adelantadas de sprints futuros se cuentan aparte).
+## Avance del sprint S6
 
-| Persona | Hechas o mergeadas | Total S3 |
-|---|---|---|
-| Ashley | 2 (CTZ-40, CTZ-41) + 5 adelantadas | 2 |
-| Diana | 0 | 2 (CTZ-47, CTZ-93) |
-| Jorge | 0 | 3 (CTZ-43, CTZ-44, CTZ-46) |
-| Rowlis | 0 | 1 (CTZ-46) |
-| Rangelis | 0 | 1 (CTZ-48) |
-| Jaime | 0 | 2 (CTZ-49, CTZ-82) |
-| **Equipo** | **2** | **10** |
+Compromiso completo en `docs/sprints/S6.md`. El S5 cerró por fecha con 3 de 9 historias (`docs/sprints/S5.md`); lo no terminado pasó al S6.
 
-## Próximo sprint (S4 — 5 al 11 de diciembre)
+| Persona | P0 que arrastra | Del S6 | Hechas o mergeadas al 19/12 |
+|---|---|---|---|
+| Ashley | CTZ-63 (falta instalar el APK) | CTZ-94, CTZ-70, CTZ-77a, CTZ-42 (D-78) | 7 mergeadas (CTZ-94, CTZ-70, CTZ-77a, CTZ-42, #217, parámetros, retos y logros), esperan QA |
+| Jorge | CTZ-33, CTZ-21, CTZ-43, CTZ-44, CTZ-54 | CTZ-95 (mapa), CTZ-45 | 0 |
+| Rowlis | CTZ-34 2/2, CTZ-46 | CTZ-72, CTZ-95 (pantalla) | 1 mergeada (CTZ-72), espera QA |
+| Diana | CTZ-58 | — | 0 |
+| Rangelis | CTZ-28, CTZ-59 | — | 0 |
+| Jaime | CTZ-12 (#220) | — | 0 |
 
-Hito P0 completo: producción, instalador EAS y aceptación de la Product Owner (ver `docs/03-BACKLOG.md`, sección S4). Del backend de S4 ya están hechas CTZ-50 y CTZ-51; quedan CTZ-53 (producción) y CTZ-63 (EAS).
+## Próximo sprint (S7 — 26 al 30 de diciembre)
+
+Validación integral de P1 sin alcance nuevo antes del congelamiento del 6 de enero (`docs/03-BACKLOG.md`). Si el P0 no cierra en el S6, el S7 empieza por él.

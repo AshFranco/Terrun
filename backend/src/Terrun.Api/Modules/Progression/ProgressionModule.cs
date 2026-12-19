@@ -17,6 +17,7 @@ public static class ProgressionModule
         services.AddScoped<AchievementQueryService>();
         services.AddScoped<ChallengeProgressService>();
         services.AddScoped<ChallengeService>();
+        services.AddScoped<AdminCatalogService>();
         services.AddScoped<IScheduledJob, StreakJob>();
         services.AddScoped<IScheduledJob, ChallengeCloseJob>();
 
