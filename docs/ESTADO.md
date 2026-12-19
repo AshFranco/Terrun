@@ -1,9 +1,9 @@
 # Estado actual del proyecto
 
-> **Sprint en curso: S5 — Muro con privacidad, notificaciones, voz y clubes** · del sábado 12 al viernes 18 de diciembre de 2026 · **cierra hoy**
-> **Weekly:** viernes 18 de diciembre · **Siguiente sprint:** S6 — Barrios, logros, retos y rankings, del sábado 19 al miércoles 23 de diciembre (weekly el miércoles 23)
+> **Sprint en curso: S6 — Barrios, logros, retos y rankings, y cierre del P0** · del sábado 19 al miércoles 23 de diciembre de 2026 (compromiso en `docs/sprints/S6.md`)
+> **Weekly:** miércoles 23 de diciembre (revisión de S5 y S6 y retrospectiva) · **Siguiente sprint:** S7 — Validación integral de P1 y preparación de pilotos, del 26 al 30 de diciembre
 > **Próximo hito de control:** Hito P0 completo (producción + instalador + aceptación de la Product Owner), **vencido el viernes 11 de diciembre**: producción liberada el 14/12 (D-60); faltan el tracker y la cola de subida (CTZ-33, CTZ-34 2/2), los permisos (CTZ-46), el mapa de zonas (CTZ-21, CTZ-43, CTZ-54), el instalador (CTZ-63) y la aceptación de Diana (CTZ-58) · **Congelamiento de código:** miércoles 6 de enero de 2027
-> **Última actualización:** 18/12/2026 — Ashley
+> **Última actualización:** 19/12/2026 — Ashley
 
 Tablero: [Terrun — Backlog y Sprints](https://github.com/users/AshFranco/projects/4) · columnas Pendiente / En curso / En revisión / Hecha.
 
@@ -13,7 +13,7 @@ Detalle y criterios de cada historia: `docs/03-BACKLOG.md` y `docs/producto/crit
 
 ## Situación en una línea
 
-**El backend del MVP está terminado y en producción desde el 14/12** (D-60), y se le sumaron en S5 la moderación mínima (CTZ-77a), Google en el backend (CTZ-52) y las preferencias (CTZ-78). **La app ya tiene cuenta, perfil, historial, logros, retos, preferencias y el resumen P-09, pero todavía no registra carreras ni muestra el mapa**: la ruta crítica del P0 sigue siendo el tracker con SQLite (CTZ-33, #191), la cola de subida (CTZ-34 2/2), los permisos (CTZ-46, #206) y el mapa de zonas (CTZ-21, CTZ-43, CTZ-44). **QA no ha verificado ninguna historia mergeada** salvo la prueba de GPS de CTZ-20.
+**El backend del MVP está terminado y en producción desde el 14/12** (D-60), y se le sumaron en S5 la moderación mínima (CTZ-77a), Google en el backend (CTZ-52) y las preferencias (CTZ-78). **La app ya tiene cuenta, perfil, historial, logros, retos, preferencias y el resumen P-09, pero todavía no registra carreras ni muestra el mapa**: la ruta crítica del P0 sigue siendo el tracker con SQLite (CTZ-33, #191), la cola de subida (CTZ-34 2/2), los permisos (CTZ-46, #206) y el mapa de zonas (CTZ-21, CTZ-43, CTZ-44). **QA no ha verificado ninguna historia mergeada** salvo la prueba de GPS de CTZ-20. El S5 cerró el 18/12 por fecha, sin weekly (3 de 9); **el S6 pone primero el P0 vencido** y la revisión de S5 y S6 se hace el miércoles 23.
 
 ## Tareas por persona
 
@@ -83,21 +83,19 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 
 Resueltos: GPS en segundo plano (CTZ-20, 14/12), navegación y sesión (CTZ-22, 02/12) y límites de barrios (CTZ-93, 02/12).
 
-## Avance del sprint S5
+## Avance del sprint S6
 
-Historias comprometidas en S5 (detalle en `docs/sprints/S5.md`).
+Compromiso completo en `docs/sprints/S6.md`. El S5 cerró por fecha con 3 de 9 historias (`docs/sprints/S5.md`); lo no terminado pasó al S6.
 
-| Persona | Hechas o mergeadas | Total S5 |
-|---|---|---|
-| Ashley | 2 (CTZ-61, CTZ-62, adelantadas el 30/11) | 2 |
-| Rowlis | 1 en parte (CTZ-78: endpoint y P-30) + CTZ-65 aprobada | 3 (CTZ-69, CTZ-78, CTZ-65) |
-| Jorge | 0 | 3 (CTZ-64, CTZ-78 voz, CTZ-71) |
-| Jaime | 0 | 1 (CTZ-68) |
-| Jorge + Jaime | CTZ-20b cerrada como «No aplica» (D-63) | 1 |
-| **Equipo** | **3 de 9** (2 mergeadas + 1 cerrada sin aplicar) | **9** |
+| Persona | P0 que arrastra | Del S6 | Hechas o mergeadas al 19/12 |
+|---|---|---|---|
+| Ashley | CTZ-63 (falta instalar el APK) | CTZ-94, CTZ-70, CTZ-77a | 3 mergeadas, esperan QA |
+| Jorge | CTZ-33, CTZ-21, CTZ-43, CTZ-44, CTZ-54 | CTZ-95 (mapa), CTZ-45 | 0 |
+| Rowlis | CTZ-34 2/2, CTZ-46 | CTZ-72, CTZ-42, CTZ-95 (pantalla) | 1 mergeada (CTZ-72), espera QA |
+| Diana | CTZ-58 | — | 0 |
+| Rangelis | CTZ-28, CTZ-59 | — | 0 |
+| Jaime | CTZ-12 (#220) | — | 0 |
 
-Fuera del compromiso, en S5 entraron también CTZ-52, CTZ-15 (D-65), CTZ-72, CTZ-57, CTZ-34 1/2, CTZ-77a, la marca de CTZ-63 y la primera liberación a producción (CTZ-53).
+## Próximo sprint (S7 — 26 al 30 de diciembre)
 
-## Próximo sprint (S6 — 19 al 23 de diciembre)
-
-Propuesta para la weekly: **primero cerrar el P0 vencido** (CTZ-33, CTZ-34 2/2, CTZ-46, CTZ-21/43/44, CTZ-54, CTZ-63 y CTZ-58) y después lo de S6: barrios (CTZ-94 Ashley, CTZ-95 Jorge y Rowlis), rankings (CTZ-42 Rowlis, CTZ-45 Jorge) y clubes (CTZ-69, CTZ-71). CTZ-70, CTZ-72 y CTZ-77a ya están mergeadas.
+Validación integral de P1 sin alcance nuevo antes del congelamiento del 6 de enero (`docs/03-BACKLOG.md`). Si el P0 no cierra en el S6, el S7 empieza por él.
