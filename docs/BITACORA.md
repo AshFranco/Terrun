@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-12-18 — Ashley — Revisión de incongruencias del repositorio
+- Hecho: LLD v1.38 alineado con el HLD v2.0 y el backlog: `/leaderboards` y P-23 a P1 (RF-27), recuperar contraseña y P-05 a P1 (RF-03), a P2 los 40 endpoints y 8 pantallas que el backlog tiene en P2 (CTZ-75, CTZ-76, CTZ-77, CTZ-79 y D-46), responsables de P-06 y P-09 (Rowlis), P-20 a P-23 (Jorge) y total de 43 tablas. Guía (sprints de sábado a viernes, 43 tablas), README (CTZ-01 a CTZ-106), ESTADO (CTZ-94 mergeada y probada en QA, D-68 y D-69 pendientes de sus PR) y `CUMPLIMIENTO.md` (CTZ-27 hecha).
+- Hecho: issues #219 (borrar una cuenta en 24 h como promete la política, sin procedimiento en producción), #220 (RNF-01: la distancia oficial caminando salió inflada; medir contra rutas conocidas) y #221 (el backend social de P2 no tiene historia).
+- Evidencia: cruce de issues contra PR fusionados (los abiertos con código fusionado son historias a medias), de backlog contra issues (responsables y prioridades coinciden) y de pantallas y endpoints del LLD contra HLD y backlog. Las etiquetas `sprint:S1` de CTZ-09 a CTZ-12 se dejan: así se planificó en S1 (`sprints/S0.md`).
+- Decisiones: ninguna nueva; #219 y #221 quedan para Diana.
+- Siguiente paso: en la weekly, Diana decide #219 y agrega la historia de #221; Jaime prepara las rutas medidas de #220.
+
 ## 2026-12-18 — Ashley — CTZ-94 Barrios en el backend: rey o reina, endpoints y muro (D-72)
 - Hecho: tablas `neighborhood` y `neighborhood_ruler`, `zone.neighborhood_id` y, en `zone_event`, `neighborhood_id` con `zone_h3` opcional (CHECK que separa eventos de zona y de barrio). La migración `AddNeighborhoodsAndRulers` carga los 6 barrios del GeoJSON de CTZ-93 (ids fijos UUID v5), crea su fila de corona y asigna las zonas existentes. Una zona nueva toma barrio, ciudad y país del barrio que contiene su centro.
 - Hecho: `NeighborhoodRulerLedger` recalcula la corona en la misma transacción que cambia el dueño de una zona (procesar, borrar y trabajo nocturno) con el juez del dominio: empate conserva (MT-20), por debajo de 3 zonas nadie la lleva (MT-19); `NightlyOwnershipJob` recalcula además todos los barrios. Eventos `ruler_gained`/`ruler_lost`, notificaciones `neighborhood_ruler_gained`/`_lost`, `ruler_gained` en el muro, `neighborhood` en `/zones/{h3}`, y `/zones/{h3}/events` sin coronas.

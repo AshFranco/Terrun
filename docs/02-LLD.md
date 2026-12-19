@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.37
+version: 1.38
 fecha: 18 de diciembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 18 de diciembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.38 | 18/12/2026 | Prioridades y responsables alineados con el HLD v2.0 y el backlog: `/leaderboards` y P-23 pasan a P1 (RF-27); `/auth/forgot-password`, `/auth/reset-password` y P-05 a P1 (RF-03); a P2 lo que el backlog tiene en P2 (CTZ-75 récords, zapatillas, zonas de privacidad y GPX; CTZ-76 Apple, exportación y borrado de cuenta; CTZ-77 bloqueos, reportes y administración; CTZ-79 y D-46 perfil ajeno, búsqueda, seguidores, kudos y comentarios) y sus pantallas P-16, P-18, P-19, P-28, P-29, P-31, P-32 y P-33; responsables de P-06 y P-09 (Rowlis, reparto del 16/12), P-20 a P-22 (Jorge, CTZ-71) y P-23 (Jorge, CTZ-45); total de tablas corregido a 43 | Ashley |
 | 1.37 | 18/12/2026 | Barrios (CTZ-94, D-72): carga de los 6 barrios por migración, `zone.neighborhood_id` al crear la zona, rey o reina con el mismo juez del dominio, `zone_event.neighborhood_id` y `zone_h3` opcional para `ruler_gained`/`ruler_lost`, contrato de `/neighborhoods?bbox=`, `/neighborhoods/{id}` y `/me/neighborhoods`, `neighborhood` en `/zones/{h3}`, `ruler_gained` en el muro y notificaciones de corona | Ashley |
 | 1.36 | 16/12/2026 | Restablecimiento de contraseña (CTZ-15, D-65): `POST /auth/reset-password` (§3.2) marca el correo como verificado si no lo estaba y vence los códigos de verificación de correo pendientes | Rowlis |
 | 1.35 | 16/12/2026 | Preferencias en P1 (D-64, #137): `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como RF-11 en el HLD; se construyen en CTZ-78 y, mientras tanto, rigen las preferencias por defecto | Ashley |
@@ -255,7 +256,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `system_setting` | `key varchar(80)`, `value jsonb`, `description text`, `is_public bool`, `updated_by uuid`, `updated_at` | PK `key`; los parámetros con `is_public = true` se exponen a la app |
 | `job_run` | `name varchar(60)`, `last_started_at`, `last_finished_at`, `last_succeeded_at`, `last_error text` | PK `name`; lo actualiza el programador de trabajos (§6, D-25, D-35). Un trabajo está en curso si `last_started_at` es posterior a `last_finished_at` y tiene menos de 30 minutos |
 
-**Total: 42 tablas.**
+**Total: 43 tablas.**
 
 ## 2.4 Parámetros iniciales del sistema
 
@@ -315,16 +316,16 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/auth/resend-verification` | pub | Reenvía el correo de verificación | P0 |
 | POST | `/auth/login` | pub | Inicia sesión; devuelve el token de acceso y el refresh token | P0 |
 | POST | `/auth/google` | pub | Inicia sesión o registra con un ID token de Google | P1 |
-| POST | `/auth/apple` | pub | Inicia sesión o registra con un ID token de Apple | P1 |
+| POST | `/auth/apple` | pub | Inicia sesión o registra con un ID token de Apple | P2 |
 | POST | `/auth/refresh` | pub | Rota el refresh token; si se reutiliza uno ya rotado, revoca toda la familia | P0 |
 | POST | `/auth/logout` | aut | Revoca el refresh token actual | P0 |
-| POST | `/auth/forgot-password` | pub | Envía un correo de restablecimiento (siempre responde 202) | P0 |
-| POST | `/auth/reset-password` | pub | Cambia la contraseña con el código recibido, revoca todas las sesiones y, si el correo no estaba verificado, lo marca como verificado (D-65) | P0 |
-| PUT | `/me/password` | aut | Cambia la contraseña (requiere la actual) | P1 |
+| POST | `/auth/forgot-password` | pub | Envía un correo de restablecimiento (siempre responde 202) | P1 |
+| POST | `/auth/reset-password` | pub | Cambia la contraseña con el código recibido, revoca todas las sesiones y, si el correo no estaba verificado, lo marca como verificado (D-65) | P1 |
+| PUT | `/me/password` | aut | Cambia la contraseña (requiere la actual) | P2 |
 | GET | `/legal/current` | pub | Términos y política de privacidad vigentes | P0 |
 | POST | `/me/consents` | aut | Acepta una nueva versión de un documento legal | P0 |
-| GET | `/me/export` | aut | Descarga un ZIP con todos los datos del usuario (JSON + GPX) | P1 |
-| DELETE | `/me` | aut | Elimina la cuenta (requiere confirmación) | P1 |
+| GET | `/me/export` | aut | Descarga un ZIP con todos los datos del usuario (JSON + GPX) | P2 |
+| DELETE | `/me` | aut | Elimina la cuenta (requiere confirmación) | P2 |
 
 ### Perfil y preferencias (M2)
 
@@ -336,10 +337,10 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | PUT | `/me/photo` | aut | Confirma la foto subida (la API la revisa en el bucket) | P1 |
 | DELETE | `/me/photo` | aut | Quita la foto del perfil y del bucket | P1 |
 | PUT | `/me/preferences` | aut | Actualiza las preferencias (CTZ-78; hasta entonces rigen las de por defecto de CTZ-16, D-64) | P1 |
-| GET | `/me/privacy-zones` | aut | Lista las zonas de privacidad | P1 |
-| POST | `/me/privacy-zones` | aut | Crea una zona de privacidad | P1 |
-| DELETE | `/me/privacy-zones/{id}` | aut | Elimina una zona de privacidad | P1 |
-| GET | `/users?search=` | aut | Busca usuarios por nombre o @handle | P1 |
+| GET | `/me/privacy-zones` | aut | Lista las zonas de privacidad | P2 |
+| POST | `/me/privacy-zones` | aut | Crea una zona de privacidad | P2 |
+| DELETE | `/me/privacy-zones/{id}` | aut | Elimina una zona de privacidad | P2 |
+| GET | `/users?search=` | aut | Busca usuarios por nombre o @handle | P2 |
 | GET | `/users/{id}` | aut | Perfil público con estadísticas (respeta privacidad y bloqueos) | P0 |
 
 ### Actividades (M3, M4, M11)
@@ -352,15 +353,15 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | DELETE | `/activities/{id}` | aut | Elimina la actividad y recalcula su territorio (dueño) | P0 |
 | GET | `/activities/{id}/route` | aut | Ruta en GeoJSON; para terceros sin los primeros ni los últimos `privacy.route_trim_m` metros ni los puntos en sus zonas de privacidad (§7.2; las zonas de privacidad se aplican cuando exista su CRUD, CTZ-75, D-46) | P0 |
 | GET | `/activities/{id}/splits` | aut | Splits por km | P0 |
-| GET | `/activities/{id}/gpx` | aut | Exporta la actividad en GPX (dueño) | P1 |
+| GET | `/activities/{id}/gpx` | aut | Exporta la actividad en GPX (dueño) | P2 |
 | GET | `/me/activities` | aut | Historial propio (paginado, filtros por tipo y fecha) | P0 |
-| GET | `/users/{id}/activities` | aut | Actividades visibles de otro usuario | P1 |
+| GET | `/users/{id}/activities` | aut | Actividades visibles de otro usuario | P2 |
 | GET | `/me/summary?period=week\|month\|year` | aut | Totales del periodo y comparación con el anterior | P0 |
-| GET | `/me/personal-records` | aut | Récords personales | P1 |
-| GET | `/me/shoes` | aut | Lista las zapatillas | P1 |
-| POST | `/me/shoes` | aut | Registra una zapatilla | P1 |
-| PATCH | `/me/shoes/{id}` | aut | Edita, marca como predeterminada o retira | P1 |
-| DELETE | `/me/shoes/{id}` | aut | Elimina una zapatilla sin actividades | P1 |
+| GET | `/me/personal-records` | aut | Récords personales | P2 |
+| GET | `/me/shoes` | aut | Lista las zapatillas | P2 |
+| POST | `/me/shoes` | aut | Registra una zapatilla | P2 |
+| PATCH | `/me/shoes/{id}` | aut | Edita, marca como predeterminada o retira | P2 |
+| DELETE | `/me/shoes/{id}` | aut | Elimina una zapatilla sin actividades | P2 |
 
 ### Territorio (M5)
 
@@ -372,7 +373,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/me/territory` | aut | Totales: conquistadas, dominadas, en riesgo de perderse | P0 |
 | GET | `/me/conquests` | aut | Zonas conquistadas (paginado, con la actividad que las conquistó) | P0 |
 | GET | `/me/owned-zones` | aut | Zonas que domino, con margen de puntos y fecha de vencimiento | P1 |
-| GET | `/users/{id}/territory` | aut | Territorio de otro usuario (zonas dominadas) | P1 |
+| GET | `/users/{id}/territory` | aut | Territorio de otro usuario (zonas dominadas) | P2 |
 | GET | `/neighborhoods?bbox=` | aut | Barrios del área visible (GeoJSON `MultiPolygon`) con su rey o reina | P1 |
 | GET | `/neighborhoods/{id}` | aut | Detalle: rey o reina, top 10 por zonas dominadas, mis zonas en el barrio | P1 |
 | GET | `/me/neighborhoods` | aut | Barrios donde tengo zonas, mi posición y los títulos que tengo | P1 |
@@ -381,24 +382,24 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 
 | Método | Ruta | Rol | Descripción | P |
 |---|---|---|---|---|
-| POST | `/users/{id}/follow` | aut | Sigue o solicita seguir (si el perfil es privado) | P1 |
-| DELETE | `/users/{id}/follow` | aut | Deja de seguir o cancela la solicitud | P1 |
-| GET | `/users/{id}/followers` | aut | Seguidores | P1 |
-| GET | `/users/{id}/following` | aut | Seguidos | P1 |
-| GET | `/me/follow-requests` | aut | Solicitudes pendientes | P1 |
-| POST | `/me/follow-requests/{userId}/accept` | aut | Acepta una solicitud | P1 |
-| POST | `/me/follow-requests/{userId}/reject` | aut | Rechaza una solicitud | P1 |
+| POST | `/users/{id}/follow` | aut | Sigue o solicita seguir (si el perfil es privado) | P2 |
+| DELETE | `/users/{id}/follow` | aut | Deja de seguir o cancela la solicitud | P2 |
+| GET | `/users/{id}/followers` | aut | Seguidores | P2 |
+| GET | `/users/{id}/following` | aut | Seguidos | P2 |
+| GET | `/me/follow-requests` | aut | Solicitudes pendientes | P2 |
+| POST | `/me/follow-requests/{userId}/accept` | aut | Acepta una solicitud | P2 |
+| POST | `/me/follow-requests/{userId}/reject` | aut | Rechaza una solicitud | P2 |
 | GET | `/feed` | aut | Muro: propias y de la comunidad (actividades públicas, conquistas, dominios y robos) mientras no exista `follow`; después, de las personas que sigo (cursor, D-46) | P1 |
-| POST | `/activities/{id}/kudos` | aut | Da kudos | P1 |
-| DELETE | `/activities/{id}/kudos` | aut | Quita el kudos | P1 |
-| GET | `/activities/{id}/kudos` | aut | Lista quién dio kudos | P1 |
-| GET | `/activities/{id}/comments` | aut | Lista los comentarios | P1 |
-| POST | `/activities/{id}/comments` | aut | Comenta | P1 |
-| DELETE | `/comments/{id}` | aut | Elimina un comentario (autor o dueño de la actividad) | P1 |
-| POST | `/users/{id}/block` | aut | Bloquea | P1 |
-| DELETE | `/users/{id}/block` | aut | Desbloquea | P1 |
-| GET | `/me/blocked-users` | aut | Lista de bloqueados | P1 |
-| POST | `/reports` | aut | Reporta un usuario, actividad, comentario o club | P1 |
+| POST | `/activities/{id}/kudos` | aut | Da kudos | P2 |
+| DELETE | `/activities/{id}/kudos` | aut | Quita el kudos | P2 |
+| GET | `/activities/{id}/kudos` | aut | Lista quién dio kudos | P2 |
+| GET | `/activities/{id}/comments` | aut | Lista los comentarios | P2 |
+| POST | `/activities/{id}/comments` | aut | Comenta | P2 |
+| DELETE | `/comments/{id}` | aut | Elimina un comentario (autor o dueño de la actividad) | P2 |
+| POST | `/users/{id}/block` | aut | Bloquea | P2 |
+| DELETE | `/users/{id}/block` | aut | Desbloquea | P2 |
+| GET | `/me/blocked-users` | aut | Lista de bloqueados | P2 |
+| POST | `/reports` | aut | Reporta un usuario, actividad, comentario o club | P2 |
 
 ### Clubes (M7)
 
@@ -429,7 +430,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/challenges/{id}/enrollment` | aut | Se inscribe | P1 |
 | DELETE | `/challenges/{id}/enrollment` | aut | Abandona | P1 |
 | GET | `/challenges/{id}/standings` | aut | Clasificación del reto | P1 |
-| GET | `/leaderboards?metric=&period=&scope=&ref=` | aut | Ranking en vivo (scope: global, city, club, friends) con mi posición | P0 |
+| GET | `/leaderboards?metric=&period=&scope=&ref=` | aut | Ranking en vivo (scope: global, city, club, friends) con mi posición | P1 |
 | GET | `/leaderboards/history?period=&start=` | aut | Ranking de un periodo cerrado | P1 |
 
 ### Notificaciones (M10)
@@ -449,16 +450,16 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 |---|---|---|---|---|
 | GET | `/admin/reviews` | mod | Actividades en revisión, las más antiguas primero (CTZ-77a, D-70) | P1 |
 | POST | `/admin/reviews/{id}/resolve` | mod | Aprueba (la actividad se reprocesa y suma territorio) o rechaza (CTZ-77a, D-70) | P1 |
-| GET | `/admin/reports` | mod | Reportes abiertos | P1 |
-| POST | `/admin/reports/{id}/resolve` | mod | Resuelve o descarta; puede ocultar contenido o suspender | P1 |
-| POST | `/admin/users/{id}/suspend` | mod | Suspende o reactiva a un usuario | P1 |
-| PUT | `/admin/users/{id}/role` | adm | Cambia el rol | P1 |
+| GET | `/admin/reports` | mod | Reportes abiertos | P2 |
+| POST | `/admin/reports/{id}/resolve` | mod | Resuelve o descarta; puede ocultar contenido o suspender | P2 |
+| POST | `/admin/users/{id}/suspend` | mod | Suspende o reactiva a un usuario | P2 |
+| PUT | `/admin/users/{id}/role` | adm | Cambia el rol | P2 |
 | GET | `/admin/settings` | adm | Lista los parámetros del sistema | P0 |
 | PUT | `/admin/settings/{key}` | adm | Cambia un parámetro (auditado) | P0 |
 | GET / POST / PUT / DELETE | `/admin/achievements[/{id}]` | adm | Administra el catálogo de logros (sin historia en el backlog; el catálogo de CTZ-37 se carga por semilla, D-47) | P1 |
 | GET / POST / PUT / DELETE | `/admin/challenges[/{id}]` | adm | Administra los retos (sin historia en el backlog; los retos de la semilla se renuevan solos, D-47) | P1 |
-| GET | `/admin/audit-log` | adm | Consulta la auditoría (filtros por usuario, acción y fecha) | P1 |
-| POST | `/admin/legal` | adm | Publica una nueva versión de un documento legal | P1 |
+| GET | `/admin/audit-log` | adm | Consulta la auditoría (filtros por usuario, acción y fecha) | P2 |
+| POST | `/admin/legal` | adm | Publica una nueva versión de un documento legal | P2 |
 | POST | `/admin/neighborhoods/import` | adm | Carga límites de barrios (GeoJSON) y reasigna las zonas existentes. *Pendiente: los 6 barrios iniciales los carga la migración de CTZ-94 (D-72)* | P1 |
 | GET | `/settings/public` | pub | Parámetros que usa la app (auto-pausa, umbral de conquista) | P0 |
 | GET | `/health` | pub | Salud de la API y de la base de datos | P0 |
@@ -862,35 +863,35 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | P-02 | Registro (`(auth)/register`) | `/auth/register` | Rowlis | P0 |
 | P-03 | Inicio de sesión (`(auth)/login`) | `/auth/login`, `/auth/google`, `/auth/apple` | Rowlis | P0 |
 | P-04 | Verificar correo (`(auth)/verify-email`) | `/auth/verify-email`, `/auth/resend-verification` | Rowlis | P0 |
-| P-05 | Recuperar contraseña (`(auth)/forgot-password`) | `/auth/forgot-password`, `/auth/reset-password` | Rowlis | P0 |
-| P-06 | Permisos: ubicación y notificaciones (`onboarding/permissions`) | `/me/devices` | Jorge | P0 |
+| P-05 | Recuperar contraseña (`(auth)/forgot-password`) | `/auth/forgot-password`, `/auth/reset-password` | Rowlis | P1 |
+| P-06 | Permisos: ubicación y notificaciones (`onboarding/permissions`) | `/me/devices` | Rowlis (CTZ-46, reparto del 16/12) | P0 |
 | P-07 | Mapa de territorio, inicio (`(tabs)/map`) | `/zones`, `/me/territory` | Jorge | P0 |
 | P-08 | Trackear actividad (`(tabs)/record`) | `/settings/public`, `/me/shoes` | Jorge | P0 |
-| P-09 | Resumen al terminar (`activity/[id]/summary`) | `/activities/{id}` | Jorge | P0 |
+| P-09 | Resumen al terminar (`activity/[id]/summary`) | `/activities/{id}` | Rowlis (CTZ-34, reparto del 16/12) | P0 |
 | P-10 | Historial (`profile/activities`) | `/me/activities`, `/me/summary` | Rowlis | P0 |
 | P-11 | Detalle de actividad (`activity/[id]`) | `/activities/{id}`, `/route`, `/splits`, `/kudos`, `/comments` | Jorge (mapa y splits) / Rowlis (social) | P0 |
 | P-12 | Editar actividad (`activity/[id]/edit`) | `PATCH`/`DELETE /activities/{id}`, `/gpx` | Rowlis | P0 |
 | P-13 | Detalle de zona (`zone/[h3]`) | `/zones/{h3}`, `/zones/{h3}/events` | Jorge | P0 |
 | P-14 | Feed (`(tabs)/feed`) | `/feed` | Rowlis | P1 |
 | P-15 | Mi perfil (`(tabs)/profile`) | `/me`, `/me/personal-records`, `/me/owned-zones` | Rowlis | P0 |
-| P-16 | Perfil de otro usuario (`user/[id]`) | `/users/{id}`, `/activities`, `/territory`, `/achievements`, `/follow`, `/block` | Rowlis | P1 |
+| P-16 | Perfil de otro usuario (`user/[id]`) | `/users/{id}`, `/activities`, `/territory`, `/achievements`, `/follow`, `/block` | Rowlis | P2 |
 | P-17 | Editar perfil (`settings/profile`) | `PATCH /me/profile`, `/me/photo/upload-url` | Rowlis | P0 |
-| P-18 | Seguidores, seguidos y solicitudes (`user/[id]/followers`) | `/followers`, `/following`, `/me/follow-requests` | Rowlis | P1 |
-| P-19 | Buscar (`search`) | `/users?search=`, `/clubs?search=` | Rowlis | P1 |
-| P-20 | Clubes (`(tabs)/clubs`) | `/clubs`, `/me/clubs` | Rowlis | P1 |
-| P-21 | Detalle de club (`club/[id]`) | `/clubs/{id}`, `/members`, `/territory`, `/leaderboards?scope=club` | Rowlis (+ Jorge en el mapa) | P1 |
-| P-22 | Crear o editar club (`club/edit`) | `POST`/`PATCH /clubs` | Rowlis | P1 |
-| P-23 | Rankings (`leaderboards`) | `/leaderboards`, `/leaderboards/history` | Rowlis | P0 |
+| P-18 | Seguidores, seguidos y solicitudes (`user/[id]/followers`) | `/followers`, `/following`, `/me/follow-requests` | Rowlis | P2 |
+| P-19 | Buscar (`search`) | `/users?search=`, `/clubs?search=` | Rowlis | P2 |
+| P-20 | Clubes (`(tabs)/clubs`) | `/clubs`, `/me/clubs` | Jorge (CTZ-71) | P1 |
+| P-21 | Detalle de club (`club/[id]`) | `/clubs/{id}`, `/members`, `/territory`, `/leaderboards?scope=club` | Jorge (CTZ-71) | P1 |
+| P-22 | Crear o editar club (`club/edit`) | `POST`/`PATCH /clubs` | Jorge (CTZ-71) | P1 |
+| P-23 | Rankings (`leaderboards`) | `/leaderboards`, `/leaderboards/history` | Jorge (pantalla, CTZ-45); backend de Rowlis (CTZ-42) | P1 |
 | P-24 | Logros y nivel (`achievements`) | `/achievements`, `/me/xp` | Rowlis | P1 |
 | P-25 | Retos (`challenges`) | `/challenges` | Rowlis | P1 |
 | P-26 | Detalle de reto (`challenge/[id]`) | `/challenges/{id}`, `/enrollment`, `/standings` | Rowlis | P1 |
 | P-27 | Notificaciones (`notifications`) | `/me/notifications`, `/unread-count`, `/read`, `/read-all` | Rowlis | P1 |
-| P-28 | Zapatillas (`settings/shoes`) | `/me/shoes` | Rowlis | P1 |
-| P-29 | Récords y estadísticas (`profile/records`) | `/me/personal-records`, `/me/summary` | Rowlis | P1 |
+| P-28 | Zapatillas (`settings/shoes`) | `/me/shoes` | Rowlis | P2 |
+| P-29 | Récords y estadísticas (`profile/records`) | `/me/personal-records`, `/me/summary` | Rowlis | P2 |
 | P-30 | Preferencias (`settings/preferences`), con acceso desde P-15 (D-64) | `PUT /me/preferences` | Rowlis | P1 |
-| P-31 | Privacidad y zonas de privacidad (`settings/privacy-zones`) | `/me/privacy-zones`, `/me/blocked-users` | Jorge | P1 |
-| P-32 | Cuenta (`settings/account`) | `/me/password`, `/me/export`, `DELETE /me`, `/me/consents` | Rowlis | P1 |
-| P-33 | Reportar, modal (`report`) | `/reports` | Rowlis | P1 |
+| P-31 | Privacidad y zonas de privacidad (`settings/privacy-zones`) | `/me/privacy-zones`, `/me/blocked-users` | Jorge | P2 |
+| P-32 | Cuenta (`settings/account`) | `/me/password`, `/me/export`, `DELETE /me`, `/me/consents` | Rowlis | P2 |
+| P-33 | Reportar, modal (`report`) | `/reports` | Rowlis | P2 |
 | P-34 | Detalle de barrio (`neighborhood/[id]`) y capa de barrios en P-07 | `/neighborhoods`, `/neighborhoods/{id}`, `/me/neighborhoods` | Jorge (capa del mapa) / Rowlis (pantalla) | P1 |
 | ADM | Moderación y administración | `/admin/*` (vía Swagger en QA; en producción, `scripts/moderation/reviews.sh` para las revisiones, D-70) | Ashley | P1 |
 
