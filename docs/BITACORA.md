@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-18 — Ashley — Buzones de privacidad y soporte
+- Hecho: `privacidad@terrun-info.com` y `soporte@terrun-info.com` creados como Grupos de Google en el Workspace del dominio (el MX es `smtp.google.com` según los DNS de Squarespace, de Google y de Cloudflare; el valor raro que da el DNS de la Mac del banco no es el real). Ambos aceptan correo externo, solo los miembros ven las conversaciones y solo se entra por invitación. Procedimiento en `06-PRODUCCION.md` §6.
+- Evidencia: configuración en admin.google.com (capturas de Ashley); correos de prueba enviados desde una cuenta de Gmail externa a los dos buzones llegaron sin rebotar.
+- Siguiente paso: Diana decide quién responde los pedidos de privacidad (#219); sumar al equipo a `soporte@`.
+
 ## 2026-12-18 — Ashley — #219 probado en QA
 - Hecho: con dos cuentas descartables (una con rol `admin` puesto en la base de QA), `scripts/admin/delete-account.sh` borró la otra: `202` con `requestedAt` y `purgeBy`, y al instante token viejo, renovación e inicio de sesión en `401` y dispositivos push borrados. El workflow `Jobs` (corrida manual) purgó la cuenta: correo anonimizado, sin contraseña ni perfil, 2 consentimientos conservados y auditoría `account_deletion_requested` y `account_purged`; `job_run.account_deletion` sin error. La cuenta admin descartable se borró con el mismo script.
 - Evidencia: PR #223 (4 checks en verde, un primer fallo de precisión de `requestedAt` corregido en la misma rama); corrida 50424260108 de `Jobs`.
