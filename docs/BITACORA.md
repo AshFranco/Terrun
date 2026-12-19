@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — CTZ-42 rankings
+- Hecho: módulo `Leaderboards` con `GET /leaderboards` (zonas dominadas, zonas conquistadas, distancia y XP; semana, mes o todo; global o por barrio; mi puesto aunque quede fuera del top), `GET /leaderboards/history`, tabla `leaderboard_snapshot` (migración `AddLeaderboardSnapshots`) y `LeaderboardSnapshotJob` diario; la purga de una cuenta borra sus filas. Ashley tomó CTZ-42 de Rowlis (D-78). Revisión de los PR de clubes #203 y #204: sin cambios desde el 18/12 y con conflictos con `development` (snapshot del modelo, `MigrationTests`, ESTADO, bitácora y tipos de la app; su migración es anterior a la de barrios y hay que regenerarla).
+- Evidencia: `LeaderboardTests` 15/15 (tabla de barrio con top y puesto propio, empate y corredor suspendido, distancia de la semana igual a la suma de las carreras, snapshot de una semana cerrada sin duplicar al repetir el trabajo, 10 consultas inválidas, semana abierta, barrio inexistente y sin sesión). `GamificationTests.Run_FirstConquest_…` ahora recorre las páginas del muro: solo leía la primera y las carreras de otra prueba en una semana posterior empujaban sus medallas fuera (también explica su fallo intermitente del 15/12 en la CI). Suite completa 587/587 dos veces seguidas; en corridas anteriores fallaron una vez, cada una por separado, `ActivityUploadTests.Upload_OverlappingActivitiesAtTheSameTime_…` y `PasswordResetTests.ResetPassword_ConcurrentReplayOfSameCode_…` (pruebas de concurrencia que pasan 6 de 6 aisladas).
+- Decisiones: D-78.
+- Siguiente paso: PR a `development` (cierra #82); avisar a Jorge (CTZ-45 desbloqueada) y a Rowlis (cambio de dueño de CTZ-42 y conflictos de sus PR de clubes); el alcance `club` cuando entre CTZ-69.
+
 ## 2026-12-19 — Ashley — Retos y logros desde la administración
 - Hecho: CRUD de `/admin/challenges` (retos globales) y `/admin/achievements` con las reglas de D-77 (un reto empezado conserva métrica, meta e inicio; con participantes o ganado, se desactiva en vez de borrarse; código de logro fijo), auditoría y `scripts/admin/challenges.sh` para que Diana cree el reto de la demo (CTZ-73) en producción; LLD v1.42.
 - Evidencia: `AdminCatalogTests` 16/16 (reto creado visible y con inscripción, edición antes y después de empezar, borrado frente a cancelación, 5 cuerpos inválidos, logro en el catálogo con código único y fijo, borrado frente a desactivación de un logro ganado, 5 cuerpos inválidos, 403 y 401); `shellcheck` sin avisos.

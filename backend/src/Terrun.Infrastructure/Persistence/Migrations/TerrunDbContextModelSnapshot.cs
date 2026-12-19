@@ -9,6 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
+using Terrun.Domain.Leaderboards;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
@@ -37,6 +38,9 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "consent_method", new[] { "registration", "settings" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "device_platform", new[] { "android", "ios" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_metric", new[] { "distance_m", "xp", "zones_conquered", "zones_owned" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_period", new[] { "month", "week" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_scope", new[] { "global", "neighborhood" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "legal_document_type", new[] { "privacy", "terms" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "login_provider", new[] { "apple", "google" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "neighborhood_source", new[] { "manual", "one", "osm" });
@@ -754,6 +758,75 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_verification_token_user_id_type");
 
                     b.ToTable("verification_token", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Leaderboards.LeaderboardSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<LeaderboardMetric>("Metric")
+                        .HasColumnType("leaderboard_metric")
+                        .HasColumnName("metric");
+
+                    b.Property<LeaderboardPeriod>("Period")
+                        .HasColumnType("leaderboard_period")
+                        .HasColumnName("period");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<int>("Rank")
+                        .HasColumnType("integer")
+                        .HasColumnName("rank");
+
+                    b.Property<LeaderboardScope>("Scope")
+                        .HasColumnType("leaderboard_scope")
+                        .HasColumnName("scope");
+
+                    b.Property<Guid?>("ScopeRef")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scope_ref");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_leaderboard_snapshot");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_leaderboard_snapshot_user_id");
+
+                    b.HasIndex("Period", "PeriodStart", "Metric", "Scope", "ScopeRef", "Rank")
+                        .HasDatabaseName("ix_leaderboard_snapshot_ranking");
+
+                    b.HasIndex("Period", "PeriodStart", "Metric", "Scope", "ScopeRef", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_leaderboard_snapshot_entry");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("Period", "PeriodStart", "Metric", "Scope", "ScopeRef", "UserId"), false);
+
+                    b.ToTable("leaderboard_snapshot", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_leaderboard_snapshot_rank", "rank > 0");
+                        });
                 });
 
             modelBuilder.Entity("Terrun.Domain.Moderation.ActivityReview", b =>
@@ -2702,6 +2775,16 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_verification_token_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Leaderboards.LeaderboardSnapshot", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_leaderboard_snapshot_app_user_user_id");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Moderation.ActivityReview", b =>

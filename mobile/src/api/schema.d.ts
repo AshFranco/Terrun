@@ -3851,6 +3851,183 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leaderboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    metric?: string;
+                    period?: string;
+                    scope?: string;
+                    ref?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LeaderboardResponse"];
+                        "application/json": components["schemas"]["LeaderboardResponse"];
+                        "text/json": components["schemas"]["LeaderboardResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: NOT_FOUND. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leaderboards/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    metric?: string;
+                    period?: string;
+                    start?: string;
+                    scope?: string;
+                    ref?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LeaderboardResponse"];
+                        "application/json": components["schemas"]["LeaderboardResponse"];
+                        "text/json": components["schemas"]["LeaderboardResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: NOT_FOUND. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/account-deletions": {
         parameters: {
             query?: never;
@@ -6184,6 +6361,43 @@ export interface components {
             speedMps?: null | number;
         };
         JsonElement: unknown;
+        LeaderboardEntry: {
+            /** Format: int32 */
+            rank: number;
+            runner: components["schemas"]["LeaderboardRunner"];
+            /** Format: double */
+            value: number;
+        };
+        /** @enum {unknown} */
+        LeaderboardMetric: "zones_owned" | "zones_conquered" | "distance_m" | "xp";
+        LeaderboardPosition: {
+            /** Format: int32 */
+            rank: number;
+            /** Format: double */
+            value: number;
+        };
+        /** @enum {unknown} */
+        LeaderboardRange: "week" | "month" | "all";
+        LeaderboardResponse: {
+            metric: components["schemas"]["LeaderboardMetric"];
+            period: components["schemas"]["LeaderboardRange"];
+            scope: components["schemas"]["LeaderboardScope"];
+            /** Format: uuid */
+            ref: null | string;
+            /** Format: date-time */
+            periodStart: null | string;
+            /** Format: date-time */
+            periodEnd: null | string;
+            items: components["schemas"]["LeaderboardEntry"][];
+            me: null | components["schemas"]["LeaderboardPosition"];
+        };
+        LeaderboardRunner: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+        };
+        /** @enum {unknown} */
+        LeaderboardScope: "global" | "neighborhood";
         LegalDocumentResponse: {
             /** Format: uuid */
             id: string;

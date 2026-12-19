@@ -96,6 +96,7 @@ public sealed partial class AccountDeletionService(
         await db.Shoes.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.PrivacyZones.Where(z => z.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.XpTransactions.Where(x => x.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.LeaderboardSnapshots.Where(l => l.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.UserAchievements.Where(a => a.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.ChallengeParticipants.Where(p => p.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Notifications.Where(n => n.UserId == userId).ExecuteDeleteAsync(cancellationToken);

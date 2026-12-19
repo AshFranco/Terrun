@@ -22,7 +22,8 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Ashley — Scrum Master + Backend
 - 🔄 **CTZ-63** (S4, P0, con Jorge) Perfiles EAS `qa` y `prod` (APK interno contra la API de cada ambiente, D-71) e instalador para los teléfonos de prueba; procedimiento en `docs/06-PRODUCCION.md` §5. *La parte de Jorge (ícono, splash, marca D-58) está mergeada (PR #182). Primer APK `qa` compilado el 18/12 (build 2, desde la rama de PR #216); falta que alguien del equipo lo instale. **Bloquea la aceptación del P0 (CTZ-58) y las pruebas de campo de Jaime.***
 - 👀 **CTZ-94** (S6, P1) Barrios en el backend (D-72, LLD v1.37): los 6 barrios por migración, zona asignada a su barrio, rey o reina (MT-19 y MT-20), `/neighborhoods?bbox=`, `/neighborhoods/{id}`, `/me/neighborhoods`, corona en el muro y avisos. *Mergeada (PR #218, cierra #80) y probada en QA por Ashley el 18/12 (los 6 barrios en `/neighborhoods`); falta la verificación de QA. Desbloquea CTZ-42 (Rowlis) y CTZ-95 (Jorge y Rowlis).*
-- ⬜ Revisar los PR de backend de Rowlis: **CTZ-69** (#203 + #204, cambios pedidos el 17/12), **#211** (refresco de las llaves de Google) y **CTZ-42** cuando llegue.
+- ⬜ Revisar los PR de backend de Rowlis: **CTZ-69** (#203 + #204, cambios pedidos el 17/12), **#211** (refresco de las llaves de Google) revisados de nuevo el 19/12: sin cambios desde la revisión y ahora con conflictos con `development` (la migración debe regenerarse después de la de barrios).
+- 🔄 **CTZ-42** (S6, P1) Rankings individuales y por barrio (D-78, LLD v1.43): `/leaderboards`, `/leaderboards/history` y `LeaderboardSnapshotJob`. Desbloquea CTZ-45 (Jorge). *Hecho en la rama `feat/CTZ-42-leaderboards`, falta el PR.*
 - 🔄 **Retos y logros desde la administración** (P1 del LLD, D-77): `/admin/challenges`, `/admin/achievements` y `scripts/admin/challenges.sh`; destraba CTZ-73 (Diana). *Hecho en la rama `feat/admin-catalog`, falta el PR.*
 - 🔄 **Parámetros desde la administración** (P0 del LLD, D-76): `GET /admin/settings`, `PUT /admin/settings/{key}` y `scripts/admin/settings.sh`. *Hecho en la rama `feat/admin-settings`, falta el PR.*
 - 🔄 **#217** (P1) Importar o corregir límites de barrios (D-75, LLD v1.40): `POST /admin/neighborhoods/import` y `scripts/admin/import-neighborhoods.sh`, con reasignación de zonas y coronas. *Hecho en la rama `feat/217-neighborhood-import` (543/543 pruebas), falta el PR.*
@@ -59,7 +60,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 🔄 **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204). *Cambios pedidos el 17/12: el expulsado vuelve a entrar con el código de invitación, y faltan `club.invite_code` y `POST /clubs/join` en el LLD. Entran juntos; cambiar la base de #204 antes de borrar la rama de #203.*
 - ⬜ **#211** Refrescar las llaves de Google cuando cambian. *Hay que resolverlo antes de configurar `Google__ClientIds` en producción.* Después, **CTZ-56** Google Sign-In en P-03.
 - 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones (PR #185, aprobado). *Espera a #181 (Jorge), que trae la ruta `/zone/[h3]`.*
-- ⬜ **CTZ-42** (S6, P1, backend) Rankings individuales y por barrio, y la pantalla de **CTZ-95** (P-34) cuando esté CTZ-94.
+- ⬜ La pantalla de **CTZ-95** (P-34); CTZ-94 ya está mergeada. *CTZ-42 pasó a Ashley (D-78).*
 - 👀 Mergeadas, esperando la verificación de QA: **CTZ-22** navegación y sesión (PR #167), **CTZ-23** P-01 a P-04 (PR #168), **CTZ-24** P-17 perfil y foto (PR #170), **CTZ-36** P-15 (PR #172), **CTZ-15** recuperar contraseña (PR #179 y #209, D-65), **CTZ-23b** P-05 (PR #180), **CTZ-35** P-10/P-11/P-12 (PR #178), **CTZ-57** XP en P-15 (PR #184), **CTZ-72** P-24/P-25/P-26 (PR #196, #197 y #198), **CTZ-52** `POST /auth/google` (PR #205) y **CTZ-78** `PUT /me/preferences` y P-30 (PR #199 y #200).
 - 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146). ✅ CTZ-08 esqueleto de la app.
 
@@ -92,9 +93,9 @@ Compromiso completo en `docs/sprints/S6.md`. El S5 cerró por fecha con 3 de 9 h
 
 | Persona | P0 que arrastra | Del S6 | Hechas o mergeadas al 19/12 |
 |---|---|---|---|
-| Ashley | CTZ-63 (falta instalar el APK) | CTZ-94, CTZ-70, CTZ-77a | 3 mergeadas, esperan QA |
+| Ashley | CTZ-63 (falta instalar el APK) | CTZ-94, CTZ-70, CTZ-77a, CTZ-42 (D-78) | 3 mergeadas, esperan QA |
 | Jorge | CTZ-33, CTZ-21, CTZ-43, CTZ-44, CTZ-54 | CTZ-95 (mapa), CTZ-45 | 0 |
-| Rowlis | CTZ-34 2/2, CTZ-46 | CTZ-72, CTZ-42, CTZ-95 (pantalla) | 1 mergeada (CTZ-72), espera QA |
+| Rowlis | CTZ-34 2/2, CTZ-46 | CTZ-72, CTZ-95 (pantalla) | 1 mergeada (CTZ-72), espera QA |
 | Diana | CTZ-58 | — | 0 |
 | Rangelis | CTZ-28, CTZ-59 | — | 0 |
 | Jaime | CTZ-12 (#220) | — | 0 |
