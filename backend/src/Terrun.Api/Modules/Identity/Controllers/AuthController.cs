@@ -15,6 +15,7 @@ namespace Terrun.Api.Modules.Identity.Controllers;
 [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
 public sealed class AuthController(
     AuthService auth,
+    GoogleAuthService googleAuth,
     EmailVerificationService emailVerification,
     PasswordResetService passwordReset) : ControllerBase
 {
@@ -35,6 +36,16 @@ public sealed class AuthController(
     [ApiError(StatusCodes.Status403Forbidden, ErrorCodes.UserSuspended)]
     public Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken) =>
         auth.LoginAsync(request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
+
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [ApiError(StatusCodes.Status400BadRequest, ErrorCodes.ConsentRequired)]
+    [ApiError(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidToken)]
+    [ApiError(StatusCodes.Status403Forbidden, ErrorCodes.EmailNotVerified, ErrorCodes.UserSuspended)]
+    [ApiError(StatusCodes.Status409Conflict, ErrorCodes.HandleTaken, ErrorCodes.ConcurrencyConflict)]
+    [ApiError(StatusCodes.Status503ServiceUnavailable, ErrorCodes.ServiceUnavailable)]
+    public Task<AuthResponse> GoogleAsync(GoogleAuthRequest request, CancellationToken cancellationToken) =>
+        googleAuth.AuthenticateAsync(request, HttpContext.Connection.RemoteIpAddress, cancellationToken);
 
     [HttpPost("refresh")]
     [AllowAnonymous]

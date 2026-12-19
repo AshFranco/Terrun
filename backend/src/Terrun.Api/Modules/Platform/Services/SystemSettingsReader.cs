@@ -16,6 +16,7 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
     public const string TerritoryMinOwnershipPoints = "territory.min_ownership_points";
     public const string TerritoryAtRiskDays = "territory.at_risk_days";
     public const string TerritoryAtRiskMargin = "territory.at_risk_margin";
+    public const string TerritoryMinZonesForRuler = "territory.min_zones_for_ruler";
     public const string MapMaxZonesPerBbox = "map.max_zones_per_bbox";
     public const string ActivityMaxPoints = "activity.max_points";
     public const string ActivityMaxDurationHours = "activity.max_duration_h";

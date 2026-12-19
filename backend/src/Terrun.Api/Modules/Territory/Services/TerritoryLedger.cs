@@ -22,7 +22,8 @@ public sealed class TerritoryLedger(
     TimeProvider clock,
     XpLedger xp,
     ProgressionSettings progression,
-    NotificationWriter notifications)
+    NotificationWriter notifications,
+    NeighborhoodRulerLedger rulers)
 {
     private const int _wgs84Srid = 4326;
 
@@ -176,6 +177,50 @@ public sealed class TerritoryLedger(
         return lostIds;
     }
 
+    // LLD §4.5 (#219, D-73): a deleted account leaves the map. Its visits, progress and conquests go; the zones it owned
+    // are freed without an event (nobody stole them) and recalculated, so the runner with the most points gains them, and
+    // the crowns of their neighborhoods move with them. The caller then removes the account's own zone events
+    public async Task RemoveRunnerAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await LockRunnerAsync(userId, cancellationToken);
+        var visited = await db.CellVisits.AsNoTracking()
+            .Where(v => v.UserId == userId)
+            .Select(v => v.ZoneH3)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var conquered = await db.Conquests.AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .Select(c => c.ZoneH3)
+            .ToArrayAsync(cancellationToken);
+
+        // Same order as RecalculateOwnershipAsync (ascending), so a route being processed at the same time never deadlocks
+        var owned = await db.ZoneOwnerships
+            .FromSql($"SELECT * FROM zone_ownership WHERE owner_id = {userId} ORDER BY zone_h3 FOR UPDATE")
+            .AsNoTracking()
+            .Select(o => o.ZoneH3)
+            .ToListAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        await db.ZoneOwnerships.Where(o => o.OwnerId == userId).ExecuteUpdateAsync(
+            set => set
+                .SetProperty(o => o.OwnerId, (Guid?)null)
+                .SetProperty(o => o.OwnerPoints, 0)
+                .SetProperty(o => o.OwnedSince, (DateTimeOffset?)null)
+                .SetProperty(o => o.RecalculatedAt, now)
+                .SetProperty(o => o.Version, o => o.Version + 1),
+            cancellationToken);
+
+        await AddConquerorsAsync(userId, conquered, -1, cancellationToken);
+        await db.Conquests.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.ZoneProgress.Where(p => p.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.CellVisits.Where(v => v.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+
+        var zones = visited.Union(owned).ToList();
+        await RecalculateOwnershipAsync(zones, activity: null, cancellationToken);
+
+        // A crown the account held moves even when none of its zones found a new owner
+        await rulers.RecalculateForZonesAsync(zones, activityUserId: null, activityId: null, cancellationToken);
+    }
+
     // LLD §4.3 (CTZ-50, D-43): the nightly job recalculates every zone that has an owner, so points that leave the window
     // are lost even if the job missed a night. Zones without an owner cannot gain one when points only expire
     public async Task<int> RecalculateOwnedZonesAsync(CancellationToken cancellationToken)
@@ -204,6 +249,7 @@ public sealed class TerritoryLedger(
         var minPoints = (int)values[SystemSettingsReader.TerritoryMinOwnershipPoints];
         var now = clock.GetUtcNow();
         var windowStart = GameCalendar.DayOf(now).AddDays(-windowDays);
+        var changed = new List<long>();
 
         foreach (var zone in zones.Distinct().Order())
         {
@@ -260,7 +306,11 @@ public sealed class TerritoryLedger(
                 await notifications.ZoneStolenAsync(previous, thief, H3Grid.ToHex(zone), eventId, cancellationToken);
             }
             await MoveOwnedZoneAsync(current.OwnerId, verdict.OwnerId, isSteal: verdict.Change == OwnershipChange.Stolen, cancellationToken);
+            changed.Add(zone);
         }
+
+        // LLD §4.3 (CTZ-94): a zone that changed owner may move the crown of its neighborhood (MT-19, MT-20)
+        await rulers.RecalculateForZonesAsync(changed, activity?.UserId, activity?.Id, cancellationToken);
     }
 
     private async Task<long> AddEventAsync(
@@ -317,7 +367,8 @@ public sealed class TerritoryLedger(
         }
     }
 
-    // A zone exists once someone touches it; two runners creating the same zone at once are fine (ON CONFLICT)
+    // A zone exists once someone touches it; two runners creating the same zone at once are fine (ON CONFLICT). CTZ-94: it
+    // belongs to the neighborhood that contains its center, and takes its city and country
     private async Task EnsureZonesAsync(long[] zones, CancellationToken cancellationToken)
     {
         var existing = await db.Zones.AsNoTracking().Where(z => zones.Contains(z.H3)).Select(z => z.H3).ToListAsync(cancellationToken);
@@ -329,7 +380,18 @@ public sealed class TerritoryLedger(
             var centerPoint = H3Grid.ZoneCenter(zone);
             var center = _geometry.CreatePoint(new Coordinate(centerPoint.Lon, centerPoint.Lat));
             await db.Database.ExecuteSqlAsync(
-                $"INSERT INTO zone (h3, polygon, center) VALUES ({zone}, {polygon}::geography, {center}::geography) ON CONFLICT (h3) DO NOTHING",
+                $"""
+                INSERT INTO zone (h3, polygon, center, neighborhood_id, city, country)
+                SELECT {zone}, {polygon}::geography, {center}::geography, n.id, n.city, n.country
+                FROM (SELECT 1) AS one
+                LEFT JOIN LATERAL (
+                    SELECT id, city, country FROM neighborhood
+                    WHERE ST_Covers(boundary, {center}::geography)
+                    ORDER BY id
+                    LIMIT 1
+                ) AS n ON true
+                ON CONFLICT (h3) DO NOTHING
+                """,
                 cancellationToken);
         }
     }

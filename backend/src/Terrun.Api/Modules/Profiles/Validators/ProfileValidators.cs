@@ -20,6 +20,11 @@ internal static class ProfileRules
     public const short MinHeightCm = 100;
     public const short MaxHeightCm = 250;
 
+    // Fits user_preference.voice_cue_interval_km numeric(4,2) while keeping voice cues practical
+    public const decimal MinVoiceCueIntervalKm = 0.25m;
+    public const decimal MaxVoiceCueIntervalKm = 50m;
+    public const int MaxVoiceCueIntervalDecimals = 2;
+
     // D-28: Terrun is for adults only, so a birth date must say 18 or older
     public const int MinimumAgeYears = 18;
     public static readonly DateOnly EarliestBirthDate = new(1900, 1, 1);
@@ -75,5 +80,17 @@ internal sealed class UpdateProfileRequestValidator : AbstractValidator<UpdatePr
     {
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         return birthDate <= today.AddYears(-ProfileRules.MinimumAgeYears);
+    }
+}
+
+internal sealed class UpdatePreferencesRequestValidator : AbstractValidator<UpdatePreferencesRequest>
+{
+    public UpdatePreferencesRequestValidator()
+    {
+        RuleFor(r => r.Units).IsInEnum();
+        RuleFor(r => r.DefaultVisibility).IsInEnum();
+        RuleFor(r => r.VoiceCueIntervalKm)
+            .InclusiveBetween(ProfileRules.MinVoiceCueIntervalKm, ProfileRules.MaxVoiceCueIntervalKm)
+            .PrecisionScale(4, ProfileRules.MaxVoiceCueIntervalDecimals, ignoreTrailingZeros: true);
     }
 }

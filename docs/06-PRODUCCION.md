@@ -39,12 +39,7 @@ Una liberación lleva a `main` lo que ya está en `development` y verificado en 
    - **No** se crean cuentas de prueba en producción: todavía no existe `DELETE /me` y quedarían como corredores reales. Lo nuevo se prueba en QA.
 6. Registrar la liberación en `docs/BITACORA.md` (commit, historias, resultado de la verificación).
 
-**Primera liberación (pendiente):** `main` quedó en el código del 17/11. Después de esa primera liberación hay que activar los trabajos programados de producción:
-```bash
-gh variable set JOBS_API_URL_PROD --repo AshFranco/Terrun --body "https://terrun-api-prod.onrender.com"
-gh workflow run jobs.yml --repo AshFranco/Terrun
-```
-Hasta entonces `jobs.yml` salta producción con un aviso, porque el código de `main` todavía no tiene `/internal/jobs/run`.
+**Primera liberación:** hecha el 14/12/2026 (PR #189, D-60, respaldo `pre-release-20261214`). Desde entonces los trabajos programados de producción corren con `JOBS_API_URL_PROD`.
 
 ## 3. Vuelta atrás
 
@@ -63,6 +58,78 @@ Hasta entonces `jobs.yml` salta producción con un aviso, porque el código de `
 
 Nunca se escriben en el repositorio, en un issue, en el chat del equipo ni en la conversación con el asistente.
 
-## 5. Planes gratis
+## 5. Instaladores de la app (CTZ-63, D-71)
 
-Render da 750 horas al mes por cuenta: con un despertar por hora, cada API usa cerca de 180. Neon da 100 horas de cómputo por proyecto, por eso producción tiene su propio proyecto. R2 gratis: 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes, sumando los dos buckets. Ashley revisa los consumos cada semana.
+La app se entrega como **APK de Android de distribución interna**, generado con EAS Build en la organización `terrun` de Expo. No se publica en tiendas hasta CTZ-91, y no hay build de iOS (D-63).
+
+| Perfil de `mobile/eas.json` | API | Para qué |
+|---|---|---|
+| `qa` | https://terrun-api-qa.onrender.com | Verificación de QA (Rangelis y Jaime) y pruebas del equipo. Cuentas y datos de prueba |
+| `prod` | https://terrun-api-prod.onrender.com | Aceptación de la Product Owner (CTZ-58), demo y pilotos con corredores reales. **No** se usa para probar |
+| `preview` | QA (valor por defecto del cliente) | Solo la pantalla de prueba del GPS de CTZ-20 (D-53) |
+
+Los dos perfiles usan el mismo paquete (`com.terrun.app`): en un teléfono hay una sola versión instalada a la vez, y al instalar la otra se reemplaza. Para cambiar de ambiente se desinstala primero, porque la sesión guardada es del otro servidor.
+
+**Generar un instalador** (lo hace Ashley o Jorge, cada uno con su sesión de Expo; no hay credenciales en el repositorio y el keystore de Android lo guarda EAS):
+
+```bash
+cd mobile
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile qa     # o --profile prod
+```
+
+- El `qa` se genera desde `development` actualizado; el `prod`, desde `main` después de una liberación (§2), para que la app y la API de producción tengan el mismo contrato.
+- El número de versión de Android (`versionCode`) lo lleva EAS y sube solo en cada build (`autoIncrement`). La versión visible (`expo.version` en `app.json`) se cambia a mano al liberar.
+- Al terminar, EAS da un enlace y un código QR de instalación. El enlace se comparte solo en el grupo del equipo, no en el repositorio, y se anota en `docs/BITACORA.md` el perfil, el commit y el número de build.
+
+**Instalar:** abrir el enlace en el teléfono Android, descargar el APK y permitir «instalar apps de origen desconocido» para el navegador cuando lo pida.
+
+## 6. Borrar una cuenta a pedido (#219, D-73)
+
+La Política de Privacidad v1.0 promete que una cuenta pedida a privacidad@terrun-info.com se borra **en 24 horas**. **Buzones.** `privacidad@terrun-info.com` y `soporte@terrun-info.com` son **Grupos de Google** del Workspace de `terrun-info.com` (el MX del dominio es `smtp.google.com`), creados por Ashley el 18/12. Ambos aceptan correo de fuera de la organización («Quiénes pueden publicar: Externo»), solo sus miembros ven las conversaciones y solo se entra por invitación. Los miembros se administran en admin.google.com → Grupos. Quién responde los pedidos de privacidad lo decide Diana (#219).
+
+Hasta que exista el botón en la app (`DELETE /me`, CTZ-76), se hace así:
+
+1. Confirmar que el pedido llega **desde el mismo correo de la cuenta**. Si llega de otra dirección, pedir que escriban desde la de la cuenta: no se borra nada sin eso.
+2. Ejecutar el script con una cuenta de rol `admin` del ambiente (la contraseña se pide sin mostrarla y nunca va en la línea de comandos):
+
+   ```bash
+   TERRUN_API=https://terrun-api-prod.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/delete-account.sh <correo de la cuenta>
+   ```
+
+   Pide escribir `DELETE` para confirmar y responde `userId`, `requestedAt` y `purgeBy`. La cuenta queda bloqueada en ese momento: no puede entrar, sus sesiones dejan de funcionar y no recibe más avisos.
+3. `AccountDeletionJob` purga y anonimiza la cuenta en la siguiente corrida horaria (LLD §4.5). Si una corrida falla (por ejemplo, el bucket de fotos no responde), no se borra nada a medias y se reintenta la hora siguiente; el error queda en `job_run.last_error`.
+4. Responder al correo con la fecha de `requestedAt` y anotar en `docs/BITACORA.md` solo el `userId` y la fecha, **nunca el correo**.
+
+No tiene vuelta atrás: el respaldo de Neon es la única forma de recuperar datos, y no se usa para eso. Nunca se borra una cuenta con `DELETE` directo en la base: dejaría mal el dominio de las zonas, las coronas y las estadísticas de otros corredores.
+
+## 7. Corregir o agregar barrios (#217, D-75)
+
+Los límites de barrios viven en `docs/producto/barrios/barrios-santo-domingo.geojson` (Diana, CTZ-93). Para corregir uno o agregar otros:
+
+1. Cambiar el GeoJSON en un PR (cada barrio: `name`, `slug`, `city`, `country`, `source` y un `MultiPolygon`). El slug no se cambia: con el país, es lo que identifica al barrio.
+2. Una vez mergeado, importarlo primero en QA y después en producción con una cuenta de rol `admin` del ambiente:
+
+   ```bash
+   TERRUN_API=https://terrun-api-qa.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/import-neighborhoods.sh docs/producto/barrios/barrios-santo-domingo.geojson
+   ```
+
+   Muestra los barrios del archivo, pide escribir `IMPORT` y responde `created`, `updated`, `unchanged` y `zonesReassigned`. Las zonas que cambian de barrio y las coronas afectadas se recalculan en la misma llamada.
+3. Si responde `400` por superposición, se corrige el límite en el archivo: no se guardó nada.
+
+Quitar un barrio del archivo **no** lo borra (D-75). Importar otra vez el mismo archivo no cambia nada.
+
+## 8. Cambiar un parámetro del juego (D-76)
+
+Los parámetros (umbral de conquista, ventana de dominio, XP, límites antitrampas…) viven en `system_setting`. Se cambian sin tocar la base, primero en QA:
+
+```bash
+TERRUN_API=https://terrun-api-qa.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/settings.sh list
+TERRUN_API=https://terrun-api-qa.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/settings.sh set xp.steal 45
+```
+
+`set` pide escribir `SET` para confirmar. El cambio vale de inmediato y queda en `audit_log` con el valor anterior. Toda calibración se anota en `docs/DECISIONES.md` (CTZ-47).
+
+## 9. Planes gratis
+
+Render da 750 horas al mes por cuenta: con un despertar por hora, cada API usa cerca de 180. Neon da 100 horas de cómputo por proyecto, por eso producción tiene su propio proyecto. R2 gratis: 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes, sumando los dos buckets. Ashley revisa los consumos cada semana. El plan gratis de EAS tiene un límite mensual de compilaciones: antes de compilar se revisa lo usado en expo.dev y no se compila por cada merge, solo cuando QA o la demo lo necesitan.

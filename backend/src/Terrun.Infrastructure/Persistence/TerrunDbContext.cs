@@ -3,6 +3,7 @@ using Terrun.Domain.Activities;
 using Terrun.Domain.Clubs;
 using Terrun.Domain.Equipment;
 using Terrun.Domain.Identity;
+using Terrun.Domain.Leaderboards;
 using Terrun.Domain.Moderation;
 using Terrun.Domain.Notifications;
 using Terrun.Domain.Platform;
@@ -64,6 +65,10 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
 
     public DbSet<ZoneEvent> ZoneEvents => Set<ZoneEvent>();
 
+    public DbSet<Neighborhood> Neighborhoods => Set<Neighborhood>();
+
+    public DbSet<NeighborhoodRuler> NeighborhoodRulers => Set<NeighborhoodRuler>();
+
     public DbSet<XpTransaction> XpTransactions => Set<XpTransaction>();
 
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
@@ -83,6 +88,8 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
     public DbSet<Club> Clubs => Set<Club>();
 
     public DbSet<ClubMember> ClubMembers => Set<ClubMember>();
+
+    public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => Set<LeaderboardSnapshot>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

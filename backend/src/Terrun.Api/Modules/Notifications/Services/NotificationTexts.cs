@@ -20,4 +20,15 @@ public static class NotificationTexts
     public const string ChallengeNewTitle = "Nuevo reto";
 
     public static string ChallengeNewBody(string title) => $"Empezó una nueva edición de «{title}». ¡Inscríbete!";
+
+    public const string NeighborhoodRulerGainedTitle = "¡Nueva corona!";
+
+    public static string NeighborhoodRulerGainedBody(string neighborhood, int zones) =>
+        $"Dominas {zones} zonas de {neighborhood}: la corona del barrio es tuya.";
+
+    public const string NeighborhoodRulerLostTitle = "Perdiste una corona";
+
+    public static string NeighborhoodRulerLostBody(string neighborhood, string? newRulerHandle) => newRulerHandle is null
+        ? $"Ya no dominas suficientes zonas de {neighborhood} para llevar su corona. ¡Sal a recuperarlas!"
+        : $"@{newRulerHandle} ahora lleva la corona de {neighborhood}. ¡Sal a recuperarla!";
 }
