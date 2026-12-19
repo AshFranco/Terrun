@@ -4,6 +4,112 @@
  */
 
 export interface paths {
+    "/api/v1/admin/neighborhoods/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NeighborhoodImportRequest"];
+                    "text/json": components["schemas"]["NeighborhoodImportRequest"];
+                    "application/*+json": components["schemas"]["NeighborhoodImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NeighborhoodImportResponse"];
+                        "application/json": components["schemas"]["NeighborhoodImportResponse"];
+                        "text/json": components["schemas"]["NeighborhoodImportResponse"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INVALID_TOKEN. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: FORBIDDEN. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: PAYLOAD_TOO_LARGE. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: VALIDATION_ERROR. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: RATE_LIMITED. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+                /** @description Error codes: INTERNAL_ERROR. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/territory": {
         parameters: {
             query?: never;
@@ -5065,6 +5171,29 @@ export interface components {
         NeighborhoodGeometry: {
             type: string;
             coordinates: number[][][][];
+        };
+        NeighborhoodImportFeature: {
+            type: null | string;
+            geometry: null | components["schemas"]["NeighborhoodGeometry"];
+            properties: null | components["schemas"]["NeighborhoodImportProperties"];
+        };
+        NeighborhoodImportProperties: {
+            name: null | string;
+            slug: null | string;
+            city: null | string;
+            country: null | string;
+            source: null | string;
+        };
+        NeighborhoodImportRequest: {
+            type: null | string;
+            features: null | components["schemas"]["NeighborhoodImportFeature"][];
+        };
+        NeighborhoodImportResponse: {
+            created: string[];
+            updated: string[];
+            unchanged: string[];
+            /** Format: int32 */
+            zonesReassigned: number;
         };
         NeighborhoodProperties: {
             /** Format: uuid */

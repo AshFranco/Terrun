@@ -36,6 +36,16 @@ public sealed class NeighborhoodRulerLedger(
         }
     }
 
+    // #217: the neighborhoods whose zones an import moved, inside the caller's transaction. No zone moved the crown, so its
+    // event has no zone_h3, as with the nightly job
+    public async Task RecalculateNeighborhoodsAsync(IEnumerable<Guid> neighborhoods, CancellationToken cancellationToken)
+    {
+        foreach (var neighborhood in neighborhoods.Distinct().Order())
+        {
+            await RecalculateAsync(neighborhood, triggerZone: null, activityUserId: null, activityId: null, cancellationToken);
+        }
+    }
+
     // The nightly job (after the zones): a safety net for a crown that no zone change moved, such as the first one after
     // the neighborhoods were loaded. One transaction per neighborhood
     public async Task<int> RecalculateAllAsync(CancellationToken cancellationToken)

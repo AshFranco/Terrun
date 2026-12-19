@@ -103,6 +103,22 @@ Hasta que exista el botón en la app (`DELETE /me`, CTZ-76), se hace así:
 
 No tiene vuelta atrás: el respaldo de Neon es la única forma de recuperar datos, y no se usa para eso. Nunca se borra una cuenta con `DELETE` directo en la base: dejaría mal el dominio de las zonas, las coronas y las estadísticas de otros corredores.
 
-## 7. Planes gratis
+## 7. Corregir o agregar barrios (#217, D-75)
+
+Los límites de barrios viven en `docs/producto/barrios/barrios-santo-domingo.geojson` (Diana, CTZ-93). Para corregir uno o agregar otros:
+
+1. Cambiar el GeoJSON en un PR (cada barrio: `name`, `slug`, `city`, `country`, `source` y un `MultiPolygon`). El slug no se cambia: con el país, es lo que identifica al barrio.
+2. Una vez mergeado, importarlo primero en QA y después en producción con una cuenta de rol `admin` del ambiente:
+
+   ```bash
+   TERRUN_API=https://terrun-api-qa.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/import-neighborhoods.sh docs/producto/barrios/barrios-santo-domingo.geojson
+   ```
+
+   Muestra los barrios del archivo, pide escribir `IMPORT` y responde `created`, `updated`, `unchanged` y `zonesReassigned`. Las zonas que cambian de barrio y las coronas afectadas se recalculan en la misma llamada.
+3. Si responde `400` por superposición, se corrige el límite en el archivo: no se guardó nada.
+
+Quitar un barrio del archivo **no** lo borra (D-75). Importar otra vez el mismo archivo no cambia nada.
+
+## 8. Planes gratis
 
 Render da 750 horas al mes por cuenta: con un despertar por hora, cada API usa cerca de 180. Neon da 100 horas de cómputo por proyecto, por eso producción tiene su propio proyecto. R2 gratis: 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes, sumando los dos buckets. Ashley revisa los consumos cada semana. El plan gratis de EAS tiene un límite mensual de compilaciones: antes de compilar se revisa lo usado en expo.dev y no se compila por cada merge, solo cuando QA o la demo lo necesitan.

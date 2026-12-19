@@ -21,9 +21,11 @@ public static class AuditTrail
     public const string ActivityReviewRejected = "activity_review_rejected";
     public const string AccountDeletionRequested = "account_deletion_requested";
     public const string AccountPurged = "account_purged";
+    public const string NeighborhoodsImported = "neighborhoods_imported";
 
     private const string _userEntity = "app_user";
     private const string _reviewEntity = "activity_review";
+    private const string _neighborhoodEntity = "neighborhood";
 
     public static void Record(this TerrunDbContext db, string action, Guid? userId, IPAddress? ip) =>
         db.AuditLogs.Add(new AuditLog
@@ -56,6 +58,18 @@ public static class AuditTrail
             EntityId = userId.ToString(),
             UserId = requestedBy ?? userId,
             Data = requestedBy is null ? null : JsonSerializer.Serialize(new { requestedBy }, JsonSerializerOptions.Web),
+            Ip = ip,
+        });
+
+    // #217 (D-75): who imported which neighborhoods; only slugs and counts, never the boundaries
+    public static void RecordNeighborhoodImport(
+        this TerrunDbContext db, Guid adminId, IReadOnlyList<string> created, IReadOnlyList<string> updated, int zonesReassigned, IPAddress? ip) =>
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = NeighborhoodsImported,
+            Entity = _neighborhoodEntity,
+            UserId = adminId,
+            Data = JsonSerializer.Serialize(new { created, updated, zonesReassigned }, JsonSerializerOptions.Web),
             Ip = ip,
         });
 }
