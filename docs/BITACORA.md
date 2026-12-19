@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-18 — Ashley — #219 probado en QA
+- Hecho: con dos cuentas descartables (una con rol `admin` puesto en la base de QA), `scripts/admin/delete-account.sh` borró la otra: `202` con `requestedAt` y `purgeBy`, y al instante token viejo, renovación e inicio de sesión en `401` y dispositivos push borrados. El workflow `Jobs` (corrida manual) purgó la cuenta: correo anonimizado, sin contraseña ni perfil, 2 consentimientos conservados y auditoría `account_deletion_requested` y `account_purged`; `job_run.account_deletion` sin error. La cuenta admin descartable se borró con el mismo script.
+- Evidencia: PR #223 (4 checks en verde, un primer fallo de precisión de `requestedAt` corregido en la misma rama); corrida 50424260108 de `Jobs`.
+- Hecho (después): cuenta `admin` de producción creada (`@terrunadmin`, id `01a28be5-562c-7961-a029-f8cba570a9fc`): registrada por Ashley contra la API de producción y con el rol puesto en el SQL Editor de Neon (`terrun-prod`). El correo y la contraseña los guarda Ashley, no van al repositorio.
+- Siguiente paso: liberar `development` a `main` para que el endpoint llegue a producción; Diana nombra quién atiende el buzón.
+
 ## 2026-12-18 — Ashley — #219 Borrado de cuenta a pedido
 - Hecho: `POST /admin/account-deletions` (solo `admin`, `202 { userId, requestedAt, purgeBy }`) bloquea la cuenta al momento (estado `deleted`, sesiones y dispositivos push borrados, tokens viejos rechazados). `AccountDeletionJob` (cada hora) borra la foto del bucket y los datos de la cuenta, libera sus zonas sin evento de robo para que las gane el siguiente corredor, recalcula las coronas y anonimiza la fila (hash de `id:email` + `@deleted.invalid`). Se conservan los consentimientos y la auditoría (`account_deletion_requested`, `account_purged`). Script `scripts/admin/delete-account.sh` y procedimiento en `06-PRODUCCION.md` §6.
 - Evidencia: `AccountDeletionTests` 9/9 (403 a corredor y moderador, 401, 404, 400, bloqueo inmediato, traspaso de zonas y corona sin robo, datos borrados y cuenta anonimizada, foto borrada del bucket y correo libre para registrarse otra vez, cuentas activas intactas).
