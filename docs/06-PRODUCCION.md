@@ -86,7 +86,9 @@ npx eas-cli@latest build --platform android --profile qa     # o --profile prod
 
 ## 6. Borrar una cuenta a pedido (#219, D-73)
 
-La Política de Privacidad v1.0 promete que una cuenta pedida a privacidad@terrun-info.com se borra **en 24 horas**. Hasta que exista el botón en la app (`DELETE /me`, CTZ-76), se hace así:
+La Política de Privacidad v1.0 promete que una cuenta pedida a privacidad@terrun-info.com se borra **en 24 horas**. **Buzones.** `privacidad@terrun-info.com` y `soporte@terrun-info.com` son **Grupos de Google** del Workspace de `terrun-info.com` (el MX del dominio es `smtp.google.com`), creados por Ashley el 18/12. Ambos aceptan correo de fuera de la organización («Quiénes pueden publicar: Externo»), solo sus miembros ven las conversaciones y solo se entra por invitación. Los miembros se administran en admin.google.com → Grupos. Quién responde los pedidos de privacidad lo decide Diana (#219).
+
+Hasta que exista el botón en la app (`DELETE /me`, CTZ-76), se hace así:
 
 1. Confirmar que el pedido llega **desde el mismo correo de la cuenta**. Si llega de otra dirección, pedir que escriban desde la de la cuenta: no se borra nada sin eso.
 2. Ejecutar el script con una cuenta de rol `admin` del ambiente (la contraseña se pide sin mostrarla y nunca va en la línea de comandos):
