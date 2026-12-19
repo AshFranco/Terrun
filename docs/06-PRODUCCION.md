@@ -119,6 +119,17 @@ Los límites de barrios viven en `docs/producto/barrios/barrios-santo-domingo.ge
 
 Quitar un barrio del archivo **no** lo borra (D-75). Importar otra vez el mismo archivo no cambia nada.
 
-## 8. Planes gratis
+## 8. Cambiar un parámetro del juego (D-76)
+
+Los parámetros (umbral de conquista, ventana de dominio, XP, límites antitrampas…) viven en `system_setting`. Se cambian sin tocar la base, primero en QA:
+
+```bash
+TERRUN_API=https://terrun-api-qa.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/settings.sh list
+TERRUN_API=https://terrun-api-qa.onrender.com/api/v1 TERRUN_EMAIL=<admin> scripts/admin/settings.sh set xp.steal 45
+```
+
+`set` pide escribir `SET` para confirmar. El cambio vale de inmediato y queda en `audit_log` con el valor anterior. Toda calibración se anota en `docs/DECISIONES.md` (CTZ-47).
+
+## 9. Planes gratis
 
 Render da 750 horas al mes por cuenta: con un despertar por hora, cada API usa cerca de 180. Neon da 100 horas de cómputo por proyecto, por eso producción tiene su propio proyecto. R2 gratis: 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes, sumando los dos buckets. Ashley revisa los consumos cada semana. El plan gratis de EAS tiene un límite mensual de compilaciones: antes de compilar se revisa lo usado en expo.dev y no se compila por cada merge, solo cuando QA o la demo lo necesitan.

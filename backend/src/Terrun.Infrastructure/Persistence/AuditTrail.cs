@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Terrun.Domain.Moderation;
 
 namespace Terrun.Infrastructure.Persistence;
@@ -22,10 +23,12 @@ public static class AuditTrail
     public const string AccountDeletionRequested = "account_deletion_requested";
     public const string AccountPurged = "account_purged";
     public const string NeighborhoodsImported = "neighborhoods_imported";
+    public const string SettingChanged = "setting_changed";
 
     private const string _userEntity = "app_user";
     private const string _reviewEntity = "activity_review";
     private const string _neighborhoodEntity = "neighborhood";
+    private const string _settingEntity = "system_setting";
 
     public static void Record(this TerrunDbContext db, string action, Guid? userId, IPAddress? ip) =>
         db.AuditLogs.Add(new AuditLog
@@ -70,6 +73,19 @@ public static class AuditTrail
             Entity = _neighborhoodEntity,
             UserId = adminId,
             Data = JsonSerializer.Serialize(new { created, updated, zonesReassigned }, JsonSerializerOptions.Web),
+            Ip = ip,
+        });
+
+    // D-76: who changed which parameter of the game, from what to what (raw JSON)
+    public static void RecordSettingChange(this TerrunDbContext db, Guid adminId, string key, string previous, string value, IPAddress? ip) =>
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = SettingChanged,
+            Entity = _settingEntity,
+            EntityId = key,
+            UserId = adminId,
+            Data = JsonSerializer.Serialize(
+                new { previous = JsonNode.Parse(previous), value = JsonNode.Parse(value) }, JsonSerializerOptions.Web),
             Ip = ip,
         });
 }

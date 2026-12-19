@@ -21,6 +21,7 @@ fecha: 18 de diciembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.41 | 19/12/2026 | Parámetros desde la administración (D-76): contrato de `GET /admin/settings` y `PUT /admin/settings/{key}` (solo claves existentes, misma forma y valores positivos, `territory.zone_resolution` no cambia, auditoría `setting_changed`) y script `scripts/admin/settings.sh`; `GET /users/{id}` pasa a P2 como su pantalla P-16 y su historia CTZ-79 | Ashley |
 | 1.40 | 19/12/2026 | Importación de barrios (#217, D-75): contrato de `POST /admin/neighborhoods/import` (GeoJSON `MultiPolygon`, barrio identificado por país y slug con el UUID v5 de D-72, rechazo de límites superpuestos, reasignación de zonas y recálculo de coronas en la misma transacción, auditoría `neighborhoods_imported`), script `scripts/admin/import-neighborhoods.sh` y trazabilidad | Ashley |
 | 1.39 | 18/12/2026 | Borrado de cuenta a pedido (#219, D-73): `POST /admin/account-deletions` (solo `admin`, `202`), `AccountDeletionJob` implementado y notas de §4.5 (qué se borra, qué se conserva, territorio y corona); total de 120 operaciones | Ashley |
 | 1.38 | 18/12/2026 | Prioridades y responsables alineados con el HLD v2.0 y el backlog: `/leaderboards` y P-23 pasan a P1 (RF-27); `/auth/forgot-password`, `/auth/reset-password` y P-05 a P1 (RF-03); a P2 lo que el backlog tiene en P2 (CTZ-75 récords, zapatillas, zonas de privacidad y GPX; CTZ-76 Apple, exportación y borrado de cuenta; CTZ-77 bloqueos, reportes y administración; CTZ-79 y D-46 perfil ajeno, búsqueda, seguidores, kudos y comentarios) y sus pantallas P-16, P-18, P-19, P-28, P-29, P-31, P-32 y P-33; responsables de P-06 y P-09 (Rowlis, reparto del 16/12), P-20 a P-22 (Jorge, CTZ-71) y P-23 (Jorge, CTZ-45); total de tablas corregido a 43 | Ashley |
@@ -343,7 +344,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/me/privacy-zones` | aut | Crea una zona de privacidad | P2 |
 | DELETE | `/me/privacy-zones/{id}` | aut | Elimina una zona de privacidad | P2 |
 | GET | `/users?search=` | aut | Busca usuarios por nombre o @handle | P2 |
-| GET | `/users/{id}` | aut | Perfil público con estadísticas (respeta privacidad y bloqueos) | P0 |
+| GET | `/users/{id}` | aut | Perfil público con estadísticas (respeta privacidad y bloqueos). P2 como su pantalla P-16 (CTZ-79) | P2 |
 
 ### Actividades (M3, M4, M11)
 
@@ -456,8 +457,8 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/admin/reports/{id}/resolve` | mod | Resuelve o descarta; puede ocultar contenido o suspender | P2 |
 | POST | `/admin/users/{id}/suspend` | mod | Suspende o reactiva a un usuario | P2 |
 | PUT | `/admin/users/{id}/role` | adm | Cambia el rol | P2 |
-| GET | `/admin/settings` | adm | Lista los parámetros del sistema | P0 |
-| PUT | `/admin/settings/{key}` | adm | Cambia un parámetro (auditado) | P0 |
+| GET | `/admin/settings` | adm | Lista los parámetros del sistema (§3.3, D-76) | P0 |
+| PUT | `/admin/settings/{key}` | adm | Cambia un parámetro (auditado). En producción, con `scripts/admin/settings.sh` | P0 |
 | GET / POST / PUT / DELETE | `/admin/achievements[/{id}]` | adm | Administra el catálogo de logros (sin historia en el backlog; el catálogo de CTZ-37 se carga por semilla, D-47) | P1 |
 | GET / POST / PUT / DELETE | `/admin/challenges[/{id}]` | adm | Administra los retos (sin historia en el backlog; los retos de la semilla se renuevan solos, D-47) | P1 |
 | GET | `/admin/audit-log` | adm | Consulta la auditoría (filtros por usuario, acción y fecha) | P2 |
@@ -619,6 +620,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **`neighborhood` en `/zones/{h3}`** (CTZ-94): `{ id, name, slug }` del barrio que contiene el centro de la zona, o `null` fuera de los barrios del juego.
 - **GET `/neighborhoods?bbox=minLon,minLat,maxLon,maxLat`** (P-07, CTZ-94, D-72): `FeatureCollection` de los barrios que intersecan el área, con `geometry` `MultiPolygon` (`[lon, lat]`, anillos cerrados) y `properties: { id, name, slug, ruler: { id, handle, zonesOwned, since } | null }`. El bbox se valida como en `/zones` (`400` en `errors.bbox`); no hay límite de área porque los barrios son pocos.
 - **GET `/neighborhoods/{id}`** (P-34): `{ id, name, slug, city, country, geometry, center: [lon, lat], ruler, minZonesForRuler, top: [{ rank, id, handle, zonesOwned }], myZonesOwned, myRank }`. `top`: hasta 10 corredores por zonas dominadas **ahora** en el barrio; en un empate va primero el rey o reina y después quien llegó primero a ese número (el mismo orden que decide la corona). `myRank` es `null` si el corredor no domina zonas allí. Un id que no existe: `404 NOT_FOUND`.
+- **Parámetros del juego (D-76):** solo `admin`. **GET `/admin/settings`** → `[{ key, value, description, isPublic, updatedBy, updatedAt }]` ordenados por `key`, con `value` en el JSON guardado. **PUT `/admin/settings/{key}`** `{ value }` → `200` con el parámetro actualizado; `404 NOT_FOUND` si la clave no existe (no se crean claves nuevas: las crea la semilla). El valor nuevo conserva la forma del actual: un número entero sigue entero, un decimal acepta decimales, un objeto conserva exactamente sus campos, y todo número es mayor que 0; `territory.zone_resolution` no se puede cambiar (las zonas guardadas son celdas de esa resolución) y `territory.conquest_threshold` no pasa de 7. Si no, `400 VALIDATION_ERROR` en `errors.value`. El cambio vale desde la siguiente lectura (sin caché) y queda en `audit_log` (`setting_changed`, con el valor anterior y el nuevo).
 - **POST `/admin/neighborhoods/import`** (#217, D-75): solo `admin` (un corredor o un `moderator` recibe `403 FORBIDDEN`). El cuerpo es un GeoJSON `FeatureCollection` como `docs/producto/barrios/barrios-santo-domingo.geojson`, con 1 a 50 `Feature` de `geometry` `MultiPolygon` (`[lon, lat]`, anillos cerrados, geometría válida) y `properties: { name, slug, city, country, source }` (`name` y `city` hasta 80 caracteres; `slug` en minúsculas con guiones; `country` ISO 3166-1 alfa-2 en mayúsculas; `source` `one`, `osm` o `manual`); las demás propiedades se ignoran. Hasta 8 MB. Un barrio se identifica por país y slug (su id es el UUID v5 de D-72): si no existe se crea con su fila de corona; si existe y cambió el nombre, la ciudad, la fuente o el límite, se actualiza; los barrios que no están en el archivo no se tocan. → `200 { created: [slug], updated: [slug], unchanged: [slug], zonesReassigned }`. Un archivo mal formado responde `400 VALIDATION_ERROR` con `errors.features` (el primer `Feature` con problemas, por su posición); también si un límite se superpone con otro barrio (compartir el borde está permitido). Todo ocurre en una transacción: si algo falla no se guarda nada.
 - **GET `/me/neighborhoods`:** `[{ id, name, slug, myZonesOwned, myRank, isRuler, ruler }]`, los barrios donde el corredor domina al menos una zona, primero los de mejor posición.
 - **GET `/me/xp?limit=&cursor=`** (P-24, CTZ-57; D-44): `{ totalXp, level, currentLevelXp, nextLevelXp, items: [{ reason, amount, activityId, createdAt }], nextCursor }`, del movimiento más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto); `cursor` = el `nextCursor` anterior. La barra de progreso va de `currentLevelXp` a `nextLevelXp`.
@@ -962,7 +964,7 @@ Toda consulta por `id` verifica la propiedad o la visibilidad dentro de la misma
 - Cabeceras de seguridad; HSTS en producción.
 - Los logs no registran coordenadas, tokens ni contraseñas.
 - Escaneo de dependencias (Dependabot) y de secretos en la CI.
-- Se registran en `audit_log`: inicio de sesión (éxito y fallo), cambio de `@handle` (`handle_changed`, D-32), cambio y restablecimiento de contraseña, eliminación de cuenta, importación de barrios (`neighborhoods_imported`, con los slugs creados y actualizados), cambio de rol, suspensión, resolución de reportes y revisiones, y cambios de parámetros.
+- Se registran en `audit_log`: inicio de sesión (éxito y fallo), cambio de `@handle` (`handle_changed`, D-32), cambio y restablecimiento de contraseña, eliminación de cuenta, cambio de parámetros (`setting_changed`), importación de barrios (`neighborhoods_imported`, con los slugs creados y actualizados), cambio de rol, suspensión, y resolución de reportes y revisiones.
 
 # 8. Configuración y observabilidad
 

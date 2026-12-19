@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — Parámetros del juego desde la administración
+- Hecho: revisión del backend contra el LLD (P0 y P1); faltaban `/admin/settings`, `/admin/challenges` y `/admin/achievements`, CTZ-42 rankings y CTZ-69 clubes (PR #203 y #204 de Rowlis), y `GET /users/{id}` figuraba en P0 cuando su pantalla y su historia son P2 (corregido). Hechos `GET /admin/settings` y `PUT /admin/settings/{key}` con validación de forma, auditoría `setting_changed` y `scripts/admin/settings.sh`; `06-PRODUCCION.md` §8, LLD v1.41 y D-76.
+- Evidencia: `AdminSettingsTests` 13/13 (lista, cambio leído al momento y auditado, decimales y objetos, 8 valores inválidos que no tocan el guardado, 404, 403 y 401); `shellcheck` sin avisos.
+- Decisiones: D-76.
+- Siguiente paso: `/admin/challenges` y `/admin/achievements` (para CTZ-73 de Diana), revisar los PR de clubes y CTZ-42.
+
 ## 2026-12-19 — Ashley — #217 importar barrios
 - Hecho: `POST /admin/neighborhoods/import` (solo `admin`). Recibe el GeoJSON de CTZ-93; identifica cada barrio por país y slug (el UUID v5 de D-72, así que reimportar el archivo de CTZ-94 no cambia nada); crea o actualiza sin borrar los que faltan; rechaza límites superpuestos; reasigna las zonas (barrio, ciudad y país) y recalcula las coronas afectadas en una transacción, con auditoría `neighborhoods_imported`. Script `scripts/admin/import-neighborhoods.sh`, `06-PRODUCCION.md` §7, LLD v1.40, D-75 y tipos de la app regenerados.
 - Evidencia: `NeighborhoodImportTests` 13/13 (archivo de CTZ-94 sin cambios, barrio nuevo sobre zonas existentes que da la corona, límite achicado que saca zonas y quita la corona, superposición rechazada sin guardar nada, 8 archivos mal formados, 403 y 401); suite completa 543/543; `dotnet format`, `format:check` y `typecheck` de la app en verde; `shellcheck` del script sin avisos.
