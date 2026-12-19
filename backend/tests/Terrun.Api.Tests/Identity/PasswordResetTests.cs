@@ -296,6 +296,45 @@ public sealed class PasswordResetTests(MigratedDatabaseFixture database) : IAsyn
         Assert.Equal("VERIFICATION_CODE_INVALID", await AuthTestApp.CodeOfAsync(suspendedResponse));
     }
 
+    [Fact]
+    public async Task ResetPassword_UnverifiedEmail_MarksEmailVerifiedOnlyWhenResetSucceeds()
+    {
+        var email = AuthTestApp.NewEmail();
+        await _app.RegisterOkAsync(email);
+        await _app.ForgotPasswordAsync(email);
+        var rightCode = _app.LastResetCodeFor(email);
+        var wrongCode = rightCode == "000000" ? "111111" : "000000";
+
+        // Wrong reset code must never verify the email
+        var failedReset = await _app.ResetPasswordAsync(email, wrongCode, _newStrongPassword);
+        Assert.Equal(HttpStatusCode.BadRequest, failedReset.StatusCode);
+        Assert.False(await _app.QueryAsync(db => db.Users.Where(u => u.Email == email).Select(u => u.IsEmailVerified).SingleAsync(AuthTestApp.Ct)));
+        Assert.Equal(0, await CountAuditAsync(email, "email_verified"));
+
+        // Valid reset verifies the email, expires pending email_verification codes and records email_verified once (D-65)
+        var succeeded = await _app.ResetPasswordAsync(email, rightCode, _newStrongPassword);
+        Assert.Equal(HttpStatusCode.NoContent, succeeded.StatusCode);
+
+        var loggedIn = await (await _app.LoginAsync(email, _newStrongPassword))
+            .Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
+        Assert.True(loggedIn.GetProperty("user").GetProperty("isEmailVerified").GetBoolean());
+        Assert.Equal(1, await CountAuditAsync(email, "email_verified"));
+
+        var now = _app.Clock.GetUtcNow();
+        var hasActiveEmailToken = await _app.QueryAsync(db => db.VerificationTokens.AnyAsync(
+            t => t.Type == TokenType.EmailVerification && t.UsedAt == null && t.ExpiresAt > now
+                && db.Users.Any(u => u.Id == t.UserId && u.Email == email),
+            AuthTestApp.Ct));
+        Assert.False(hasActiveEmailToken);
+
+        // A second reset on the already-verified account does not duplicate the email_verified audit entry
+        _app.Clock.Advance(TimeSpan.FromSeconds(61));
+        await _app.ForgotPasswordAsync(email);
+        var secondCode = _app.LastResetCodeFor(email);
+        Assert.Equal(HttpStatusCode.NoContent, (await _app.ResetPasswordAsync(email, secondCode, "Otra-Clave-Segura-2026!")).StatusCode);
+        Assert.Equal(1, await CountAuditAsync(email, "email_verified"));
+    }
+
     private static string Token(JsonElement session, string name) => session.GetProperty(name).GetString()!;
 
     private Task<int> SetStatusAsync(string email, UserStatus status) =>

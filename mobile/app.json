@@ -5,6 +5,7 @@
     "owner": "terrun",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "terrun",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -14,10 +15,26 @@
     },
     "android": {
       "package": "com.terrun.app",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundColor": "#0B0D12"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0D12"
+        }
+      ],
       [
         "expo-location",
         {

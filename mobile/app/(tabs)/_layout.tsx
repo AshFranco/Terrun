@@ -17,7 +17,7 @@ export default function TabsLayout(): React.JSX.Element {
         headerTitleStyle: {
           color: colors.text.primary,
           fontSize: typography.size.lg,
-          fontWeight: typography.weight.semibold,
+          ...typography.font.bold,
         },
         headerShadowVisible: false,
         tabBarActiveTintColor: colors.brand.primary,
@@ -32,7 +32,7 @@ export default function TabsLayout(): React.JSX.Element {
         },
         tabBarLabelStyle: {
           fontSize: typography.size.xs,
-          fontWeight: typography.weight.medium,
+          ...typography.font.medium,
         },
       }}
     >

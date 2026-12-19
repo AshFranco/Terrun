@@ -61,7 +61,8 @@ public sealed record ZoneDetailResponse(
     int TotalConquerors,
     ZoneRunnerResponse? Owner,
     DateOnly? PointsExpireOn,
-    IReadOnlyList<ZoneRunnerResponse> Top);
+    IReadOnlyList<ZoneRunnerResponse> Top,
+    ZoneNeighborhoodResponse? Neighborhood);
 
 public sealed record TerritorySummaryResponse(int ZonesConquered, int ZonesInProgress, int ZonesOwned, int ZonesAtRisk);
 
