@@ -63,9 +63,7 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
         var earned = await EarnedCodesAsync(_a.Id);
         var medalXp = await _app.QueryAsync(db => db.XpTransactions.Where(t => t.UserId == _a.Id && t.Reason == XpReason.Achievement).SumAsync(t => t.Amount, Ct));
         var alerts = await _app.QueryAsync(db => db.Notifications.CountAsync(n => n.UserId == _a.Id && n.Type == NotificationType.Achievement, Ct));
-        var feed = (await GetAsync(_b.Token, "/api/v1/feed?limit=50")).GetProperty("items").EnumerateArray()
-            .Where(i => i.GetProperty("kind").GetString() == "achievement" && i.GetProperty("runner").GetProperty("id").GetGuid() == _a.Id)
-            .Select(i => i.GetProperty("achievement").GetProperty("code").GetString()).ToList();
+        var feed = await FeedMedalsAsync(_b.Token, _a.Id);
         var processed = await _app.QueryAsync(db => db.Activities.AsNoTracking().SingleAsync(a => a.Id == activity.Id, Ct));
 
         Assert.Equal(["first_footprint", "first_territory", "home_turf"], earned);
@@ -75,8 +73,9 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
         Assert.Equal(await _app.QueryAsync(db => db.XpTransactions.Where(t => t.ActivityId == activity.Id).SumAsync(t => t.Amount, Ct)), processed.XpEarned);
         Assert.True(processed.XpEarned > 175);
 
-        // Another activity does not pay the same medals again
-        await RunAtNoonAsync(_a.Token, daysAgo: 1);
+        // Another activity does not pay the same medals again. Same day, two hours later: a day in another ISO week (a
+        // Tuesday run puts "two days ago" on Sunday and "yesterday" on Monday) would also unlock the two-week streak
+        await RunAtNoonAsync(_a.Token, daysAgo: 2, hourAst: 14);
         Assert.Equal(175, await _app.QueryAsync(db => db.XpTransactions.Where(t => t.UserId == _a.Id && t.Reason == XpReason.Achievement).SumAsync(t => t.Amount, Ct)));
         Assert.Single(await _app.QueryAsync(db => db.UserAchievements.Where(u => u.UserId == _a.Id && u.AchievementId == Guid.Parse("7e70a000-0000-4000-8000-000000000001")).ToListAsync(Ct)));
     }
@@ -276,11 +275,34 @@ public sealed class GamificationTests(MigratedDatabaseFixture database) : IAsync
         return TerritoryTestKit.RunAsync(_app, token, TestZone.Fresh().Centers, 0, 1, 0, 2, 0, 3);
     }
 
-    // A run through every sub-cell of a new zone, started at 12:00 AST some days ago (so "Al alba" never unlocks by chance)
-    private async Task<Terrun.Domain.Activities.Activity> RunAtNoonAsync(string token, int daysAgo)
+    // A run through every sub-cell of a new zone, started at 12:00 AST (or another daytime hour) some days ago, so
+    // "Al alba" never unlocks by chance
+    // The medals of a runner in the feed. Other tests share the database and write items too (some in a later week, which
+    // go first), so it walks the pages instead of trusting the first one
+    private async Task<List<string?>> FeedMedalsAsync(string token, Guid runnerId)
+    {
+        var medals = new List<string?>();
+        string? cursor = null;
+        for (var page = 0; page < 40; page++)
+        {
+            var feed = await GetAsync(token, cursor is null ? "/api/v1/feed?limit=50" : $"/api/v1/feed?limit=50&cursor={Uri.EscapeDataString(cursor)}");
+            medals.AddRange(feed.GetProperty("items").EnumerateArray()
+                .Where(i => i.GetProperty("kind").GetString() == "achievement" && i.GetProperty("runner").GetProperty("id").GetGuid() == runnerId)
+                .Select(i => i.GetProperty("achievement").GetProperty("code").GetString()));
+            cursor = feed.GetProperty("nextCursor").GetString();
+            if (cursor is null)
+            {
+                break;
+            }
+        }
+
+        return medals;
+    }
+
+    private async Task<Terrun.Domain.Activities.Activity> RunAtNoonAsync(string token, int daysAgo, int hourAst = 12)
     {
         var day = Terrun.Api.Modules.Platform.GameCalendar.DayOf(_app.Clock.GetUtcNow()).AddDays(-daysAgo);
-        var noon = new DateTimeOffset(day.Year, day.Month, day.Day, 12, 0, 0, TimeSpan.FromHours(-4));
+        var noon = new DateTimeOffset(day.Year, day.Month, day.Day, hourAst, 0, 0, TimeSpan.FromHours(-4));
         return await TerritoryTestKit.WaitProcessedAsync(_app, await TerritoryTestKit.UploadAtAsync(_app, token, TestZone.Fresh().Centers, noon, TestZone.AllSubCells));
     }
 

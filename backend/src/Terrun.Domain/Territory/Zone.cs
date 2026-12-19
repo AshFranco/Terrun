@@ -12,6 +12,9 @@ public sealed class Zone
 
     public required Point Center { get; set; }
 
+    // CTZ-94: the neighborhood that contains the center of the zone; null outside the neighborhoods of the game
+    public Guid? NeighborhoodId { get; set; }
+
     public string? City { get; set; }
 
     public string? Country { get; set; }

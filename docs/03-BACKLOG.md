@@ -64,7 +64,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-31b | Cálculo de métricas oficiales, *splits* (`RF-17`) y ruta simplificada con recorte de privacidad de los primeros y últimos 200 m (`RNF-07`, LLD §4.1) | Ashley | P0 | CTZ-31a | MT-03, MT-04, MT-05 y MT-21 (recorte 200 m) en verde; carrera de 1 h procesada en < 10 s |
 | CTZ-32 | `GET`/`PATCH`/`DELETE /activities/{id}`, `/route`, `/splits`, `/me/activities`, `/me/summary` (`RF-18`) | Ashley | P0 | CTZ-30 | Paginación por cursor; solo el dueño edita o elimina; devuelve métricas oficiales y ruta recortada al integrarse con CTZ-31b |
 | CTZ-33 | Tracker completo P-08 (`RF-13`, `RF-14`): máquina de estados, pausa manual y auto-pausa (activa por defecto), métricas en vivo, `SQLite`, recuperación tras cierre forzado (LLD §5.1) | Jorge | P0 | CTZ-20 | Cerrar forzosamente la app en plena carrera no pierde puntos; métricas en vivo y auto-pausa funcional |
-| CTZ-34 | Cola de subida con reintentos (`RF-16`) y P-09 resumen post-carrera con sondeo del procesamiento (`RF-18`) | Jorge | P0 | CTZ-33, CTZ-30 | Modo avión → la actividad queda en cola y se sube sola al volver la red |
+| CTZ-34 | Cola de subida con reintentos (`RF-16`) y P-09 resumen post-carrera con sondeo del procesamiento (`RF-18`) | Rowlis | P0 | CTZ-33, CTZ-30 | Modo avión → la actividad queda en cola y se sube sola al volver la red |
 | CTZ-35 | P-10 historial, P-11 detalle (ruta y splits) y P-12 editar o eliminar (`RF-18`) | Rowlis + Jorge (mapa de P-11) | P0 | CTZ-32 | Construida contra el contrato OpenAPI; muestra datos idénticos a los de la API |
 | CTZ-36 | P-15 mi perfil con estadísticas propias (`RF-07`) | Rowlis | P0 | CTZ-32 | Totales iguales a `/me/summary` |
 | CTZ-37 | Catálogo inicial: hasta 20 logros y 3 retos iniciales (nombres, reglas, XP; `RF-25`, `RF-26`) | Diana | P1 | — | Tabla en `docs/producto/` lista para el seed |
@@ -81,7 +81,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-41 | `GET /zones?bbox=` (GeoJSON con estado), `/zones/{h3}`, `/me/territory`, `/me/conquests` (`RF-19`, `RF-21`) | Ashley | P0 | CTZ-40 | Hasta 2.000 zonas en < 1 s (`RNF-05`); bbox mayor → 422 |
 | CTZ-43 | Capa de hexágonos en P-07 (`RF-19`): colores por estado, recarga por área visible, aviso al alejar demasiado | Jorge | P0 | CTZ-41 | Desplazamiento fluido (< 1 s de carga) con hexágonos del sector en gama media |
 | CTZ-44 | P-13 detalle de zona (dibujo de las 7 sub-celdas y balance `RF-21`) y zonas nuevas en P-09 | Jorge | P0 | CTZ-41 | La máscara dibujada coincide con la de la API |
-| CTZ-46 | P-06 permisos y onboarding (explicación en español del permiso de ubicación `RF-06`) | Rowlis + Jorge | P0 | CTZ-33 | Textos aprobados por Diana; denegar el permiso no rompe la app |
+| CTZ-46 | P-06 permisos y onboarding (explicación en español del permiso de ubicación `RF-06`) | Rowlis | P0 | CTZ-33 | Textos aprobados por Diana; denegar el permiso no rompe la app |
 | CTZ-47 | Demo interna con corredores del grupo y calibración de parámetros del motor | Diana | P1 | CTZ-44, CTZ-82 | Ajustes registrados en `DECISIONES.md` |
 | CTZ-93 | Conseguir los límites de los 6 barrios iniciales del Distrito Nacional en GeoJSON (`D-04`) | Diana | P1 | — | Archivo en `docs/producto/barrios/` con Piantini, Naco, Evaristo Morales, Serrallés, Paraíso y Bella Vista |
 | CTZ-48 | Verificar a mano los casos MT del motor junto con Ashley | Rangelis | P0 | CTZ-40 | Los cálculos a mano coinciden con las pruebas |
@@ -135,6 +135,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-95 | Capa de barrios en P-07 y pantalla P-34 (detalle de barrio con su rey o reina y tabla de posiciones, `RF-23`) | Jorge (mapa) + Rowlis (pantalla) | P1 | CTZ-94 | Nombres y límites de los 6 barrios visibles en el mapa; corona visible |
 | CTZ-45 | Pantalla P-23 rankings individuales y por barrio (`RF-27`) | Jorge | P1 | CTZ-42 | Cambio de categoría y de barrio sin recargar la pantalla |
 | CTZ-72 | Pantallas P-24 logros y racha (`RF-25`) y P-25/P-26 retos deportivos (`RF-26`) | Rowlis | P1 | CTZ-70 | Inscripción a reto y progreso automático tras cada carrera |
+| CTZ-77a | Moderación mínima de actividades en revisión (`D-70`, issue #142): `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve` para `moderator`/`admin`, auditoría y script de moderación para producción. El resto de CTZ-77 sigue en P2 | Ashley | P1 | CTZ-31a | Aprobar reprocesa la actividad y suma territorio y XP; rechazar la deja `rejected`; un corredor recibe 403; cada decisión queda en `audit_log` |
 
 ## S7 — 26 al 30 de diciembre · Validación integral de P1 y preparación de pilotos (weekly el miércoles 30)
 

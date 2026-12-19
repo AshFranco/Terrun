@@ -8,7 +8,9 @@ import { ApiError, NetworkError } from './errors';
 import type { components } from './schema';
 
 export type MeResponse = components['schemas']['MeResponse'];
+export type UnitSystem = components['schemas']['UnitSystem'];
 export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest'];
+export type UpdatePreferencesRequest = components['schemas']['UpdatePreferencesRequest'];
 export type PhotoUploadUrlRequest = components['schemas']['PhotoUploadUrlRequest'];
 export type PhotoUploadUrlResponse = components['schemas']['PhotoUploadUrlResponse'];
 export type SetPhotoRequest = components['schemas']['SetPhotoRequest'];
@@ -77,6 +79,13 @@ export function updateMyProfile(
   client: ApiClient = apiClient,
 ): Promise<MeResponse> {
   return client.patch<MeResponse>('/api/v1/me/profile', patch);
+}
+
+export function updateMyPreferences(
+  preferences: UpdatePreferencesRequest,
+  client: ApiClient = apiClient,
+): Promise<MeResponse> {
+  return client.put<MeResponse>('/api/v1/me/preferences', preferences);
 }
 
 function isSafeHttpsUrl(rawUrl: string): boolean {
@@ -184,13 +193,14 @@ export function useMyTerritoryQuery() {
   });
 }
 
-export function useMyXpQuery(limit: number = 20) {
+export function useMyXpQuery(limit: number = 20, options?: { enabled?: boolean }) {
   const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+  const extraEnabled = options?.enabled ?? true;
 
   return useQuery({
     queryKey: myXpQueryKey(limit),
     queryFn: ({ signal }) => fetchMyXp({ limit }, apiClient, signal),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && extraEnabled,
   });
 }
 
@@ -199,6 +209,17 @@ export function useUpdateProfileMutation() {
 
   return useMutation({
     mutationFn: (patch: UpdateProfileRequest) => updateMyProfile(patch),
+    onSuccess: (updated) => {
+      qc.setQueryData(meQueryKey, updated);
+    },
+  });
+}
+
+export function useUpdatePreferencesMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (preferences: UpdatePreferencesRequest) => updateMyPreferences(preferences),
     onSuccess: (updated) => {
       qc.setQueryData(meQueryKey, updated);
     },

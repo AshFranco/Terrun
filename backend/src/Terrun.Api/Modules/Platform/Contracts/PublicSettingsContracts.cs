@@ -10,7 +10,8 @@ public sealed record PublicSettingsResponse(
 
 public sealed record TerritoryPublicSettings(int ZoneResolution, int ConquestThreshold, int OwnershipWindowDays);
 
-public sealed record ActivityPublicSettings(int MaxPoints, int MaxDurationH, double AutoPauseSpeedMps);
+// Auto-pause (LLD §5.1): below AutoPauseSpeedMps for AutoPauseDelayS seconds pauses; above AutoResumeSpeedMps resumes
+public sealed record ActivityPublicSettings(int MaxPoints, int MaxDurationH, double AutoPauseSpeedMps, int AutoPauseDelayS, double AutoResumeSpeedMps);
 
 public sealed record XpPublicSettings(LevelCurvePublicSettings LevelCurve);
 

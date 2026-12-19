@@ -46,6 +46,23 @@ public sealed class NotificationWriter(TerrunDbContext db)
         }
     }
 
+    // CTZ-94 (RF-23): the runner now holds the crown of a neighborhood (P-34)
+    public Task NeighborhoodRulerGainedAsync(Guid userId, Guid neighborhoodId, string name, int zonesOwned, CancellationToken cancellationToken) =>
+        AddAsync(userId, NotificationType.NeighborhoodRulerGained, NotificationTexts.NeighborhoodRulerGainedTitle,
+            NotificationTexts.NeighborhoodRulerGainedBody(name, zonesOwned),
+            new() { ["type"] = "neighborhood_ruler_gained", ["neighborhoodId"] = neighborhoodId.ToString() }, cancellationToken);
+
+    // CTZ-94: the runner lost the crown, to another runner or because they no longer dominate enough zones
+    public async Task NeighborhoodRulerLostAsync(Guid userId, Guid? newRulerId, Guid neighborhoodId, string name, CancellationToken cancellationToken)
+    {
+        var handle = newRulerId is { } ruler
+            ? await db.Profiles.AsNoTracking().Where(p => p.UserId == ruler).Select(p => p.Handle).SingleAsync(cancellationToken)
+            : null;
+        await AddAsync(userId, NotificationType.NeighborhoodRulerLost, NotificationTexts.NeighborhoodRulerLostTitle,
+            NotificationTexts.NeighborhoodRulerLostBody(name, handle),
+            new() { ["type"] = "neighborhood_ruler_lost", ["neighborhoodId"] = neighborhoodId.ToString() }, cancellationToken);
+    }
+
     private Task AddAsync(Guid userId, NotificationType type, string title, string body, Dictionary<string, string> data, CancellationToken cancellationToken)
     {
         var json = JsonSerializer.Serialize(data);

@@ -14,6 +14,203 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — Fusión de los PR del 19/12
+- Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
+- Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
+- Siguiente paso: tras el despliegue de QA, `scripts/admin/import-neighborhoods.sh` con el GeoJSON de CTZ-94 (6 `unchanged`) y `scripts/qa/smoke-s6.sh`; avisar a Jorge (CTZ-45), Rowlis (CTZ-42 y clubes) y Diana (`challenges.sh` para CTZ-73).
+
+## 2026-12-19 — Ashley — CTZ-42 rankings
+- Hecho: módulo `Leaderboards` con `GET /leaderboards` (zonas dominadas, zonas conquistadas, distancia y XP; semana, mes o todo; global o por barrio; mi puesto aunque quede fuera del top), `GET /leaderboards/history`, tabla `leaderboard_snapshot` (migración `AddLeaderboardSnapshots`) y `LeaderboardSnapshotJob` diario; la purga de una cuenta borra sus filas. Ashley tomó CTZ-42 de Rowlis (D-78). Revisión de los PR de clubes #203 y #204: sin cambios desde el 18/12 y con conflictos con `development` (snapshot del modelo, `MigrationTests`, ESTADO, bitácora y tipos de la app; su migración es anterior a la de barrios y hay que regenerarla).
+- Evidencia: `LeaderboardTests` 15/15 (tabla de barrio con top y puesto propio, empate y corredor suspendido, distancia de la semana igual a la suma de las carreras, snapshot de una semana cerrada sin duplicar al repetir el trabajo, 10 consultas inválidas, semana abierta, barrio inexistente y sin sesión). `GamificationTests.Run_FirstConquest_…` ahora recorre las páginas del muro: solo leía la primera y las carreras de otra prueba en una semana posterior empujaban sus medallas fuera (también explica su fallo intermitente del 15/12 en la CI). Suite completa 587/587 dos veces seguidas; en corridas anteriores fallaron una vez, cada una por separado, `ActivityUploadTests.Upload_OverlappingActivitiesAtTheSameTime_…` y `PasswordResetTests.ResetPassword_ConcurrentReplayOfSameCode_…` (pruebas de concurrencia que pasan 6 de 6 aisladas).
+- Decisiones: D-78.
+- Siguiente paso: PR a `development` (cierra #82); avisar a Jorge (CTZ-45 desbloqueada) y a Rowlis (cambio de dueño de CTZ-42 y conflictos de sus PR de clubes); el alcance `club` cuando entre CTZ-69.
+
+## 2026-12-19 — Ashley — Retos y logros desde la administración
+- Hecho: CRUD de `/admin/challenges` (retos globales) y `/admin/achievements` con las reglas de D-77 (un reto empezado conserva métrica, meta e inicio; con participantes o ganado, se desactiva en vez de borrarse; código de logro fijo), auditoría y `scripts/admin/challenges.sh` para que Diana cree el reto de la demo (CTZ-73) en producción; LLD v1.42.
+- Evidencia: `AdminCatalogTests` 16/16 (reto creado visible y con inscripción, edición antes y después de empezar, borrado frente a cancelación, 5 cuerpos inválidos, logro en el catálogo con código único y fijo, borrado frente a desactivación de un logro ganado, 5 cuerpos inválidos, 403 y 401); `shellcheck` sin avisos.
+- Decisiones: D-77.
+- Siguiente paso: revisar los PR de clubes de Rowlis (#203 y #204) y CTZ-42.
+
+## 2026-12-19 — Ashley — Parámetros del juego desde la administración
+- Hecho: revisión del backend contra el LLD (P0 y P1); faltaban `/admin/settings`, `/admin/challenges` y `/admin/achievements`, CTZ-42 rankings y CTZ-69 clubes (PR #203 y #204 de Rowlis), y `GET /users/{id}` figuraba en P0 cuando su pantalla y su historia son P2 (corregido). Hechos `GET /admin/settings` y `PUT /admin/settings/{key}` con validación de forma, auditoría `setting_changed` y `scripts/admin/settings.sh`; `06-PRODUCCION.md` §8, LLD v1.41 y D-76.
+- Evidencia: `AdminSettingsTests` 13/13 (lista, cambio leído al momento y auditado, decimales y objetos, 8 valores inválidos que no tocan el guardado, 404, 403 y 401); `shellcheck` sin avisos.
+- Decisiones: D-76.
+- Siguiente paso: `/admin/challenges` y `/admin/achievements` (para CTZ-73 de Diana), revisar los PR de clubes y CTZ-42.
+
+## 2026-12-19 — Ashley — #217 importar barrios
+- Hecho: `POST /admin/neighborhoods/import` (solo `admin`). Recibe el GeoJSON de CTZ-93; identifica cada barrio por país y slug (el UUID v5 de D-72, así que reimportar el archivo de CTZ-94 no cambia nada); crea o actualiza sin borrar los que faltan; rechaza límites superpuestos; reasigna las zonas (barrio, ciudad y país) y recalcula las coronas afectadas en una transacción, con auditoría `neighborhoods_imported`. Script `scripts/admin/import-neighborhoods.sh`, `06-PRODUCCION.md` §7, LLD v1.40, D-75 y tipos de la app regenerados.
+- Evidencia: `NeighborhoodImportTests` 13/13 (archivo de CTZ-94 sin cambios, barrio nuevo sobre zonas existentes que da la corona, límite achicado que saca zonas y quita la corona, superposición rechazada sin guardar nada, 8 archivos mal formados, 403 y 401); suite completa 543/543; `dotnet format`, `format:check` y `typecheck` de la app en verde; `shellcheck` del script sin avisos.
+- Decisiones: D-75.
+- Siguiente paso: PR a `development` (cierra #217); después del despliegue, importar el archivo de CTZ-94 en QA, que debe responder los 6 barrios en `unchanged`.
+
+## 2026-12-19 — Ashley — Prueba de humo del backend del S6 para QA
+- Hecho: `scripts/qa/smoke-s6.sh` registra un corredor descartable en QA y comprueba CTZ-94 (6 barrios del Distrito Nacional con su geometría, detalle, 404, bbox mal formado, 401 y `/me/neighborhoods` vacío), #219 y CTZ-77a (un corredor recibe 403 y sin sesión 401). Es un apoyo para CTZ-28: no reemplaza la verificación de Rangelis ni el camino con cuenta admin (`scripts/admin/delete-account.sh` y `scripts/moderation/reviews.sh`).
+- Evidencia: corrida contra QA el 19/12 con 13/13 en verde; contra una API apagada reporta las 13 fallas y sale con código 1; `shellcheck` sin avisos. Quedaron 4 cuentas `qa-smoke-…@example.test` en QA, de las corridas de prueba.
+- Siguiente paso: Rangelis lo corre, registra el resultado en el informe del sprint y sigue con los casos de pantalla.
+
+## 2026-12-19 — Ashley — Alertas de Dependabot de la app
+- Hecho: revisadas las 31 alertas abiertas, todas de dependencias transitivas de `mobile/package-lock.json`. `minimatch` sube de 11.0.9 a 11.0.19 (dentro de `^11`, solo lint). Las otras 30 no se pueden cerrar dentro del SDK 54 de Expo (ya en su última versión, 54.0.38): `tar`, `image-size` y `glob` solo se usan al compilar o probar; `css-what` y `decode-uri-component` van en la app pero sus versiones corregidas son solo ESM y rompen a `react-native-svg` y `expo-router`. Se aceptan hasta subir de SDK después de la entrega (D-74).
+- Evidencia: en `mobile/`, `lint`, `typecheck`, `format:check` y 200/200 pruebas en verde con el lockfile nuevo.
+- Decisiones: D-74.
+- Siguiente paso: PR a `development` (archivo compartido: se avisa en el grupo); descartar en GitHub las 30 alertas con el motivo de D-74 cuando Ashley lo apruebe.
+
+## 2026-12-19 — Ashley — Cierre del S5 y planificación del S6
+- Hecho: S5 cerrado por fecha (3 de 9; el 18/12 no hubo weekly con demo) con lo que entró el último día, la demo posible en QA y los puntos para la retrospectiva del 23 en `docs/sprints/S5.md`. Nuevo `docs/sprints/S6.md`: primero el P0 que arrastra (CTZ-33, CTZ-34 2/2, CTZ-46, CTZ-21, CTZ-43, CTZ-44, CTZ-54, CTZ-63, CTZ-58, CTZ-59, CTZ-28 y CTZ-12) y después lo del S6 (CTZ-42, CTZ-95, CTZ-45; CTZ-94, CTZ-70, CTZ-72 y CTZ-77a ya mergeadas). Clubes, push, voz y muro quedan fuera del compromiso salvo que cierre el P0. `ESTADO.md` pasa al S6.
+- Evidencia: PR de esta rama.
+- Decisiones: ninguna; el compromiso del S6 es una propuesta a confirmar en la weekly del 23.
+- Siguiente paso: weekly del miércoles 23 (revisión de S5 y S6, demo y retrospectiva); que alguien del equipo instale el APK `qa`.
+
+## 2026-12-18 — Ashley — Buzones de privacidad y soporte
+- Hecho: `privacidad@terrun-info.com` y `soporte@terrun-info.com` creados como Grupos de Google en el Workspace del dominio (el MX es `smtp.google.com` según los DNS de Squarespace, de Google y de Cloudflare; el valor raro que da el DNS de la Mac del banco no es el real). Ambos aceptan correo externo, solo los miembros ven las conversaciones y solo se entra por invitación. Procedimiento en `06-PRODUCCION.md` §6.
+- Evidencia: configuración en admin.google.com (capturas de Ashley); correos de prueba enviados desde una cuenta de Gmail externa a los dos buzones llegaron sin rebotar.
+- Siguiente paso: Diana decide quién responde los pedidos de privacidad (#219); sumar al equipo a `soporte@`.
+
+## 2026-12-18 — Ashley — #219 probado en QA
+- Hecho: con dos cuentas descartables (una con rol `admin` puesto en la base de QA), `scripts/admin/delete-account.sh` borró la otra: `202` con `requestedAt` y `purgeBy`, y al instante token viejo, renovación e inicio de sesión en `401` y dispositivos push borrados. El workflow `Jobs` (corrida manual) purgó la cuenta: correo anonimizado, sin contraseña ni perfil, 2 consentimientos conservados y auditoría `account_deletion_requested` y `account_purged`; `job_run.account_deletion` sin error. La cuenta admin descartable se borró con el mismo script.
+- Evidencia: PR #223 (4 checks en verde, un primer fallo de precisión de `requestedAt` corregido en la misma rama); corrida 50424260108 de `Jobs`.
+- Hecho (después): cuenta `admin` de producción creada (`@terrunadmin`, id `01a28be5-562c-7961-a029-f8cba570a9fc`): registrada por Ashley contra la API de producción y con el rol puesto en el SQL Editor de Neon (`terrun-prod`). El correo y la contraseña los guarda Ashley, no van al repositorio.
+- Siguiente paso: liberar `development` a `main` para que el endpoint llegue a producción; Diana nombra quién atiende el buzón.
+
+## 2026-12-18 — Ashley — #219 Borrado de cuenta a pedido
+- Hecho: `POST /admin/account-deletions` (solo `admin`, `202 { userId, requestedAt, purgeBy }`) bloquea la cuenta al momento (estado `deleted`, sesiones y dispositivos push borrados, tokens viejos rechazados). `AccountDeletionJob` (cada hora) borra la foto del bucket y los datos de la cuenta, libera sus zonas sin evento de robo para que las gane el siguiente corredor, recalcula las coronas y anonimiza la fila (hash de `id:email` + `@deleted.invalid`). Se conservan los consentimientos y la auditoría (`account_deletion_requested`, `account_purged`). Script `scripts/admin/delete-account.sh` y procedimiento en `06-PRODUCCION.md` §6.
+- Evidencia: `AccountDeletionTests` 9/9 (403 a corredor y moderador, 401, 404, 400, bloqueo inmediato, traspaso de zonas y corona sin robo, datos borrados y cuenta anonimizada, foto borrada del bucket y correo libre para registrarse otra vez, cuentas activas intactas).
+- Decisiones: D-73 (LLD v1.39, 120 operaciones).
+- Siguiente paso: PR a `development`; probar el script en QA con una cuenta descartable; crear la cuenta `admin` de producción; Diana nombra quién atiende el buzón.
+
+## 2026-12-18 — Ashley — Revisión de incongruencias del repositorio
+- Hecho: LLD v1.38 alineado con el HLD v2.0 y el backlog: `/leaderboards` y P-23 a P1 (RF-27), recuperar contraseña y P-05 a P1 (RF-03), a P2 los 40 endpoints y 8 pantallas que el backlog tiene en P2 (CTZ-75, CTZ-76, CTZ-77, CTZ-79 y D-46), responsables de P-06 y P-09 (Rowlis), P-20 a P-23 (Jorge) y total de 43 tablas. Guía (sprints de sábado a viernes, 43 tablas), README (CTZ-01 a CTZ-106), ESTADO (CTZ-94 mergeada y probada en QA, D-68 y D-69 pendientes de sus PR) y `CUMPLIMIENTO.md` (CTZ-27 hecha).
+- Hecho: issues #219 (borrar una cuenta en 24 h como promete la política, sin procedimiento en producción), #220 (RNF-01: la distancia oficial caminando salió inflada; medir contra rutas conocidas) y #221 (el backend social de P2 no tiene historia).
+- Evidencia: cruce de issues contra PR fusionados (los abiertos con código fusionado son historias a medias), de backlog contra issues (responsables y prioridades coinciden) y de pantallas y endpoints del LLD contra HLD y backlog. Las etiquetas `sprint:S1` de CTZ-09 a CTZ-12 se dejan: así se planificó en S1 (`sprints/S0.md`).
+- Decisiones: ninguna nueva; #219 y #221 quedan para Diana.
+- Siguiente paso: en la weekly, Diana decide #219 y agrega la historia de #221; Jaime prepara las rutas medidas de #220.
+
+## 2026-12-18 — Ashley — CTZ-94 Barrios en el backend: rey o reina, endpoints y muro (D-72)
+- Hecho: tablas `neighborhood` y `neighborhood_ruler`, `zone.neighborhood_id` y, en `zone_event`, `neighborhood_id` con `zone_h3` opcional (CHECK que separa eventos de zona y de barrio). La migración `AddNeighborhoodsAndRulers` carga los 6 barrios del GeoJSON de CTZ-93 (ids fijos UUID v5), crea su fila de corona y asigna las zonas existentes. Una zona nueva toma barrio, ciudad y país del barrio que contiene su centro.
+- Hecho: `NeighborhoodRulerLedger` recalcula la corona en la misma transacción que cambia el dueño de una zona (procesar, borrar y trabajo nocturno) con el juez del dominio: empate conserva (MT-20), por debajo de 3 zonas nadie la lleva (MT-19); `NightlyOwnershipJob` recalcula además todos los barrios. Eventos `ruler_gained`/`ruler_lost`, notificaciones `neighborhood_ruler_gained`/`_lost`, `ruler_gained` en el muro, `neighborhood` en `/zones/{h3}`, y `/zones/{h3}/events` sin coronas.
+- Hecho: endpoints `GET /neighborhoods?bbox=`, `GET /neighborhoods/{id}` (rey o reina, top 10, mis zonas y posición) y `GET /me/neighborhoods`; tipos de la app regenerados; LLD v1.37.
+- Evidencia: 10 pruebas nuevas en `NeighborhoodTests` (MT-19, MT-20, carga de los 6 barrios válidos y sin superposición, asignación de zonas, endpoints, 404, bbox inválido, muro y trabajo nocturno); casos a mano en `docs/qa/04-CASOS/MT-19.md` y `MT-20.md`. Suite completa: 521/521 en verde, `dotnet format` sin cambios y build Release sin advertencias; `typecheck` y `format:check` de la app en verde.
+- Decisiones: D-72.
+- Siguiente paso: PR a `development`; Rowlis arranca CTZ-42 (rankings por barrio) y Jorge/Rowlis CTZ-95 (capa y P-34). `POST /admin/neighborhoods/import` en #217.
+
+## 2026-12-18 — Ashley — CTZ-63 Primer APK `qa`
+- Hecho: build Android `qa` en EAS (build 2, `versionCode` 2, API de QA) desde la rama de PR #216, que es `development` al día más los perfiles.
+- Evidencia: build `9601e0c2-1708-4aa7-bc2e-3e867b736c5e` de la organización `terrun` en expo.dev, estado FINISHED. El enlace de instalación se comparte solo en el grupo del equipo.
+- Siguiente paso: que Rangelis lo instale y empiece a verificar lo mergeado (CTZ-28); falta instalarlo en los teléfonos de prueba para cerrar el criterio de CTZ-63.
+
+## 2026-12-18 — Ashley — CTZ-63 Perfiles EAS `qa` y `prod` (D-71)
+- Hecho: `mobile/eas.json` suma los perfiles `qa` y `prod` (APK de Android de distribución interna, `EXPO_PUBLIC_API_URL` de cada ambiente, `autoIncrement` con `appVersionSource: remote`); `preview` se queda para la prueba del GPS (D-53). Procedimiento para compilar e instalar en `docs/06-PRODUCCION.md` §5; de paso, la nota de la primera liberación pasa de «pendiente» a hecha (14/12).
+- Evidencia: `eas config --profile qa|prod --platform android` válido con la cuenta de la organización `terrun` (paquete `com.terrun.app`, projectId `9ca8c8c5…`, API de QA y de producción respectivamente); `npm run format:check` en verde.
+- Decisiones: D-71 (mismo paquete para `qa` y `prod`, sin variante `.qa`).
+- Siguiente paso: compilar el primer APK `qa` desde `development` y que Rangelis lo instale para empezar a verificar lo mergeado; el `prod` sale tras la próxima liberación a `main`.
+
+## 2026-12-18 — Ashley — Weekly del S5: ESTADO al día y archivos de sprint S3, S4 y S5
+- Hecho: reescribí `docs/ESTADO.md` con el estado real al 18/12: historias de Rowlis mergeadas en S3 a S5 (CTZ-22, 23, 23b, 24, 35, 36, 57, 72) pasan de «en revisión» a «mergeadas esperando QA»; CTZ-20 ✅; CTZ-93 ✅ y CTZ-94 desbloqueada; CTZ-53 con la liberación del 14/12; CTZ-20b cerrada «No aplica» (D-63); bloqueos rehechos (tracker, mapa, instalador, verificación de QA y #211); avance del S5 y propuesta del S6.
+- Hecho: completé `docs/sprints/S3.md` (resultados y métricas) y creé `S4.md` (hito P0 no cumplido, plan B D-60) y `S5.md` (compromiso, resumen para el profesor y métricas). S3 y S4 se completaron a posteriori con lo que consta en GitHub.
+- Evidencia: PR mergeados del 28/11 al 18/12 (#146 a #214) e issues cerrados en GitHub; 31 alertas de Dependabot abiertas en `mobile/package-lock.json` (24 altas).
+- Decisiones: ninguna nueva. El plan del S6 queda como propuesta hasta la weekly.
+- Siguiente paso: en la weekly, completar la demo del S5 y planificar el S6 (primero el P0: CTZ-33, CTZ-34 2/2, CTZ-46, mapa y CTZ-63). Ashley: perfiles EAS de CTZ-63 y CTZ-94.
+
+## 2026-12-17 — Ashley — Revisión y merge de CTZ-78, CTZ-15 (D-65), CTZ-34 (P-09) y CTZ-52; cambios pedidos en CTZ-69
+- Hecho (#199 y #200, CTZ-78): aprobé `PUT /me/preferences` con las 10 propiedades `required` (un cuerpo incompleto responde `400 VALIDATION_ERROR` sin tocar los valores guardados) y la pantalla P-30. #200 estaba apilado sobre #199: cambié su base a `development` antes de borrar la rama de #199, actualicé la rama y lo volví a aprobar (la actualización descartó la aprobación).
+- Hecho (#209, CTZ-15, D-65): aprobé que restablecer la contraseña verifique el correo dentro de la misma transacción y bloqueo de `ResetAsync`, venza los códigos `email_verification` pendientes y registre `email_verified` una sola vez. Nit: `VerifyAsync` no toma el mismo bloqueo (posible `email_verified` duplicado en `audit_log` si coinciden).
+- Hecho (#210, CTZ-34 1/2): aprobé P-09. Probado local con `development` al día: lint, formato, typecheck y 200/200 pruebas. Sugerencias para el PR 2/2: limitar el sondeo (si el procesamiento al subir falla, la actividad espera al `jobs.yml` de cada hora) y ocultar la tarjeta de territorio cuando la actividad no está `processed`.
+- Hecho (#205, CTZ-52): aprobé `POST /auth/google` (solo RS256, `iss`, `aud` contra `Google__ClientIds`, vigencia, `email_verified`, 503 si falta configuración, vinculación solo con correo verificado). Abrí #211 (Rowlis): las llaves de Google van fijas en `IssuerSigningKeys` y no se refrescan cuando Google las cambia; hay que resolverlo antes de configurar `Google__ClientIds` en producción.
+- Hecho (#185, CTZ-65): re-aprobado; la aprobación del 15/12 se descartó con un merge de `development`. Espera a #181, que trae `/zone/[h3]`.
+- Hecho (#204, CTZ-69): cambios pedidos. Un miembro expulsado vuelve a entrar con el código de invitación por `POST /clubs/join` (también en clubes `approval_required`); el LLD no tiene `club.invite_code` ni `POST /clubs/join`, y dice que `zone_ownership.owner_club_id` llega con CTZ-69. #203 (modelo) se fusiona junto con #204.
+- Hecho: resolví los conflictos con `development` de #209, #210 y #205 (solo en `BITACORA.md` y `ESTADO.md`, conservando ambos lados).
+- Evidencia: merges #199 (`a09feaa`), #200 (`df7e91f`), #209 (`e7bfd4b`), #210 (`579479d`) y #205 (`0ab7319`, cierra #61), todos con CI en verde sobre el último commit; issue #211.
+- Decisiones: ninguna nueva.
+- Siguiente paso: Rowlis corrige #204 (y #203 entra con él), atiende #206 y #211; Jorge resuelve los conflictos de #181 y #191; después entra #185.
+
+## 2026-12-16 — Rowlis — CTZ-34 Pantalla P-09 resumen post-carrera con sondeo (1/2, RF-18)
+- Hecho: implementada la primera mitad de `CTZ-34` (reparto del P0 aprobado el 16/12): pantalla `P-09` en `mobile/app/activity/[id]/summary.tsx` sin dependencias nuevas y sin `fontWeight` (D-67 Saira). Sondea `GET /api/v1/activities/{id}` cada `5 s` mientras el estado es `pending` o `processing` y, al terminar, invalida `['me']` y muestra las métricas oficiales, el progreso de experiencia y nivel reutilizando `XpProgressBar` (`GET /me/xp` + insignia `+xpEarned XP`), la tabla de parciales (`SplitsTable`), el resumen de ruta y el hueco `activity-summary-new-zones-slot` con el conteo de `newZones` y zonas recorridas listo para que Jorge conecte el dibujo de zonas nuevas de `CTZ-44`. Valida estrictamente UUID en `[id]`, exige sesión y propiedad (`isOwner === true`), y traduce estados `in_review` / `rejected` / `failed` a español sin exponer códigos internos.
+- Evidencia: PR 1/2 de `CTZ-34` (`Refs #43`); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde incluyendo `activitySummaryScreen.test.tsx` con router real (`renderRouter`: redirección sin sesión/expirada con cero llamadas, rechazo de IDs malformados / *path traversal* sin red, bloqueo si `isOwner === false`, sondeo `pending → processing → processed` que se detiene al completar y aviso en español para `in_review`).
+- Siguiente paso: revisión de Ashley y Jorge sobre `P-09`; Jorge enchufa las zonas nuevas de `CTZ-44` en `activity-summary-new-zones-slot`, y Rowlis construye el PR 2/2 (cola de subida offline con reintentos exponenciales `RF-16`) en cuanto entre el almacenamiento `SQLite` del tracker (`CTZ-33` / #191, D-68).
+
+## 2026-12-16 — Rowlis — CTZ-15 Restablecer la contraseña verifica el correo (D-65)
+- Hecho: aplicada la decisión `D-65` (#195) en `PasswordResetService.ResetAsync`: si la cuenta tenía `IsEmailVerified == false`, al restablecer la contraseña con un código válido enviado a ese buzón queda marcada con `IsEmailVerified = true`, vence cualquier código `email_verification` pendiente de uso y registra `email_verified` en `audit_log` en la misma transacción. Si el correo ya estaba verificado o si el código de restablecimiento falla, no altera ni duplica `email_verified`.
+- Evidencia: PR de `D-65` (Refs #22); compilación `Release` sin advertencias y prueba `ResetPassword_UnverifiedEmail_MarksEmailVerifiedOnlyWhenResetSucceeds` en `PasswordResetTests.cs`.
+- Decisiones: aplica `D-65` (registrada en `docs/DECISIONES.md` por Diana en #195).
+- Siguiente paso: revisión de Ashley sobre este PR.
+
+## 2026-12-16 — Rowlis — CTZ-78 Endpoint PUT /me/preferences y pantalla P-30 Preferencias
+- Hecho: completada la parte de Rowlis en `CTZ-78` dividida en 2 PRs pequeños: (1/2, PR #199) endpoint `PUT /api/v1/me/preferences` en `MeController`/`ProfileService`/`ProfileValidators` con `UpdatePreferencesRequest` usando propiedades `required` (rechaza cuerpos incompletos con `400 VALIDATION_ERROR`), validación de enums y rango/precisión `0.25–50 km` (2 decimales, acorde con `numeric(4,2)`), pruebas de persistencia/seguridad en `MeTests.cs` y tipos OpenAPI regenerados en `mobile/src/api/schema.d.ts`; (2/2, PR #200) `updateMyPreferences`/`useUpdatePreferencesMutation` en `mobile/src/api/profile.ts` y pantalla `P-30` (`mobile/app/settings/preferences.tsx`) exponiendo solo «Métrico (km)» y los avisos activos del MVP (robo de zona y retos) mientras oculta «Imperial (mi)» y los avisos P2 (kudos, comentarios y nuevos seguidores) según decisión de Diana en #200, sin usos de `fontWeight` (D-67).
+- Evidencia: PR #199 y PR #200 (`Refs #75`, la síntesis de voz en segundo plano `RF-15` queda para Jorge sobre `CTZ-33`); `dotnet build --configuration Release` sin advertencias, `OpenApiTests`/`OpenApiErrorResponsesTests` (26/26), `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con `preferencesScreen.test.tsx` (router real, redirección sin sesión/expirada con cero llamadas, ocultamiento de Imperial y avisos P2 preservando sus valores al enviar `PUT`, saneamiento de errores y purga al cerrar sesión).
+- Siguiente paso: revisión final de Ashley sobre #199 y #200; Jorge lee `me.preferences` en el tracker (`CTZ-33`) para conectar los avisos de voz `RF-15`.
+
+## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
+- Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
+- Evidencia: este PR (Refs #137).
+- Decisiones: ninguna nueva (aplica D-64 de Diana).
+- Siguiente paso: Diana cierra #137 cuando entre.
+
+## 2026-12-16 — Ashley — CTZ-77a Moderación mínima de actividades en revisión (D-70)
+- Hecho: `GET /admin/reviews` y `POST /admin/reviews/{id}/resolve` (módulo `Moderation/`, solo `moderator` y `admin`). Aprobar devuelve la actividad a `pending` y la cola la reprocesa completa; `CleaningStep` ya no la manda otra vez a revisión si tiene una revisión aprobada. Rechazar la deja `rejected`. Cada decisión va a `audit_log`. Error nuevo `409 REVIEW_ALREADY_RESOLVED` (también en `mobile/src/api/errors.ts` y `es.json`, que lo exigen por tipo) y tipos de la app regenerados. Script `scripts/moderation/reviews.sh` (`list`, `approve`, `reject`) para moderar en producción, donde Swagger está apagado. LLD v1.34.
+- Evidencia: 11 pruebas nuevas (`ActivityReviewEndpointsTests`); sin el cambio en `CleaningStep`, la aprobación falla con `uk_activity_review_activity_id`. Backend 480/480, app 191/191, `tsc` y `lint` sin errores. Prueba de punta a punta del script contra una API local con base PostGIS desechable: lista la revisión, aprueba (la actividad pasa a `processed` con 1497 XP), repetir da 409 y un corredor recibe 403.
+- Decisiones: D-70 (opción 1 de #142, decidida por Diana el 15/12).
+- Siguiente paso: PR #207 (Closes #142) abierto con CI en verde; pedir revisión. Diana revisa la fila CTZ-77a del backlog; Rowlis, el código de error en `errors.ts`/`es.json`.
+
+## 2026-12-15 — Rowlis — CTZ-52 Endpoint POST /auth/google (RF-04)
+- Hecho: implementado `POST /api/v1/auth/google` en `Terrun.Api/Modules/Identity` (`GoogleAuthOptions`, `GoogleIdTokenVerifier`, `GoogleAuthService`, `GoogleAuthRequest`, `GoogleAuthRequestValidator`, `AuthController.GoogleAsync`) sin agregar paquetes NuGet (reutilizando `Microsoft.IdentityModel.Protocols.OpenIdConnect` y `JsonWebTokenHandler` incluidos con `JwtBearer`). Valida firma RS256 contra las JWKS OIDC de Google, `aud` contra `Google__ClientIds` (LLD §7.4, soporta arreglo y lista separada por comas), `iss`, `exp` y `email_verified=true`; falla cerrado con `503 SERVICE_UNAVAILABLE` si `Google__ClientIds` no está configurado o falla el descubrimiento OIDC. Vincula automáticamente `external_login` solo si existe una cuenta con el mismo correo **ya verificada** (`403 EMAIL_NOT_VERIFIED` si no está verificada, evitando secuestro previo de cuentas) y exige consentimientos legales vigentes (Ley 172-13, `400 CONSENT_REQUIRED`) en el primer registro. Tipos OpenAPI regenerados en `mobile/src/api/schema.d.ts`.
+- Evidencia: PR #205 (cierra issue #61); `dotnet build --configuration Release` sin advertencias; pruebas criptográficas unitarias (`GoogleIdTokenVerifierTests`, 12 casos con llaves RSA-2048 reales: firma inválida, audiencia incorrecta → `401`, emisor incorrecto, expiración, confusión HS256, `email_verified=false`, falta de configuración y caída OIDC), pruebas de contrato OpenAPI (`OpenApiTests`, `OpenApiErrorResponsesTests`) y pruebas de integración (`GoogleAuthTests` sobre PostGIS).
+- Siguiente paso: revisión de Ashley sobre el PR #205 y configuración de `Google__ClientIds` en QA/Render para habilitar pruebas de integración desde la app móvil.
+
+## 2026-12-15 — Diana — CTZ-58 Registro de decisiones de la PO (D-63 a D-66)
+- Hecho: registradas en `DECISIONES.md` cuatro decisiones de la Product Owner tomadas el 10/12 y el 14/12 que no estaban escritas: sin cuenta de Apple Developer en la etapa académica (D-63), preferencias en P1 (D-64), restablecer la contraseña verifica el correo (D-65) y CTZ-92 en P2 con el nombre y el lema actuales para la demo (D-66).
+- Evidencia: PR de esta rama; revisión del Hito P0 en #68; CTZ-20b cerrada como «No aplica» en #79; #137; #179; corrección 10 de la fe de erratas en #182.
+- Decisiones: D-63, D-64, D-65 y D-66.
+- Responsables: CTZ-34 pasa a Rowlis y CTZ-46 queda solo en Rowlis (reparto del P0 aprobado por Ashley el 16/12).
+- Siguiente paso: Ashley corrige el LLD (§3.2 y §5.2) por D-64; Rowlis hace el PR de D-65. P-30 y `PUT /me/preferences` siguen en CTZ-78 (#199, #200).
+
+## 2026-12-15 — Rowlis — CTZ-72 Pantallas P-24 logros y racha y P-25/P-26 retos deportivos
+- Hecho: implementada `CTZ-72` dividida en 3 PRs pequeños siguiendo `CONTRIBUTING.md`: (1/3, PR #196) cliente API tipado y hooks en `mobile/src/api/achievements.ts` y `mobile/src/api/challenges.ts` con validación estricta de UUID, consultas condicionadas a sesión y actualización/invalidación de caché; (2/3, PR #197) pantalla `P-24` (`mobile/app/achievements.tsx`) reutilizando `XpProgressBar`, tarjeta de racha semanal desde `/me`, filtros por categoría y barras de progreso accesibles; (3/3) pantallas `P-25` (`mobile/app/challenges.tsx`) con pestañas `active`/`upcoming`/`finished` y `P-26` (`mobile/app/challenge/[id].tsx`) con progreso, inscripción/abandono (`POST`/`DELETE /enrollment`), clasificación (`/standings`) y validación estricta de UUID en enlaces profundos, accesibles desde `P-15` (`mobile/app/(tabs)/profile.tsx`), sin usos de `fontWeight` (compatible con #190).
+- Evidencia: PRs #196, #197 y PR 3/3 (cierra issue #85); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (29 suites, 185 pruebas) incluyendo `gamification.test.tsx`, `achievementsScreen.test.tsx` y `challengesScreens.test.tsx` con router real (`renderRouter`: redirección sin sesión con cero llamadas, rechazo sin red de IDs malformados / *path traversal*, inscripción y abandono, errores `422` saneados y purga de caché al cerrar sesión).
+- Siguiente paso: revisión de Ashley y Jorge sobre #196 → #197 → PR 3/3; desbloquea `CTZ-73` (Diana) y `CTZ-74` (Rangelis y Jaime).
+
+## 2026-12-14 — Jorge — CTZ-10 Cargar Saira en la app
+
+- Hecho: `@expo-google-fonts/saira` con solo los pesos 400, 500, 700 y 800 (`mobile/src/theme/brandFonts.ts`); `app/_layout.tsx` mantiene la splash hasta que cargan y, si fallan, abre con la fuente del sistema. Los tokens devuelven solo `fontFamily` (`typography.font.<peso>` nuevo; se quita `typography.weight` y `brandFontEnabled`). Seis estilos que cambiaban solo `fontWeight` (chips seleccionados y casillas de Rowlis, cabecera y etiquetas de pestañas) pasan a `typography.font.*`. Se agrega `expo-asset` (`expo-splash-screen` ya entró con #182).
+- Evidencia: PR #190. `npm run typecheck` y `npm run lint` sin errores; `npx jest` tras rehacer la rama sobre `development` (15/12): 7 corridas de 27 suites y 177 pruebas; la primera tuvo 1 prueba fallida que no quedó identificada y las otras seis pasaron (en cinco se vio el 177/177). Pruebas nuevas: `brandFonts.test.tsx`, que cubre la splash mientras carga, la carga correcta y la carga fallida. Emulador Android (Pixel 7, API 35) con Expo Go: antes de quitar `fontWeight`, bold y extrabold salían en Roboto; después, los cuatro pesos se ven distintos y en Saira, las cifras tabulares quedan alineadas, y los chips (incluido «Prefiero no decirlo» seleccionado) y los botones no se desbordan. No comprobado: el APK `preview` (necesita un build nuevo), un development build, iOS, la carga fallida en pantalla (solo en pruebas) y las pantallas con datos reales del perfil (sin backend local).
+- Decisiones: D-67 (propuesta; pendiente de revisión de Ashley). Ashley asignó el número: D-63 a D-66 son de Diana. Incluye la regla «no usar `fontWeight` con Saira» y la regla de ESLint que la hace cumplir, ya activa: `npm run lint` pasa sin errores en todo `mobile/`. `npx expo-doctor`: 18/18 comprobaciones sin problemas.
+- Siguiente paso: revisión de Ashley y de Rowlis (toca seis líneas de sus archivos); probar en el próximo build `preview`. Jorge vuelve a CTZ-33.
+
+## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Aprobación de Diana: D-58, D-62 y fe de erratas
+
+- Hecho: D-58 y D-62 marcadas como aprobadas por Diana (14/12/2026) en `docs/DECISIONES.md`, citando su comentario en la PR #182 (https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831). En `FE-DE-ERRATAS.md`, la fe de erratas queda aprobada completa (correcciones 1 a 12), la corrección 10 recoge su decisión sobre CTZ-92 (queda en P2 y se mantienen el nombre y el lema para la demo académica) y la 12 queda aprobada. El `README.md` de la marca se actualizó igual.
+- Evidencia: el comentario de Diana citado arriba.
+- Decisiones: ninguna nueva. La de CTZ-92 la registra Diana en un PR aparte, con el número D-63 reservado para ella.
+- Siguiente paso: Diana vuelve a aprobar #182 si el push descarta su aprobación; después del merge, rebasar #190 (Saira) sobre `development`.
+
+## 2026-12-14 — Jorge — CTZ-63 / CTZ-10 Fe de erratas del manual y estados del territorio
+- Hecho:
+  - Diana cerró #183, así que el manual vigente queda en #182.
+  - `docs/producto/marca/FE-DE-ERRATAS.md` reúne las 11 observaciones de Diana más una nueva (12, el texto de `zone.lost`). La observación 4 ya estaba corregida en el PDF del 30/11.
+  - La fe de erratas incluye la equivalencia entre los tokens del manual y los de `mobile/src/theme/tokens.ts`, y la tabla de estados del mapa con los valores de `ZoneStatus` y su orden en el API (LLD §3.3, D-43).
+  - No se tocó el PDF.
+- Evidencia:
+  - Búsqueda de texto en el PDF: «a pie» solo aparece en la p. 4 (en las pp. 6, 11 y 33 es «pieza»). Las referencias a una herramienta de programación están en las pp. 25 y 35.
+  - `ZoneStatus` en `mobile/src/api/schema.d.ts`.
+- Decisiones: D-62 (estados del territorio en el dibujo), propuesta por Jorge y pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Visto bueno de Diana a la fe de erratas y a D-62.
+  - Aplicar D-62 en #181 (los puntos pasan a `conquered`; `owned_by_me` lleva doble borde y reloj).
+  - Regenerar el PDF (v0.8).
+
+## 2026-12-14 — Ashley — CTZ-17 Bloqueo mutuo al aceptar consentimientos en paralelo
+- Hecho: `POST /me/consents` respondía 500 de vez en cuando si llegaban varias aceptaciones simultáneas del mismo corredor. La causa es un bloqueo mutuo de PostgreSQL (`40P01`) en `uk_consent_user_id_legal_document_id`: cada petición insertaba sus documentos en un solo lote, y dos lotes podían esperarse entre sí. El servicio solo atrapaba el choque de duplicados (`23505`). Ahora `LegalConsentService.AcceptAsync` guarda un consentimiento por transacción, así una transacción nunca espera por una segunda fila; si otra petición ya guardó el mismo consentimiento, el choque de duplicados se ignora porque ya está registrado. Se quita el ciclo de reintentos.
+- Evidencia: lo detectó Jorge en el CI de #182 (`LegalEndpointsTests.AcceptConsents_SimultaneousOverlappingRequests_AllSucceedAndKeepOneRowPerDocument`, 500 en 1 de 6 peticiones; el registro muestra `40P01 deadlock detected`). Repitiendo esa prueba 200 veces en un mismo contenedor: 6 fallos antes del cambio y 0 después, en dos corridas. Formato, build `Release` y 469 pruebas en verde.
+- Siguiente paso: liberar el arreglo a producción con la próxima liberación. Solo afecta a aceptaciones simultáneas del mismo corredor, así que no frena la liberación en curso.
+
+## 2026-12-14 — Ashley — CTZ-33 Ajustes de auto-pausa en `/settings/public`
+- Hecho: la auto-pausa del LLD §5.1 usaba tres valores y solo uno estaba en `system_setting`. Se agregan `activity.auto_pause_delay_s` (10) y `activity.auto_resume_speed_mps` (1.0), públicos, con la migración `AddAutoPauseTimingSettings`. `/settings/public` los devuelve en `activity` como `autoPauseDelayS` y `autoResumeSpeedMps`. LLD v1.33 (§2.4, §3.2 y §5.1) y tipos de la app regenerados desde el OpenAPI local.
+- Evidencia: pruebas de `/settings/public` y de la semilla (28 parámetros, lista de públicos) actualizadas. Formato, build `Release` y 469 pruebas en verde; `npm run typecheck` en `mobile/` sin errores.
+- Siguiente paso: Jorge lee los tres valores de `/settings/public` en el tracker (CTZ-33) y quita las constantes de respaldo.
+
+## 2026-12-14 — Ashley — CTZ-53 Primera liberación a producción
+- Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
+- Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
+- Siguiente paso: la verificación de QA de lo liberado (Rangelis y Jaime, D-60); los arreglos #192 y #193 van en la próxima liberación.
+
 ## 2026-12-14 — Jorge — CTZ-44 P-13: estados del dibujo según D-62
 - Hecho:
   - `zoneDrawingStyle.ts` y `ZoneDrawing.tsx` aplican D-62: los puntos del contorno pasan a `conquered` («Mía»), y `owned_by_me` («Dominada») lleva un segundo borde interior y un reloj (trazo 2, dibujado con SVG porque Tabler todavía no está instalado).
@@ -30,6 +227,7 @@ Formato:
   - Rehacer la capa visual de P-13 según el manual.
   - Mirar el dibujo en el emulador.
   - Quitar el borrador de la PR para la revisión de Rowlis.
+
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
@@ -48,11 +246,35 @@ Formato:
 - Evidencia: PR en revisión (cierra issue #67); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (`XpProgressBar.test.tsx`, `profile.test.ts`, `myProfile.test.tsx` y `profileSecurityFlow.test.tsx` verificando cero llamadas `/me/xp` tras cerrar sesión y limpieza de caché).
 - Siguiente paso: revisión de Ashley; Jorge reutiliza `XpProgressBar` en `P-09` al construir `CTZ-34`.
 
+## 2026-12-07 — Jorge — CTZ-63 Ícono, splash y archivos de marca
+- Hecho:
+  - Revisión de los zips de marca de Descargas:
+    - `TERRUN_kit_de_marca_SeisDeSiete_SVG_PNG.zip` es una copia de `TERRUN_kit.zip`.
+    - `TERRUN_kit_de_marca_SVG_PNG.zip` es una versión anterior.
+    - `terrun_marca_referencia.zip` coincide con el manual: wordmark de esquinas achaflanadas y variantes claras en `#006B96`.
+  - La referencia queda en `docs/producto/marca/`, sin el kit viejo. El README dice qué archivos usa la app y de dónde salen.
+  - `mobile/assets/`:
+    - `icon.png`, `adaptive-icon-foreground.png` y `favicon.png` son copias exactas.
+    - `splash-icon.png` se generó desde `terrun_isotipo_oscuro.svg`, con los colores exactos.
+  - `app.json`: `icon`, `android.adaptiveIcon` (primer plano y color `#0B0D12`), `web.favicon` y el plugin `expo-splash-screen`.
+  - Dependencia `expo-splash-screen ~31.0.13` (D-58).
+- Evidencia:
+  - `npx expo config` resuelve las cuatro rutas.
+  - `expo prebuild --platform android` en una copia temporal genera el ícono adaptativo y el splash sobre `#0B0D12` en todas las densidades.
+  - typecheck, lint y 165 pruebas en verde (en la primera corrida falló 1 prueba que no se repitió en las dos siguientes; el cambio no toca código).
+- Decisiones: D-58, propuesta por Jorge y pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Aviso al grupo: `app.json`, `package.json` y `package-lock.json` son compartidos.
+  - PR #182 abierto contra `development`.
+  - Ver el ícono y el splash en un build `preview` de EAS (Expo Go no muestra el splash real).
+  - El ícono de notificación va con CTZ-64.
+
 ## 2026-12-07 — Jorge — CTZ-44 Pantalla P-13 detalle de zona
 - Hecho: dibujo de la zona en `mobile/src/map/zone/` (proyección de los polígonos `[lon, lat]` de la API corregida por la latitud, sin librería H3; sub-celdas visitadas con relleno y punto; contorno encima con el estilo de cada estado según D-52). Pantalla P-13 en `app/zone/[h3]` con progreso, estado, conquistadores y top 5; estados de cargando, zona no válida (sin llamar a la API), `400`, error con reintentar y `/settings/public` caído. Fechas de solo día (`pointsExpireOn`) sin correrse a la víspera en UTC−4. Hooks `useZoneDetailQuery` y `usePublicSettingsQuery` en `src/api` (carpeta de Rowlis, con su revisión) y bloque `zone` al final de `es.json` (commit aparte). Wireframe actualizado: punto abierto 1 resuelto con #176 («Más activos en los últimos {n} días»).
 - Evidencia: typecheck, lint, formato y 206 pruebas en verde con la caché vacía (nuevas: geometría y máscara, dibujo, textos, API y la pantalla con el router real y un servidor falso). La máscara dibujada coincide con `cellMask` con el mismo orden de bits que el backend (`ZoneMask.Bit`). Verificación visual del dibujo de los 5 estados con Chrome sin ventana. No se probó todavía en un teléfono contra QA.
 - Pendiente: Diana aprueba los textos y el dibujo de `conquered` (puntos 2 y 3 del wireframe); la parte de P-09 de CTZ-44 espera al tracker (CTZ-33); CTZ-47 (demo de Diana) depende de CTZ-44.
 - Siguiente paso: PR de la pantalla con Rowlis (API y `es.json`) y Diana (textos) como revisoras; probar P-13 en el emulador contra QA.
+
 
 ## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
 - Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).
