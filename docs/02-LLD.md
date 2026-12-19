@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.38
+version: 1.39
 fecha: 18 de diciembre de 2026
 ---
 
@@ -21,6 +21,7 @@ fecha: 18 de diciembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.39 | 18/12/2026 | Borrado de cuenta a pedido (#219, D-73): `POST /admin/account-deletions` (solo `admin`, `202`), `AccountDeletionJob` implementado y notas de §4.5 (qué se borra, qué se conserva, territorio y corona); total de 120 operaciones | Ashley |
 | 1.38 | 18/12/2026 | Prioridades y responsables alineados con el HLD v2.0 y el backlog: `/leaderboards` y P-23 pasan a P1 (RF-27); `/auth/forgot-password`, `/auth/reset-password` y P-05 a P1 (RF-03); a P2 lo que el backlog tiene en P2 (CTZ-75 récords, zapatillas, zonas de privacidad y GPX; CTZ-76 Apple, exportación y borrado de cuenta; CTZ-77 bloqueos, reportes y administración; CTZ-79 y D-46 perfil ajeno, búsqueda, seguidores, kudos y comentarios) y sus pantallas P-16, P-18, P-19, P-28, P-29, P-31, P-32 y P-33; responsables de P-06 y P-09 (Rowlis, reparto del 16/12), P-20 a P-22 (Jorge, CTZ-71) y P-23 (Jorge, CTZ-45); total de tablas corregido a 43 | Ashley |
 | 1.37 | 18/12/2026 | Barrios (CTZ-94, D-72): carga de los 6 barrios por migración, `zone.neighborhood_id` al crear la zona, rey o reina con el mismo juez del dominio, `zone_event.neighborhood_id` y `zone_h3` opcional para `ruler_gained`/`ruler_lost`, contrato de `/neighborhoods?bbox=`, `/neighborhoods/{id}` y `/me/neighborhoods`, `neighborhood` en `/zones/{h3}`, `ruler_gained` en el muro y notificaciones de corona | Ashley |
 | 1.36 | 16/12/2026 | Restablecimiento de contraseña (CTZ-15, D-65): `POST /auth/reset-password` (§3.2) marca el correo como verificado si no lo estaba y vence los códigos de verificación de correo pendientes | Rowlis |
@@ -459,13 +460,14 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET / POST / PUT / DELETE | `/admin/achievements[/{id}]` | adm | Administra el catálogo de logros (sin historia en el backlog; el catálogo de CTZ-37 se carga por semilla, D-47) | P1 |
 | GET / POST / PUT / DELETE | `/admin/challenges[/{id}]` | adm | Administra los retos (sin historia en el backlog; los retos de la semilla se renuevan solos, D-47) | P1 |
 | GET | `/admin/audit-log` | adm | Consulta la auditoría (filtros por usuario, acción y fecha) | P2 |
+| POST | `/admin/account-deletions` | adm | Elimina la cuenta que lo pidió por correo (`{ email }`): la bloquea al momento y `AccountDeletionJob` la purga y anonimiza (§4.5, #219, D-73). En producción, `scripts/admin/delete-account.sh` | P1 |
 | POST | `/admin/legal` | adm | Publica una nueva versión de un documento legal | P2 |
 | POST | `/admin/neighborhoods/import` | adm | Carga límites de barrios (GeoJSON) y reasigna las zonas existentes. *Pendiente: los 6 barrios iniciales los carga la migración de CTZ-94 (D-72)* | P1 |
 | GET | `/settings/public` | pub | Parámetros que usa la app (auto-pausa, umbral de conquista) | P0 |
 | GET | `/health` | pub | Salud de la API y de la base de datos | P0 |
 | POST | `/internal/jobs/run` | clave | Ejecuta los trabajos programados vencidos; lo llama GitHub Actions cada hora con `X-Jobs-Key` (§6, D-25). Fuera de `/api/v1` y de Swagger | P0 |
 
-**Total: 119 operaciones** (111 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
+**Total: 120 operaciones** (112 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
 
 ## 3.3 Ejemplos de contrato
 
@@ -623,6 +625,7 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **Logros y retos (CTZ-70, D-47; P-16, P-24, P-25, P-26, CTZ-72):** `GET /achievements` → el catálogo activo con mi estado: `[{ code, name, description, icon, category, xp, isEarned, earnedAt, progress, target }]` (`progress` nulo para los logros de una sola actividad como «antes de las 7:00»; para «una salida de N km», mi actividad más larga). `GET /users/{id}/achievements` → `[{ code, name, icon, category, earnedAt }]`; vacío si el perfil es privado y no soy yo; `404` si no existe. `GET /challenges?status=active|upcoming|finished` (por defecto `active`) → `[{ id, title, description, metric, goal, startsAt, endsAt, xp, status, participants, mine: { progress, joinedAt, completedAt } | null }]`. `GET /challenges/{id}` → uno de esos. `POST /challenges/{id}/enrollment` → `200` con el reto (repetir no duplica; `422 BUSINESS_RULE_VIOLATION` si ya terminó). `DELETE /challenges/{id}/enrollment` → `204` (`422` si ya lo completé). `GET /challenges/{id}/standings` → hasta 50 `[{ rank, runnerId, handle, progress, completedAt }]`, primero los que completaron; los perfiles privados solo se ven a sí mismos.
 - **GET `/me/owned-zones`:** `[{ h3, center, points, margin, ownedSince, pointsExpireOn, isAtRisk }]`, primero las que vencen antes; `margin` = puntos sobre el segundo.
 - **Moderación de actividades en revisión (CTZ-77a, D-70; issue #142):** solo `moderator` y `admin` (claim `role`; un corredor recibe `403 FORBIDDEN`). **GET `/admin/reviews?status=&limit=`**: `status` = `pending` (por defecto), `approved` o `rejected`; `limit` de 1 a 100 (50 por defecto); las pendientes salen de la más antigua a la más reciente y las resueltas, de la última decisión hacia atrás. Cada elemento: `{ id, status, violatedRules: [{ rule, value, limit }], activity: { id, userId, handle, type, status, startedAt, endedAt, distanceM, movingTimeS, avgPaceSPerKm, maxSpeedMps }, reviewerId, note, createdAt, resolvedAt }`. **POST `/admin/reviews/{id}/resolve`** con `{ decision: "approve" | "reject", note? }` (`decision` obligatorio; `note` hasta 500 caracteres) → `200` con la revisión resuelta; `404 NOT_FOUND` si no existe; `409 REVIEW_ALREADY_RESOLVED` si ya estaba resuelta. Cada decisión deja una fila en `audit_log` (`activity_review_approved` o `activity_review_rejected`, entidad `activity_review`, con el `activityId` en `data`). Como Swagger está apagado en producción (§7.3), allí se modera con `scripts/moderation/reviews.sh` (`list`, `approve`, `reject`).
+- **Borrado de cuenta a pedido (#219, D-73):** solo `admin` (un corredor o un `moderator` recibe `403 FORBIDDEN`). **POST `/admin/account-deletions`** `{ email }` → `202 { userId, requestedAt, purgeBy }` (`purgeBy` = `requestedAt` + 24 h); el correo se busca sin distinguir mayúsculas; `404 NOT_FOUND` si ninguna cuenta lo usa; pedirlo otra vez para la misma cuenta devuelve `202` con el `requestedAt` original y no cambia nada. Se audita como `account_deletion_requested` (`entity_id` = la cuenta borrada, `user_id` = quien lo pidió) y la purga como `account_purged`.
 
 ## 3.4 Catálogo de errores
 
@@ -832,7 +835,7 @@ Notas de la implementación (CTZ-70, D-47):
 ## 4.5 Eliminación de una actividad o de una cuenta
 
 - **Actividad:** se borran sus visitas; se recalcula el `cell_mask` de `zone_progress` en las zonas afectadas a partir de las visitas restantes; si la zona queda por debajo del umbral, se elimina la conquista; se recalcula el dominio; se revierte su XP con transacciones de tipo `adjustment`. Desde CTZ-40 se hacen las tres primeras partes (también `first_visit_at` y `last_visit_at`, y se descuentan `user_stats.zones_conquered` y `zone.total_conquerors`); si otras actividades siguen cubriendo el umbral, la conquista se conserva con `activity_id` nulo. El dominio se recalcula con CTZ-50 y el XP con CTZ-51.
-- **Cuenta:** `status = deleted` y revocación inmediata de las sesiones. `AccountDeletionJob` elimina en 24 h las actividades, puntos, visitas, progreso, conquistas, datos sociales, notificaciones y la foto de perfil del bucket (CTZ-105) del usuario; recalcula el dominio de sus zonas (con `zone_event` y `user_stats.zones_owned` de los nuevos dueños), descuenta `zone.total_conquerors` de sus conquistas y anonimiza el registro de `app_user` (el correo se reemplaza por un hash) para conservar la integridad de la auditoría.
+- **Cuenta:** `status = deleted` y revocación inmediata de las sesiones. `AccountDeletionJob` elimina en 24 h las actividades, puntos, visitas, progreso, conquistas, datos sociales, notificaciones y la foto de perfil del bucket (CTZ-105) del usuario; recalcula el dominio de sus zonas (con `zone_event` y `user_stats.zones_owned` de los nuevos dueños), descuenta `zone.total_conquerors` de sus conquistas y anonimiza el registro de `app_user` (el correo se reemplaza por un hash) para conservar la integridad de la auditoría. **Implementado en #219 (D-73):** el pedido (`POST /admin/account-deletions`; `DELETE /me` lo reutilizará con CTZ-76) pone `status = deleted` y `deleted_at`, sube `security_version` y borra los refresh tokens y los dispositivos push en la misma transacción, así que el token de acceso, la renovación, el inicio de sesión y las notificaciones dejan de funcionar al instante. `AccountDeletionJob` (cada hora, una transacción por cuenta) borra primero la foto del bucket (si falla, no se purga nada y se reintenta en la hora siguiente); retira al corredor del mapa: sus zonas dominadas quedan libres **sin evento** (nadie se las robó) y se recalculan, así que las gana quien tenga más puntos (`ownership_gained`, sin XP de robo), se recalcula la corona de los barrios afectados y se descuenta `zone.total_conquerors`; borra sus eventos de zona y deja en nulo `previous_owner_id` donde aparecía; borra actividades (con puntos, parciales y revisiones), récords, zapatillas, zonas de privacidad, XP, logros, inscripciones a retos, notificaciones, sesiones, códigos, inicios externos, preferencias, estadísticas y perfil; deja en nulo su autoría en revisiones, retos y parámetros; y anonimiza la fila: `email` = SHA-256 de `id:email` + `@deleted.invalid` (el id evita choques si la misma dirección se registra y se borra otra vez), sin contraseña. Se conservan los consentimientos (fecha, versión e IP) y la auditoría, como dice la Política de Privacidad v1.0 §6.3. Una cuenta con `status = deleted` y correo sin anonimizar es la marca de purga pendiente. Las notificaciones que otros recibieron con el `@handle` de la cuenta no se tocan. Los clubes (CTZ-69) deberán sumar aquí la salida del club de la cuenta borrada.
 
 # 5. App móvil: diseño detallado
 
@@ -893,7 +896,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | P-32 | Cuenta (`settings/account`) | `/me/password`, `/me/export`, `DELETE /me`, `/me/consents` | Rowlis | P2 |
 | P-33 | Reportar, modal (`report`) | `/reports` | Rowlis | P2 |
 | P-34 | Detalle de barrio (`neighborhood/[id]`) y capa de barrios en P-07 | `/neighborhoods`, `/neighborhoods/{id}`, `/me/neighborhoods` | Jorge (capa del mapa) / Rowlis (pantalla) | P1 |
-| ADM | Moderación y administración | `/admin/*` (vía Swagger en QA; en producción, `scripts/moderation/reviews.sh` para las revisiones, D-70) | Ashley | P1 |
+| ADM | Moderación y administración | `/admin/*` (vía Swagger en QA; en producción, `scripts/moderation/reviews.sh` para las revisiones, D-70, y `scripts/admin/delete-account.sh` para borrar cuentas, D-73) | Ashley | P1 |
 
 # 6. Trabajos en segundo plano
 
@@ -1018,7 +1021,7 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 
 | Tabla | Escriben | Leen | Pantallas |
 |---|---|---|---|
-| `app_user` | `/auth/register`, `/auth/google`, `/auth/apple`, `DELETE /me`, `/admin/users/*` | `/me`, `/users/{id}` | P-02, P-03, P-15, P-32 |
+| `app_user` | `/auth/register`, `/auth/google`, `/auth/apple`, `DELETE /me`, `/admin/users/*`, `/admin/account-deletions` y `AccountDeletionJob` | `/me`, `/users/{id}` | P-02, P-03, P-15, P-32 |
 | `external_login` | `/auth/google`, `/auth/apple` | `/auth/google`, `/auth/apple`, `/me` | P-03, P-32 |
 | `refresh_token` | `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/reset-password` | `/auth/refresh` | P-03 (sesión) |
 | `verification_token` | `/auth/register`, `/auth/forgot-password`, `/auth/resend-verification` | `/auth/verify-email`, `/auth/reset-password` | P-04, P-05 |

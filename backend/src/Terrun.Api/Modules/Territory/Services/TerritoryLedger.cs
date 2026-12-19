@@ -177,6 +177,50 @@ public sealed class TerritoryLedger(
         return lostIds;
     }
 
+    // LLD §4.5 (#219, D-73): a deleted account leaves the map. Its visits, progress and conquests go; the zones it owned
+    // are freed without an event (nobody stole them) and recalculated, so the runner with the most points gains them, and
+    // the crowns of their neighborhoods move with them. The caller then removes the account's own zone events
+    public async Task RemoveRunnerAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await LockRunnerAsync(userId, cancellationToken);
+        var visited = await db.CellVisits.AsNoTracking()
+            .Where(v => v.UserId == userId)
+            .Select(v => v.ZoneH3)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var conquered = await db.Conquests.AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .Select(c => c.ZoneH3)
+            .ToArrayAsync(cancellationToken);
+
+        // Same order as RecalculateOwnershipAsync (ascending), so a route being processed at the same time never deadlocks
+        var owned = await db.ZoneOwnerships
+            .FromSql($"SELECT * FROM zone_ownership WHERE owner_id = {userId} ORDER BY zone_h3 FOR UPDATE")
+            .AsNoTracking()
+            .Select(o => o.ZoneH3)
+            .ToListAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        await db.ZoneOwnerships.Where(o => o.OwnerId == userId).ExecuteUpdateAsync(
+            set => set
+                .SetProperty(o => o.OwnerId, (Guid?)null)
+                .SetProperty(o => o.OwnerPoints, 0)
+                .SetProperty(o => o.OwnedSince, (DateTimeOffset?)null)
+                .SetProperty(o => o.RecalculatedAt, now)
+                .SetProperty(o => o.Version, o => o.Version + 1),
+            cancellationToken);
+
+        await AddConquerorsAsync(userId, conquered, -1, cancellationToken);
+        await db.Conquests.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.ZoneProgress.Where(p => p.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.CellVisits.Where(v => v.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+
+        var zones = visited.Union(owned).ToList();
+        await RecalculateOwnershipAsync(zones, activity: null, cancellationToken);
+
+        // A crown the account held moves even when none of its zones found a new owner
+        await rulers.RecalculateForZonesAsync(zones, activityUserId: null, activityId: null, cancellationToken);
+    }
+
     // LLD §4.3 (CTZ-50, D-43): the nightly job recalculates every zone that has an owner, so points that leave the window
     // are lost even if the job missed a night. Zones without an owner cannot gain one when points only expire
     public async Task<int> RecalculateOwnedZonesAsync(CancellationToken cancellationToken)

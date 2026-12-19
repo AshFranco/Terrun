@@ -117,3 +117,8 @@ internal sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPas
             .Must(password => !commonPasswords.Contains(password)).WithMessage("The password is too common.");
     }
 }
+
+internal sealed class AccountDeletionRequestValidator : AbstractValidator<AccountDeletionRequest>
+{
+    public AccountDeletionRequestValidator() => RuleFor(r => r.Email).NotEmpty().MaximumLength(AuthRules.EmailMaxLength);
+}
