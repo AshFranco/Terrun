@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-19 — Ashley — #217 importar barrios
+- Hecho: `POST /admin/neighborhoods/import` (solo `admin`). Recibe el GeoJSON de CTZ-93; identifica cada barrio por país y slug (el UUID v5 de D-72, así que reimportar el archivo de CTZ-94 no cambia nada); crea o actualiza sin borrar los que faltan; rechaza límites superpuestos; reasigna las zonas (barrio, ciudad y país) y recalcula las coronas afectadas en una transacción, con auditoría `neighborhoods_imported`. Script `scripts/admin/import-neighborhoods.sh`, `06-PRODUCCION.md` §7, LLD v1.40, D-75 y tipos de la app regenerados.
+- Evidencia: `NeighborhoodImportTests` 13/13 (archivo de CTZ-94 sin cambios, barrio nuevo sobre zonas existentes que da la corona, límite achicado que saca zonas y quita la corona, superposición rechazada sin guardar nada, 8 archivos mal formados, 403 y 401); suite completa 543/543; `dotnet format`, `format:check` y `typecheck` de la app en verde; `shellcheck` del script sin avisos.
+- Decisiones: D-75.
+- Siguiente paso: PR a `development` (cierra #217); después del despliegue, importar el archivo de CTZ-94 en QA, que debe responder los 6 barrios en `unchanged`.
+
 ## 2026-12-19 — Ashley — Prueba de humo del backend del S6 para QA
 - Hecho: `scripts/qa/smoke-s6.sh` registra un corredor descartable en QA y comprueba CTZ-94 (6 barrios del Distrito Nacional con su geometría, detalle, 404, bbox mal formado, 401 y `/me/neighborhoods` vacío), #219 y CTZ-77a (un corredor recibe 403 y sin sesión 401). Es un apoyo para CTZ-28: no reemplaza la verificación de Rangelis ni el camino con cuenta admin (`scripts/admin/delete-account.sh` y `scripts/moderation/reviews.sh`).
 - Evidencia: corrida contra QA el 19/12 con 13/13 en verde; contra una API apagada reporta las 13 fallas y sale con código 1; `shellcheck` sin avisos. Quedaron 4 cuentas `qa-smoke-…@example.test` en QA, de las corridas de prueba.
