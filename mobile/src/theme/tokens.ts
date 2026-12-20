@@ -138,9 +138,11 @@ export function uppercaseTracking(fontSize: number): number {
   return Math.round(fontSize * 0.08 * 100) / 100;
 }
 
+/** `card` is the P-13 zone card (D-69). The sheet radius (26) comes with the map in CTZ-43. */
 export const radius = {
   sm: 8,
   md: 12,
+  card: 14,
   lg: 20,
   full: 999,
 } as const;
