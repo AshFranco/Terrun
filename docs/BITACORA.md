@@ -14,10 +14,22 @@ Formato:
 
 ---
 
-## 2026-12-19 — Rowlis — CTZ-69 Ajustes de revisión en clubes (rotación de invite_code y LLD v1.44)
+## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
+- Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
+- Evidencia: PR de esta rama.
+- Decisiones: D-79 (de Diana).
+- Siguiente paso: weekly del 23: decidir si se publica en Google Play (D-80 reservado) y, si es sí, `DELETE /me` con su botón y su enlace web.
+
+## 2026-12-20 — Ashley — `bbox` opcional en `/neighborhoods` (CTZ-45)
+- Hecho: a pedido de Jorge (comentario en #232), `GET /neighborhoods` sin `bbox` devuelve todos los barrios, para el selector de barrio de P-23; con `bbox` sigue igual. Antes el OpenAPI lo marcaba opcional pero la API respondía `400`. LLD v1.44 y tipos de la app regenerados.
+- Evidencia: `NeighborhoodTests` 10/10 (nueva `Map_WithoutBbox_ReturnsEveryNeighborhood`).
+- Siguiente paso: PR a `development`; Jorge arma el selector con `GET /neighborhoods`.
+
+## 2026-12-19 — Rowlis — CTZ-69 Ajustes de revisión en clubes (rotación de invite_code y LLD v1.45)
 - Hecho: resueltos en `feat/CTZ-69-clubs-endpoints` (#204, sobre la migración `AddClubsTables` ya regenerada por Ashley en #203) los puntos de la revisión: (1) `RemoveMemberAsync` rota `club.invite_code` para que un miembro expulsado no pueda volver a entrar con el código que había visto; (2) `SearchAsync` escapa `\`, `%` y `_` en `ILike`; (3) `UpdateMemberAsync` rechaza asignar rol `admin` a una solicitud `pending` (`400 VALIDATION_ERROR` en `errors.role`); (4) `docs/02-LLD.md` actualizado a `v1.44` (`club.invite_code` en §2.3, `POST /clubs/join` en §3.2 con 121 operaciones, trazabilidad en §9 y nota en `zone_ownership.owner_club_id` diferido a `CTZ-100` en P2).
 - Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
 - Siguiente paso: revisión final de Ashley y fusión conjunta de #203 y #204 a `development` para habilitar `scope=club` en `/leaderboards` y desbloquear `CTZ-71` (Jorge).
+
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
