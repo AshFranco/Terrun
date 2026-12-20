@@ -86,8 +86,8 @@ function monthLabel(month: number): string {
 }
 
 /**
- * The period under the selectors: «14 – 20 dic 2026», «29 nov – 5 dic 2026» or
- * «29 dic 2026 – 4 ene 2027»; «Desde el inicio» when the period is `all` (no dates).
+ * The period under the selectors, with an en dash and no year: «14–20 dic», «1–31 dic» or
+ * «28 dic–3 ene»; «Desde el inicio» when the period is `all` (no dates).
  * `periodEnd` is exclusive (the next Monday or the next day 1), so the last day shown is the one
  * before it, in the game calendar.
  */
@@ -103,24 +103,11 @@ export function formatPeriodRange(periodStart: string | null, periodEnd: string 
 
   const start = toGameDate(startMs);
   const end = toGameDate(endMs - 1);
-  const endText = t('ranking.date', {
-    day: end.day,
-    month: monthLabel(end.month),
-    year: end.year,
-  });
-
-  let startText: string;
-  if (start.year !== end.year) {
-    startText = t('ranking.date', {
-      day: start.day,
-      month: monthLabel(start.month),
-      year: start.year,
-    });
-  } else if (start.month !== end.month) {
-    startText = t('ranking.dateDayMonth', { day: start.day, month: monthLabel(start.month) });
-  } else {
-    startText = String(start.day);
-  }
+  const endText = t('ranking.date', { day: end.day, month: monthLabel(end.month) });
+  const sameMonth = start.month === end.month && start.year === end.year;
+  const startText = sameMonth
+    ? String(start.day)
+    : t('ranking.date', { day: start.day, month: monthLabel(start.month) });
 
   return t('ranking.periodRange', { start: startText, end: endText });
 }

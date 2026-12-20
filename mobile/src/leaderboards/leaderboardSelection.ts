@@ -49,7 +49,7 @@ export function selectScope(
   return { ...selection, scope, metric };
 }
 
-/** A metric the current scope does not allow is ignored (its chip is disabled). */
+/** A metric the current scope does not allow is ignored (its chip is hidden). */
 export function selectMetric(
   selection: LeaderboardSelection,
   metric: LeaderboardMetric,

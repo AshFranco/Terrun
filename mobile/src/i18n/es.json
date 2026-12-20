@@ -524,10 +524,9 @@
       "month": "Mes",
       "all": "Total"
     },
-    "periodRange": "{{start}} – {{end}}",
+    "periodRange": "{{start}}–{{end}}",
     "periodAll": "Desde el inicio",
-    "date": "{{day}} {{month}} {{year}}",
-    "dateDayMonth": "{{day}} {{month}}",
+    "date": "{{day}} {{month}}",
     "value": {
       "zones": "{{count}} zonas",
       "zonesOne": "{{count}} zona",
@@ -541,7 +540,10 @@
       "none": "Aún no apareces. Corre para entrar al ranking.",
       "tag": "tú"
     },
-    "empty": "Nadie ha sumado todavía en este periodo. Corre una calle para abrir el ranking.",
+    "empty": {
+      "global": "Nadie ha sumado todavía en este periodo. Corre una calle para estrenarlo.",
+      "neighborhood": "Nadie ha sumado todavía en este periodo. Corre una calle de este barrio para estrenarlo."
+    },
     "error": {
       "title": "No pudimos cargar los rankings",
       "body": "Revisa tu conexión e inténtalo de nuevo.",

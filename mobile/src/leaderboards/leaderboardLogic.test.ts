@@ -48,7 +48,7 @@ describe('P-23 selection rules (CTZ-45)', () => {
     expect(selectScope(conquered, 'neighborhood').metric).toBe('zones_conquered');
   });
 
-  it('ignores a disabled metric while in a neighborhood', () => {
+  it('ignores a hidden metric while in a neighborhood', () => {
     const hood = selectScope(INITIAL_LEADERBOARD_SELECTION, 'neighborhood');
     expect(selectMetric(hood, 'xp')).toBe(hood);
   });
@@ -95,20 +95,12 @@ describe('P-23 formatting (CTZ-45)', () => {
     expect(formatLeaderboardValue('xp', 12_500)).toBe('12,500 XP');
   });
 
-  it('shows the period in the game calendar with an exclusive end', () => {
+  it('shows the period in the game calendar with an exclusive end, without the year', () => {
     // Monday 14 Dec 2026 00:00 AST is 04:00 UTC; the end is the next Monday.
-    expect(formatPeriodRange('2026-12-14T04:00:00Z', '2026-12-21T04:00:00Z')).toBe(
-      '14 – 20 dic 2026',
-    );
-    expect(formatPeriodRange('2026-12-01T04:00:00Z', '2027-01-01T04:00:00Z')).toBe(
-      '1 – 31 dic 2026',
-    );
-    expect(formatPeriodRange('2026-11-30T04:00:00Z', '2026-12-07T04:00:00Z')).toBe(
-      '30 nov – 6 dic 2026',
-    );
-    expect(formatPeriodRange('2026-12-28T04:00:00Z', '2027-01-04T04:00:00Z')).toBe(
-      '28 dic 2026 – 3 ene 2027',
-    );
+    expect(formatPeriodRange('2026-12-14T04:00:00Z', '2026-12-21T04:00:00Z')).toBe('14–20 dic');
+    expect(formatPeriodRange('2026-12-01T04:00:00Z', '2027-01-01T04:00:00Z')).toBe('1–31 dic');
+    expect(formatPeriodRange('2026-11-30T04:00:00Z', '2026-12-07T04:00:00Z')).toBe('30 nov–6 dic');
+    expect(formatPeriodRange('2026-12-28T04:00:00Z', '2027-01-04T04:00:00Z')).toBe('28 dic–3 ene');
   });
 
   it('says «Desde el inicio» without dates', () => {

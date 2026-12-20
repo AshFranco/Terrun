@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,26 +7,26 @@ import {
   Text,
   View,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import type { LeaderboardMetric, LeaderboardScope, NeighborhoodSummary } from '@/api';
 import { t } from '@/i18n';
-import {
-  icon,
-  layout,
-  opacity,
-  radius,
-  spacing,
-  typography,
-  useTheme,
-  type ColorPalette,
-} from '@/theme';
+import { icon, layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 import { isMetricAllowed, LEADERBOARD_METRICS } from './leaderboardSelection';
 import { formatMetricLabel } from './leaderboardText';
 
 /** Chips and segments are 36 pt; `hitSlop` adds 4 per side to reach the 44 pt minimum. */
 const COMPACT_CONTROL_HEIGHT = layout.minTouchTargetSize - 2 * spacing.xs;
+
+/** A chip cut at the edge fades into the background (32 pt) so it does not read as broken text. */
+const FADE_WIDTH = spacing.xxl;
+
+/** Below this many points of hidden content, an edge counts as reached. */
+const EDGE_TOLERANCE = 1;
 
 type SegmentedProps<T extends string> = {
   options: readonly T[];
@@ -36,7 +36,10 @@ type SegmentedProps<T extends string> = {
   testID: string;
 };
 
-/** A segmented control: one choice of a few (scope, period). */
+/**
+ * A segmented control: one choice of a few (scope, period). The selection is neutral (inverted
+ * text colors): cyan is kept for the runner's own row (one cyan per screen, brand manual p. 16).
+ */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -61,7 +64,7 @@ export function SegmentedControl<T extends string>({
             style={[styles.segment, selected ? styles.segmentSelected : undefined]}
             testID={`${testID}-${option}`}
           >
-            <Text style={[styles.segmentText, selected ? styles.onPrimaryText : undefined]}>
+            <Text style={[styles.segmentText, selected ? styles.selectedText : undefined]}>
               {label(option)}
             </Text>
           </Pressable>
@@ -77,15 +80,20 @@ type MetricChipsProps = {
   onChange: (metric: LeaderboardMetric) => void;
 };
 
+type ChipsScroll = { x: number; viewWidth: number; contentWidth: number };
+
 /**
- * The metric chips scroll sideways; the selected one is scrolled into view. With a neighborhood,
- * distance and XP are disabled: dashed border, dimmed text and a note, not color alone.
+ * The metric chips scroll sideways; the selected one is scrolled into view, and a chip cut at
+ * either edge fades into the background. With a neighborhood only the two zone metrics are
+ * shown (distance and XP are hidden, not disabled) and a note says why.
  */
 export function MetricChips({ scope, value, onChange }: MetricChipsProps): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const scrollRef = useRef<ScrollView>(null);
   const chipX = useRef<Partial<Record<LeaderboardMetric, number>>>({});
+  const [scroll, setScroll] = useState<ChipsScroll>({ x: 0, viewWidth: 0, contentWidth: 0 });
+  const metrics = LEADERBOARD_METRICS.filter((metric) => isMetricAllowed(scope, metric));
 
   useEffect(() => {
     const x = chipX.current[value];
@@ -98,47 +106,61 @@ export function MetricChips({ scope, value, onChange }: MetricChipsProps): React
     chipX.current[metric] = event.nativeEvent.layout.x;
   };
 
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const x = event.nativeEvent.contentOffset.x;
+    setScroll((current) => (current.x === x ? current : { ...current, x }));
+  };
+
+  const hiddenRight = scroll.contentWidth - scroll.viewWidth - scroll.x;
+  const showLeftFade = scroll.viewWidth > 0 && scroll.x > EDGE_TOLERANCE;
+  const showRightFade = scroll.viewWidth > 0 && hiddenRight > EDGE_TOLERANCE;
+
   return (
     <View style={styles.chipsBlock}>
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsRow}
-        testID="ranking-metric-chips"
-      >
-        {LEADERBOARD_METRICS.map((metric) => {
-          const allowed = isMetricAllowed(scope, metric);
-          const selected = allowed && metric === value;
-          return (
-            <Pressable
-              key={metric}
-              accessibilityRole="button"
-              accessibilityState={{ selected, disabled: !allowed }}
-              disabled={!allowed}
-              hitSlop={spacing.xs}
-              onLayout={rememberX(metric)}
-              onPress={() => onChange(metric)}
-              style={[
-                styles.chip,
-                selected ? styles.chipSelected : undefined,
-                allowed ? undefined : styles.chipDisabled,
-              ]}
-              testID={`ranking-metric-${metric}`}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  selected ? styles.onPrimaryText : undefined,
-                  allowed ? undefined : styles.chipTextDisabled,
-                ]}
+      <View>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+          onLayout={(event) => {
+            const viewWidth = event.nativeEvent.layout.width;
+            setScroll((current) => ({ ...current, viewWidth }));
+          }}
+          onContentSizeChange={(contentWidth) =>
+            setScroll((current) => ({ ...current, contentWidth }))
+          }
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          testID="ranking-metric-chips"
+        >
+          {metrics.map((metric) => {
+            const selected = metric === value;
+            return (
+              <Pressable
+                key={metric}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                hitSlop={spacing.xs}
+                onLayout={rememberX(metric)}
+                onPress={() => onChange(metric)}
+                style={[styles.chip, selected ? styles.chipSelected : undefined]}
+                testID={`ranking-metric-${metric}`}
               >
-                {formatMetricLabel(metric)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+                <Text style={[styles.chipText, selected ? styles.selectedText : undefined]}>
+                  {formatMetricLabel(metric)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {showLeftFade ? (
+          <EdgeFade side="left" color={colors.background.primary} testID="ranking-fade-left" />
+        ) : null}
+        {showRightFade ? (
+          <EdgeFade side="right" color={colors.background.primary} testID="ranking-fade-right" />
+        ) : null}
+      </View>
       {scope === 'neighborhood' ? (
         <Text style={styles.note} testID="ranking-metric-note">
           {t('ranking.metric.neighborhoodOnlyZones')}
@@ -147,6 +169,53 @@ export function MetricChips({ scope, value, onChange }: MetricChipsProps): React
     </View>
   );
 }
+
+/** A gradient from transparent to the background color, laid over one edge of the chip row. */
+function EdgeFade({
+  side,
+  color,
+  testID,
+}: {
+  side: 'left' | 'right';
+  color: string;
+  testID: string;
+}): React.JSX.Element {
+  const id = `ranking-fade-${side}`;
+  return (
+    <View
+      pointerEvents="none"
+      style={[fadeStyles.fade, side === 'left' ? fadeStyles.left : fadeStyles.right]}
+      testID={testID}
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient
+            id={id}
+            x1={side === 'left' ? 1 : 0}
+            y1={0}
+            x2={side === 'left' ? 0 : 1}
+            y2={0}
+          >
+            <Stop offset={0} stopColor={color} stopOpacity={0} />
+            <Stop offset={1} stopColor={color} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+const fadeStyles = StyleSheet.create({
+  fade: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: FADE_WIDTH,
+  },
+  left: { left: 0 },
+  right: { right: 0 },
+});
 
 type NeighborhoodPickerProps = {
   neighborhoods: readonly NeighborhoodSummary[];
@@ -236,14 +305,14 @@ function createStyles(colors: ColorPalette) {
       justifyContent: 'center',
     },
     segmentSelected: {
-      backgroundColor: colors.brand.primary,
+      backgroundColor: colors.text.primary,
     },
     segmentText: {
       ...typography.scale.label,
       color: colors.text.secondary,
     },
-    onPrimaryText: {
-      color: colors.brand.onPrimary,
+    selectedText: {
+      color: colors.background.primary,
     },
     chipsBlock: {
       gap: spacing.sm,
@@ -262,20 +331,12 @@ function createStyles(colors: ColorPalette) {
       justifyContent: 'center',
     },
     chipSelected: {
-      backgroundColor: colors.brand.primary,
-      borderColor: colors.brand.primary,
-    },
-    chipDisabled: {
-      borderColor: colors.border.subtle,
-      borderStyle: 'dashed',
+      backgroundColor: colors.text.primary,
+      borderColor: colors.text.primary,
     },
     chipText: {
       ...typography.scale.label,
       color: colors.text.primary,
-    },
-    chipTextDisabled: {
-      color: colors.text.secondary,
-      opacity: opacity.disabled,
     },
     note: {
       ...typography.scale.caption,

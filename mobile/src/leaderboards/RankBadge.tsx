@@ -32,6 +32,8 @@ export type RankBadgeProps = {
 /**
  * The rank never relies on color alone (P-23): 1st to 3rd carry a hexagon (filled for 1st,
  * outlined for 2nd and 3rd) and every rank shows its number. Ties share the rank (1, 1, 3).
+ * The fill is neutral (`text.primary`): cyan is kept for the runner's own row (one cyan per
+ * screen, brand manual p. 16).
  */
 export function RankBadge({ rank, onElevated = false, testID }: RankBadgeProps): React.JSX.Element {
   const { colors } = useTheme();
@@ -52,8 +54,8 @@ export function RankBadge({ rank, onElevated = false, testID }: RankBadgeProps):
         >
           <Polygon
             points={points}
-            fill={filled ? colors.brand.primary : 'none'}
-            stroke={filled ? colors.brand.primary : outline}
+            fill={filled ? colors.text.primary : 'none'}
+            stroke={filled ? colors.text.primary : outline}
             strokeWidth={icon.stroke}
             strokeLinejoin="round"
           />
@@ -62,7 +64,7 @@ export function RankBadge({ rank, onElevated = false, testID }: RankBadgeProps):
       <Text
         style={[
           styles.number,
-          filled ? styles.numberOnPrimary : podium ? styles.numberPodium : styles.numberPlain,
+          filled ? styles.numberOnFilled : podium ? styles.numberPodium : styles.numberPlain,
         ]}
       >
         {rank}
@@ -84,7 +86,7 @@ function createStyles(colors: ColorPalette) {
       ...typography.font.bold,
       ...typography.tabularNumbers,
     },
-    numberOnPrimary: { color: colors.brand.onPrimary },
+    numberOnFilled: { color: colors.background.primary },
     numberPodium: { color: colors.text.primary },
     numberPlain: { color: colors.text.secondary },
   });

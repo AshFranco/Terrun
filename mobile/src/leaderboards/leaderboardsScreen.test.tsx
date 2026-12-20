@@ -6,6 +6,7 @@ import { Text } from 'react-native';
 
 import { queryClient, type LeaderboardResponse, type NeighborhoodSummary } from '@/api';
 import { sessionStore, type AuthResponse } from '@/state';
+import { colorPalettes } from '@/theme';
 
 import AuthLayout from '../../app/(auth)/_layout';
 import RootLayout from '../../app/_layout';
@@ -180,7 +181,7 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
 
     expect(await screen.findByTestId('ranking-row-ana_corre')).toHaveTextContent(/24 zonas/);
     expect(server.requests[0]).toEqual({ metric: 'zones_owned', period: 'week', scope: 'global' });
-    expect(screen.getByTestId('ranking-period-range')).toHaveTextContent('14 – 20 dic 2026');
+    expect(screen.getByTestId('ranking-period-range')).toHaveTextContent('14–20 dic');
     expect(screen.getByTestId('ranking-rank-ana_corre-hexagon-filled')).toBeTruthy();
     expect(screen.getByTestId('ranking-rank-luis.km-hexagon-outline')).toBeTruthy();
     expect(screen.queryByTestId('ranking-rank-pedro_r-hexagon-outline')).toBeNull();
@@ -256,9 +257,10 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
       scope: 'neighborhood',
       ref: BELLA_VISTA.id,
     });
-    expect(screen.getByTestId('ranking-metric-xp').props.accessibilityState).toMatchObject({
-      disabled: true,
-    });
+    // Distance and XP are hidden with a neighborhood, not disabled.
+    expect(screen.queryByTestId('ranking-metric-xp')).toBeNull();
+    expect(screen.queryByTestId('ranking-metric-distance_m')).toBeNull();
+    expect(screen.getByTestId('ranking-metric-zones_owned')).toBeTruthy();
     expect(screen.getByTestId('ranking-metric-note')).toHaveTextContent(
       'En un barrio solo se miden zonas.',
     );
@@ -297,7 +299,7 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     fireEvent.press(screen.getByTestId('ranking-scope-neighborhood'));
 
     expect(await screen.findByTestId('ranking-empty')).toHaveTextContent(
-      'Nadie ha sumado todavía en este periodo. Corre una calle para abrir el ranking.',
+      'Nadie ha sumado todavía en este periodo. Corre una calle de este barrio para estrenarlo.',
     );
     expect(screen.getByTestId('ranking-me-bar')).toHaveTextContent(/Aún no apareces/);
   });
@@ -354,4 +356,63 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     expect(screen.getByTestId('ranking-metric-xp').props.hitSlop).toBe(4);
     expect(screen.getByTestId('ranking-period-week').props.hitSlop).toBe(4);
   });
+
+  it('shows the global empty text when nobody has scored', async () => {
+    installFakeServer(makeServer({ leaderboard: () => board({ items: [], me: null }) }));
+    await openRankings();
+
+    expect(await screen.findByTestId('ranking-empty')).toHaveTextContent(
+      'Nadie ha sumado todavía en este periodo. Corre una calle para estrenarlo.',
+    );
+  });
+
+  it("keeps the selection neutral: cyan only on the runner's own place", async () => {
+    installFakeServer(makeServer());
+    await openRankings();
+    await screen.findByTestId('ranking-row-ana_corre');
+
+    const cyans = Object.values(colorPalettes).map((palette) => palette.brand.primary);
+    const textPrimaries = Object.values(colorPalettes).map((palette) => palette.text.primary);
+    for (const id of [
+      'ranking-metric-zones_owned',
+      'ranking-scope-global',
+      'ranking-period-week',
+    ]) {
+      const { backgroundColor } = flattenStyle(screen.getByTestId(id).props.style);
+      expect(textPrimaries).toContain(backgroundColor);
+      expect(cyans).not.toContain(backgroundColor);
+    }
+    const { borderColor } = flattenStyle(screen.getByTestId('ranking-me-bar').props.style);
+    expect(cyans).toContain(borderColor);
+  });
+
+  it('fades the chip row at the edge where chips are cut', async () => {
+    installFakeServer(makeServer());
+    await openRankings();
+    await screen.findByTestId('ranking-row-ana_corre');
+    const chips = screen.getByTestId('ranking-metric-chips');
+    expect(screen.queryByTestId('ranking-fade-right')).toBeNull();
+
+    act(() => {
+      fireEvent(chips, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 328, height: 44 } },
+      });
+      fireEvent(chips, 'contentSizeChange', 470, 44);
+    });
+    expect(screen.getByTestId('ranking-fade-right')).toBeTruthy();
+    expect(screen.queryByTestId('ranking-fade-left')).toBeNull();
+
+    act(() => {
+      fireEvent.scroll(chips, { nativeEvent: { contentOffset: { x: 142, y: 0 } } });
+    });
+    expect(screen.getByTestId('ranking-fade-left')).toBeTruthy();
+    expect(screen.queryByTestId('ranking-fade-right')).toBeNull();
+  });
 });
+
+function flattenStyle(style: unknown): Record<string, unknown> {
+  if (Array.isArray(style)) {
+    return Object.assign({}, ...style.map(flattenStyle));
+  }
+  return style && typeof style === 'object' ? (style as Record<string, unknown>) : {};
+}

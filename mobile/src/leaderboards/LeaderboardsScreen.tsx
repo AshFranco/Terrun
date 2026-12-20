@@ -172,7 +172,9 @@ export function LeaderboardsScreen(): React.JSX.Element {
             strokeLinejoin="round"
           />
         </Svg>
-        <Text style={styles.stateBody}>{t('ranking.empty')}</Text>
+        <Text style={styles.stateBody}>
+          {t(isNeighborhood ? 'ranking.empty.neighborhood' : 'ranking.empty.global')}
+        </Text>
       </View>
     );
   };
