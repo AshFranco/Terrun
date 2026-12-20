@@ -9,6 +9,7 @@ import type { components } from './schema';
 export type NeighborhoodGeometry = components['schemas']['NeighborhoodGeometry'];
 export type NeighborhoodRuler = components['schemas']['NeighborhoodRulerResponse'];
 export type NeighborhoodProperties = components['schemas']['NeighborhoodProperties'];
+export type NeighborhoodSummary = NeighborhoodProperties;
 export type NeighborhoodFeature = components['schemas']['NeighborhoodFeature'];
 export type NeighborhoodFeatureCollection = components['schemas']['NeighborhoodFeatureCollection'];
 export type NeighborhoodStanding = components['schemas']['NeighborhoodStandingResponse'];
@@ -57,6 +58,8 @@ export function formatNeighborhoodBbox(bbox: NeighborhoodBbox): string {
   return `${bbox.minLon},${bbox.minLat},${bbox.maxLon},${bbox.maxLat}`;
 }
 
+export const neighborhoodsQueryKey = ['neighborhoods', 'all'] as const;
+
 export function mapNeighborhoodsQueryKey(bboxKey: string) {
   return ['neighborhoods', 'map', bboxKey] as const;
 }
@@ -74,18 +77,32 @@ export function myNeighborhoodsQueryKey(userId?: string | null) {
 }
 
 export function fetchMapNeighborhoods(
-  bbox: NeighborhoodBbox,
+  bbox?: NeighborhoodBbox,
   client: ApiClient = apiClient,
   signal?: AbortSignal,
 ): Promise<NeighborhoodFeatureCollection> {
-  if (!isValidNeighborhoodBbox(bbox)) {
+  if (bbox !== undefined && !isValidNeighborhoodBbox(bbox)) {
     return Promise.reject(new ApiError({ status: 400, code: 'VALIDATION_ERROR' }));
   }
 
   return client.get<NeighborhoodFeatureCollection>('/api/v1/neighborhoods', {
-    query: { bbox: formatNeighborhoodBbox(bbox) },
+    ...(bbox ? { query: { bbox: formatNeighborhoodBbox(bbox) } } : {}),
     signal,
   });
+}
+
+/**
+ * Lists every neighborhood without `bbox` (D-72, P-23 selector), keeping `properties` sorted by
+ * Spanish name (`GET /api/v1/neighborhoods`).
+ */
+export async function fetchAllNeighborhoods(
+  client: ApiClient = apiClient,
+  signal?: AbortSignal,
+): Promise<NeighborhoodSummary[]> {
+  const collection = await fetchMapNeighborhoods(undefined, client, signal);
+  return collection.features
+    .map((feature) => feature.properties)
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
 export function fetchNeighborhoodDetail(
@@ -108,6 +125,16 @@ export function fetchMyNeighborhoods(
   signal?: AbortSignal,
 ): Promise<MyNeighborhoodItem[]> {
   return client.get<MyNeighborhoodItem[]>('/api/v1/me/neighborhoods', { signal });
+}
+
+export function useAllNeighborhoodsQuery(enabled = true) {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+
+  return useQuery({
+    queryKey: neighborhoodsQueryKey,
+    queryFn: ({ signal }) => fetchAllNeighborhoods(apiClient, signal),
+    enabled: isAuthenticated && enabled,
+  });
 }
 
 export function useMapNeighborhoodsQuery(bbox: NeighborhoodBbox | null | undefined) {

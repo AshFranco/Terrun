@@ -167,6 +167,7 @@ export {
 } from './challenges';
 
 export {
+  fetchAllNeighborhoods,
   fetchMapNeighborhoods,
   fetchMyNeighborhoods,
   fetchNeighborhoodDetail,
@@ -176,6 +177,8 @@ export {
   mapNeighborhoodsQueryKey,
   myNeighborhoodsQueryKey,
   neighborhoodDetailQueryKey,
+  neighborhoodsQueryKey,
+  useAllNeighborhoodsQuery,
   useMapNeighborhoodsQuery,
   useMyNeighborhoodsQuery,
   useNeighborhoodDetailQuery,
@@ -188,4 +191,5 @@ export {
   type NeighborhoodProperties,
   type NeighborhoodRuler,
   type NeighborhoodStanding,
+  type NeighborhoodSummary,
 } from './neighborhoods';
