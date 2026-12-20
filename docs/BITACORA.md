@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-20 — Ashley — `bbox` opcional en `/neighborhoods` (CTZ-45)
+- Hecho: a pedido de Jorge (comentario en #232), `GET /neighborhoods` sin `bbox` devuelve todos los barrios, para el selector de barrio de P-23; con `bbox` sigue igual. Antes el OpenAPI lo marcaba opcional pero la API respondía `400`. LLD v1.44 y tipos de la app regenerados.
+- Evidencia: `NeighborhoodTests` 10/10 (nueva `Map_WithoutBbox_ReturnsEveryNeighborhood`).
+- Siguiente paso: PR a `development`; Jorge arma el selector con `GET /neighborhoods`.
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
