@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-20 — Jorge — CTZ-45 P-23 rankings
+- Hecho: pantalla P-23 (`/leaderboards`) con selectores de ámbito, barrio, métrica y periodo que cambian la lista sin recargar; con barrio solo zonas dominadas y conquistadas (distancia y XP desactivadas, vuelta a `zones_owned`); puesto con hexágono y número; barra «Tu puesto» solo si el corredor no está en la lista; estados de carga, vacío, error con reintento y `me = null`. Lista de barrios con `GET /neighborhoods` sin bbox (respuesta de Ashley), barrio inicial el primero por nombre. Distancia con `formatDistanceKm` («412.80 km») y XP con miles es-DO («12,500 XP»). Textos propuestos en `ranking.*` de `es.json`. Diseño de alta fidelidad copiado a `docs/producto/wireframes/` (sin los PNG, que no llegaron).
+- Evidencia: commits 7ba703b (textos), 4154365 (API), 8376cb3 (pantalla), 9556eed (diseño) en `feat/CTZ-45-leaderboards`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 35 suites, 225/225 (25 de CTZ-45).
+- Decisiones: D-81 registrada como propuesta, pendiente de Diana.
+- Siguiente paso: Diana aprueba diseño y textos; decidir desde dónde se entra a P-23 (el LLD §5.2 y los wireframes no lo dicen); la pestaña Barrio funciona contra QA cuando entre el PR de Ashley que hace opcional el bbox; push y PR cuando Jorge lo pida.
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
