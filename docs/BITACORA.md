@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-20 — Jorge — CTZ-44 P-13 en alta fidelidad
+- Hecho: `git pull` sin rebase y `npm ci` en #181 y en la rama de #191, sin conflictos. Subidos a #181 el `testID` `zone-progress-cells` (8c0edf6) y los textos con «celdas» que Diana aprobó el 10/12 (64cf73d). Consulta a Ashley en #232 sobre cómo listar los 6 barrios para el selector de P-23 (CTZ-45). Diseño de P-13 en alta fidelidad copiado a `docs/producto/wireframes/` (.md con los textos aprobados, 7 estados en claro y oscuro, componentes; PNG regenerados a 2× desde los SVG); el wireframe de baja fidelidad se conserva como histórico. `zoneDrawingStyle.ts` ya dibujaba `conquered` con puntos y `owned_by_me` con doble borde y reloj desde 2f4128d (D-62); solo se corrigió su comentario. Comparadas las claves de `es.json` de #181 con la tabla de Diana: falta `pendingConquest` y difieren `remaining`, `remainingOne`, `state.conqueredNoOwner`, `state.mine`, `state.other`, `conquerors`, `conquerorsOne`, `top.title`, `top.titleNoWindow`, `top.empty` y `top.emptyNoWindow`.
+- Evidencia: commits 09f53ad, f712832, 7e7a2e5 y 11cf76b en `feat/CTZ-44-zone-detail` (sin push); `jest src/map` 45/45 y la suite completa 250/250 tras el pull; #181 sigue en borrador.
+- Decisiones: D-69 (P-13 en alta fidelidad), propuesta y pendiente de aprobación de Diana.
+- Siguiente paso: Jorge decide las claves de `es.json` (commit propio); Diana aprueba o corrige D-69 y los 5 puntos pendientes del .md; Ashley responde en #232 sobre los barrios.
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
