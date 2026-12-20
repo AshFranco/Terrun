@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-20 — Rowlis — CTZ-56 (1/2) Dependencias de Google Sign-In en la app
+- Hecho: instaladas con `npx expo install` las versiones de SDK 54 `expo-auth-session ~7.0.11`, `expo-web-browser ~15.0.11` (plugin en `mobile/app.json` sin permisos sensibles) y `expo-crypto ~15.0.9` en un PR de archivos compartidos aparte; registrada decisión propuesta `D-82` en `docs/DECISIONES.md`.
+- Evidencia: `expo-doctor`, `format:check`, `typecheck`, `lint` y `appPermissions.security.test.ts` en verde (`Refs #66`).
+- Decisiones: D-82 (propuesta; pendiente de revisión de Ashley).
+- Siguiente paso: PR 2/2 apilado con `loginWithGoogle` y el flujo de Google Sign-In + consentimientos (`428 CONSENT_REQUIRED`) en `P-03`.
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
