@@ -149,42 +149,95 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     queryClient.clear();
   });
 
-  it('shows the drawing, progress, state and top of a zone in progress', async () => {
+  it('shows the 7 cells, title, subtitle, message and top of a zone in progress', async () => {
     installFakeServer(makeServer());
     await openZone();
 
-    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('3 de 7 celdas');
-    expect(screen.getByTestId('zone-progress-hint')).toHaveTextContent(
-      'Te faltan 2 para conquistarla.',
-    );
+    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('De ti · 3 de 7 celdas');
     expect(screen.getByTestId('zone-status-label')).toHaveTextContent('En progreso');
-    expect(screen.getByTestId('zone-state-message')).toHaveTextContent(
-      'Nadie domina esta zona todavía.',
+    expect(screen.getByTestId('zone-status-icon-in_progress')).toBeTruthy();
+    expect(screen.getByTestId('zone-message')).toHaveTextContent(
+      'Te faltan 2 celdas para conquistarla. Nadie domina esta zona todavía.',
     );
-    expect(screen.getByText('12 corredores la han conquistado.')).toBeTruthy();
-    expect(await screen.findByText('Más activos en los últimos 30 días')).toBeTruthy();
-    expect(screen.getByTestId('zone-drawing').props.accessibilityLabel).toBe(
+    expect(screen.getByTestId('zone-conquerors')).toHaveTextContent(
+      '12 personas la han conquistado.',
+    );
+    expect(screen.queryByTestId('zone-conquered-badge')).toBeNull();
+    expect(await screen.findByText('Quienes más corren aquí · últimos 30 días')).toBeTruthy();
+    expect(screen.getByTestId('zone-progress-cells').props.accessibilityLabel).toBe(
       '3 de 7 celdas visitadas. Estado: En progreso.',
     );
-    for (const position of [0, 1, 2]) {
-      expect(screen.getByTestId(`sub-cell-mark-${position}`)).toBeTruthy();
-    }
-    expect(screen.queryByTestId('sub-cell-mark-3')).toBeNull();
+    // Phase 1: no "Correr aquí" until CTZ-33.
+    expect(screen.queryByText('Correr aquí')).toBeNull();
   });
 
-  it('marks the current runner in the top with "(tú)", not only by color', async () => {
-    installFakeServer(makeServer());
-    await openZone();
-
-    expect(await screen.findByTestId('zone-top-row-3')).toHaveTextContent(/@jorge \(tú\)/);
-    expect(screen.getByTestId('zone-top-row-1')).toHaveTextContent(/@ana_corre/);
-    expect(screen.getByTestId('zone-top-row-1')).not.toHaveTextContent(/\(tú\)/);
-  });
-
-  it('tells the owner when their points expire', async () => {
+  it('a free zone shows only the count, the API threshold and no conquerors line', async () => {
     installFakeServer(
       makeServer({
         zone: makeZone({
+          ...zoneFixture(0),
+          status: 'free',
+          myProgress: { cellMask: 0, visitedCells: 0, conquestThreshold: 6 },
+          totalConquerors: 0,
+        }),
+      }),
+    );
+    await openZone();
+
+    expect(await screen.findByTestId('zone-progress')).toHaveTextContent(/^0 de 7 celdas$/);
+    expect(screen.getByTestId('zone-status-label')).toHaveTextContent('Zona libre');
+    expect(screen.getByTestId('zone-status-icon-free')).toBeTruthy();
+    expect(screen.getByTestId('zone-message')).toHaveTextContent(
+      'Recorre 6 de sus 7 celdas para conquistarla. Nadie domina esta zona todavía.',
+    );
+    expect(screen.queryByTestId('zone-conquerors')).toBeNull();
+  });
+
+  it('says the conquest is being processed when the cells are there but the server has none yet', async () => {
+    installFakeServer(
+      makeServer({
+        zone: makeZone({
+          ...zoneFixture(0b0011111),
+          myProgress: { cellMask: 0b0011111, visitedCells: 5, conquestThreshold: 5 },
+        }),
+      }),
+    );
+    await openZone();
+
+    expect(await screen.findByTestId('zone-message')).toHaveTextContent(
+      'Ya tienes las celdas. Tu conquista aparece al terminar de procesar la carrera.',
+    );
+    expect(screen.getByTestId('zone-status-label')).toHaveTextContent('En progreso');
+    expect(screen.getByTestId('zone-status-icon-pending')).toBeTruthy();
+    expect(screen.queryByTestId('zone-conquered-badge')).toBeNull();
+  });
+
+  it('a conquered zone says when, without the badge (the title already says it)', async () => {
+    installFakeServer(
+      makeServer({
+        zone: makeZone({
+          ...zoneFixture(0b0111111),
+          status: 'conquered',
+          myProgress: { cellMask: 0b0111111, visitedCells: 6, conquestThreshold: 5 },
+          conqueredAt: '2026-11-28T15:00:00Z',
+        }),
+      }),
+    );
+    await openZone();
+
+    expect(await screen.findByTestId('zone-status-label')).toHaveTextContent('Conquistada');
+    expect(screen.getByTestId('zone-status-icon-conquered')).toBeTruthy();
+    expect(screen.getByTestId('zone-message')).toHaveTextContent(
+      'La conquistaste el 28 nov 2026. Nadie la domina. Recórrela otra vez para dominarla.',
+    );
+    expect(screen.queryByTestId('zone-conquered-badge')).toBeNull();
+  });
+
+  it('tells the owner when their points expire, with the "Conquistada" badge', async () => {
+    installFakeServer(
+      makeServer({
+        zone: makeZone({
+          ...zoneFixture(0b0111111),
           status: 'owned_by_me',
           myProgress: { cellMask: 0b0111111, visitedCells: 6, conquestThreshold: 5 },
           conqueredAt: '2026-11-20T15:00:00Z',
@@ -196,24 +249,64 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     await openZone();
 
     expect(await screen.findByTestId('zone-status-label')).toHaveTextContent('La dominas');
-    expect(screen.getByTestId('zone-progress-hint')).toHaveTextContent(
-      'La conquistaste el 20 nov 2026.',
-    );
-    expect(screen.getByTestId('zone-state-message')).toHaveTextContent(
-      'Tienes 42 puntos. Tus puntos más antiguos vencen el 19 dic 2026.',
+    expect(screen.getByTestId('zone-status-icon-owned_by_me')).toBeTruthy();
+    expect(screen.getByTestId('zone-conquered-badge')).toHaveTextContent(/Conquistada/);
+    expect(screen.getByTestId('zone-message')).toHaveTextContent(
+      'La dominas con 42 puntos. Tus puntos más antiguos vencen el 19 dic 2026.',
     );
   });
 
-  it('shows an empty top with an invitation instead of an empty card', async () => {
+  it('names the other owner and the cells the runner still needs', async () => {
+    installFakeServer(
+      makeServer({
+        zone: makeZone({
+          ...zoneFixture(0b0001111),
+          status: 'owned_by_other',
+          myProgress: { cellMask: 0b0001111, visitedCells: 4, conquestThreshold: 5 },
+          owner: { id: 'u-ana', handle: 'ana_corre', points: 42 },
+          totalConquerors: 1,
+        }),
+      }),
+    );
+    await openZone();
+
+    expect(await screen.findByTestId('zone-status-label')).toHaveTextContent(
+      'La domina @ana_corre',
+    );
+    expect(screen.getByTestId('zone-status-icon-owned_by_other')).toBeTruthy();
+    expect(screen.getByTestId('zone-message')).toHaveTextContent(
+      '@ana_corre la domina con 42 puntos. Suma más para dominarla tú. Te falta 1 celda para conquistarla.',
+    );
+    expect(screen.getByTestId('zone-conquerors')).toHaveTextContent('1 persona la ha conquistado.');
+    expect(screen.queryByTestId('zone-conquered-badge')).toBeNull();
+  });
+
+  it('marks the current runner in the top with "(tú)", not only by color', async () => {
+    installFakeServer(makeServer());
+    await openZone();
+
+    expect(await screen.findByTestId('zone-top-row-3')).toHaveTextContent(/@jorge \(tú\)/);
+    expect(screen.getByTestId('zone-top-row-1')).toHaveTextContent(/@ana_corre/);
+    expect(screen.getByTestId('zone-top-row-1')).not.toHaveTextContent(/\(tú\)/);
+  });
+
+  it('shows an empty top with an invitation instead of an empty list', async () => {
     installFakeServer(
       makeServer({ zone: makeZone({ top: [], status: 'free', totalConquerors: 0 }) }),
     );
     await openZone();
 
-    expect(
-      await screen.findByText('Nadie ha corrido aquí en los últimos 30 días. Sé el primero.'),
-    ).toBeTruthy();
-    expect(screen.queryByText(/la han conquistado/)).toBeNull();
+    expect(await screen.findByTestId('zone-top-empty')).toHaveTextContent(
+      'Nadie ha corrido aquí en 30 días. Corre una calle de esta zona.',
+    );
+  });
+
+  it('shows a dotted outline and "Cargando la zona…" while loading', async () => {
+    installFakeServer(makeServer());
+    await openZone();
+
+    expect(await screen.findByTestId('zone-loading')).toHaveTextContent('Cargando la zona…');
+    expect(await screen.findByTestId('zone-progress')).toBeTruthy();
   });
 
   it('does not call the API for a malformed zone in the link', async () => {
@@ -232,16 +325,19 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     expect(await screen.findByTestId('zone-not-found')).toHaveTextContent(/Esta zona no existe\./);
   });
 
-  it('offers to retry after a server or network error, and recovers', async () => {
+  it('after a server or network error shows the two error lines without cells, and recovers', async () => {
     const server = makeServer({ zoneStatus: 500 });
     installFakeServer(server);
     await openZone();
 
-    expect(await screen.findByTestId('zone-load-error')).toBeTruthy();
+    const error = await screen.findByTestId('zone-load-error');
+    expect(error).toHaveTextContent(/No pudimos cargar la zona/);
+    expect(error).toHaveTextContent(/Revisa tu conexión e inténtalo de nuevo\./);
+    expect(screen.queryByTestId('zone-progress-cells')).toBeNull();
     server.zoneStatus = 200;
     fireEvent.press(screen.getByTestId('zone-retry-button'));
 
-    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('3 de 7 celdas');
+    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('De ti · 3 de 7 celdas');
   });
 
   it('still works when the public settings fail, with a title without a number', async () => {
@@ -249,6 +345,6 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     await openZone();
 
     expect(await screen.findByTestId('zone-progress')).toBeTruthy();
-    expect(await screen.findByText('Más activos')).toBeTruthy();
+    expect(await screen.findByText('Quienes más corren aquí')).toBeTruthy();
   });
 });

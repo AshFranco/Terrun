@@ -610,15 +610,23 @@
     "title": "Zona",
     "back": "Volver",
     "loading": "Cargando la zona…",
-    "loadError": "No pudimos cargar la zona. Revisa tu conexión.",
+    "loadError": {
+      "title": "No pudimos cargar la zona",
+      "body": "Revisa tu conexión e inténtalo de nuevo."
+    },
     "retry": "Reintentar",
     "notFound": "Esta zona no existe.",
     "backToMap": "Volver al mapa",
     "progress": "{{visited}} de {{total}} celdas",
-    "remaining": "Te faltan {{count}} para conquistarla.",
-    "remainingOne": "Te falta 1 para conquistarla.",
+    "remaining": "Te faltan {{count}} celdas para conquistarla.",
+    "remainingOne": "Te falta 1 celda para conquistarla.",
+    "pendingConquest": "Ya tienes las celdas. Tu conquista aparece al terminar de procesar la carrera.",
     "freeHint": "Recorre {{threshold}} de sus {{total}} celdas para conquistarla.",
     "conqueredOn": "La conquistaste el {{date}}.",
+    "owner": {
+      "you": "De ti"
+    },
+    "subtitle": "{{owner}} · {{progress}}",
     "status": {
       "free": "Zona libre",
       "inProgress": "En progreso",
@@ -628,20 +636,20 @@
     },
     "state": {
       "noOwner": "Nadie domina esta zona todavía.",
-      "conqueredNoOwner": "Nadie la domina. Suma puntos para dominarla.",
-      "mine": "Tienes {{points}} puntos. Tus puntos más antiguos vencen el {{date}}.",
+      "conqueredNoOwner": "Nadie la domina. Recórrela otra vez para dominarla.",
+      "mine": "La dominas con {{points}} puntos. Tus puntos más antiguos vencen el {{date}}.",
       "minePointsOnly": "Tienes {{points}} puntos.",
-      "other": "@{{handle}} tiene {{points}} puntos. Supéralo para quitársela."
+      "other": "@{{handle}} la domina con {{points}} puntos. Suma más para dominarla tú."
     },
-    "conquerors": "{{count}} corredores la han conquistado.",
-    "conquerorsOne": "1 corredor la ha conquistado.",
+    "conquerors": "{{count}} personas la han conquistado.",
+    "conquerorsOne": "1 persona la ha conquistado.",
     "top": {
-      "title": "Más activos en los últimos {{days}} días",
-      "titleNoWindow": "Más activos",
+      "title": "Quienes más corren aquí · últimos {{days}} días",
+      "titleNoWindow": "Quienes más corren aquí",
       "points": "{{points}} pts",
       "you": "(tú)",
-      "empty": "Nadie ha corrido aquí en los últimos {{days}} días. Sé el primero.",
-      "emptyNoWindow": "Nadie ha corrido aquí todavía. Sé el primero."
+      "empty": "Nadie ha corrido aquí en {{days}} días. Corre una calle de esta zona.",
+      "emptyNoWindow": "Nadie ha corrido aquí todavía. Corre una calle de esta zona."
     },
     "drawing": "{{visited}} de {{total}} celdas visitadas. Estado: {{status}}.",
     "date": "{{day}} {{month}} {{year}}"

@@ -1,14 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Polygon } from 'react-native-svg';
 
 import {
   ApiError,
@@ -20,32 +15,42 @@ import {
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { useSessionStore } from '@/state';
-import { spacing, typography, uppercaseTracking, useTheme, type ColorPalette } from '@/theme';
+import { icon, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-import { ZoneDrawing } from './ZoneDrawing';
+import { ZoneProgress } from './ZoneProgress';
+import { toSvgPoints } from './zoneGeometry';
+import { pointyHexagon } from './zoneProgressLayout';
 import {
+  isConquestPending,
+  showsConqueredBadge,
   zoneConquerorsText,
   zoneDrawingDescription,
-  zoneProgressHint,
-  zoneProgressText,
-  zoneStateMessage,
-  zoneStatusLabel,
+  zoneMessage,
+  zoneSubtitle,
+  zoneTitle,
   zoneTopEmptyText,
   zoneTopTitle,
 } from './zoneText';
 
-/** The drawing never grows past this side, even on a tablet (wireframe: max 240 dp). */
-const MAX_DRAWING_SIZE = 240;
+/** Large 7-cell component at the top of the full-screen phase 1 (design: cell radius 28 or more). */
+const LARGE_CELL_RADIUS = 28;
+/** The dotted outline while loading covers about the same area as the 7 cells. */
+const LOADING_OUTLINE_RADIUS = 3 * LARGE_CELL_RADIUS;
+const LOADING_DASH = '7 5';
+const BADGE_ICON_SIZE = 16;
+
+type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /**
- * P-13 Zone detail (CTZ-44). Spec and drawing: `docs/producto/wireframes/P-13-detalle-de-zona.md`.
- * Data: `GET /zones/{h3}`; the top's window comes from `GET /settings/public`.
+ * P-13 Zone detail (CTZ-44), phase 1 of the high-fidelity design
+ * (`docs/producto/wireframes/P-13-alta-fidelidad.md`, D-69): full screen at `zone/[h3]`, without
+ * the map and without «Correr aquí» (it waits for CTZ-33). Data: `GET /zones/{h3}`; the top's
+ * window comes from `GET /settings/public`.
  */
 export function ZoneDetailScreen(): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ h3?: string }>();
   const h3 = typeof params.h3 === 'string' ? params.h3 : undefined;
   const hasValidH3 = isValidZoneH3(h3);
@@ -54,7 +59,6 @@ export function ZoneDetailScreen(): React.JSX.Element {
   const settingsQuery = usePublicSettingsQuery();
   const ownershipWindowDays = settingsQuery.data?.territory.ownershipWindowDays;
   const currentUserId = useSessionStore((state) => state.user?.id);
-  const drawingSize = Math.min(width - 2 * spacing.lg, MAX_DRAWING_SIZE);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/map'));
 
@@ -89,11 +93,22 @@ export function ZoneDetailScreen(): React.JSX.Element {
   }
 
   if (zoneQuery.isPending) {
+    const size = 2 * LOADING_OUTLINE_RADIUS + 2 * icon.stroke;
+    const half = size / 2;
     return (
       <SafeAreaView style={styles.screen}>
         {header}
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.brand.primary} testID="zone-loading" />
+        <View style={styles.centered} testID="zone-loading">
+          <Svg width={size} height={size}>
+            <Polygon
+              points={toSvgPoints(pointyHexagon(half, half, LOADING_OUTLINE_RADIUS))}
+              fill="none"
+              stroke={colors.border.strong}
+              strokeWidth={icon.stroke}
+              strokeDasharray={LOADING_DASH}
+              strokeLinejoin="round"
+            />
+          </Svg>
           <Text style={styles.secondary}>{t('zone.loading')}</Text>
         </View>
       </SafeAreaView>
@@ -101,66 +116,100 @@ export function ZoneDetailScreen(): React.JSX.Element {
   }
 
   if (zoneQuery.isError || !zoneQuery.data) {
+    // No 7-cell component here, so the screen never suggests "0 de 7" (P-13 design).
     return (
       <SafeAreaView style={styles.screen}>
         {header}
-        <Card style={styles.messageCard} testID="zone-load-error">
-          <Text style={styles.body} accessibilityRole="alert">
-            {t('zone.loadError')}
-          </Text>
+        <View style={styles.errorBox} testID="zone-load-error" accessibilityRole="alert">
+          <Text style={styles.title}>{t('zone.loadError.title')}</Text>
+          <Text style={styles.secondary}>{t('zone.loadError.body')}</Text>
           <Button
             label={t('zone.retry')}
+            fullWidth
             onPress={() => void zoneQuery.refetch()}
             testID="zone-retry-button"
           />
-        </Card>
+        </View>
       </SafeAreaView>
     );
   }
 
   const zone: ZoneDetail = zoneQuery.data;
   const conquerors = zoneConquerorsText(zone);
+  const status = statusIcon(zone, colors);
 
   return (
     <SafeAreaView style={styles.screen}>
       {header}
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.drawing}>
-          <ZoneDrawing
-            zone={zone}
-            size={drawingSize}
+        <View style={styles.progressCells}>
+          <ZoneProgress
+            subCells={zone.subCells}
+            center={zone.center}
+            cellRadius={LARGE_CELL_RADIUS}
             accessibilityLabel={zoneDrawingDescription(zone)}
-            testID="zone-drawing"
+            testID="zone-progress-cells"
           />
         </View>
 
-        <Text style={styles.progress} testID="zone-progress">
-          {zoneProgressText(zone)}
-        </Text>
-        <Text style={styles.hint} testID="zone-progress-hint">
-          {zoneProgressHint(zone)}
-        </Text>
-
-        <Card testID="zone-state">
-          <Text style={styles.statusLabel} testID="zone-status-label">
-            {zoneStatusLabel(zone)}
+        <View style={styles.titleBlock}>
+          <View style={styles.titleRow}>
+            <View testID={`zone-status-icon-${status.id}`}>
+              {status.name === 'hexagon' ? (
+                <HexagonIcon color={status.color} />
+              ) : (
+                <Ionicons name={status.name} size={icon.size} color={status.color} />
+              )}
+            </View>
+            <Text
+              style={[styles.title, styles.flexText]}
+              numberOfLines={1}
+              accessibilityRole="header"
+              testID="zone-status-label"
+            >
+              {zoneTitle(zone)}
+            </Text>
+          </View>
+          {showsConqueredBadge(zone) ? (
+            <View style={styles.badge} testID="zone-conquered-badge">
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={BADGE_ICON_SIZE}
+                color={colors.territory.own}
+              />
+              <Text style={styles.badgeText}>{t('zone.status.conquered')}</Text>
+            </View>
+          ) : null}
+          <Text style={styles.subtitle} testID="zone-progress">
+            {zoneSubtitle(zone)}
           </Text>
-          <Text style={styles.body} testID="zone-state-message">
-            {zoneStateMessage(zone)}
-          </Text>
-          {conquerors ? <Text style={styles.body}>{conquerors}</Text> : null}
-        </Card>
+        </View>
 
-        <Card testID="zone-top">
-          <Text style={styles.sectionTitle}>{zoneTopTitle(ownershipWindowDays)}</Text>
+        <Text style={styles.body} testID="zone-message">
+          {zoneMessage(zone)}
+        </Text>
+        {conquerors ? (
+          <Text style={styles.caption} testID="zone-conquerors">
+            {conquerors}
+          </Text>
+        ) : null}
+
+        <View style={styles.topBox} testID="zone-top">
+          <Text style={styles.topTitle}>{zoneTopTitle(ownershipWindowDays)}</Text>
           {zone.top.length === 0 ? (
-            <Text style={styles.secondary}>{zoneTopEmptyText(ownershipWindowDays)}</Text>
+            <Text style={styles.secondary} testID="zone-top-empty">
+              {zoneTopEmptyText(ownershipWindowDays)}
+            </Text>
           ) : (
             zone.top.map((runner, index) => {
               const isMe = runner.id === currentUserId;
               const handle = isMe ? `@${runner.handle} ${t('zone.top.you')}` : `@${runner.handle}`;
               return (
-                <View key={runner.id} style={styles.topRow} testID={`zone-top-row-${index + 1}`}>
+                <View
+                  key={runner.id}
+                  style={[styles.topRow, isMe && styles.topRowMine]}
+                  testID={`zone-top-row-${index + 1}`}
+                >
                   <Text style={[styles.topRank, isMe && styles.mine]}>{index + 1}</Text>
                   <Text style={[styles.topHandle, isMe && styles.mine]} numberOfLines={1}>
                     {handle}
@@ -172,9 +221,51 @@ export function ZoneDetailScreen(): React.JSX.Element {
               );
             })
           )}
-        </Card>
+        </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+type StatusIcon = { id: string; name: IoniconName | 'hexagon'; color: string };
+
+/**
+ * Icon by state, next to the title (P-13 «Estados»). The design uses Tabler (`hexagon`,
+ * `loader-2`, `circle-check`, `clock`, `user`); Tabler is not installed yet, so these are the
+ * closest Ionicons, and the hexagon (which Ionicons lacks) is drawn with SVG.
+ */
+function statusIcon(zone: ZoneDetail, colors: ColorPalette): StatusIcon {
+  if (isConquestPending(zone)) {
+    return { id: 'pending', name: 'sync-outline', color: colors.territory.own };
+  }
+  switch (zone.status) {
+    case 'free':
+      return { id: 'free', name: 'hexagon', color: colors.text.primary };
+    case 'in_progress':
+      return { id: 'in_progress', name: 'sync-outline', color: colors.text.primary };
+    case 'conquered':
+      return { id: 'conquered', name: 'checkmark-circle-outline', color: colors.territory.own };
+    case 'owned_by_me':
+      return { id: 'owned_by_me', name: 'time-outline', color: colors.territory.own };
+    case 'owned_by_other':
+      return { id: 'owned_by_other', name: 'person-outline', color: colors.territory.other };
+  }
+}
+
+/** Outline hexagon on the 24 icon grid, with the icon stroke (Tabler `hexagon`). */
+function HexagonIcon({ color }: { color: string }): React.JSX.Element {
+  const half = icon.size / 2;
+  const points = pointyHexagon(half, half, half - icon.stroke);
+  return (
+    <Svg width={icon.size} height={icon.size}>
+      <Polygon
+        points={toSvgPoints(points)}
+        fill="none"
+        stroke={color}
+        strokeWidth={icon.stroke}
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
@@ -192,27 +283,52 @@ function createStyles(colors: ColorPalette) {
       borderBottomColor: colors.border.subtle,
     },
     headerTitle: { ...typography.scale.titleMd, color: colors.text.primary },
-    content: { padding: spacing.lg, gap: spacing.lg },
-    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+    content: { padding: spacing.lg, gap: spacing.md },
+    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
     messageCard: { margin: spacing.lg },
-    drawing: { alignItems: 'center' },
-    progress: {
-      ...typography.scale.titleLg,
+    errorBox: { flex: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
+    progressCells: { alignItems: 'center', paddingVertical: spacing.sm },
+    titleBlock: { gap: spacing.xs },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    title: { ...typography.scale.titleLg, color: colors.text.primary },
+    flexText: { flex: 1 },
+    subtitle: {
+      ...typography.scale.body,
       ...typography.tabularNumbers,
-      color: colors.text.primary,
-      textAlign: 'center',
+      color: colors.text.secondary,
     },
-    hint: { ...typography.scale.body, color: colors.text.secondary, textAlign: 'center' },
-    statusLabel: {
-      ...typography.scale.label,
-      color: colors.brand.primary,
-      letterSpacing: uppercaseTracking(typography.scale.label.fontSize),
-      textTransform: 'uppercase',
+    badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: colors.territory.own,
     },
-    sectionTitle: { ...typography.scale.titleMd, color: colors.text.primary },
+    badgeText: { ...typography.scale.label, color: colors.text.primary },
     body: { ...typography.scale.body, color: colors.text.primary },
     secondary: { ...typography.scale.body, color: colors.text.secondary },
-    topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    caption: { ...typography.scale.caption, color: colors.text.secondary },
+    topBox: {
+      marginTop: spacing.sm,
+      padding: spacing.lg,
+      gap: spacing.xs,
+      borderRadius: radius.card,
+      backgroundColor: colors.background.surface,
+    },
+    topTitle: { ...typography.scale.caption, color: colors.text.secondary },
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.sm,
+    },
+    topRowMine: { backgroundColor: colors.background.elevated },
     topRank: { ...typography.scale.body, ...typography.tabularNumbers, color: colors.text.primary },
     topHandle: { ...typography.scale.body, color: colors.text.primary, flex: 1 },
     topPoints: {
@@ -221,6 +337,6 @@ function createStyles(colors: ColorPalette) {
       color: colors.text.primary,
       textAlign: 'right',
     },
-    mine: { color: colors.brand.primary },
+    mine: { ...typography.font.bold },
   });
 }
