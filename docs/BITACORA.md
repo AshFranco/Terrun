@@ -15,7 +15,7 @@ Formato:
 ---
 
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
-- Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido.
+- Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
 - Evidencia: PR de esta rama.
 - Decisiones: D-79 (de Diana).
 - Siguiente paso: weekly del 23: decidir si se publica en Google Play (D-80 reservado) y, si es sí, `DELETE /me` con su botón y su enlace web.
