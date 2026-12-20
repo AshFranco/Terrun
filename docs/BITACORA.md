@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-20 — Jorge — CTZ-45 P-23: cambios de la revisión de Diana y PR en borrador
+- Hecho: aplicados los 5 cambios que pidió Diana: selección neutra (segmentos, chips y hexágono del 1.º en `text.primary`; cian solo en la fila propia y en «Tu puesto»), distancia y XP ocultas con barrio, degradado de 32 pt en el borde de la fila de chips cuando un chip queda cortado, texto vacío por ámbito (`ranking.empty.global` y `ranking.empty.neighborhood`) y rango «14–20 dic» sin año. Diseño de `docs/producto/wireframes/` sustituido por la versión final (.md y SVG; los PNG no llegaron). D-81 corregida para que coincida con el diseño.
+- Evidencia: commits 9df8bab (código y es.json), 6503a4e (diseño), 398e780 (D-81) en `feat/CTZ-45-leaderboards`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 35 suites, 228/228. PR en borrador contra `development` (Closes #84).
+- Decisiones: D-81 sigue como propuesta; Diana la aprobó de palabra con los 5 cambios y falta su comentario escrito.
+- Siguiente paso: Diana deja su comentario escrito en el PR y confirma el texto vacío global; decidir desde dónde se entra a P-23; la pestaña Barrio funciona contra QA cuando entre el PR de Ashley que hace opcional el bbox; añadir los PNG si llegan.
+
 ## 2026-12-20 — Jorge — CTZ-45 P-23 rankings
 - Hecho: pantalla P-23 (`/leaderboards`) con selectores de ámbito, barrio, métrica y periodo que cambian la lista sin recargar; con barrio solo zonas dominadas y conquistadas (distancia y XP desactivadas, vuelta a `zones_owned`); puesto con hexágono y número; barra «Tu puesto» solo si el corredor no está en la lista; estados de carga, vacío, error con reintento y `me = null`. Lista de barrios con `GET /neighborhoods` sin bbox (respuesta de Ashley), barrio inicial el primero por nombre. Distancia con `formatDistanceKm` («412.80 km») y XP con miles es-DO («12,500 XP»). Textos propuestos en `ranking.*` de `es.json`. Diseño de alta fidelidad copiado a `docs/producto/wireframes/` (sin los PNG, que no llegaron).
 - Evidencia: commits 7ba703b (textos), 4154365 (API), 8376cb3 (pantalla), 9556eed (diseño) en `feat/CTZ-45-leaderboards`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 35 suites, 225/225 (25 de CTZ-45).
