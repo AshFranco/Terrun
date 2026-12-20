@@ -8,11 +8,13 @@ import * as apiModule from './index';
 import {
   ApiError,
   createAppQueryClient,
+  fetchAllNeighborhoods,
   fetchMapNeighborhoods,
   fetchNeighborhoodDetail,
   isValidNeighborhoodBbox,
   isValidNeighborhoodId,
   meQueryKey,
+  useAllNeighborhoodsQuery,
   useMapNeighborhoodsQuery,
   useMyNeighborhoodsQuery,
   useNeighborhoodDetailQuery,
@@ -236,6 +238,51 @@ describe('Neighborhoods API and React Query hooks (CTZ-95)', () => {
       qc.removeQueries({ queryKey: meQueryKey });
     });
     expect(qc.getQueriesData({ queryKey: ['me', 'neighborhoods'] })).toHaveLength(0);
+    qc.clear();
+  });
+
+  it('lists all neighborhoods without bbox sorted by name for P-23 selector compatibility', async () => {
+    const collection: NeighborhoodFeatureCollection = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'MultiPolygon', coordinates: [] },
+          properties: { id: PIANTINI_ID, name: 'Piantini', slug: 'piantini', ruler: null },
+        },
+        {
+          type: 'Feature',
+          geometry: { type: 'MultiPolygon', coordinates: [] },
+          properties: {
+            id: '7a9d3f44-62c1-5218-81a9-3f4a6b8c9d10',
+            name: 'Naco',
+            slug: 'naco',
+            ruler: null,
+          },
+        },
+      ],
+    };
+
+    const getSpy = jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(collection);
+    const list = await fetchAllNeighborhoods();
+
+    expect(getSpy).toHaveBeenCalledWith('/api/v1/neighborhoods', { signal: undefined });
+    expect(list.map((item) => item.name)).toEqual(['Naco', 'Piantini']);
+
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(RUNNER_A_ID, 'ana_corre'));
+    });
+
+    const qc = createAppQueryClient();
+    qc.setDefaultOptions({ queries: { retry: false, gcTime: 0 } });
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+
+    const allHook = renderHook(() => useAllNeighborhoodsQuery(true), { wrapper });
+    await waitFor(() => {
+      expect(allHook.result.current.data?.map((item) => item.name)).toEqual(['Naco', 'Piantini']);
+    });
     qc.clear();
   });
 });
