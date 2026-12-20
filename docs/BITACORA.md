@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-19 — Rowlis — CTZ-34 P-09: título según el estado y límite al sondeo
+- Hecho: el título de `P-09` cambia según el estado (procesada «Actividad completada», en cola o procesando «Actividad registrada», en revisión «Actividad en revisión», rechazada «Actividad rechazada», fallida «No pudimos procesar tu actividad», decisión de Diana en #210); la tarjeta de territorio solo se muestra si la actividad está `processed`; el sondeo se corta a los 2 min (`ACTIVITY_SUMMARY_POLL_LIMIT_MS`) con el aviso «Sigue en cola; la verás en tu historial cuando esté lista» (sugerencias de Ashley en #210); el motivo del antitrampas ya no dice «a pie».
+- Evidencia: `activitySummaryScreen.test.tsx` 9/9, suite completa de la app, `typecheck`, `lint` y `format:check` sin errores (`Refs #43`).
+- Siguiente paso: el PR 2/2 de CTZ-34 (cola de subida con reintentos) sigue esperando el almacenamiento del tracker de Jorge (#191).
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.

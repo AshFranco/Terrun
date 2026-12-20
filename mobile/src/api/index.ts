@@ -63,6 +63,8 @@ export {
 export {
   ACTIVITY_PAGE_SIZE,
   ACTIVITY_PROCESSING_POLL_MS,
+  ACTIVITY_SUMMARY_POLL_LIMIT_MS,
+  hasActivityPollingExpired,
   activityQueryKey,
   activityRouteQueryKey,
   activitySplitsQueryKey,
