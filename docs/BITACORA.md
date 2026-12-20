@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-20 — Rowlis — CTZ-56 (2/2) Google Sign-In y consentimientos en P-03
+- Hecho: cliente `loginWithGoogle` / `useGoogleLoginMutation` (`POST /api/v1/auth/google`), módulo `mobile/src/auth/googleSignIn.ts` + `GoogleSignInSection.tsx` y botón «Continuar con Google» en `P-03` (`mobile/app/(auth)/login.tsx`, visible solo cuando los Client IDs públicos están configurados por variable de entorno). Ante el primer registro (`428 CONSENT_REQUIRED`), mantiene el `idToken` únicamente en memoria y muestra las dos casillas separadas de Ley 172-13 (`LegalConsentCheckbox`) antes de completar el alta. Cero `fontWeight` (`D-67`) y mensajes de error saneados.
+- Evidencia: `googleSignIn.test.tsx` y `authScreens.test.tsx` en verde, `format:check`, `typecheck` y `lint` sin errores (`Closes #66`).
+- Decisiones: aplica D-82 (PR 1/2 #242).
+- Siguiente paso: revisión de Ashley y Diana (textos); configurar `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` en EAS y `Google__ClientIds` en Render cuando se active Google Sign-In.
+
 ## 2026-12-20 — Rowlis — CTZ-56 (1/2) Dependencias de Google Sign-In en la app
 - Hecho: instaladas con `npx expo install` las versiones de SDK 54 `expo-auth-session ~7.0.11`, `expo-web-browser ~15.0.11` (plugin en `mobile/app.json` sin permisos sensibles) y `expo-crypto ~15.0.9` en un PR de archivos compartidos aparte; registrada decisión propuesta `D-82` en `docs/DECISIONES.md`.
 - Evidencia: `expo-doctor`, `format:check`, `typecheck`, `lint` y `appPermissions.security.test.ts` en verde (`Refs #66`).

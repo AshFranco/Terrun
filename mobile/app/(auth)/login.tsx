@@ -7,9 +7,11 @@ import { useLoginMutation } from '@/api';
 import {
   AuthBanner,
   EMAIL_MAX_LENGTH,
+  GoogleSignInSection,
   mapAuthApiError,
   PASSWORD_MAX_LENGTH,
   PasswordField,
+  readGoogleClientConfig,
   sanitizeEmailParam,
   validateLoginForm,
   type LoginFieldErrors,
@@ -24,6 +26,7 @@ export default function LoginScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const loginMutation = useLoginMutation();
+  const googleConfig = useMemo(() => readGoogleClientConfig(), []);
 
   const [email, setEmail] = useState(() => sanitizeEmailParam(params.email));
   const [password, setPassword] = useState('');
@@ -132,6 +135,22 @@ export default function LoginScreen(): React.JSX.Element {
                 fullWidth
                 testID="login-submit-button"
               />
+              {googleConfig.isConfigured ? (
+                <GoogleSignInSection
+                  config={googleConfig}
+                  disabled={loginMutation.isPending}
+                  onSignedIn={(session) =>
+                    router.replace(
+                      session.user.isEmailVerified ? '/(tabs)/map' : '/(auth)/verify-email',
+                    )
+                  }
+                  onError={(message) => setBannerError(message)}
+                  onClearFeedback={() => {
+                    setBannerError(null);
+                    setShowResetNotice(false);
+                  }}
+                />
+              ) : null}
               <Button
                 label={t('auth.login.forgotPassword')}
                 variant="ghost"

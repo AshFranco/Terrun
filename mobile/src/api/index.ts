@@ -36,6 +36,7 @@ export { createAppQueryClient, queryClient } from './queryClient';
 export {
   fetchCurrentLegalDocuments,
   legalDocumentsQueryKey,
+  loginWithGoogle,
   loginWithPassword,
   meQueryKey,
   registerAccount,
@@ -44,6 +45,7 @@ export {
   resetPasswordWithCode,
   useCurrentLegalDocumentsQuery,
   useForgotPasswordMutation,
+  useGoogleLoginMutation,
   useLoginMutation,
   useLogoutMutation,
   useRegisterMutation,
@@ -52,6 +54,7 @@ export {
   useVerifyEmailMutation,
   verifyEmailCode,
   type ForgotPasswordInput,
+  type GoogleLoginInput,
   type LegalDocument,
   type LoginInput,
   type RegisterInput,

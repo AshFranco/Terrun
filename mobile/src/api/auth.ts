@@ -17,6 +17,11 @@ export type LoginInput = {
   email: string;
   password: string;
 };
+export type GoogleLoginInput = {
+  idToken: string;
+  acceptedLegalDocumentIds?: string[];
+  handle?: string;
+};
 export type VerifyEmailInput = components['schemas']['VerifyEmailRequest'];
 export type ResendVerificationInput = components['schemas']['ResendVerificationRequest'];
 export type ForgotPasswordInput = components['schemas']['ForgotPasswordRequest'];
@@ -24,6 +29,7 @@ export type ResetPasswordInput = components['schemas']['ResetPasswordRequest'];
 
 type RegisterRequest = components['schemas']['RegisterRequest'];
 type LoginRequest = components['schemas']['LoginRequest'];
+type GoogleAuthRequest = components['schemas']['GoogleAuthRequest'];
 
 export const legalDocumentsQueryKey = ['legal', 'current'] as const;
 export const meQueryKey = ['me'] as const;
@@ -69,6 +75,33 @@ export async function loginWithPassword(
   };
 
   const session = await client.post<AuthResponse>('/api/v1/auth/login', payload, {
+    auth: false,
+  });
+  await store.getState().setSession(session);
+  return session;
+}
+
+export async function loginWithGoogle(
+  input: GoogleLoginInput,
+  client: ApiClient = apiClient,
+  store: SessionStore = sessionStore,
+): Promise<AuthResponse> {
+  const trimmedToken = input.idToken.trim();
+  if (trimmedToken.length === 0) {
+    throw new Error('Google ID token cannot be empty.');
+  }
+
+  const payload: GoogleAuthRequest = {
+    idToken: trimmedToken,
+    ...(input.acceptedLegalDocumentIds
+      ? { acceptedLegalDocumentIds: input.acceptedLegalDocumentIds }
+      : {}),
+    ...(input.handle ? { handle: input.handle } : {}),
+    appVersion: getAppVersion(),
+    device: getDefaultDeviceLabel(),
+  };
+
+  const session = await client.post<AuthResponse>('/api/v1/auth/google', payload, {
     auth: false,
   });
   await store.getState().setSession(session);
@@ -152,6 +185,17 @@ export function useLoginMutation() {
 
   return useMutation({
     mutationFn: (input: LoginInput) => loginWithPassword(input),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: meQueryKey });
+    },
+  });
+}
+
+export function useGoogleLoginMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: GoogleLoginInput) => loginWithGoogle(input),
     onSuccess: () => {
       qc.removeQueries({ queryKey: meQueryKey });
     },
