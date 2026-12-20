@@ -17,22 +17,51 @@ public interface IGoogleTokenVerifier
 
 // LLD §7.1 (RF-04, CTZ-52): validates RS256 signature against Google OIDC JWKS, aud (configured client IDs), iss, exp
 // and email_verified=true. Never trusts client-decoded claims or unverified Google emails
-public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
+public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier, IDisposable
 {
+    public static readonly TimeSpan DirectRefreshCooldown = TimeSpan.FromMinutes(5);
+
     private static readonly string[] _validIssuers = ["https://accounts.google.com", "accounts.google.com"];
     private static readonly TimeSpan _clockSkew = TimeSpan.FromSeconds(30);
 
     private readonly GoogleAuthOptions _options;
     private readonly IConfigurationManager<OpenIdConnectConfiguration> _configurationManager;
+    private readonly IConfigurationRetriever<OpenIdConnectConfiguration>? _retriever;
+    private readonly IDocumentRetriever? _documentRetriever;
     private readonly TimeProvider _clock;
     private readonly ILogger<GoogleIdTokenVerifier> _logger;
     private readonly JsonWebTokenHandler _handler = new() { MapInboundClaims = false };
+    private readonly SemaphoreSlim _directRefreshLock = new(1, 1);
+
+    private DateTimeOffset? _lastDirectRefreshAt;
+    private OpenIdConnectConfiguration? _directConfiguration;
 
     public GoogleIdTokenVerifier(
         IOptions<GoogleAuthOptions> options,
         TimeProvider clock,
         ILogger<GoogleIdTokenVerifier> logger)
-        : this(options.Value, CreateConfigurationManager(options.Value), clock, logger)
+        : this(
+            options.Value,
+            new OpenIdConnectConfigurationRetriever(),
+            new HttpDocumentRetriever { RequireHttps = true },
+            clock,
+            logger)
+    {
+    }
+
+    public GoogleIdTokenVerifier(
+        GoogleAuthOptions options,
+        IConfigurationRetriever<OpenIdConnectConfiguration> retriever,
+        IDocumentRetriever documentRetriever,
+        TimeProvider clock,
+        ILogger<GoogleIdTokenVerifier> logger)
+        : this(
+            options,
+            new ConfigurationManager<OpenIdConnectConfiguration>(options.MetadataAddress, retriever, documentRetriever),
+            retriever,
+            documentRetriever,
+            clock,
+            logger)
     {
     }
 
@@ -41,12 +70,27 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
         IConfigurationManager<OpenIdConnectConfiguration> configurationManager,
         TimeProvider clock,
         ILogger<GoogleIdTokenVerifier> logger)
+        : this(options, configurationManager, retriever: null, documentRetriever: null, clock, logger)
+    {
+    }
+
+    private GoogleIdTokenVerifier(
+        GoogleAuthOptions options,
+        IConfigurationManager<OpenIdConnectConfiguration> configurationManager,
+        IConfigurationRetriever<OpenIdConnectConfiguration>? retriever,
+        IDocumentRetriever? documentRetriever,
+        TimeProvider clock,
+        ILogger<GoogleIdTokenVerifier> logger)
     {
         _options = options;
         _configurationManager = configurationManager;
+        _retriever = retriever;
+        _documentRetriever = documentRetriever;
         _clock = clock;
         _logger = logger;
     }
+
+    public void Dispose() => _directRefreshLock.Dispose();
 
     public async Task<GoogleUserClaims> VerifyAsync(string idToken, CancellationToken cancellationToken)
     {
@@ -56,16 +100,20 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
         }
 
         var configuration = await LoadConfigurationAsync(cancellationToken);
-        var result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(configuration.SigningKeys));
+        var initialKeys = MergeSigningKeys(configuration.SigningKeys, Volatile.Read(ref _directConfiguration)?.SigningKeys);
+        var result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(initialKeys));
 
-        // Issue #211: when Google rotates its JWKS signing keys, a valid RS256 token arrives with an unknown kid before the
-        // 12-hour automatic cache interval elapses. Request a refresh (throttled by ConfigurationManager.RefreshInterval)
-        // and retry once against the updated key set
-        if (!result.IsValid && ShouldRefreshSigningKeys(result, idToken, configuration.SigningKeys))
+        // Issue #211: in IdentityModel 8.x, ConfigurationManager.GetConfigurationAsync() returns the cached keys
+        // immediately after RequestRefresh() while refreshing asynchronously in the background. On an unknown RS256
+        // kid, fetch the JWKS directly (rate-limited to once per 5 minutes under a SemaphoreSlim) so the very first
+        // sign-in after key rotation succeeds, then trigger RequestRefresh() to sync the ConfigurationManager cache
+        if (!result.IsValid && ShouldRefreshSigningKeys(result, idToken, initialKeys))
         {
-            _configurationManager.RequestRefresh();
-            configuration = await LoadConfigurationAsync(cancellationToken);
-            result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(configuration.SigningKeys));
+            var refreshed = await TryFetchDirectConfigurationAsync(cancellationToken);
+            if (refreshed is not null)
+            {
+                result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(refreshed.SigningKeys));
+            }
         }
 
         if (!result.IsValid)
@@ -105,6 +153,66 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
             _logger.LogWarning(exception, "Could not retrieve Google OIDC discovery metadata.");
             throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
         }
+    }
+
+    private async Task<OpenIdConnectConfiguration?> TryFetchDirectConfigurationAsync(CancellationToken cancellationToken)
+    {
+        if (_retriever is null || _documentRetriever is null)
+        {
+            return null;
+        }
+
+        await _directRefreshLock.WaitAsync(cancellationToken);
+        try
+        {
+            var now = _clock.GetUtcNow();
+            if (_lastDirectRefreshAt is { } lastRefresh && now - lastRefresh < DirectRefreshCooldown)
+            {
+                return _directConfiguration;
+            }
+
+            _lastDirectRefreshAt = now;
+            OpenIdConnectConfiguration fresh;
+            try
+            {
+                fresh = await _retriever.GetConfigurationAsync(_options.MetadataAddress, _documentRetriever, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogWarning(exception, "Could not directly refresh Google OIDC discovery metadata.");
+                throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
+            }
+
+            Volatile.Write(ref _directConfiguration, fresh);
+            _configurationManager.RequestRefresh();
+            return fresh;
+        }
+        finally
+        {
+            _directRefreshLock.Release();
+        }
+    }
+
+    private static ICollection<SecurityKey> MergeSigningKeys(
+        ICollection<SecurityKey> primary,
+        ICollection<SecurityKey>? secondary)
+    {
+        if (secondary is null || secondary.Count == 0)
+        {
+            return primary;
+        }
+
+        var merged = new List<SecurityKey>(primary.Count + secondary.Count);
+        merged.AddRange(primary);
+        foreach (var key in secondary)
+        {
+            if (!merged.Any(existing => string.Equals(existing.KeyId, key.KeyId, StringComparison.Ordinal)))
+            {
+                merged.Add(key);
+            }
+        }
+
+        return merged;
     }
 
     private TokenValidationParameters BuildValidationParameters(ICollection<SecurityKey> signingKeys) =>
@@ -152,12 +260,6 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
 
         return !notBefore.HasValue || now >= notBefore.Value - _clockSkew;
     }
-
-    private static ConfigurationManager<OpenIdConnectConfiguration> CreateConfigurationManager(GoogleAuthOptions options) =>
-        new(
-            options.MetadataAddress,
-            new OpenIdConnectConfigurationRetriever(),
-            new HttpDocumentRetriever { RequireHttps = true });
 
     private static string? ReadStringClaim(IDictionary<string, object> claims, string name) =>
         claims.TryGetValue(name, out var value) ? value?.ToString() : null;

@@ -147,21 +147,24 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
     }
 
     [Fact]
-    public async Task VerifyAsync_RotatedKeyPublishedAfterInitialCache_RefreshesJwksAndAcceptsToken()
+    public async Task VerifyAsync_RealConfigurationManager_RefreshesDirectlyOnFirstRotatedKeyAndThrottlesForFiveMinutes()
     {
         using var initialRsa = RSA.Create(2048);
         using var rotatedRsa = RSA.Create(2048);
+        using var thirdRsa = RSA.Create(2048);
         var initialKey = new RsaSecurityKey(initialRsa) { KeyId = "google-kid-initial" };
         var rotatedKey = new RsaSecurityKey(rotatedRsa) { KeyId = "google-kid-rotated" };
+        var thirdKey = new RsaSecurityKey(thirdRsa) { KeyId = "google-kid-third" };
 
-        var manager = new RotatableOidcConfigurationManager(initialKey);
-        var verifier = new GoogleIdTokenVerifier(
+        var retriever = new FakeOidcConfigurationRetriever(initialKey);
+        using var verifier = new GoogleIdTokenVerifier(
             new GoogleAuthOptions { ClientIds = [GoogleTestKeyFixture.DefaultClientId] },
-            manager,
+            retriever,
+            new NoOpDocumentRetriever(),
             _clock,
             NullLogger<GoogleIdTokenVerifier>.Instance);
 
-        // Warm the cached JWKS with the initial key
+        // 1. Warm the real IdentityModel ConfigurationManager cache with the initial key
         var firstToken = _keys.CreateIdToken(
             "sub-initial",
             "runner1@example.test",
@@ -169,54 +172,85 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
             overrideCredentials: new SigningCredentials(initialKey, SecurityAlgorithms.RsaSha256));
         var firstClaims = await verifier.VerifyAsync(firstToken, Ct);
         Assert.Equal("sub-initial", firstClaims.Subject);
-        Assert.Equal(0, manager.RefreshRequests);
+        Assert.Equal(1, retriever.Calls);
 
-        // Google publishes a new key in JWKS, which only becomes visible once RequestRefresh() is called
-        manager.PublishNextKeyOnRefresh(rotatedKey);
+        // 2. Google rotates to a new key; real ConfigurationManager still returns the cached old config
+        retriever.PublishKey(rotatedKey);
         var rotatedToken = _keys.CreateIdToken(
             "sub-rotated",
             "runner2@example.test",
             _clock.GetUtcNow(),
             overrideCredentials: new SigningCredentials(rotatedKey, SecurityAlgorithms.RsaSha256));
 
+        // Direct JWKS fetch succeeds on the very first sign-in after key rotation
         var rotatedClaims = await verifier.VerifyAsync(rotatedToken, Ct);
-
         Assert.Equal("sub-rotated", rotatedClaims.Subject);
         Assert.Equal("runner2@example.test", rotatedClaims.Email);
-        Assert.Equal(1, manager.RefreshRequests);
-        Assert.Equal(3, manager.GetConfigurationCalls);
+        var callsAfterFirstRotation = retriever.Calls;
+        Assert.True(callsAfterFirstRotation >= 2);
+
+        // 3. Within the 5-minute cooldown, fabricated RS256 kids fail closed with 401 without forcing direct downloads.
+        // Note: the first GetConfigurationAsync after step 2's RequestRefresh() lets IdentityModel's real
+        // ConfigurationManager perform its one background sync; subsequent unknown kids trigger zero downloads.
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        var unknownToken1 = _keys.CreateIdToken(
+            "sub-attacker-1",
+            "attacker1@example.test",
+            _clock.GetUtcNow(),
+            overrideCredentials: GoogleTestKeyFixture.CreateDifferentRsaCredentials());
+        var unknownEx1 = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(unknownToken1, Ct));
+        Assert.Equal(ErrorCodes.InvalidToken, unknownEx1.Code);
+
+        var callsAfterSync = retriever.Calls;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var spamToken = _keys.CreateIdToken(
+                $"sub-spam-{attempt}",
+                "spam@example.test",
+                _clock.GetUtcNow(),
+                overrideCredentials: GoogleTestKeyFixture.CreateDifferentRsaCredentials());
+            var spamEx = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(spamToken, Ct));
+            Assert.Equal(ErrorCodes.InvalidToken, spamEx.Code);
+        }
+
+        Assert.Equal(callsAfterSync, retriever.Calls);
+
+        // 4. Once the 5-minute cooldown elapses, a subsequent key rotation refreshes directly and succeeds
+        _clock.Advance(GoogleIdTokenVerifier.DirectRefreshCooldown);
+        retriever.PublishKey(thirdKey);
+        var thirdToken = _keys.CreateIdToken(
+            "sub-third",
+            "runner3@example.test",
+            _clock.GetUtcNow(),
+            overrideCredentials: new SigningCredentials(thirdKey, SecurityAlgorithms.RsaSha256));
+
+        var thirdClaims = await verifier.VerifyAsync(thirdToken, Ct);
+        Assert.Equal("sub-third", thirdClaims.Subject);
+        Assert.True(retriever.Calls > callsAfterSync);
     }
 
     [Fact]
-    public async Task VerifyAsync_UnknownKidStillMissingAfterRefresh_Throws401AfterSingleRefreshAndIgnoresNonRsa()
+    public async Task VerifyAsync_RealConfigurationManager_HmacTokenWithUnknownKidNeverTriggersDirectRefresh()
     {
         using var initialRsa = RSA.Create(2048);
         var initialKey = new RsaSecurityKey(initialRsa) { KeyId = "google-kid-initial" };
-        var manager = new RotatableOidcConfigurationManager(initialKey);
-        var verifier = new GoogleIdTokenVerifier(
+        var retriever = new FakeOidcConfigurationRetriever(initialKey);
+        using var verifier = new GoogleIdTokenVerifier(
             new GoogleAuthOptions { ClientIds = [GoogleTestKeyFixture.DefaultClientId] },
-            manager,
+            retriever,
+            new NoOpDocumentRetriever(),
             _clock,
             NullLogger<GoogleIdTokenVerifier>.Instance);
 
-        // Non-RS256 token (HS256 confusion attempt) never triggers a JWKS refresh
         var hmacToken = _keys.CreateIdToken(
             "sub-hmac",
             "hmac@example.test",
             _clock.GetUtcNow(),
             overrideCredentials: GoogleTestKeyFixture.CreateHmacCredentials());
-        await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(hmacToken, Ct));
-        Assert.Equal(0, manager.RefreshRequests);
 
-        // Unknown RS256 kid refreshes once and fails closed with 401 INVALID_TOKEN when Google still does not publish it
-        var unknownRsaToken = _keys.CreateIdToken(
-            "sub-unknown",
-            "unknown@example.test",
-            _clock.GetUtcNow(),
-            overrideCredentials: GoogleTestKeyFixture.CreateDifferentRsaCredentials());
-        var exception = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(unknownRsaToken, Ct));
+        var exception = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(hmacToken, Ct));
         Assert.Equal(ErrorCodes.InvalidToken, exception.Code);
-        Assert.Equal(1, manager.RefreshRequests);
+        Assert.Equal(1, retriever.Calls);
     }
 
     private GoogleIdTokenVerifier CreateVerifier(IReadOnlyList<string> clientIds) =>
@@ -236,43 +270,45 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
         }
     }
 
-    private sealed class RotatableOidcConfigurationManager(SecurityKey initialKey) : IConfigurationManager<OpenIdConnectConfiguration>
+    private sealed class FakeOidcConfigurationRetriever(SecurityKey initialKey)
+        : IConfigurationRetriever<OpenIdConnectConfiguration>
     {
-        private readonly List<SecurityKey> _activeKeys = [initialKey];
-        private SecurityKey? _pendingPublishedKey;
-        private bool _refreshRequested;
+        private readonly Lock _sync = new();
+        private readonly List<SecurityKey> _keys = [initialKey];
+        private int _calls;
 
-        public int GetConfigurationCalls { get; private set; }
+        public int Calls => Volatile.Read(ref _calls);
 
-        public int RefreshRequests { get; private set; }
-
-        public void PublishNextKeyOnRefresh(SecurityKey nextKey) => _pendingPublishedKey = nextKey;
-
-        public Task<OpenIdConnectConfiguration> GetConfigurationAsync(CancellationToken cancel)
+        public void PublishKey(SecurityKey key)
         {
-            GetConfigurationCalls++;
-            if (_refreshRequested)
+            lock (_sync)
             {
-                _refreshRequested = false;
-                if (_pendingPublishedKey is not null && !_activeKeys.Contains(_pendingPublishedKey))
-                {
-                    _activeKeys.Add(_pendingPublishedKey);
-                }
+                _keys.Add(key);
             }
+        }
 
+        public Task<OpenIdConnectConfiguration> GetConfigurationAsync(
+            string address,
+            IDocumentRetriever retriever,
+            CancellationToken cancel)
+        {
+            Interlocked.Increment(ref _calls);
             var configuration = new OpenIdConnectConfiguration { Issuer = GoogleTestKeyFixture.DefaultIssuer };
-            foreach (var key in _activeKeys)
+            lock (_sync)
             {
-                configuration.SigningKeys.Add(key);
+                foreach (var key in _keys)
+                {
+                    configuration.SigningKeys.Add(key);
+                }
             }
 
             return Task.FromResult(configuration);
         }
+    }
 
-        public void RequestRefresh()
-        {
-            RefreshRequests++;
-            _refreshRequested = true;
-        }
+    private sealed class NoOpDocumentRetriever : IDocumentRetriever
+    {
+        public Task<string> GetDocumentAsync(string address, CancellationToken cancel) =>
+            Task.FromResult("{}");
     }
 }

@@ -15,8 +15,8 @@ Formato:
 ---
 
 ## 2026-12-19 — Rowlis — CTZ-52 Refrescar llaves JWKS de Google ante un kid nuevo (#211)
-- Hecho: `GoogleIdTokenVerifier.VerifyAsync` detecta cuando un `idToken` firmado con `RS256` trae un `kid` ausente en las llaves cacheadas de Google, solicita `_configurationManager.RequestRefresh()` y reintenta una única vez con la configuración actualizada (respetando el intervalo de refresco del `ConfigurationManager` y sin refrescar nunca ante tokens `HS256`, sin `kid` o con `kid` ya conocido).
-- Evidencia: `GoogleIdTokenVerifierTests` 14/14 en verde, incluidas `VerifyAsync_RotatedKeyPublishedAfterInitialCache_RefreshesJwksAndAcceptsToken` y `VerifyAsync_UnknownKidStillMissingAfterRefresh_Throws401AfterSingleRefreshAndIgnoresNonRsa`; cierra #211.
+- Hecho: `GoogleIdTokenVerifier.VerifyAsync` detecta cuando un `idToken` firmado con `RS256` trae un `kid` ausente en las llaves cacheadas de Google y descarga directamente el JWKS con `IConfigurationRetriever.GetConfigurationAsync` (sin leer de la caché vieja de `ConfigurationManager`, que en IdentityModel 8.19.2 refresca en segundo plano), limitado a una descarga cada 5 minutos con `SemaphoreSlim` y `TimeProvider`, y luego llama a `_configurationManager.RequestRefresh()` para sincronizar la caché. Nunca refresca ante tokens `HS256`, sin `kid` o con `kid` ya conocido.
+- Evidencia: `GoogleIdTokenVerifierTests` 14/14 en verde con el `ConfigurationManager<OpenIdConnectConfiguration>` real de IdentityModel 8.19.2 y un `IConfigurationRetriever` falso (`VerifyAsync_RealConfigurationManager_RefreshesDirectlyOnFirstRotatedKeyAndThrottlesForFiveMinutes` y `VerifyAsync_RealConfigurationManager_HmacTokenWithUnknownKidNeverTriggersDirectRefresh`); cierra #211.
 - Siguiente paso: revisión de Ashley para dejar el backend listo antes de configurar `Google__ClientIds` en producción y avanzar con `CTZ-56` (Google Sign-In en `P-03`).
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
