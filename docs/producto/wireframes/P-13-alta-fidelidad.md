@@ -6,7 +6,7 @@
 | **Ruta** | `zone/[h3]` (LLD §5.2) |
 | **Datos** | `GET /zones/{h3}` (LLD §3.3). El historial (`/zones/{h3}/events`) es CTZ-54 y no se muestra todavía. |
 | **Responsable** | Jorge (Front/UX) |
-| **Estado** | **Textos:** aprobados por Diana el 10/12 en #181 (tabla «Texto aprobado»). **Diseño:** propuesta, pendiente de su visto bueno; no es decisión cerrada hasta que quede en `docs/DECISIONES.md`. |
+| **Estado** | **Textos:** aprobados por Diana el 10/12 en #181 (tabla «Texto aprobado»). **Diseño:** aprobado por Diana (revisión del 20/12 en #181), D-69. |
 | **Reemplaza a** | El wireframe de baja fidelidad `P-13-detalle-de-zona.*` como referencia vigente; ese wireframe se conserva en el repo como histórico. La lógica, los estados de la API y las pruebas de #181 se conservan. |
 
 ## Archivos
@@ -27,7 +27,7 @@ Los textos, nombres de usuario y cifras del dibujo son **datos de ejemplo**. Las
 | Varios cian por pantalla (p. 16) | El **único cian** (azul `#006B96` en claro) es el botón principal. La fila «(tú)» va en negrita sobre fondo elevado, no en cian. |
 | Estados sin su patrón (p. 23) | Libre: contorno fino. En progreso: discontinuo. Mía (`conquered`): verde + puntos. Dominada (`owned_by_me`): doble borde + reloj. De otro: violeta + rayas. Lo fijó D-62 (aprobado por Diana el 14/12 en #182) y ya está aplicado en `zoneDrawingStyle.ts` desde 2f4128d. |
 | Falta el componente de 7 celdas (p. 24) | Componente `ZoneProgress` con celdas regulares; ya no se dibuja la geometría H3 cruda. |
-| «sub-celdas» → «celdas» (p. 6 y 29) | Todos los textos dicen «celdas», aprobado por Diana por escrito el 10/12 en #181. El glosario de `04-ESTANDARES` y D-03/D-04/D-05/D-62 todavía dicen «sub-celda»: queda por actualizar. |
+| «sub-celdas» → «celdas» (p. 6 y 29) | Todos los textos dicen «celdas», aprobado por Diana por escrito el 10/12 en #181. D-03, D-04, D-05 y D-62 no se reescriben: son registro histórico y en lo técnico «sub-celda» sigue siendo preciso (Diana, 20/12). Al glosario se añade «En la interfaz se dice "celda"»; lo hace Ashley en `04-ESTANDARES-DESARROLLO.md`. |
 | Sin Saira ni Tabler (p. 20 y 22) | Saira ya viene en #190. Íconos Tabler usados: `hexagon`, `loader-2`, `circle-check`, `clock`, `user`. La instalación de Tabler en la app sigue aplazada. |
 
 ## Estructura
@@ -51,11 +51,11 @@ El servidor elige uno solo: `owned_by_me` > `owned_by_other` > `conquered` > `in
 | `owned_by_me` | La dominas (`clock`) + insignia «Conquistada» | De ti · {x} de 7 celdas | La dominas con {puntos} puntos. Tus puntos más antiguos vencen el {fecha}. | Doble borde + reloj |
 | `owned_by_other` | La domina @{handle} (`user`) | De ti · {x} de 7 celdas | @{handle} la domina con {puntos} puntos. Suma más para dominarla tú. (+ «Te falta 1 celda para conquistarla.» si aplica) | Violeta + rayas |
 
-\* «La conquistaste el {fecha}.» no está en la tabla de Diana: es la frase que ya trae #181; conservarla o cambiarla es decisión de ella.
+\* «La conquistaste el {fecha}.» no está en la tabla de Diana: es la frase que ya trae #181. Diana la aprobó el 20/12, igual que los títulos de estado.
 
 En todos los estados con conquistas se añade «{count} personas la han conquistado.» (singular «1 persona la ha conquistado.»; oculto si es 0). La insignia «Conquistada» (texto + icono, manual p. 24) aparece cuando las celdas visitadas alcanzan el umbral que da el API (`myProgress.conquestThreshold` o `conqueredAt`); **el 5 no va fijo en el código** (guía §8.4). En el estado `conquered` el propio título ya cumple esa función. Si otra persona domina la zona, el estado es siempre `owned_by_other` (no existe «en progreso» con dueño).
 
-**Pantalla:** cargando → contorno punteado de la zona y «Cargando la zona…», sin spinner a pantalla completa. Sin conexión o error → «No pudimos cargar la zona», «Revisa tu conexión e inténtalo de nuevo.» y **Reintentar** (que toma el lugar de «Correr aquí»; sigue habiendo un solo botón principal). Sin el componente de celdas, para no sugerir «0 de 7». Top vacío → «Nadie ha corrido aquí en {días} días. Corre una calle de esta zona.» (sin ventana: «Nadie ha corrido aquí todavía. Corre una calle de esta zona.») `400` → «Esta zona no existe.» con **Volver al mapa**.
+**Pantalla:** cargando → contorno punteado de la zona y «Cargando la zona…», sin spinner a pantalla completa. Sin conexión o error → «No pudimos cargar la zona», «Revisa tu conexión e inténtalo de nuevo.» y **Reintentar** (que toma el lugar de «Correr aquí»; sigue habiendo un solo botón principal). Diana aprobó estos textos el 20/12 y pidió alinear el código con ellos. Sin el componente de celdas, para no sugerir «0 de 7». Top vacío → «Nadie ha corrido aquí en {días} días. Corre una calle de esta zona.» (sin ventana: «Nadie ha corrido aquí todavía. Corre una calle de esta zona.») `400` → «Esta zona no existe.» con **Volver al mapa**.
 
 ## Componente `ZoneProgress` (manual p. 24)
 
@@ -66,7 +66,7 @@ En todos los estados con conquistas se añade «{count} personas la han conquist
 
 ## Patrón de cada estado en el mapa (valores del diseño, para un hexágono de radio 42)
 
-Libre: trazo 1,2 al 60 %, relleno 8 %. En progreso: trazo 2,6 discontinuo 7/5, relleno elevado al 85 %. Mía: trazo 2,6, puntos de radio 1,5 cada 9 unidades, relleno 24 %. Dominada: trazo 3 al 100 %, relleno 30 %, segundo borde 8 unidades hacia dentro (1,6), reloj de 24. De otro: trazo 2,6, rayas a 45° de 2,4 cada 8, relleno 22 %. **Seleccionada: aro claro de 3,5 a 7 unidades por fuera del contorno; no sustituye al patrón del estado.** Esta última regla es propuesta mía a partir de la p. 23 (que solo dice «borde grueso claro»): necesita OK de Diana.
+Libre: trazo 1,2 al 60 %, relleno 8 %. En progreso: trazo 2,6 discontinuo 7/5, relleno elevado al 85 %. Mía: trazo 2,6, puntos de radio 1,5 cada 9 unidades, relleno 24 %. Dominada: trazo 3 al 100 %, relleno 30 %, segundo borde 8 unidades hacia dentro (1,6), reloj de 24. De otro: trazo 2,6, rayas a 45° de 2,4 cada 8, relleno 22 %. **Seleccionada: aro de selección de alto contraste, de 3,5 a 7 unidades por fuera del contorno; no sustituye al patrón del estado** (en modo claro es negro). Aprobado por Diana el 20/12.
 
 El mapa es de CTZ-43; estos valores se afinan allí.
 
@@ -74,11 +74,10 @@ El mapa es de CTZ-43; estos valores se afinan allí.
 
 Usa los de `tokens.ts` (D-52), en oscuro y claro: fondo, superficie, elevado, texto principal y secundario, `brand.primary`/`onPrimary`, `border.subtle`/`border.strong`, `territory.own`/`other`/`free`. Nombres según el mapa manual → código; Claude Code debe confirmarlos contra el archivo.
 
-Pendiente de definir o confirmar:
-- `territory.progress` (el trazo discontinuo): **ya existe en `tokens.ts`** (líneas 35/45) y vale `#DDE3EE` oscuro y `#0B0D12` claro, igual que `text.primary`. No hay que crearlo.
+- `territory.progress` (el trazo discontinuo): **ya existe en `tokens.ts`** y vale `#DDE3EE` oscuro y `#0B0D12` claro, igual que `text.primary`. No hay que crearlo.
 - Ya existen: `opacity.fillTerritory` (0,24 = relleno de «conquistada») y `radius.md` (12).
-- Nuevos de verdad (propuesta, no añadir a `tokens.ts` sin OK de Diana): radios 14 y 26 (`radius.sheet`), alto del botón principal 52 (`layout.primaryButtonHeight`; mínimo 48 del manual) y opacidades de relleno 8 %, 85 %, 30 % y 22 % y de trazo 60 %.
-- `opacity.strokeTerritory` vale 0,9 y el diseño usa 100 % en el borde de «dominada» (manual p. 23): decidir con Diana si se usa 0,9 o se crea otro valor (nota para CTZ-43).
+- **Tokens nuevos, aprobados por Diana el 20/12 (D-69):** radios 14 y 26, alto del botón principal 52 (mínimo 48 del manual) y opacidades de relleno 8 %, 85 %, 30 % y 22 % y de trazo 60 %. El borde de «dominada» va al 100 %, como el manual (p. 23), no al 0,9 de `opacity.strokeTerritory`; su token se nombra en CTZ-43.
+- Cada token se crea en la fase que lo usa: el radio 14 de la tarjeta en la fase 1; el radio 26, el botón de 52, las opacidades del mapa y el borde al 100 % en su fase (CTZ-43).
 
 ## Accesibilidad
 
@@ -116,18 +115,10 @@ Textos del dibujo que **no** están en la tabla de Diana y vienen de #181 o del 
 2. **Fase 2: depende de CTZ-21/CTZ-43.** La ruta pasa a ser la tarjeta sobre el mapa, con la zona seleccionada arriba. El contenido es el mismo.
 3. **Fase 3: depende de CTZ-33.** El botón «Correr aquí» abre el tracker (P-08).
 
-## Para registrar en `docs/DECISIONES.md`
+## Decisión
 
-*P-13 en alta fidelidad: tarjeta sobre el mapa, componente de 7 celdas (manual p. 24), un solo cian por pantalla, selección como aro exterior que no sustituye el patrón del estado, «Correr aquí» condicionado a CTZ-33, aplicación en tres fases.* El número de la decisión es D-69, reservado para esta entrada en `ESTADO.md` (línea 50, CTZ-44). **Aprueba: Diana.**
+*P-13 en alta fidelidad: tarjeta sobre el mapa, componente de 7 celdas (manual p. 24), un solo cian por pantalla, aro de selección de alto contraste que no sustituye el patrón del estado, «Correr aquí» condicionado a CTZ-33, aplicación en tres fases.* Registrada como D-69 en `docs/DECISIONES.md`, aprobada por Diana en su revisión del 20/12 en #181.
 
 ## Dibujo de los estados (lo pidió Diana)
 
 D-62 (aprobado por Diana el 14/12 en #182) ya fijó `conquered` = verde + puntos y `owned_by_me` = verde + doble borde + reloj; está aplicado en `zoneDrawingStyle.ts` desde 2f4128d.
-
-## Pendiente de Diana
-
-1. ¿Va «Correr aquí» en P-13? (está en el manual p. 25).
-2. ¿La selección como aro exterior que conserva el patrón del estado?
-3. «La conquistaste el {fecha}.» (estado `conquered`) y los títulos de estado: ¿se conservan los de #181? Y actualizar el glosario y D-03/D-04/D-05/D-62 a «celda».
-4. Tokens nuevos del diseño (radios 14 y 26, botón de 52, opacidades 8/85/30/22 % y trazo 60 %) y `opacity.strokeTerritory` 0,9 frente al 100 % de «dominada».
-5. ¿Fase 1 antes del congelamiento del 6/1, aunque la zona sobre el mapa llegue después?
