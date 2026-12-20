@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
+- Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido.
+- Evidencia: PR de esta rama.
+- Decisiones: D-79 (de Diana).
+- Siguiente paso: weekly del 23: decidir si se publica en Google Play (D-80 reservado) y, si es sí, `DELETE /me` con su botón y su enlace web.
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
