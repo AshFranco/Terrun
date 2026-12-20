@@ -56,7 +56,7 @@ export function zoneOutlineStyle(status: ZoneStatus, colors: ColorPalette): Zone
         stripes: true,
       };
     case 'conquered':
-      // D-62 (pending Diana's approval): conquered and nobody owns it.
+      // D-62 (approved 14/12): conquered and nobody owns it.
       return {
         stroke: colors.territory.own,
         strokeWidth: 3,
