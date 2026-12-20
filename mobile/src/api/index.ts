@@ -165,3 +165,25 @@ export {
   type ChallengeStatus,
   type MyChallengeProgress,
 } from './challenges';
+
+export {
+  fetchLeaderboard,
+  leaderboardQueryKey,
+  leaderboardsQueryKey,
+  useLeaderboardQuery,
+  type LeaderboardEntry,
+  type LeaderboardMetric,
+  type LeaderboardPeriod,
+  type LeaderboardPosition,
+  type LeaderboardRequest,
+  type LeaderboardResponse,
+  type LeaderboardScope,
+} from './leaderboards';
+
+export {
+  fetchAllNeighborhoods,
+  neighborhoodsQueryKey,
+  useAllNeighborhoodsQuery,
+  type NeighborhoodFeatureCollection,
+  type NeighborhoodSummary,
+} from './neighborhoods';
