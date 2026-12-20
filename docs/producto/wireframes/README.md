@@ -5,4 +5,4 @@ Cada pantalla tiene tres archivos, escritos justo antes de construirla: la espec
 | Pantalla | Archivo | Historia | Estado |
 |---|---|---|---|
 | P-13 Detalle de zona | [`P-13-detalle-de-zona.md`](P-13-detalle-de-zona.md) | CTZ-44 | Borrador para revisión |
-| P-23 Rankings | [`P-23-alta-fidelidad.md`](P-23-alta-fidelidad.md) (oscuro y claro en SVG) | CTZ-45 | Propuesta, pendiente de Diana (D-81) |
+| P-23 Rankings | [`P-23-alta-fidelidad.md`](P-23-alta-fidelidad.md) (oscuro y claro en SVG) | CTZ-45 | Diana lo aprueba con 5 cambios (20/12, aplicados); falta su comentario escrito (D-81) |
