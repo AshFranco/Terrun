@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-19 — Rowlis — CTZ-95 (2/2) Pantalla P-34 de detalle de barrio y corona
+- Hecho: pantalla `P-34` (`mobile/app/neighborhood/[id].tsx` + `mobile/src/neighborhoods/*`, sobre el PR 1/2 #235) con silueta SVG del `MultiPolygon` del barrio (`react-native-svg`), tarjeta de corona activa o vacante (usando `minZonesForRuler` de la API sin fijar el 3 en el código), posición propia del corredor, tabla de dominio con marcas textuales `(tú)` y `♛ CORONA` (sin depender solo del color, D-52) y acceso rápido a otros barrios donde el corredor domina zonas (`/me/neighborhoods`). Cero usos de `fontWeight` (compatible con Saira D-67) y textos en `es.json` siguiendo la voz sobria y sin género del Manual de Identidad.
+- Evidencia: `neighborhoodDetailScreen.test.tsx` en verde con router real, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
+- Siguiente paso: revisión de Ashley, Jorge y Diana (textos); Jorge conecta la capa de barrios en `P-07` hacia `/neighborhood/{id}`.
+
 ## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
 - Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
 - Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
