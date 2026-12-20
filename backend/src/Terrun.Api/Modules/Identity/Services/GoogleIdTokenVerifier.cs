@@ -100,14 +100,13 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier, IDisposable
         }
 
         var configuration = await LoadConfigurationAsync(cancellationToken);
-        var initialKeys = MergeSigningKeys(configuration.SigningKeys, Volatile.Read(ref _directConfiguration)?.SigningKeys);
-        var result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(initialKeys));
+        var result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(configuration.SigningKeys));
 
         // Issue #211: in IdentityModel 8.x, ConfigurationManager.GetConfigurationAsync() returns the cached keys
         // immediately after RequestRefresh() while refreshing asynchronously in the background. On an unknown RS256
-        // kid, fetch the JWKS directly (rate-limited to once per 5 minutes under a SemaphoreSlim) so the very first
-        // sign-in after key rotation succeeds, then trigger RequestRefresh() to sync the ConfigurationManager cache
-        if (!result.IsValid && ShouldRefreshSigningKeys(result, idToken, initialKeys))
+        // kid, validate on the retry against a direct JWKS fetch (throttled to once per 5 minutes under a
+        // SemaphoreSlim) without merging old direct keys into the primary pass, so revoked keys expire cleanly
+        if (!result.IsValid && ShouldRefreshSigningKeys(result, idToken, configuration.SigningKeys))
         {
             var refreshed = await TryFetchDirectConfigurationAsync(cancellationToken);
             if (refreshed is not null)
@@ -183,7 +182,7 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier, IDisposable
                 throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
             }
 
-            Volatile.Write(ref _directConfiguration, fresh);
+            _directConfiguration = fresh;
             _configurationManager.RequestRefresh();
             return fresh;
         }
@@ -191,28 +190,6 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier, IDisposable
         {
             _directRefreshLock.Release();
         }
-    }
-
-    private static ICollection<SecurityKey> MergeSigningKeys(
-        ICollection<SecurityKey> primary,
-        ICollection<SecurityKey>? secondary)
-    {
-        if (secondary is null || secondary.Count == 0)
-        {
-            return primary;
-        }
-
-        var merged = new List<SecurityKey>(primary.Count + secondary.Count);
-        merged.AddRange(primary);
-        foreach (var key in secondary)
-        {
-            if (!merged.Any(existing => string.Equals(existing.KeyId, key.KeyId, StringComparison.Ordinal)))
-            {
-                merged.Add(key);
-            }
-        }
-
-        return merged;
     }
 
     private TokenValidationParameters BuildValidationParameters(ICollection<SecurityKey> signingKeys) =>

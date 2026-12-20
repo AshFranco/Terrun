@@ -253,6 +253,49 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
         Assert.Equal(1, retriever.Calls);
     }
 
+    [Fact]
+    public async Task VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401()
+    {
+        using var initialRsa = RSA.Create(2048);
+        using var rotatedRsa = RSA.Create(2048);
+        var initialKey = new RsaSecurityKey(initialRsa) { KeyId = "google-kid-initial" };
+        var rotatedKey = new RsaSecurityKey(rotatedRsa) { KeyId = "google-kid-rotated" };
+
+        var retriever = new FakeOidcConfigurationRetriever(initialKey);
+        using var verifier = new GoogleIdTokenVerifier(
+            new GoogleAuthOptions { ClientIds = [GoogleTestKeyFixture.DefaultClientId] },
+            retriever,
+            new NoOpDocumentRetriever(),
+            _clock,
+            NullLogger<GoogleIdTokenVerifier>.Instance);
+
+        // 1. Warm cache with initialKey, then rotate to rotatedKey so _directConfiguration caches rotatedKey
+        await verifier.VerifyAsync(
+            _keys.CreateIdToken(
+                "sub-1",
+                "runner1@example.test",
+                _clock.GetUtcNow(),
+                overrideCredentials: new SigningCredentials(initialKey, SecurityAlgorithms.RsaSha256)),
+            Ct);
+
+        retriever.PublishKey(rotatedKey);
+        var rotatedToken = _keys.CreateIdToken(
+            "sub-2",
+            "runner2@example.test",
+            _clock.GetUtcNow(),
+            overrideCredentials: new SigningCredentials(rotatedKey, SecurityAlgorithms.RsaSha256));
+        var claims = await verifier.VerifyAsync(rotatedToken, Ct);
+        Assert.Equal("sub-2", claims.Subject);
+
+        // 2. Google revokes rotatedKey; after the 5-minute cooldown, ConfigurationManager and direct refresh
+        // must both reject tokens signed with the revoked key (401 INVALID_TOKEN)
+        retriever.RevokeKey("google-kid-rotated");
+        _clock.Advance(GoogleIdTokenVerifier.DirectRefreshCooldown + TimeSpan.FromSeconds(1));
+
+        var exception = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(rotatedToken, Ct));
+        Assert.Equal(ErrorCodes.InvalidToken, exception.Code);
+    }
+
     private GoogleIdTokenVerifier CreateVerifier(IReadOnlyList<string> clientIds) =>
         new(
             new GoogleAuthOptions { ClientIds = clientIds },
@@ -284,6 +327,14 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
             lock (_sync)
             {
                 _keys.Add(key);
+            }
+        }
+
+        public void RevokeKey(string keyId)
+        {
+            lock (_sync)
+            {
+                _keys.RemoveAll(k => string.Equals(k.KeyId, keyId, StringComparison.Ordinal));
             }
         }
 
