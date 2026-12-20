@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Terrun.Domain.Activities;
+using Terrun.Domain.Clubs;
 using Terrun.Domain.Common;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Leaderboards;
@@ -41,7 +42,10 @@ internal static class TerrunDbContextOptions
             .MapEnum<ChallengeMetric>("challenge_metric")
             .MapEnum<LeaderboardPeriod>("leaderboard_period")
             .MapEnum<LeaderboardMetric>("leaderboard_metric")
-            .MapEnum<LeaderboardScope>("leaderboard_scope"))
+            .MapEnum<LeaderboardScope>("leaderboard_scope")
+            .MapEnum<ClubPrivacy>("club_privacy")
+            .MapEnum<ClubRole>("club_role")
+            .MapEnum<ClubMemberStatus>("member_status"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection

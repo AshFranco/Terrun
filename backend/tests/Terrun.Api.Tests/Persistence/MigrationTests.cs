@@ -12,7 +12,7 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
     private static readonly string[] _expectedTables =
     [
         "achievement", "activity", "activity_review", "app_user", "audit_log", "cell_visit", "challenge",
-        "challenge_participant", "conquest", "consent", "external_login", "gps_point", "job_run", "leaderboard_snapshot", "legal_document",
+        "challenge_participant", "club", "club_member", "conquest", "consent", "external_login", "gps_point", "job_run", "leaderboard_snapshot", "legal_document",
         "neighborhood", "neighborhood_ruler", "notification", "personal_record", "privacy_zone", "profile", "push_device",
         "push_ticket", "refresh_token",
         "shoe", "split", "system_setting", "user_achievement", "user_preference", "user_stats", "verification_token",

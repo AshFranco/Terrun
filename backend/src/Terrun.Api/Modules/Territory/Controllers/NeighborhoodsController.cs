@@ -15,7 +15,7 @@ public sealed class NeighborhoodsController(NeighborhoodQueryService neighborhoo
     [HttpGet]
     public Task<NeighborhoodFeatureCollection> MapAsync([FromQuery] NeighborhoodMapQuery query, CancellationToken cancellationToken)
     {
-        BoundingBox.TryParse(query.Bbox, out var box);
+        BoundingBox? box = BoundingBox.TryParse(query.Bbox, out var area) ? area : null;
         return neighborhoods.MapAsync(box, cancellationToken);
     }
 
