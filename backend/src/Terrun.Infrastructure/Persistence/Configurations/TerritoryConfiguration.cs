@@ -6,7 +6,7 @@ using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence.Configurations;
 
-// LLD §2.3 (M5), conquest part (CTZ-40, D-40). zone_ownership and zone_event arrive with CTZ-50; neighborhood,
+// LLD §2.3 (M5), conquest part (CTZ-40, D-40). zone_ownership and zone_event arrived with CTZ-50; neighborhood,
 // neighborhood_ruler and zone.neighborhood_id with CTZ-94
 internal sealed class ZoneConfiguration : IEntityTypeConfiguration<Zone>
 {
@@ -24,7 +24,53 @@ internal sealed class ZoneConfiguration : IEntityTypeConfiguration<Zone>
 
         // The map (CTZ-41) asks for the zones inside a bounding box
         builder.HasIndex(z => z.Polygon).HasMethod("gist");
+
+        // CTZ-94: the zones of a neighborhood (its ruler, its top and the runner's zones in it)
+        builder.HasIndex(z => z.NeighborhoodId);
         builder.ToTable(table => table.HasCheckConstraint("ck_zone_total_conquerors", "total_conquerors >= 0"));
+        builder.HasOne<Neighborhood>().WithMany().HasForeignKey(z => z.NeighborhoodId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+// LLD §2.3 (M5, CTZ-94, D-13): the neighborhoods of the game and their rulers
+internal sealed class NeighborhoodConfiguration : IEntityTypeConfiguration<Neighborhood>
+{
+    public void Configure(EntityTypeBuilder<Neighborhood> builder)
+    {
+        builder.ToTable("neighborhood");
+        builder.Property(n => n.Id).HasDefaultValueSql(ColumnDefaults.NewUuid);
+        builder.Property(n => n.Name).HasMaxLength(80);
+        builder.Property(n => n.Slug).HasColumnType("citext");
+        builder.Property(n => n.City).HasMaxLength(80);
+        builder.Property(n => n.Country).HasMaxLength(2).IsFixedLength();
+        builder.Property(n => n.Boundary).HasColumnType("geography (multipolygon, 4326)");
+        builder.Property(n => n.CreatedAt).HasDefaultValueSql(ColumnDefaults.Now);
+        builder.Property(n => n.UpdatedAt).HasDefaultValueSql(ColumnDefaults.Now);
+
+        builder.HasIndex(n => new { n.Country, n.City, n.Slug }).IsUnique();
+
+        // The neighborhoods of the visible map (/neighborhoods?bbox=) and the one that contains a new zone
+        builder.HasIndex(n => n.Boundary).HasMethod("gist");
+    }
+}
+
+internal sealed class NeighborhoodRulerConfiguration : IEntityTypeConfiguration<NeighborhoodRuler>
+{
+    public void Configure(EntityTypeBuilder<NeighborhoodRuler> builder)
+    {
+        builder.ToTable("neighborhood_ruler");
+        builder.HasKey(r => r.NeighborhoodId);
+        builder.Property(r => r.NeighborhoodId).ValueGeneratedNever();
+        builder.Property(r => r.ZonesOwned).HasDefaultValue(0);
+        builder.Property(r => r.Version).HasDefaultValue(0);
+        builder.Property(r => r.RecalculatedAt).HasDefaultValueSql(ColumnDefaults.Now);
+
+        // /me/neighborhoods: the titles of a runner
+        builder.HasIndex(r => r.RulerId);
+
+        builder.ToTable(table => table.HasCheckConstraint("ck_neighborhood_ruler_zones_owned", "zones_owned >= 0"));
+        builder.HasOne<Neighborhood>().WithOne().HasForeignKey<NeighborhoodRuler>(r => r.NeighborhoodId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(r => r.RulerId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -119,10 +165,17 @@ internal sealed class ZoneEventConfiguration : IEntityTypeConfiguration<ZoneEven
 
         // The community feed (CTZ-61): dominions gained and steals, newest first
         builder.HasIndex(e => e.OccurredAt).IsDescending()
-            .HasFilter("type IN ('ownership_gained', 'stolen')")
+            .HasFilter("type IN ('ownership_gained', 'stolen', 'ruler_gained')")
             .HasDatabaseName("ix_zone_event_feed_occurred_at");
 
+        // CTZ-94 (D-72): the crowns of a neighborhood. A zone event has its zone; a ruler event has its neighborhood
+        builder.HasIndex(e => new { e.NeighborhoodId, e.OccurredAt }).IsDescending(false, true);
+        builder.ToTable(table => table.HasCheckConstraint(
+            "ck_zone_event_subject",
+            "CASE WHEN type IN ('ruler_gained', 'ruler_lost') THEN neighborhood_id IS NOT NULL ELSE zone_h3 IS NOT NULL AND neighborhood_id IS NULL END"));
+
         builder.HasOne<Zone>().WithMany().HasForeignKey(e => e.ZoneH3).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Neighborhood>().WithMany().HasForeignKey(e => e.NeighborhoodId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<AppUser>().WithMany().HasForeignKey(e => e.PreviousOwnerId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Activity>().WithMany().HasForeignKey(e => e.ActivityId).OnDelete(DeleteBehavior.SetNull);

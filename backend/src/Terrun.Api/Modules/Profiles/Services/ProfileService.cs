@@ -89,6 +89,27 @@ public sealed class ProfileService(TerrunDbContext db, IPhotoStorage photoStorag
         return await GetMeAsync(userId, cancellationToken);
     }
 
+    public async Task<MeResponse> UpdatePreferencesAsync(Guid userId, UpdatePreferencesRequest request, CancellationToken cancellationToken)
+    {
+        var preference = await db.UserPreferences.SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            ?? throw new NotFoundException("The account has no preferences.");
+
+        preference.Units = request.Units;
+        preference.DefaultVisibility = request.DefaultVisibility;
+        preference.IsAutoPauseEnabled = request.IsAutoPauseEnabled;
+        preference.IsVoiceCuesEnabled = request.IsVoiceCuesEnabled;
+        preference.VoiceCueIntervalKm = request.VoiceCueIntervalKm;
+        preference.NotifyZoneStolen = request.NotifyZoneStolen;
+        preference.NotifyKudos = request.NotifyKudos;
+        preference.NotifyComments = request.NotifyComments;
+        preference.NotifyFollowers = request.NotifyFollowers;
+        preference.NotifyChallenges = request.NotifyChallenges;
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return await GetMeAsync(userId, cancellationToken);
+    }
+
     // D-32: the handle can change at any time while it is free; each change goes to the audit log because other runners
     // see the handle on the map and in the feed
     private async Task ApplyHandleAsync(Profile profile, UpdateProfileRequest request, Guid userId, IPAddress? ip, CancellationToken cancellationToken)
