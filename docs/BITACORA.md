@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Jorge — CTZ-44 dibujos P-13 v2 con «Llevas»
+- Hecho: reemplazados `P-13v2-alta-fidelidad-claro/oscuro` (SVG y PNG) en `docs/producto/wireframes/` por la versión con la etiqueta «Llevas» que pidió Diana en #181. Los de la v1 no cambian. `P-13-alta-fidelidad.md` solo nombra «De ti» para explicar el cambio, así que no se toca.
+- Evidencia: commit 69291ae; los SVG nuevos no tienen «De ti» y tienen 6 «Llevas» cada uno. Los PNG nuevos son de 1946×2080 (los anteriores eran de 2780×2972).
+- Siguiente paso: #181 sigue en borrador. Queda pendiente `zone.subtitle`, que Diana no respondió.
+
 ## 2026-12-21 — Jorge — CTZ-44 P-13 v2 aprobada por Diana
 - Hecho: aplicadas las respuestas explícitas de Diana del 21/12 en #181 (https://github.com/AshFranco/Terrun/pull/181#issuecomment-7901285111). Son tres: «Llevas» en lugar de «De ti» (`zone.owner.you`); `zone.state.minePointsOnly` = «La dominas con {{points}} puntos.»; y «Volver» en neutro, con la prop nueva `tone` de `Button` (por omisión `accent`, sin cambios en el resto de pantallas). La insignia «Conquistada» en zonas de otra persona queda como está, como pidió. D-69 pasa a «v2 aprobada por Diana» y registra el 40 pt de `heroNumber` y el radio de casilla 17 del hero como excepción a la escala del manual. `P-13-alta-fidelidad.md` queda con la v2 como vigente.
 - Evidencia: commits fb94271 (código), 25d794c (D-69) y ea460c0 (diseño) en `feat/CTZ-44-zone-detail`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 38 suites, 264/264 (nueva prueba: «Volver» no es cian).
