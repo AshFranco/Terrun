@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Fusiones de la tarde y APK `qa` build 4
+- Hecho: mergeadas #255 (prueba determinista de la revocación de llaves de Google), #181 (P-13), #240 (P-23 v1), #206 (P-06) y #185 (P-14 y P-27). #246 pasó a apuntar a `development` antes de fusionar #240. Conflictos resueltos fusionando `development` en las ramas: bitácora en #240 y #243, `mobile/src/api/index.ts` en #206. APK `qa` build 3 desde la rama de #243 (Google nativo, para que lo pruebe Rowlis) y build 4 desde `development` `ebadf81` para QA.
+- Evidencia: #206 en local 296/296 pruebas; #243 330/330; #185 342/342; #255 15/15 en 6 corridas. CI verde en todas.
+- Siguiente paso: Rowlis prueba Google con el build 3; Jorge saca #246 de borrador; build 5 con #185 y #243.
+
 ## 2026-12-21 — Ashley — Revisión de la documentación de QA
 - Hecho: `CONTRIBUTING.md` dice quién revisa `docs/qa/` (Diana, y Ashley si toca el contrato o el backend) y que fusionar no cierra la historia sin la verificación de la DoD. La DoD ya no pide probar en iOS, por D-63. Lo pidió Diana tras la fusión de #256.
 - Siguiente paso: confirmarlo con el equipo en la weekly del 23.
