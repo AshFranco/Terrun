@@ -197,6 +197,18 @@ export {
 } from './neighborhoods';
 
 export {
+  fetchZoneDetail,
+  isValidZoneH3,
+  useZoneDetailQuery,
+  zoneDetailQueryKey,
+  type ZoneDetail,
+  type ZoneGeometry,
+  type ZoneRunner,
+  type ZoneStatus,
+  type ZoneSubCell,
+} from './zones';
+
+export {
   fetchPublicSettings,
   PUBLIC_SETTINGS_STALE_MS,
   publicSettingsQueryKey,

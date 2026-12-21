@@ -28,7 +28,7 @@
     "welcome": {
       "badge": "Territorio en juego",
       "title": "Cada carrera suma territorio",
-      "subtitle": "Recorre tu ciudad, conquista zonas hexagonales al sumar 5 de 7 sub-celdas y defiende tu dominio cada mes.",
+      "subtitle": "Recorre tu ciudad, conquista zonas y defiende tu dominio.",
       "registerButton": "Crear cuenta",
       "loginButton": "Iniciar sesión",
       "legalNotice": "Documentos legales vigentes:",
@@ -612,6 +612,54 @@
     "accessibility": {
       "export": "Exportar el archivo de puntos para enviarlo"
     }
+  },
+  "zone": {
+    "title": "Zona",
+    "back": "Volver",
+    "loading": "Cargando la zona…",
+    "loadError": {
+      "title": "No pudimos cargar la zona",
+      "body": "Revisa tu conexión e inténtalo de nuevo."
+    },
+    "retry": "Reintentar",
+    "notFound": "Esta zona no existe.",
+    "backToMap": "Volver al mapa",
+    "progress": "{{visited}} de {{total}} celdas",
+    "remaining": "Te faltan {{count}} celdas para conquistarla.",
+    "remainingOne": "Te falta 1 celda para conquistarla.",
+    "pendingConquest": "Ya tienes las celdas. Tu conquista aparece al terminar de procesar la carrera.",
+    "freeHint": "Recorre {{threshold}} de sus {{total}} celdas para conquistarla.",
+    "conqueredOn": "La conquistaste el {{date}}.",
+    "owner": {
+      "you": "Llevas"
+    },
+    "subtitle": "{{owner}} · {{progress}}",
+    "status": {
+      "free": "Zona libre",
+      "inProgress": "En progreso",
+      "conquered": "Conquistada",
+      "ownedByMe": "La dominas",
+      "ownedByOther": "La domina @{{handle}}"
+    },
+    "state": {
+      "noOwner": "Nadie domina esta zona todavía.",
+      "conqueredNoOwner": "Nadie la domina. Recórrela otra vez para dominarla.",
+      "mine": "La dominas con {{points}} puntos. Tus puntos más antiguos vencen el {{date}}.",
+      "minePointsOnly": "La dominas con {{points}} puntos.",
+      "other": "@{{handle}} la domina con {{points}} puntos. Suma más para dominarla tú."
+    },
+    "conquerors": "{{count}} personas la han conquistado.",
+    "conquerorsOne": "1 persona la ha conquistado.",
+    "top": {
+      "title": "Quienes más corren aquí · últimos {{days}} días",
+      "titleNoWindow": "Quienes más corren aquí",
+      "points": "{{points}} pts",
+      "you": "(tú)",
+      "empty": "Nadie ha corrido aquí en {{days}} días. Corre una calle de esta zona.",
+      "emptyNoWindow": "Nadie ha corrido aquí todavía. Corre una calle de esta zona."
+    },
+    "drawing": "{{visited}} de {{total}} celdas visitadas. Estado: {{status}}.",
+    "date": "{{day}} {{month}} {{year}}"
   },
   "neighborhood": {
     "eyebrow": "BARRIO",
