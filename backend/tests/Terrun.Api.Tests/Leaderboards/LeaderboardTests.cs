@@ -78,6 +78,8 @@ public sealed class LeaderboardTests(MigratedDatabaseFixture database) : IAsyncL
     [Fact]
     public async Task Global_DistanceOfTheWeekIsTheSumOfTheRuns()
     {
+        // Wednesday noon, so both runs fall inside the week even when the test runs just after Monday 00:00 AST
+        MoveClockTo(NextWednesdayNoon(_app.Clock.GetUtcNow()));
         await RunAsync(_a, _hood.Zones[0], hoursAgo: 1);
         await RunAsync(_a, TestZone.Fresh(), hoursAgo: 2);
         var distance = await _app.QueryAsync(db => db.Activities
