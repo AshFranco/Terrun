@@ -56,6 +56,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 🔄 **CTZ-45** (S6, P1) P-23 rankings: v1 en el borrador #240 y v2 en el borrador #246, montado sobre #240 (D-81: entra solo si se fusiona antes del 28/12). Orden de fusión: #181 → #240 → #246.
 - ⬜ Registrar **D-83** en `DECISIONES.md` y la corrección en `docs/producto/marca/FE-DE-ERRATAS.md`, en un PR nuevo (#249 ya está mergeado).
 - ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62).
+- 👀 **CTZ-45** (S6, P1) P-23 rankings (`RF-27`), en revisión (PR #240). D-81 aprobada por Diana el 21/12. *Pantalla, API de rankings y lista de barrios (`/neighborhoods` sin bbox), con los 5 cambios de la revisión de Diana. La fila «Rankings» de P-15 (la entrada a la pantalla) la hace Rowlis en un PR aparte tras fusionar #240.*
 - ⬜ **CTZ-09** MapLibre en la app (con Rowlis); `expo-location` y `TaskManager` ya entraron con CTZ-20.
 - ⬜ Pendientes del front: enchufar el mapa de la ruta en P-11 (hueco `activity-route-map-slot` de CTZ-35), la voz por kilómetro de **CTZ-78** (`RF-15`, issue #75), **CTZ-55** token push en P-06, **CTZ-64** push en la app y **CTZ-71** pantallas de clubes (espera CTZ-69).
 - 👀 **CTZ-10** Sistema de diseño (D-52): tokens y componentes (PR #160) y fuente Saira (PR #190, D-67) mergeados.

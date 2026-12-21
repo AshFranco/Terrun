@@ -8,3 +8,4 @@ export {
   formatSignedDistanceDeltaKm,
 } from './formatMetrics';
 export { formatActivityDateTime } from './formatDate';
+export { formatWholeNumber } from './formatRanking';

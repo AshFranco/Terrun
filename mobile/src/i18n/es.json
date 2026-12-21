@@ -509,6 +509,60 @@
       "zonesOwned": "{{count}} zonas dominadas"
     }
   },
+  "ranking": {
+    "title": "Rankings",
+    "scope": {
+      "global": "Global",
+      "neighborhood": "Barrio"
+    },
+    "neighborhood": {
+      "label": "Barrio"
+    },
+    "metric": {
+      "zonesOwned": "Zonas dominadas",
+      "zonesConquered": "Zonas conquistadas",
+      "distance": "Distancia",
+      "xp": "XP",
+      "neighborhoodOnlyZones": "En un barrio solo se miden zonas."
+    },
+    "period": {
+      "week": "Semana",
+      "month": "Mes",
+      "all": "Total"
+    },
+    "periodRange": "{{start}}–{{end}}",
+    "periodAll": "Desde el inicio",
+    "date": "{{day}} {{month}}",
+    "value": {
+      "zones": "{{count}} zonas",
+      "zonesOne": "{{count}} zona",
+      "xp": "{{xp}} XP"
+    },
+    "handle": "@{{handle}}",
+    "handleMe": "@{{handle}} ({{tag}})",
+    "me": {
+      "title": "Tu puesto",
+      "rank": "#{{rank}}",
+      "none": "Aún no apareces. Corre para entrar al ranking.",
+      "tag": "tú"
+    },
+    "empty": {
+      "global": "Nadie ha sumado todavía en este periodo. Corre una calle para estrenarlo.",
+      "neighborhood": "Nadie ha sumado todavía en este periodo. Corre una calle de este barrio para estrenarlo."
+    },
+    "error": {
+      "title": "No pudimos cargar los rankings",
+      "body": "Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
+    "accessibility": {
+      "row": "Puesto {{rank}}: @{{handle}}, {{value}}",
+      "rowMe": "Puesto {{rank}}: tú, {{value}}",
+      "me": "Tu puesto: {{rank}}, {{value}}",
+      "neighborhoodPicker": "Barrio: {{name}}. Toca para cambiarlo.",
+      "loading": "Cargando el ranking"
+    }
+  },
   "errors": {
     "VALIDATION_ERROR": "Revisa los campos marcados e inténtalo de nuevo.",
     "INVALID_CREDENTIALS": "Correo o contraseña incorrectos.",
