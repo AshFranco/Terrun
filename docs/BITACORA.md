@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Revisión y fusión de PR del equipo
+- Hecho: aprobados y mergeados CTZ-69 clubes (#203 y #204; la entrada de clubes del LLD pasó a v1.45 porque development ya usaba la v1.44) y la capa de barrios de la app (#235, CTZ-95 1/2). Revisión de #234 (#211): la descarga directa del JWKS con espera de 5 minutos está bien; se pidió que las llaves descargadas directamente no se acepten para siempre. #237 alineado con `development`. `/neighborhoods` sin `bbox` y `/leaderboards?scope=neighborhood` probados en QA con una cuenta descartable. Rowlis agregado al buzón `soporte@` (miembro externo).
+- Evidencia: suite del backend 595/595 con #204 sobre `development`; los 4 checks en verde en #204, #235 y #237. La primera fusión de #203 la bloqueó la protección de `development` (rama atrasada) y su rama se borró antes de confirmar la fusión: se restauró desde el commit, se reabrió y quedó mergeada con #204.
+- Siguiente paso: alcance `club` en `/leaderboards`; revisar #236 (P-34) y #237; weekly del 23.
+
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
 - Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
 - Evidencia: PR de esta rama.
