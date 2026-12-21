@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-12-21 — Jorge — CTZ-44 pruebas de P-13 en el emulador
+- Hecho:
+  - 08/12: la versión anterior al diseño se probó en el emulador Pixel 7 contra QA (cuenta `@jorge.qa.p13`, ver comentarios en #181). Quedaron sin probar `conquered` sin dueño y `owned_by_other`.
+  - 21/12: la v2 aprobada (D-69) se revisó visualmente en el emulador Android (Pixel 7, API 35), en claro y oscuro, con estados de ejemplo por rutas temporales ya retiradas: «En progreso» (claro) y «Dominada por mí» (oscuro).
+- Evidencia: revisión visual de Jorge en el emulador; las rutas temporales no están en la rama. No se probó contra QA, en iOS ni en un teléfono físico.
+- Siguiente paso: probar P-13 contra QA, en iOS y en un teléfono físico cuando CTZ-43 le dé una entrada desde el mapa.
+
 ## 2026-12-21 — Jorge — CTZ-44 dibujos P-13 v2 con «Llevas»
 - Hecho: reemplazados `P-13v2-alta-fidelidad-claro/oscuro` (SVG y PNG) en `docs/producto/wireframes/` por la versión con la etiqueta «Llevas» que pidió Diana en #181. Los de la v1 no cambian. `P-13-alta-fidelidad.md` solo nombra «De ti» para explicar el cambio, así que no se toca.
 - Evidencia: commit 69291ae; los SVG nuevos no tienen «De ti» y tienen 6 «Llevas» cada uno. Los PNG nuevos son de 1946×2080 (los anteriores eran de 2780×2972).
