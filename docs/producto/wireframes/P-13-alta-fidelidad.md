@@ -6,15 +6,17 @@
 | **Ruta** | `zone/[h3]` (LLD §5.2) |
 | **Datos** | `GET /zones/{h3}` (LLD §3.3). El historial (`/zones/{h3}/events`) es CTZ-54 y no se muestra todavía. |
 | **Responsable** | Jorge (Front/UX) |
-| **Estado** | **Textos:** aprobados por Diana el 10/12 en #181 (tabla «Texto aprobado»). **Diseño:** aprobado por Diana (revisión del 20/12 en #181), D-69. |
+| **Estado** | **Textos:** aprobados por Diana el 10/12 en #181 (tabla «Texto aprobado»). **Diseño:** v1 aprobada por Diana (revisión del 20/12 en #181), D-69. **v2** (jerarquía del progreso): propuesta por Jorge el 20/12, pendiente de aprobación de Diana; ver «Propuesta v2». |
 | **Reemplaza a** | El wireframe de baja fidelidad `P-13-detalle-de-zona.*` como referencia vigente; ese wireframe se conserva en el repo como histórico. La lógica, los estados de la API y las pruebas de #181 se conservan. |
 
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
-| `P-13-alta-fidelidad-oscuro.svg/.png` | Los 7 estados (incluye «conquista en proceso»), modo oscuro |
-| `P-13-alta-fidelidad-claro.svg/.png` | Los mismos 7 estados, modo claro |
+| `P-13v2-alta-fidelidad-oscuro.svg/.png` | **v2 (propuesta):** los 7 estados con el progreso como pieza principal, modo oscuro |
+| `P-13v2-alta-fidelidad-claro.svg/.png` | **v2 (propuesta):** los mismos 7 estados, modo claro |
+| `P-13-alta-fidelidad-oscuro-v1.svg/.png` | v1 (aprobada el 20/12): los 7 estados (incluye «conquista en proceso»), modo oscuro |
+| `P-13-alta-fidelidad-claro-v1.svg/.png` | v1 (aprobada el 20/12): los mismos 7 estados, modo claro |
 | `P-13-componentes.svg/.png` | Componente de 7 celdas, patrones de estado, tarjeta colapsada y contrastes calculados |
 
 Los textos, nombres de usuario y cifras del dibujo son **datos de ejemplo**. Las tipografías son Saira 400/500/700/800 (#190) y los íconos son de Tabler (MIT).
@@ -114,6 +116,23 @@ Textos del dibujo que **no** están en la tabla de Diana y vienen de #181 o del 
 1. **Fase 1: sin depender del mapa.** Componente `ZoneProgress` (grande en la cabecera), estados, textos con «celdas», lista del top y fuentes. La pantalla sigue como ruta `zone/[h3]` a pantalla completa. Sin «Correr aquí» (se oculta, sin «próximamente»). No se cumplen todavía la zona sobre el mapa ni el botón principal.
 2. **Fase 2: depende de CTZ-21/CTZ-43.** La ruta pasa a ser la tarjeta sobre el mapa, con la zona seleccionada arriba. El contenido es el mismo.
 3. **Fase 3: depende de CTZ-33.** El botón «Correr aquí» abre el tracker (P-08).
+
+## Propuesta v2 (pendiente de aprobación de Diana)
+
+Misma estructura, mismos estados, mismos datos y **los mismos textos aprobados** (no cambia ninguna clave de `es.json`). Solo cambia la composición, para que el progreso sea lo primero que se lee:
+
+| Pieza | v1 | v2 |
+|---|---|---|
+| Título del estado | `titleLg` con icono; la píldora «Conquistada» debajo | `titleLg` (Saira 700, 22/26) con icono; la píldora en la misma fila, a la derecha |
+| Progreso | Componente de 7 celdas en la cabecera y «De ti · 3 de 7 celdas» como subtítulo | **Tarjeta de progreso:** fondo `background.primary`, borde `border.subtle`, radio `card`. A la izquierda el componente de 7 celdas (radio de casilla 17; v1 en la tarjeta: 11,5). A la derecha «De ti» en `caption`, el número de celdas visitadas en Saira 800 a 40 pt y «de 7 celdas» en `body` gris |
+| Debajo | Mensaje, conquistadores y top | Igual: mensaje en `body`, «N personas la han conquistado.» en `caption` y «Quienes más corren aquí» (todas las filas que mande la API) en una tarjeta como la del progreso |
+| Mapa (fase 2) | La hoja empieza a 252 pt | La hoja sube 56 pt (empieza a 196 pt): el mapa visible queda 56 pt más bajo para dar sitio a la tarjeta. No aplica en la fase 1, que no tiene mapa |
+
+- El número y «de 7 celdas» salen de la misma clave `zone.progress` («{{visited}} de {{total}} celdas»): el código la parte en el marcador `{{visited}}` (`zoneProgressParts`), así que el texto aprobado no cambia. Para lectores de pantalla el bloque se lee entero con `zone.subtitle` («De ti · 3 de 7 celdas»).
+- «De ti» se oculta con 0 celdas, como en la v1 («0 de 7 celdas»). El dibujo v2 lo muestra también con 0; se mantiene la regla de la v1 hasta que Diana diga otra cosa.
+- **Tokens nuevos** (`mobile/src/theme/tokens.ts`): `typography.scale.heroNumber` (Saira 800, 40/44) y `progressHero.cellRadius` (17). Sin colores nuevos; los pares de texto sobre `background.primary` ya cumplen AA.
+- Un solo cian por pantalla: el botón «Correr aquí» cuando exista (sigue oculto hasta CTZ-33).
+- En la fase 1 (pantalla completa, sin mapa) el fondo de la pantalla es `background.surface`, como la hoja del dibujo, y las dos tarjetas van en `background.primary`.
 
 ## Decisión
 
