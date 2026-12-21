@@ -1,0 +1,22 @@
+meta {
+  name: Leaderboards Global Weekly (CTZ-42)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{apiUrl}}/leaderboards?metric=distance_m&period=week&scope=global
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.metric: eq distance_m
+  res.body.period: eq week
+  res.body.scope: eq global
+}

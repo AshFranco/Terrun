@@ -1,0 +1,20 @@
+meta {
+  name: Neighborhood Detail (200)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{apiUrl}}/neighborhoods/{{neighborhoodId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.minZonesForRuler: eq 3
+}
