@@ -86,11 +86,13 @@ npx eas-cli@latest build --platform android --profile qa     # o --profile prod
 
 ## 6. Borrar una cuenta a pedido (#219, D-73)
 
-La Política de Privacidad v1.0 promete que una cuenta pedida a privacidad@terrun-info.com se borra **en 24 horas**. **Buzones.** `privacidad@terrun-info.com` y `soporte@terrun-info.com` son **Grupos de Google** del Workspace de `terrun-info.com` (el MX del dominio es `smtp.google.com`), creados por Ashley el 18/12. Ambos aceptan correo de fuera de la organización («Quiénes pueden publicar: Externo»), solo sus miembros ven las conversaciones y solo se entra por invitación. Los miembros se administran en admin.google.com → Grupos. Quién responde los pedidos de privacidad lo decide Diana (#219).
+La Política de Privacidad v1.0 (§6.3) promete **atender una solicitud en 10 días hábiles** y, una vez eliminada la cuenta, **borrar sus datos en un máximo de 24 horas**; este flujo bloquea la cuenta al momento y la purga en menos de una hora (D-79). **Buzones.** `privacidad@terrun-info.com` y `soporte@terrun-info.com` son **Grupos de Google** del Workspace de `terrun-info.com` (el MX del dominio es `smtp.google.com`), creados por Ashley el 18/12. Ambos aceptan correo de fuera de la organización («Quiénes pueden publicar: Externo»), solo sus miembros ven las conversaciones y solo se entra por invitación. Los miembros se administran en admin.google.com → Grupos. Quién responde los pedidos de privacidad lo decide Diana (#219).
+
+**Miembros de los buzones:** Diana en `soporte@` y `privacidad@`, y Rowlis en `soporte@` (21/12), como miembros externos. **Quién lo atiende (D-79):** Diana, miembro externa de los dos Grupos (el Workspace tiene una sola licencia y los miembros externos no la usan; solo los administradores pueden agregarlos), revisa la solicitud en `privacidad@` y Ashley ejecuta el borrado con su cuenta `admin`. Si Diana no puede revisarla en 3 días hábiles, la revisa Ashley.
 
 Hasta que exista el botón en la app (`DELETE /me`, CTZ-76), se hace así:
 
-1. Confirmar que el pedido llega **desde el mismo correo de la cuenta**. Si llega de otra dirección, pedir que escriban desde la de la cuenta: no se borra nada sin eso.
+1. **Regla obligatoria:** solo se atiende una solicitud que llega **desde el mismo correo con el que está registrada la cuenta**, para que nadie pueda pedir que se borre la cuenta de otra persona. Si llega de otra dirección, se pide que escriban desde la de la cuenta y no se borra nada.
 2. Ejecutar el script con una cuenta de rol `admin` del ambiente (la contraseña se pide sin mostrarla y nunca va en la línea de comandos):
 
    ```bash

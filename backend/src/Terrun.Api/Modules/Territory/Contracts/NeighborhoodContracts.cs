@@ -50,7 +50,7 @@ public sealed record ZoneNeighborhoodResponse(Guid Id, string Name, string Slug)
 
 public sealed class NeighborhoodMapQuery
 {
-    // minLon,minLat,maxLon,maxLat in degrees (WGS84)
+    // minLon,minLat,maxLon,maxLat in degrees (WGS84); optional, without it come all the neighborhoods
     [FromQuery(Name = "bbox")]
     public string? Bbox { get; set; }
 }
