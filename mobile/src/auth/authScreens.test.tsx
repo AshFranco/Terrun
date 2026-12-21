@@ -222,12 +222,12 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
       expect(screen.getByText(es.errors.VERIFICATION_CODE_INVALID)).toBeTruthy();
     });
 
-    // Retry valid code -> marks session verified and navigates to /(tabs)/map
+    // Retry valid code -> marks session verified and navigates to P-06 permissions onboarding
     fireEvent.changeText(screen.getByTestId('verify-email-code-input'), '654321');
     fireEvent.press(screen.getByTestId('verify-email-submit-button'));
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/(tabs)/map');
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/permissions');
     });
     expect(sessionStore.getState().user?.isEmailVerified).toBe(true);
     expect(postSpy).toHaveBeenCalledTimes(3);
