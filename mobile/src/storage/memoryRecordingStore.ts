@@ -10,7 +10,11 @@ import { RecordingStoreError, type RecordingStore, type StoredRecording } from '
 type Entry = { stored: StoredRecording; points: RecordedPoint[] };
 
 function copySession(session: RecordingSession): RecordingSession {
-  return { ...session, lastPoint: session.lastPoint ? { ...session.lastPoint } : null };
+  return {
+    ...session,
+    lastPoint: session.lastPoint ? { ...session.lastPoint } : null,
+    lastFixWhilePaused: session.lastFixWhilePaused ? { ...session.lastFixWhilePaused } : null,
+  };
 }
 
 function copyStored(stored: StoredRecording): StoredRecording {
@@ -20,7 +24,8 @@ function copyStored(stored: StoredRecording): StoredRecording {
 export function createMemoryRecordingStore(): RecordingStore {
   const entries = new Map<string, Entry>();
 
-  function entryFor(clientId: string): Entry {
+  /** The entry a write may change: it exists, is not finished and is at the expected version. */
+  function writableEntry(clientId: string, expectedVersion: number): Entry {
     const entry = entries.get(clientId);
     if (!entry) {
       throw new RecordingStoreError(`No recording with clientId ${clientId}`, 'not_found');
@@ -28,7 +33,19 @@ export function createMemoryRecordingStore(): RecordingStore {
     if (entry.stored.session.state === 'finished') {
       throw new RecordingStoreError(`Recording ${clientId} is already finished`, 'finished');
     }
+    if (entry.stored.version !== expectedVersion) {
+      throw new RecordingStoreError(
+        `Recording ${clientId} is at version ${entry.stored.version}, not ${expectedVersion}`,
+        'stale',
+      );
+    }
     return entry;
+  }
+
+  function store(entry: Entry, clientId: string, session: RecordingSession, now: number): number {
+    const version = entry.stored.version + 1;
+    entry.stored = { clientId, session: copySession(session), updatedAt: now, version };
+    return version;
   }
 
   return {
@@ -37,13 +54,13 @@ export function createMemoryRecordingStore(): RecordingStore {
         throw new RecordingStoreError(`Recording ${clientId} already exists`, 'already_exists');
       }
       entries.set(clientId, {
-        stored: { clientId, session: copySession(session), updatedAt: now },
+        stored: { clientId, session: copySession(session), updatedAt: now, version: 0 },
         points: [],
       });
     },
 
-    appendPoint(clientId, point, session, now) {
-      const entry = entryFor(clientId);
+    appendPoint(clientId, point, session, expectedVersion, now) {
+      const entry = writableEntry(clientId, expectedVersion);
       if (point.seq !== entry.points.length) {
         throw new RecordingStoreError(
           `Expected seq ${entry.points.length}, got ${point.seq}`,
@@ -52,12 +69,11 @@ export function createMemoryRecordingStore(): RecordingStore {
       }
       // Both writes happen together, as the SQLite version does in one transaction.
       entry.points.push({ ...point });
-      entry.stored = { clientId, session: copySession(session), updatedAt: now };
+      return store(entry, clientId, session, now);
     },
 
-    saveSession(clientId, session, now) {
-      const entry = entryFor(clientId);
-      entry.stored = { clientId, session: copySession(session), updatedAt: now };
+    saveSession(clientId, session, expectedVersion, now) {
+      return store(writableEntry(clientId, expectedVersion), clientId, session, now);
     },
 
     get(clientId) {
