@@ -129,6 +129,8 @@ export const typography = {
     body: textStyle('regular', 14, 21),
     label: textStyle('medium', 13, 16),
     caption: textStyle('regular', 11, 15),
+    /** Visited-cell count in the P-13 progress card (v2 proposal, D-69): Saira 800 at 40. */
+    heroNumber: textStyle('extrabold', 40, 44),
   },
   tabularNumbers,
 } as const;
@@ -146,6 +148,12 @@ export const radius = {
   lg: 20,
   full: 999,
 } as const;
+
+/**
+ * P-13 progress card (v2 proposal, D-69): radius of each slot of the 7-cell component. The
+ * small version on the map card uses 11.5; the cell is drawn at 93 % of the slot.
+ */
+export const progressHero = { cellRadius: 17 } as const;
 
 // Minimum touch target required by docs/04-ESTANDARES-DESARROLLO.md §5 (44x44 pt)
 export const layout = {
