@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePublicSettingsQuery } from '@/api';
 import { AuthBanner } from '@/auth';
 import { Button, Card } from '@/components';
 import { t, type TranslationKey } from '@/i18n';
@@ -37,6 +38,8 @@ type HighlightItem = {
   icon: keyof typeof Ionicons.glyphMap;
   titleKey: TranslationKey;
   bodyKey: TranslationKey;
+  usesRouteTrim?: boolean;
+  bodyTestID?: string;
 };
 
 const HIGHLIGHTS: readonly HighlightItem[] = [
@@ -54,6 +57,8 @@ const HIGHLIGHTS: readonly HighlightItem[] = [
     icon: 'shield-checkmark-outline',
     titleKey: 'onboarding.permissions.highlights.privacyTitle',
     bodyKey: 'onboarding.permissions.highlights.privacyBody',
+    usesRouteTrim: true,
+    bodyTestID: 'permissions-highlight-privacy-body',
   },
 ];
 
@@ -66,8 +71,25 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
   const params = useLocalSearchParams<{ from?: string }>();
   const openedFromProfile = params.from === 'profile';
   const sessionStatus = useSessionStore((state) => state.status);
+  const publicSettingsQuery = usePublicSettingsQuery();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const rawTrimM = publicSettingsQuery.data?.privacy.routeTrimM;
+  const routeTrimM =
+    typeof rawTrimM === 'number' && Number.isFinite(rawTrimM) && rawTrimM > 0
+      ? Math.round(rawTrimM)
+      : null;
+
+  const disclosureText =
+    routeTrimM !== null
+      ? t('onboarding.permissions.disclosureBody', { trimM: routeTrimM })
+      : t('onboarding.permissions.disclosureBodyNoTrim');
+
+  const privacyHighlightBody =
+    routeTrimM !== null
+      ? t('onboarding.permissions.highlights.privacyBody', { trimM: routeTrimM })
+      : t('onboarding.permissions.highlights.privacyBodyNoTrim');
 
   const [snapshot, setSnapshot] = useState<LocationPermissionSnapshot>(
     CHECKING_PERMISSION_SNAPSHOT,
@@ -190,7 +212,7 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
             <Text style={styles.sectionTitle}>{t('onboarding.permissions.disclosureTitle')}</Text>
           </View>
           <Text style={styles.disclosureBody} testID="permissions-disclosure-text">
-            {t('onboarding.permissions.disclosureBody')}
+            {disclosureText}
           </Text>
 
           <View style={styles.highlightsList}>
@@ -204,7 +226,9 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
                 />
                 <View style={styles.highlightTextBlock}>
                   <Text style={styles.highlightTitle}>{t(item.titleKey)}</Text>
-                  <Text style={styles.highlightBody}>{t(item.bodyKey)}</Text>
+                  <Text style={styles.highlightBody} testID={item.bodyTestID}>
+                    {item.usesRouteTrim ? privacyHighlightBody : t(item.bodyKey)}
+                  </Text>
                 </View>
               </View>
             ))}
@@ -332,6 +356,7 @@ function createStyles(colors: ColorPalette) {
       ...typography.font.bold,
       color: colors.brand.primary,
       letterSpacing: uppercaseTracking(typography.scale.caption.fontSize),
+      textTransform: 'uppercase',
     },
     title: {
       ...typography.scale.titleLg,

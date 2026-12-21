@@ -609,18 +609,20 @@
   },
   "onboarding": {
     "permissions": {
-      "eyebrow": "PERMISO DE UBICACIÓN",
+      "eyebrow": "Permiso de ubicación",
       "title": "Activa tu ubicación para conquistar zonas",
       "subtitle": "Antes de que tu teléfono te lo pida, te explicamos para qué usamos el GPS.",
       "disclosureTitle": "Aviso sobre tu ubicación GPS",
-      "disclosureBody": "Para trackear tus carreras y conquistar zonas hexagonales aunque lleves el teléfono en el bolsillo con la pantalla bloqueada, Terrun necesita acceso a tu ubicación GPS en primer y segundo plano únicamente mientras tengas una actividad en curso. Tu ubicación nunca se muestra en vivo a otros usuarios y tus rutas en el muro recortan automáticamente los primeros y últimos 200 metros para proteger tu privacidad.",
+      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
+      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
       "highlights": {
         "activeOnlyTitle": "Solo durante tu actividad",
         "activeOnlyBody": "El GPS se enciende únicamente al iniciar una actividad y se apaga en cuanto la terminas.",
         "backgroundTitle": "Funciona con pantalla bloqueada",
         "backgroundBody": "Mientras grabas verás una notificación fija de Terrun; así el GPS sigue funcionando con la pantalla bloqueada.",
         "privacyTitle": "Tu privacidad primero",
-        "privacyBody": "Nunca mostramos tu posición en tiempo real y recortamos los primeros y últimos 200 m al compartir."
+        "privacyBody": "Nunca mostramos tu posición en tiempo real y recortamos los primeros y los últimos {{trimM}} m al compartir.",
+        "privacyBodyNoTrim": "Nunca mostramos tu posición en tiempo real y recortamos el inicio y el final al compartir."
       },
       "status": {
         "checking": "Comprobando el estado actual de los permisos…",
@@ -635,7 +637,7 @@
       "actions": {
         "allowLocation": "Permitir ubicación",
         "openSettings": "Abrir ajustes del teléfono",
-        "retryLocation": "Volver a intentar",
+        "retryLocation": "Reintentar",
         "continueToApp": "Continuar a la app",
         "continueLater": "Ahora no, continuar a la app",
         "backToProfile": "Volver a mi perfil"

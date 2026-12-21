@@ -5,7 +5,7 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
 import { Text } from 'react-native';
 
-import { queryClient } from '@/api';
+import { apiClient, publicSettingsQueryKey, queryClient, type PublicSettings } from '@/api';
 import { t } from '@/i18n';
 import { sessionStore, type AuthResponse } from '@/state';
 
@@ -96,12 +96,32 @@ function setPassiveLocationState(
   mockedLocation.hasServicesEnabledAsync.mockResolvedValue(servicesEnabled);
 }
 
+function makePublicSettings(routeTrimM = 200): PublicSettings {
+  return {
+    territory: { zoneResolution: 9, conquestThreshold: 5, ownershipWindowDays: 30 },
+    activity: {
+      maxPoints: 20000,
+      maxDurationH: 6,
+      autoPauseSpeedMps: 0.5,
+      autoPauseDelayS: 10,
+      autoResumeSpeedMps: 1,
+    },
+    xp: { levelCurve: { base: 100, exponent: 1.5 } },
+    privacy: { routeTrimM },
+  };
+}
+
+const EXPECTED_LEGAL_DISCLOSURE_200M =
+  'Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos 200 m.';
+
 describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
   const originalFetch = global.fetch;
 
   beforeEach(async () => {
+    jest.restoreAllMocks();
     jest.clearAllMocks();
     queryClient.clear();
+    queryClient.setQueryData(publicSettingsQueryKey, makePublicSettings(200));
     mockSecureStoreMemory.clear();
     setPassiveLocationState(Location.PermissionStatus.UNDETERMINED);
     await act(async () => {
@@ -122,7 +142,55 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it('shows Diana approved Spanish prominent disclosure before any native OS permission request and omits non-functional notifications card', async () => {
+  it('shows Diana approved Spanish prominent disclosure matching legal/README.md §3.2 using /settings/public privacy.routeTrimM', async () => {
+    queryClient.clear();
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockResolvedValueOnce(makePublicSettings(200))
+      .mockResolvedValueOnce(makePublicSettings(350));
+
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(true));
+    });
+
+    const firstView = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('permissions-disclosure-text').props.children).toBe(
+        EXPECTED_LEGAL_DISCLOSURE_200M,
+      );
+    });
+    expect(screen.getByTestId('permissions-highlight-privacy-body').props.children).toBe(
+      t('onboarding.permissions.highlights.privacyBody', { trimM: 200 }),
+    );
+    expect(getSpy).toHaveBeenCalledWith(
+      '/api/v1/settings/public',
+      expect.objectContaining({ auth: false }),
+    );
+    expect(await screen.findByTestId('permissions-status-undetermined')).toBeTruthy();
+    expect(screen.queryByTestId('permissions-notifications-slot')).toBeNull();
+    expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+    firstView.unmount();
+
+    // Verify dynamic server parameter (not hardcoded to 200)
+    queryClient.clear();
+    const secondView = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('permissions-disclosure-text').props.children).toContain('350 m.');
+    });
+    expect(screen.getByTestId('permissions-highlight-privacy-body').props.children).toContain(
+      '350 m',
+    );
+    secondView.unmount();
+  });
+
+  it('falls back cleanly without hardcoded trim meters when /settings/public is unavailable and uses Reintentar on retriable denial', async () => {
+    queryClient.clear();
+    jest.spyOn(apiClient, 'get').mockRejectedValue(new Error('offline'));
+    setPassiveLocationState(Location.PermissionStatus.DENIED, true, true);
+
     await act(async () => {
       await sessionStore.getState().setSession(makeSession(true));
     });
@@ -130,11 +198,13 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     renderRouter(routes, { initialUrl: '/onboarding/permissions' });
 
     const disclosure = await screen.findByTestId('permissions-disclosure-text');
-    expect(disclosure.props.children).toBe(t('onboarding.permissions.disclosureBody'));
-    expect(await screen.findByTestId('permissions-status-undetermined')).toBeTruthy();
-    expect(screen.queryByTestId('permissions-notifications-slot')).toBeNull();
-    expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
-    expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(disclosure.props.children).toBe(t('onboarding.permissions.disclosureBodyNoTrim'));
+    expect(disclosure.props.children).not.toContain('{{trimM}}');
+    expect(disclosure.props.children).not.toContain('200');
+    expect(screen.getByTestId('permissions-highlight-privacy-body').props.children).toBe(
+      t('onboarding.permissions.highlights.privacyBodyNoTrim'),
+    );
+    expect(await screen.findByText('Reintentar')).toBeTruthy();
   });
 
   it('reaches granted and navigates to /(tabs)/map even when getBackgroundPermissionsAsync throws NoPermissionInManifestException (D-53)', async () => {
