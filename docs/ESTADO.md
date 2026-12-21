@@ -78,7 +78,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 
 ### Rangelis — QA
 - ⬜ **CTZ-28** Casos de M1/M2 y colección de API contra QA. **Hay más de 30 historias mergeadas esperando verificación** (backend y pantallas): sin ella no pasan a ✅. Para empezar por el backend del S6: `scripts/qa/smoke-s6.sh` comprueba en QA CTZ-94, #219 y CTZ-77a con una cuenta descartable (13 verificaciones, sin cuenta admin).
-- ⬜ **CTZ-38** (S2) Pruebas de API de actividades y **CTZ-48** (S3) casos MT del motor a mano (`docs/qa/04-CASOS/`).
+- ⬜ **CTZ-38** (S2) Pruebas de API de actividades y 🔄 **CTZ-48** (S3) casos MT del motor a mano (`docs/qa/04-CASOS/VERIFICACION-MT.md`, rama `docs/CTZ-48-engine-mt-verification`: los 20 casos del MVP auditados por recálculo, cruce con `xUnit` y ejecución en QA de `MT-04` a `MT-09`, `MT-13`, `MT-15` y `MT-21`; falta repaso breve de cierre con Ashley).
 - ⬜ **CTZ-59** (S4, P0) Regresión completa del P0 cuando haya instalador. ⬜ **CTZ-11** Plan de pruebas v1.
 - ✅ Prueba de 1 hora de CTZ-20 (13/12), que cerró la historia.
 
