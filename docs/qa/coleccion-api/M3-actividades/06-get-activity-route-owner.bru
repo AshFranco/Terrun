@@ -1,0 +1,21 @@
+meta {
+  name: Get Activity Route Owner Full (200, isTrimmed=false)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{apiUrl}}/activities/{{activityId}}/route
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq Feature
+  res.body.properties.isTrimmed: eq false
+}

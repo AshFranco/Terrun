@@ -28,7 +28,7 @@
     "welcome": {
       "badge": "Territorio en juego",
       "title": "Cada carrera suma territorio",
-      "subtitle": "Recorre tu ciudad, conquista zonas hexagonales al sumar 5 de 7 sub-celdas y defiende tu dominio cada mes.",
+      "subtitle": "Recorre tu ciudad, conquista zonas y defiende tu dominio.",
       "registerButton": "Crear cuenta",
       "loginButton": "Iniciar sesión",
       "legalNotice": "Documentos legales vigentes:",
@@ -256,6 +256,7 @@
     "historyAction": "Historial de actividades",
     "editProfileAction": "Editar perfil",
     "preferencesAction": "Preferencias",
+    "permissionsAction": "Permisos de ubicación",
     "logoutAction": "Cerrar sesión"
   },
   "activityHistory": {
@@ -299,7 +300,7 @@
       "failed": "Con error"
     },
     "statusReason": {
-      "anticheat": "Detectamos un tramo que no parece hecho a pie, así que no suma territorio por ahora.",
+      "anticheat": "Detectamos un tramo demasiado rápido para esta actividad. Lo revisaremos antes de sumar su territorio.",
       "too_short": "La actividad fue demasiado corta para otorgar territorio.",
       "processing_failed": "No pudimos procesar esta actividad. Inténtalo de nuevo más tarde.",
       "unknown": "Revisaremos esta actividad antes de contarla."
@@ -399,6 +400,12 @@
     "summary": {
       "eyebrow": "RESUMEN DE ACTIVIDAD",
       "title": "Actividad completada",
+      "titleQueued": "Actividad registrada",
+      "titleInReview": "Actividad en revisión",
+      "titleRejected": "Actividad rechazada",
+      "titleFailed": "No pudimos procesar tu actividad",
+      "pollingStoppedTitle": "Sigue en cola",
+      "pollingStoppedBody": "Sigue en cola; la verás en tu historial cuando esté lista.",
       "loading": "Cargando el resumen de tu actividad…",
       "loadError": "No pudimos cargar el resumen de tu actividad en este momento.",
       "notFound": "No encontramos este resumen o no pertenece a tu cuenta.",
@@ -575,6 +582,60 @@
       "zonesOwned": "{{count}} zonas dominadas"
     }
   },
+  "ranking": {
+    "title": "Rankings",
+    "scope": {
+      "global": "Global",
+      "neighborhood": "Barrio"
+    },
+    "neighborhood": {
+      "label": "Barrio"
+    },
+    "metric": {
+      "zonesOwned": "Zonas dominadas",
+      "zonesConquered": "Zonas conquistadas",
+      "distance": "Distancia",
+      "xp": "XP",
+      "neighborhoodOnlyZones": "En un barrio solo se miden zonas."
+    },
+    "period": {
+      "week": "Semana",
+      "month": "Mes",
+      "all": "Total"
+    },
+    "periodRange": "{{start}}–{{end}}",
+    "periodAll": "Desde el inicio",
+    "date": "{{day}} {{month}}",
+    "value": {
+      "zones": "{{count}} zonas",
+      "zonesOne": "{{count}} zona",
+      "xp": "{{xp}} XP"
+    },
+    "handle": "@{{handle}}",
+    "handleMe": "@{{handle}} ({{tag}})",
+    "me": {
+      "title": "Tu puesto",
+      "rank": "#{{rank}}",
+      "none": "Aún no apareces. Corre para entrar al ranking.",
+      "tag": "tú"
+    },
+    "empty": {
+      "global": "Nadie ha sumado todavía en este periodo. Corre una calle para estrenarlo.",
+      "neighborhood": "Nadie ha sumado todavía en este periodo. Corre una calle de este barrio para estrenarlo."
+    },
+    "error": {
+      "title": "No pudimos cargar los rankings",
+      "body": "Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
+    "accessibility": {
+      "row": "Puesto {{rank}}: @{{handle}}, {{value}}",
+      "rowMe": "Puesto {{rank}}: tú, {{value}}",
+      "me": "Tu puesto: {{rank}}, {{value}}",
+      "neighborhoodPicker": "Barrio: {{name}}. Toca para cambiarlo.",
+      "loading": "Cargando el ranking"
+    }
+  },
   "errors": {
     "VALIDATION_ERROR": "Revisa los campos marcados e inténtalo de nuevo.",
     "INVALID_CREDENTIALS": "Correo o contraseña incorrectos.",
@@ -676,6 +737,144 @@
     },
     "accessibility": {
       "export": "Exportar el archivo de puntos para enviarlo"
+    }
+  },
+  "zone": {
+    "title": "Zona",
+    "back": "Volver",
+    "loading": "Cargando la zona…",
+    "loadError": {
+      "title": "No pudimos cargar la zona",
+      "body": "Revisa tu conexión e inténtalo de nuevo."
+    },
+    "retry": "Reintentar",
+    "notFound": "Esta zona no existe.",
+    "backToMap": "Volver al mapa",
+    "progress": "{{visited}} de {{total}} celdas",
+    "remaining": "Te faltan {{count}} celdas para conquistarla.",
+    "remainingOne": "Te falta 1 celda para conquistarla.",
+    "pendingConquest": "Ya tienes las celdas. Tu conquista aparece al terminar de procesar la carrera.",
+    "freeHint": "Recorre {{threshold}} de sus {{total}} celdas para conquistarla.",
+    "conqueredOn": "La conquistaste el {{date}}.",
+    "owner": {
+      "you": "Llevas"
+    },
+    "subtitle": "{{owner}} · {{progress}}",
+    "status": {
+      "free": "Zona libre",
+      "inProgress": "En progreso",
+      "conquered": "Conquistada",
+      "ownedByMe": "La dominas",
+      "ownedByOther": "La domina @{{handle}}"
+    },
+    "state": {
+      "noOwner": "Nadie domina esta zona todavía.",
+      "conqueredNoOwner": "Nadie la domina. Recórrela otra vez para dominarla.",
+      "mine": "La dominas con {{points}} puntos. Tus puntos más antiguos vencen el {{date}}.",
+      "minePointsOnly": "La dominas con {{points}} puntos.",
+      "other": "@{{handle}} la domina con {{points}} puntos. Suma más para dominarla tú."
+    },
+    "conquerors": "{{count}} personas la han conquistado.",
+    "conquerorsOne": "1 persona la ha conquistado.",
+    "top": {
+      "title": "Quienes más corren aquí · últimos {{days}} días",
+      "titleNoWindow": "Quienes más corren aquí",
+      "points": "{{points}} pts",
+      "you": "(tú)",
+      "empty": "Nadie ha corrido aquí en {{days}} días. Corre una calle de esta zona.",
+      "emptyNoWindow": "Nadie ha corrido aquí todavía. Corre una calle de esta zona."
+    },
+    "drawing": "{{visited}} de {{total}} celdas visitadas. Estado: {{status}}.",
+    "date": "{{day}} {{month}} {{year}}"
+  },
+  "neighborhood": {
+    "eyebrow": "BARRIO",
+    "back": "Volver",
+    "backToMap": "Volver al mapa",
+    "loading": "Cargando el barrio…",
+    "notFound": "Este barrio no existe.",
+    "retry": "Reintentar",
+    "location": "{{city}}, {{country}}",
+    "boundaryLabel": "Límite del barrio {{name}}. {{crownState}}",
+    "crown": {
+      "activeBadge": "♛ CORONA DEL BARRIO",
+      "vacantBadge": "CORONA VACANTE",
+      "mineBadge": "♛ TU CORONA",
+      "handleWithYou": "@{{handle}} (tú)",
+      "handle": "@{{handle}}",
+      "zonesOne": "1 zona dominada",
+      "zonesMany": "{{count}} zonas dominadas",
+      "since": "Lleva la corona desde el {{date}}.",
+      "vacantBody": "Nadie lleva la corona todavía. Domina al menos {{minZones}} zonas de este barrio para ganarla.",
+      "accessibilityActive": "Corona activa en manos de @{{handle}} con {{count}} zonas dominadas.",
+      "accessibilityVacant": "Corona vacante. Se requieren {{minZones}} zonas dominadas."
+    },
+    "mine": {
+      "title": "Tu posición en el barrio",
+      "zonesLabel": "Zonas dominadas",
+      "rankLabel": "Posición",
+      "rankValue": "#{{rank}}",
+      "unranked": "Sin puesto",
+      "hintRuler": "Llevas la corona de este barrio. Defiende tus zonas para conservarla.",
+      "hintClaimOne": "Te falta 1 zona dominada para reclamar la corona.",
+      "hintClaimMany": "Te faltan {{count}} zonas dominadas para reclamar la corona.",
+      "hintOvertakeOne": "Te falta 1 zona dominada para superar la corona actual.",
+      "hintOvertakeMany": "Te faltan {{count}} zonas dominadas para superar la corona actual."
+    },
+    "standings": {
+      "title": "Tabla de dominio del barrio",
+      "crownTag": "♛ CORONA",
+      "youTag": "(tú)",
+      "zonesShortOne": "1 zona",
+      "zonesShortMany": "{{count}} zonas",
+      "empty": "Nadie domina zonas en este barrio todavía. Corre una calle aquí para abrir la tabla."
+    },
+    "otherMine": {
+      "title": "Otros barrios donde dominas zonas",
+      "rowSummary": "Puesto #{{rank}} · {{zones}}",
+      "crownTag": "♛ Corona"
+    },
+    "date": "{{day}} {{month}} {{year}}"
+  },
+  "onboarding": {
+    "permissions": {
+      "eyebrow": "Permiso de ubicación",
+      "title": "Activa tu ubicación para conquistar zonas",
+      "subtitle": "Antes de que tu teléfono te lo pida, te explicamos para qué usamos el GPS.",
+      "disclosureTitle": "Aviso sobre tu ubicación GPS",
+      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
+      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
+      "highlights": {
+        "activeOnlyTitle": "Solo durante tu actividad",
+        "activeOnlyBody": "El GPS se enciende únicamente al iniciar una actividad y se apaga en cuanto la terminas.",
+        "backgroundTitle": "Funciona con pantalla bloqueada",
+        "backgroundBody": "Mientras grabas verás una notificación fija de Terrun; así el GPS sigue funcionando con la pantalla bloqueada.",
+        "privacyTitle": "Tu privacidad primero",
+        "privacyBody": "Nunca mostramos tu posición en tiempo real y recortamos los primeros y los últimos {{trimM}} m al compartir.",
+        "privacyBodyNoTrim": "Nunca mostramos tu posición en tiempo real y recortamos el inicio y el final al compartir."
+      },
+      "status": {
+        "checking": "Comprobando el estado actual de los permisos…",
+        "undetermined": "Aún no has concedido el permiso de ubicación.",
+        "grantedTitle": "Ubicación activada, también con la pantalla bloqueada",
+        "grantedBody": "Ya puedes grabar tus carreras y conquistar zonas aunque bloquees la pantalla.",
+        "deniedTitle": "Permiso de ubicación desactivado",
+        "deniedBody": "Sin permiso de ubicación no podrás grabar carreras ni conquistar zonas, pero la app sigue funcionando con normalidad para ver tu perfil, logros, retos y comunidad. Puedes activarlo cuando quieras.",
+        "servicesDisabledTitle": "GPS del teléfono apagado",
+        "servicesDisabledBody": "Los servicios de ubicación del teléfono están desactivados. Actívalos en los ajustes del sistema para poder grabar carreras, o continúa explorando la app por ahora."
+      },
+      "actions": {
+        "allowLocation": "Permitir ubicación",
+        "openSettings": "Abrir ajustes del teléfono",
+        "retryLocation": "Reintentar",
+        "continueToApp": "Continuar a la app",
+        "continueLater": "Ahora no, continuar a la app",
+        "backToProfile": "Volver a mi perfil"
+      },
+      "errors": {
+        "requestFailed": "No pudimos abrir el diálogo de permisos en este dispositivo. Puedes revisar los permisos en los ajustes del teléfono o continuar a la app.",
+        "openSettingsFailed": "No pudimos abrir los ajustes automáticamente. Ábrelos manualmente desde la configuración de tu teléfono."
+      }
     }
   }
 }

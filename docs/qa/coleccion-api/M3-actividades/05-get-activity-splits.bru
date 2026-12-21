@@ -1,0 +1,20 @@
+meta {
+  name: Get Activity Splits (200)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{apiUrl}}/activities/{{activityId}}/splits
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 3
+}

@@ -63,6 +63,8 @@ export {
 export {
   ACTIVITY_PAGE_SIZE,
   ACTIVITY_PROCESSING_POLL_MS,
+  ACTIVITY_SUMMARY_POLL_LIMIT_MS,
+  hasActivityPollingExpired,
   activityQueryKey,
   activityRouteQueryKey,
   activitySplitsQueryKey,
@@ -199,3 +201,65 @@ export {
   type ChallengeStatus,
   type MyChallengeProgress,
 } from './challenges';
+
+export {
+  fetchLeaderboard,
+  leaderboardQueryKey,
+  leaderboardsQueryKey,
+  useLeaderboardQuery,
+  type LeaderboardEntry,
+  type LeaderboardMetric,
+  type LeaderboardPeriod,
+  type LeaderboardPosition,
+  type LeaderboardRequest,
+  type LeaderboardResponse,
+  type LeaderboardScope,
+} from './leaderboards';
+
+export {
+  fetchAllNeighborhoods,
+  fetchMapNeighborhoods,
+  fetchMyNeighborhoods,
+  fetchNeighborhoodDetail,
+  formatNeighborhoodBbox,
+  isValidNeighborhoodBbox,
+  isValidNeighborhoodId,
+  mapNeighborhoodsQueryKey,
+  myNeighborhoodsQueryKey,
+  neighborhoodDetailQueryKey,
+  neighborhoodsQueryKey,
+  useAllNeighborhoodsQuery,
+  useMapNeighborhoodsQuery,
+  useMyNeighborhoodsQuery,
+  useNeighborhoodDetailQuery,
+  type MyNeighborhoodItem,
+  type NeighborhoodBbox,
+  type NeighborhoodDetail,
+  type NeighborhoodFeature,
+  type NeighborhoodFeatureCollection,
+  type NeighborhoodGeometry,
+  type NeighborhoodProperties,
+  type NeighborhoodRuler,
+  type NeighborhoodStanding,
+  type NeighborhoodSummary,
+} from './neighborhoods';
+
+export {
+  fetchZoneDetail,
+  isValidZoneH3,
+  useZoneDetailQuery,
+  zoneDetailQueryKey,
+  type ZoneDetail,
+  type ZoneGeometry,
+  type ZoneRunner,
+  type ZoneStatus,
+  type ZoneSubCell,
+} from './zones';
+
+export {
+  fetchPublicSettings,
+  PUBLIC_SETTINGS_STALE_MS,
+  publicSettingsQueryKey,
+  usePublicSettingsQuery,
+  type PublicSettings,
+} from './settings';

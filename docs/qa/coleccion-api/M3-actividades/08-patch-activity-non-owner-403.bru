@@ -1,0 +1,26 @@
+meta {
+  name: Patch Activity Non-Owner Forbidden (403)
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{apiUrl}}/activities/{{activityId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessTokenB}}
+}
+
+body:json {
+  {
+    "title": "Intento de tercero"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq FORBIDDEN
+}

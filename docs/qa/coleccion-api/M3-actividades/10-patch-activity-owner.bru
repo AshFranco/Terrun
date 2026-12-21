@@ -1,0 +1,28 @@
+meta {
+  name: Patch Activity Owner Title & Type (200)
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{apiUrl}}/activities/{{activityId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Prueba 3K QA",
+    "type": "walk"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.title: eq Prueba 3K QA
+  res.body.type: eq walk
+}

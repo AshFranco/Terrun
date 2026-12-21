@@ -1,0 +1,21 @@
+meta {
+  name: Get Activity Route Third Party Trimmed 200m (MT-21)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{apiUrl}}/activities/{{activityId}}/route
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessTokenB}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.properties.isTrimmed: eq true
+  res.body.properties.trimM: eq 200
+}

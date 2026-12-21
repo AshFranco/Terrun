@@ -12,7 +12,9 @@ using Terrun.Api.Tests.Identity;
 using Terrun.Api.Tests.Persistence;
 using Terrun.Api.Tests.Territory;
 using Terrun.Domain.Activities;
+using Terrun.Domain.Clubs;
 using Terrun.Domain.Identity;
+using Terrun.Domain.Leaderboards;
 
 namespace Terrun.Api.Tests.Leaderboards;
 
@@ -78,6 +80,8 @@ public sealed class LeaderboardTests(MigratedDatabaseFixture database) : IAsyncL
     [Fact]
     public async Task Global_DistanceOfTheWeekIsTheSumOfTheRuns()
     {
+        // Wednesday noon, so both runs fall inside the week even when the test runs just after Monday 00:00 AST
+        MoveClockTo(NextWednesdayNoon(_app.Clock.GetUtcNow()));
         await RunAsync(_a, _hood.Zones[0], hoursAgo: 1);
         await RunAsync(_a, TestZone.Fresh(), hoursAgo: 2);
         var distance = await _app.QueryAsync(db => db.Activities
@@ -129,11 +133,66 @@ public sealed class LeaderboardTests(MigratedDatabaseFixture database) : IAsyncL
         Assert.Equal((1, 3m), Me(live));
     }
 
+    // A club ranks only its active members, with every metric: a pending request and a runner outside stay out
+    [Fact]
+    public async Task Club_RanksOnlyItsActiveMembers()
+    {
+        var outsider = await RegisterAsync();
+        var pending = await RegisterAsync();
+        var club = await CreateClubAsync(_a);
+        await JoinAsync(_b, club);
+        await JoinAsync(pending, club);
+        await _app.QueryAsync(db => db.ClubMembers.Where(m => m.ClubId == club && m.UserId == pending.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.Status, ClubMemberStatus.Pending), Ct));
+        await RunAsync(_a, TestZone.Fresh());
+        await RunAsync(_a, TestZone.Fresh());
+        await RunAsync(_b, TestZone.Fresh());
+        await RunAsync(pending, TestZone.Fresh());
+        await RunAsync(outsider, TestZone.Fresh());
+
+        var owned = await GetAsync(pending, $"{_url}?metric=zones_owned&scope=club&ref={club}");
+        var distance = await GetAsync(_b, $"{_url}?metric=distance_m&period=all&scope=club&ref={club}");
+
+        Assert.Equal([(1, _a.Id, 2m), (2, _b.Id, 1m)], Entries(owned));
+        Assert.Equal(("club", club), (owned.GetProperty("scope").GetString(), owned.GetProperty("ref").GetGuid()));
+        Assert.Null(Me(owned));
+        Assert.Equal(new[] { _a.Id, _b.Id }.Order(), Entries(distance).Select(e => e.Id).Order());
+        Assert.NotNull(Me(distance));
+    }
+
+    // The job also saves each club's week, and deleting the club takes its saved rankings with it
+    [Fact]
+    public async Task Club_HistoryIsSavedAndLeavesWithTheClub()
+    {
+        // A week of its own: the job saves a period once for every ranking, and SnapshotJob_… closes the next one
+        MoveClockTo(NextWednesdayNoon(_app.Clock.GetUtcNow()).AddDays(21));
+        var club = await CreateClubAsync(_a);
+        await JoinAsync(_b, club);
+        await RunAsync(_a, TestZone.Fresh(), hoursAgo: 2);
+        await RunAsync(_b, TestZone.Fresh(), hoursAgo: 4);
+        await RunAsync(_b, TestZone.Fresh(), hoursAgo: 6);
+        var week = WeekStart(_app.Clock.GetUtcNow());
+
+        _app.Clock.Advance(TimeSpan.FromDays(7));
+        await RunJobAsync();
+        var start = GameCalendar.DayOf(week).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var history = await GetAsync(_a, $"{_url}/history?metric=zones_conquered&period=week&start={start}&scope=club&ref={club}");
+        var deleted = await SendAsync(_a, $"/api/v1/clubs/{club}", HttpMethod.Delete);
+        var gone = await SendAsync(_a, $"{_url}/history?metric=zones_conquered&period=week&start={start}&scope=club&ref={club}");
+
+        Assert.Equal([(1, _b.Id, 2m), (2, _a.Id, 1m)], Entries(history));
+        Assert.Equal((2, 1m), Me(history));
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(0, await _app.QueryAsync(db => db.LeaderboardSnapshots.CountAsync(s => s.Scope == LeaderboardScope.Club && s.ScopeRef == club, Ct)));
+        Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+    }
+
     [Theory]
     [InlineData("?metric=kudos", "metric")]
     [InlineData("?period=year", "period")]
     [InlineData("?scope=friends", "scope")]
     [InlineData("?scope=neighborhood", "ref")]
+    [InlineData("?scope=club", "ref")]
     [InlineData("?ref=6f56133c-a569-5377-9199-c5d24b8f8ce2", "ref")]
     [InlineData("?metric=distance_m&scope=neighborhood&ref=6f56133c-a569-5377-9199-c5d24b8f8ce2", "metric")]
     [InlineData("?limit=0", "limit")]
@@ -148,7 +207,7 @@ public sealed class LeaderboardTests(MigratedDatabaseFixture database) : IAsyncL
         Assert.True((await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors").TryGetProperty(field, out _));
     }
 
-    // The week in course has no history yet, an unknown neighborhood is 404 and without a session 401
+    // The week in course has no history yet, an unknown neighborhood or club is 404 and without a session 401
     [Fact]
     public async Task Leaderboards_OpenWeekUnknownNeighborhoodOrNoSession_AreRefused()
     {
@@ -156,10 +215,12 @@ public sealed class LeaderboardTests(MigratedDatabaseFixture database) : IAsyncL
 
         var open = await SendAsync(_a, $"{_url}/history?period=week&start={current}");
         var unknown = await SendAsync(_a, $"{_url}?scope=neighborhood&ref={Guid.NewGuid()}");
+        var unknownClub = await SendAsync(_a, $"{_url}?scope=club&ref={Guid.NewGuid()}");
         var anonymous = await _app.Client.GetAsync(_url, Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, open.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownClub.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
     }
 
@@ -198,12 +259,23 @@ public sealed class LeaderboardTests(MigratedDatabaseFixture database) : IAsyncL
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
-    private async Task<HttpResponseMessage> SendAsync(Runner runner, string url)
+    private async Task<HttpResponseMessage> SendAsync(Runner runner, string url, HttpMethod? method = null, HttpContent? content = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        var request = new HttpRequestMessage(method ?? HttpMethod.Get, url) { Content = content };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", runner.Token);
         return await _app.Client.SendAsync(request, Ct);
     }
+
+    // An open club created by the runner, who is its admin
+    private async Task<Guid> CreateClubAsync(Runner admin)
+    {
+        var response = await SendAsync(admin, "/api/v1/clubs", HttpMethod.Post, JsonContent.Create(new { name = $"Club {Guid.NewGuid():N}"[..20] }));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+    }
+
+    private async Task JoinAsync(Runner runner, Guid club) =>
+        Assert.True((await SendAsync(runner, $"/api/v1/clubs/{club}/members", HttpMethod.Post)).IsSuccessStatusCode);
 
     private async Task<Runner> RegisterAsync()
     {

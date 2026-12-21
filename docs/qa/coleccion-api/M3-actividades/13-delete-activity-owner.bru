@@ -1,0 +1,19 @@
+meta {
+  name: Delete Activity Owner (204)
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{apiUrl}}/activities/{{activityId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 204
+}

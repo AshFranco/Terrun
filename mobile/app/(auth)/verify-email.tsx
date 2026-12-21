@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import {
 } from '@/auth';
 import { Button, Card, TextField } from '@/components';
 import { t } from '@/i18n';
+import { hasCompletedPermissionsOnboarding } from '@/onboarding';
 import { useSessionStore } from '@/state';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
@@ -61,7 +62,13 @@ export default function VerifyEmailScreen(): React.JSX.Element {
         email: effectiveEmail.trim(),
         code: code.trim(),
       });
-      router.replace(sessionUser ? '/(tabs)/map' : '/(auth)/login');
+      if (!sessionUser) {
+        router.replace('/(auth)/login');
+        return;
+      }
+
+      const seenPermissions = await hasCompletedPermissionsOnboarding();
+      router.replace((seenPermissions ? '/(tabs)/map' : '/onboarding/permissions') as Href);
     } catch (error) {
       const mapped = mapAuthApiError(error);
       setFieldErrors({

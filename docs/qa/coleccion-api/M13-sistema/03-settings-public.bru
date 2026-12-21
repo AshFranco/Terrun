@@ -1,0 +1,23 @@
+meta {
+  name: Public Settings
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{apiUrl}}/settings/public
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.territory.conquestThreshold: eq 5
+  res.body.privacy.routeTrimM: eq 200
+}
+
+tests {
+  test("never exposes anticheat settings", function() {
+    expect(JSON.stringify(res.body).toLowerCase()).not.to.include("anticheat");
+  });
+}
