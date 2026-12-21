@@ -17,12 +17,18 @@ public sealed class NeighborhoodQueryService(TerrunDbContext db, SystemSettingsR
 
     private static readonly GeometryFactory _geometry = NtsGeometryServices.Instance.CreateGeometryFactory(_wgs84Srid);
 
-    // The game has a handful of neighborhoods, so the box only filters them (no limit like the zones of the map)
-    public async Task<NeighborhoodFeatureCollection> MapAsync(BoundingBox box, CancellationToken cancellationToken)
+    // The game has a handful of neighborhoods, so the box only filters them (no limit like the zones of the map); without a
+    // box come all of them, for the neighborhood picker of P-23 (CTZ-45)
+    public async Task<NeighborhoodFeatureCollection> MapAsync(BoundingBox? box, CancellationToken cancellationToken)
     {
-        var envelope = _geometry.ToGeometry(new Envelope(box.MinLon, box.MaxLon, box.MinLat, box.MaxLat));
-        var neighborhoods = await db.Neighborhoods.AsNoTracking()
-            .Where(n => n.Boundary.Intersects(envelope))
+        var query = db.Neighborhoods.AsNoTracking();
+        if (box is { } area)
+        {
+            var envelope = _geometry.ToGeometry(new Envelope(area.MinLon, area.MaxLon, area.MinLat, area.MaxLat));
+            query = query.Where(n => n.Boundary.Intersects(envelope));
+        }
+
+        var neighborhoods = await query
             .OrderBy(n => n.Name)
             .Select(n => new { n.Id, n.Name, n.Slug, n.Boundary })
             .ToListAsync(cancellationToken);
