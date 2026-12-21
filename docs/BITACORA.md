@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Rangelis — CTZ-28 Colección Bruno y verificación de API en QA
+- Hecho: creada la colección ejecutable en Bruno (`docs/qa/coleccion-api/` con ambientes `QA` y `Local` y carpetas `M13-sistema`, `M1-identidad`, `M2-perfil` y `S6-humo`) y ejecutadas 81 comprobaciones reales contra `https://terrun-api-qa.onrender.com` (13/13 de `scripts/qa/smoke-s6.sh`, M1 identidad con rotación y revocación de familia de refresh tokens, M2 perfil/preferencias, subida real de JPEG a Cloudflare R2 en `CTZ-105`, `MT-02`/`03`/`14`/`15` en vivo, robo de zona `MT-10` con `+40 XP` y alerta `zone_stolen` en bandeja + empate `MT-11`, perfil privado oculto en `/feed`, 6 logros desbloqueados automáticamente y progreso de reto D-47, clubes con rotación de `inviteCode` al expulsar y escape `%`/`_`, barrios con y sin `bbox`, rankings global/barrio/club, `401` en `/api/v1/internal/jobs/run` sin clave y `403` de corredor en `/admin/*`), más 3/3 solo lectura en producción (`CTZ-53`) y verificación 66/66 de `mobile/src/api/schema.d.ts` (`CTZ-19`). Actualizadas a ✅ las 20 historias/ítems de backend completamente verificados en `docs/ESTADO.md` y resumido en `docs/sprints/S6.md`.
+- Evidencia: 81/81 comprobaciones en QA en verde (103/103 sumando `CTZ-38` y `CTZ-48`), 3/3 en producción (solo lectura), 0 defectos abiertos en `docs/qa/02-REGISTRO-DEFECTOS.md`; `docs/qa/04-CASOS/M1-M2-y-verificacion-qa.md` y `docs/qa/coleccion-api/` (rama `docs/CTZ-28-api-collection-and-qa`).
+- Siguiente paso: abrir PR contra `development`; instalar el APK `qa` (build 2) en teléfono Android para verificar las pantallas móviles mergeadas y los códigos reales por correo (`CTZ-14`/`15`), y coordinar con Ashley los caminos felices con cuenta `admin`/`moderator` (`CTZ-77a`, `#217`, `#219`, parámetros y catálogo).
+
 ## 2026-12-21 — Jorge — CTZ-44 pruebas de P-13 en el emulador
 - Hecho:
   - 08/12: la versión anterior al diseño se probó en el emulador Pixel 7 contra QA (cuenta `@jorge.qa.p13`, ver comentarios en #181). Quedaron sin probar `conquered` sin dueño y `owned_by_other`.

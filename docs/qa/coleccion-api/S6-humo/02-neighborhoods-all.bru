@@ -1,0 +1,20 @@
+meta {
+  name: Neighborhoods Without BBox (#239)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{apiUrl}}/neighborhoods
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.features.length: eq 6
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Neighborhoods BBox Distrito Nacional (200, 6 barrios)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{apiUrl}}/neighborhoods?bbox=-70.05,18.40,-69.85,18.55
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.features.length: eq 6
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.features && res.body.features.length > 0) {
+    bru.setEnvVar("neighborhoodId", res.body.features[0].properties.id);
+  }
+}
