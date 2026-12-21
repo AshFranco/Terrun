@@ -1,0 +1,21 @@
+meta {
+  name: Get Me (200)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{apiUrl}}/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.preferences.units: eq metric
+  res.body.preferences.isAutoPauseEnabled: eq true
+}

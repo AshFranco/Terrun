@@ -1,0 +1,36 @@
+meta {
+  name: Put Preferences Full Body (200)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{apiUrl}}/me/preferences
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "units": "metric",
+    "defaultVisibility": "public",
+    "isAutoPauseEnabled": true,
+    "isVoiceCuesEnabled": false,
+    "voiceCueIntervalKm": 1.0,
+    "notifyZoneStolen": true,
+    "notifyKudos": false,
+    "notifyComments": false,
+    "notifyFollowers": false,
+    "notifyChallenges": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.preferences.defaultVisibility: eq public
+  res.body.preferences.isVoiceCuesEnabled: eq false
+}
