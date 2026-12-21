@@ -35,6 +35,17 @@ export const ACTIVITY_PAGE_SIZE = 20;
 /** While an activity is still being processed, P-11 refreshes it at this pace (LLD §4.1). */
 export const ACTIVITY_PROCESSING_POLL_MS = 5000;
 
+/**
+ * P-09 stops polling after this long: if the upload-time processing failed, the activity stays
+ * `pending` until the hourly job runs, and polling that long would be hundreds of requests.
+ */
+export const ACTIVITY_SUMMARY_POLL_LIMIT_MS = 120_000;
+
+/** Successful fetches already made times the poll interval is the time spent polling. */
+export function hasActivityPollingExpired(dataUpdateCount: number, limitMs: number): boolean {
+  return Math.max(0, dataUpdateCount - 1) * ACTIVITY_PROCESSING_POLL_MS >= limitMs;
+}
+
 const ACTIVITY_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Route params can come from a deep link, so only well-formed UUIDs reach the API path. */
@@ -140,7 +151,7 @@ export function useMyActivitiesQuery(filters: ActivityHistoryFilters) {
   });
 }
 
-export function useActivityQuery(id: string | undefined) {
+export function useActivityQuery(id: string | undefined, options?: { pollLimitMs?: number }) {
   const isAuthenticated = useIsAuthenticated();
   const safeId = isValidActivityId(id) ? id : undefined;
 
@@ -150,7 +161,17 @@ export function useActivityQuery(id: string | undefined) {
     enabled: isAuthenticated && safeId !== undefined,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      return status === 'pending' || status === 'processing' ? ACTIVITY_PROCESSING_POLL_MS : false;
+      const isProcessing = status === 'pending' || status === 'processing';
+      if (!isProcessing) {
+        return false;
+      }
+      if (
+        options?.pollLimitMs !== undefined &&
+        hasActivityPollingExpired(query.state.dataUpdateCount, options.pollLimitMs)
+      ) {
+        return false;
+      }
+      return ACTIVITY_PROCESSING_POLL_MS;
     },
   });
 }
