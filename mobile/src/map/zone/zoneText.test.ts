@@ -9,6 +9,7 @@ import {
   zoneMessage,
   zoneProgressText,
   zoneStatusLabel,
+  zoneProgressParts,
   zoneSubtitle,
   zoneTitle,
   zoneTopEmptyText,
@@ -62,6 +63,14 @@ describe('progress and subtitle', () => {
   it('says "De ti" once the runner has visited a cell, and only the count before', () => {
     expect(zoneSubtitle({ myProgress: progress(3) })).toBe('De ti · 3 de 7 celdas');
     expect(zoneSubtitle({ myProgress: progress(0) })).toBe('0 de 7 celdas');
+  });
+
+  it('splits the approved progress text around the count without changing it', () => {
+    const parts = zoneProgressParts({ myProgress: progress(3) });
+    expect(parts).toEqual({ before: '', count: '3', after: ' de 7 celdas' });
+    expect(parts.before + parts.count + parts.after).toBe(
+      zoneProgressText({ myProgress: progress(3) }),
+    );
   });
 });
 

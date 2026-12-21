@@ -104,6 +104,31 @@ export function zoneProgressText(zone: Pick<ZoneDetail, 'myProgress'>): string {
   return t('zone.progress', { visited: zone.myProgress.visitedCells, total: SUB_CELLS_PER_ZONE });
 }
 
+/**
+ * The approved `zone.progress` text split around the visited count, so the P-13 card can show the
+ * number large without changing the text: "3 de 7 celdas" → { before: '', count: '3',
+ * after: ' de 7 celdas' }. Joined, the three parts are exactly `zoneProgressText`.
+ */
+export function zoneProgressParts(zone: Pick<ZoneDetail, 'myProgress'>): {
+  before: string;
+  count: string;
+  after: string;
+} {
+  const marker = '{{visited}}';
+  // `t` keeps a placeholder it gets no value for, so the template still holds the marker.
+  const template = t('zone.progress', { total: SUB_CELLS_PER_ZONE });
+  const at = template.indexOf(marker);
+  const count = String(zone.myProgress.visitedCells);
+  if (at < 0) {
+    return { before: zoneProgressText(zone), count: '', after: '' };
+  }
+  return {
+    before: template.slice(0, at),
+    count,
+    after: template.slice(at + marker.length),
+  };
+}
+
 /** "De ti · 3 de 7 celdas"; with no cell visited yet, only "0 de 7 celdas". */
 export function zoneSubtitle(zone: Pick<ZoneDetail, 'myProgress'>): string {
   const progress = zoneProgressText(zone);

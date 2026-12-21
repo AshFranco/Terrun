@@ -15,7 +15,15 @@ import {
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { useSessionStore } from '@/state';
-import { icon, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import {
+  icon,
+  progressHero,
+  radius,
+  spacing,
+  typography,
+  useTheme,
+  type ColorPalette,
+} from '@/theme';
 
 import { ZoneProgress } from './ZoneProgress';
 import { toSvgPoints } from './zoneGeometry';
@@ -26,25 +34,25 @@ import {
   zoneConquerorsText,
   zoneDrawingDescription,
   zoneMessage,
+  zoneProgressParts,
   zoneSubtitle,
   zoneTitle,
   zoneTopEmptyText,
   zoneTopTitle,
 } from './zoneText';
 
-/** Large 7-cell component at the top of the full-screen phase 1 (design: cell radius 28 or more). */
-const LARGE_CELL_RADIUS = 28;
-/** The dotted outline while loading covers about the same area as the 7 cells. */
-const LOADING_OUTLINE_RADIUS = 3 * LARGE_CELL_RADIUS;
+/** The dotted outline while loading covers about the same area as the 7 cells of the card. */
+const LOADING_OUTLINE_RADIUS = 3 * progressHero.cellRadius;
 const LOADING_DASH = '7 5';
 const BADGE_ICON_SIZE = 16;
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /**
- * P-13 Zone detail (CTZ-44), phase 1 of the high-fidelity design
- * (`docs/producto/wireframes/P-13-alta-fidelidad.md`, D-69): full screen at `zone/[h3]`, without
- * the map and without «Correr aquí» (it waits for CTZ-33). Data: `GET /zones/{h3}`; the top's
+ * P-13 Zone detail (CTZ-44), phase 1 with the v2 composition
+ * (`docs/producto/wireframes/P-13-alta-fidelidad.md`, D-69; v2 pending Diana's approval): full
+ * screen at `zone/[h3]`, without the map and without «Correr aquí» (it waits for CTZ-33). The
+ * progress card leads: 7 cells and the visited count, large. Data: `GET /zones/{h3}`; the top's
  * window comes from `GET /settings/public`.
  */
 export function ZoneDetailScreen(): React.JSX.Element {
@@ -137,39 +145,28 @@ export function ZoneDetailScreen(): React.JSX.Element {
   const zone: ZoneDetail = zoneQuery.data;
   const conquerors = zoneConquerorsText(zone);
   const status = statusIcon(zone, colors);
+  const progressParts = zoneProgressParts(zone);
 
   return (
     <SafeAreaView style={styles.screen}>
       {header}
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.progressCells}>
-          <ZoneProgress
-            subCells={zone.subCells}
-            center={zone.center}
-            cellRadius={LARGE_CELL_RADIUS}
-            accessibilityLabel={zoneDrawingDescription(zone)}
-            testID="zone-progress-cells"
-          />
-        </View>
-
-        <View style={styles.titleBlock}>
-          <View style={styles.titleRow}>
-            <View testID={`zone-status-icon-${status.id}`}>
-              {status.name === 'hexagon' ? (
-                <HexagonIcon color={status.color} />
-              ) : (
-                <Ionicons name={status.name} size={icon.size} color={status.color} />
-              )}
-            </View>
-            <Text
-              style={[styles.title, styles.flexText]}
-              numberOfLines={1}
-              accessibilityRole="header"
-              testID="zone-status-label"
-            >
-              {zoneTitle(zone)}
-            </Text>
+        <View style={styles.titleRow}>
+          <View testID={`zone-status-icon-${status.id}`}>
+            {status.name === 'hexagon' ? (
+              <HexagonIcon color={status.color} />
+            ) : (
+              <Ionicons name={status.name} size={icon.size} color={status.color} />
+            )}
           </View>
+          <Text
+            style={[styles.title, styles.flexText]}
+            numberOfLines={2}
+            accessibilityRole="header"
+            testID="zone-status-label"
+          >
+            {zoneTitle(zone)}
+          </Text>
           {showsConqueredBadge(zone) ? (
             <View style={styles.badge} testID="zone-conquered-badge">
               <Ionicons
@@ -180,9 +177,37 @@ export function ZoneDetailScreen(): React.JSX.Element {
               <Text style={styles.badgeText}>{t('zone.status.conquered')}</Text>
             </View>
           ) : null}
-          <Text style={styles.subtitle} testID="zone-progress">
-            {zoneSubtitle(zone)}
-          </Text>
+        </View>
+
+        <View style={styles.hero} testID="zone-hero">
+          <ZoneProgress
+            subCells={zone.subCells}
+            center={zone.center}
+            cellRadius={progressHero.cellRadius}
+            accessibilityLabel={zoneDrawingDescription(zone)}
+            testID="zone-progress-cells"
+          />
+          <View
+            style={styles.heroText}
+            accessible
+            accessibilityLabel={zoneSubtitle(zone)}
+            testID="zone-progress"
+          >
+            {zone.myProgress.visitedCells > 0 ? (
+              <Text style={styles.caption} testID="zone-progress-owner">
+                {t('zone.owner.you')}
+              </Text>
+            ) : null}
+            {/* Three texts on one baseline, not nested: a nested Text would take the body's
+                line height on Android and clip the 40 pt number. */}
+            <View style={styles.heroCountRow} testID="zone-progress-count">
+              {progressParts.before ? (
+                <Text style={styles.secondary}>{progressParts.before}</Text>
+              ) : null}
+              <Text style={styles.heroNumber}>{progressParts.count}</Text>
+              <Text style={[styles.secondary, styles.flexText]}>{progressParts.after}</Text>
+            </View>
+          </View>
         </View>
 
         <Text style={styles.body} testID="zone-message">
@@ -271,7 +296,8 @@ function HexagonIcon({ color }: { color: string }): React.JSX.Element {
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background.primary },
+    // v2: the screen is the sheet (surface) and its cards sit on the page background.
+    screen: { flex: 1, backgroundColor: colors.background.surface },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -287,20 +313,29 @@ function createStyles(colors: ColorPalette) {
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
     messageCard: { margin: spacing.lg },
     errorBox: { flex: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
-    progressCells: { alignItems: 'center', paddingVertical: spacing.sm },
-    titleBlock: { gap: spacing.xs },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     title: { ...typography.scale.titleLg, color: colors.text.primary },
     flexText: { flex: 1 },
-    subtitle: {
-      ...typography.scale.body,
+    hero: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xl,
+      padding: spacing.lg,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border.subtle,
+      backgroundColor: colors.background.primary,
+    },
+    heroText: { flex: 1, gap: spacing.xs },
+    heroCountRow: { flexDirection: 'row', alignItems: 'baseline' },
+    heroNumber: {
+      ...typography.scale.heroNumber,
       ...typography.tabularNumbers,
-      color: colors.text.secondary,
+      color: colors.text.primary,
     },
     badge: {
       flexDirection: 'row',
       alignItems: 'center',
-      alignSelf: 'flex-start',
       gap: spacing.xs,
       paddingHorizontal: spacing.sm,
       paddingVertical: spacing.xs,
@@ -317,7 +352,9 @@ function createStyles(colors: ColorPalette) {
       padding: spacing.lg,
       gap: spacing.xs,
       borderRadius: radius.card,
-      backgroundColor: colors.background.surface,
+      borderWidth: 1,
+      borderColor: colors.border.subtle,
+      backgroundColor: colors.background.primary,
     },
     topTitle: { ...typography.scale.caption, color: colors.text.secondary },
     topRow: {

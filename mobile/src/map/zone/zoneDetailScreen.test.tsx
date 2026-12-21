@@ -149,11 +149,16 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     queryClient.clear();
   });
 
-  it('shows the 7 cells, title, subtitle, message and top of a zone in progress', async () => {
+  it('shows the title, the progress card, message and top of a zone in progress', async () => {
     installFakeServer(makeServer());
     await openZone();
 
-    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('De ti · 3 de 7 celdas');
+    // v2 card: "De ti", the count large and the rest of the approved `zone.progress` text.
+    const progress = await screen.findByTestId('zone-progress');
+    expect(progress.props.accessibilityLabel).toBe('De ti · 3 de 7 celdas');
+    expect(screen.getByTestId('zone-progress-owner')).toHaveTextContent('De ti');
+    expect(screen.getByTestId('zone-progress-count')).toHaveTextContent('3 de 7 celdas');
+    expect(screen.getByTestId('zone-hero')).toBeTruthy();
     expect(screen.getByTestId('zone-status-label')).toHaveTextContent('En progreso');
     expect(screen.getByTestId('zone-status-icon-in_progress')).toBeTruthy();
     expect(screen.getByTestId('zone-message')).toHaveTextContent(
@@ -184,7 +189,10 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     );
     await openZone();
 
-    expect(await screen.findByTestId('zone-progress')).toHaveTextContent(/^0 de 7 celdas$/);
+    const progress = await screen.findByTestId('zone-progress');
+    expect(progress.props.accessibilityLabel).toBe('0 de 7 celdas');
+    expect(screen.getByTestId('zone-progress-count')).toHaveTextContent(/^0 de 7 celdas$/);
+    expect(screen.queryByTestId('zone-progress-owner')).toBeNull();
     expect(screen.getByTestId('zone-status-label')).toHaveTextContent('Zona libre');
     expect(screen.getByTestId('zone-status-icon-free')).toBeTruthy();
     expect(screen.getByTestId('zone-message')).toHaveTextContent(
@@ -337,7 +345,9 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     server.zoneStatus = 200;
     fireEvent.press(screen.getByTestId('zone-retry-button'));
 
-    expect(await screen.findByTestId('zone-progress')).toHaveTextContent('De ti · 3 de 7 celdas');
+    expect((await screen.findByTestId('zone-progress')).props.accessibilityLabel).toBe(
+      'De ti · 3 de 7 celdas',
+    );
   });
 
   it('still works when the public settings fail, with a title without a number', async () => {
