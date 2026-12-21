@@ -64,6 +64,10 @@ Formato:
 - Evidencia: `GoogleIdTokenVerifierTests` 15/15 en 10 corridas consecutivas, `dotnet build -c Release` y `dotnet format whitespace` en verde.
 - Siguiente paso: PR a `development`.
 
+## 2026-12-21 — Ashley — LLD v1.47: ruta de `/internal/jobs/run`
+- Hecho: la tabla de §3.2 decía «Fuera de `/api/v1`», pero la ruta real es `/api/v1/internal/jobs/run` (`ApiConventions.RoutePrefix`), como ya decía §6. Corregida; el endpoint sigue fuera de Swagger (`IgnoreApi`). Lo detectó Rangelis con la colección de Bruno (CTZ-28).
+- Evidencia: `docs/02-LLD.md` v1.47, `backend/src/Terrun.Api/Jobs/JobsController.cs`.
+
 ## 2026-12-21 — Ashley — CTZ-56 Google Sign-In: Google Cloud y QA
 - Hecho: proyecto **Terrun** en Google Cloud con la cuenta `terrun@`; pantalla de consentimiento para usuarios externos, en modo de prueba, sin logotipo ni enlaces (con logotipo Google pide verificación, y los enlaces exigen un dominio autorizado: se completan cuando la política esté en `terrun-info.com`). Clientes de OAuth web y Android (`com.terrun.app` + SHA-1 del keystore «Default» de EAS). `Google__ClientIds` con los dos IDs en Render QA: `POST /auth/google` con un token falso pasó de 503 a `401 INVALID_TOKEN`. Producción sin configurar. Los JSON descargados de Google se borraron; el secreto del cliente web no se usa.
 - Problema: #243 usa `expo-auth-session`, que en Android vuelve con un esquema propio (`com.terrun.app:/oauthredirect`). Google ya no lo admite (*«Custom URI schemes are no longer supported on Android»*, guía de OAuth para apps nativas). Las pruebas no lo detectan porque simulan a Google. Ashley retiró su aprobación y pidió `@react-native-google-signin/google-signin` con `webClientId` = ID web.
