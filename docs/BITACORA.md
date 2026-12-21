@@ -41,7 +41,7 @@ Formato:
 - Siguiente paso: PR a `development`; Jorge arma el selector con `GET /neighborhoods`.
 
 ## 2026-12-20 — Rowlis — CTZ-56 (2/2) Google Sign-In y consentimientos en P-03
-- Hecho: cliente `loginWithGoogle` / `useGoogleLoginMutation` (`POST /api/v1/auth/google`), módulo `mobile/src/auth/googleSignIn.ts` + `GoogleSignInSection.tsx` y botón «Continuar con Google» en `P-03` (`mobile/app/(auth)/login.tsx`, visible solo cuando los Client IDs públicos están configurados por variable de entorno). Ante el primer registro (`428 CONSENT_REQUIRED`), mantiene el `idToken` únicamente en memoria y muestra las dos casillas separadas de Ley 172-13 (`LegalConsentCheckbox`) antes de completar el alta. Cero `fontWeight` (`D-67`) y mensajes de error saneados.
+- Hecho: cliente `loginWithGoogle` / `useGoogleLoginMutation` (`POST /api/v1/auth/google`), módulo `mobile/src/auth/googleSignIn.ts` + `GoogleSignInSection.tsx` y botón «Continuar con Google» en `P-03` (`mobile/app/(auth)/login.tsx`, visible solo cuando los Client IDs públicos están configurados por variable de entorno). Ante el primer registro (`400 CONSENT_REQUIRED`), mantiene el `idToken` únicamente en memoria y muestra las dos casillas separadas de Ley 172-13 (`LegalConsentCheckbox`) antes de completar el alta. Cero `fontWeight` (`D-67`) y mensajes de error saneados.
 - Evidencia: `googleSignIn.test.tsx` y `authScreens.test.tsx` en verde, `format:check`, `typecheck` y `lint` sin errores (`Closes #66`).
 - Decisiones: aplica D-82 (PR 1/2 #242).
 - Siguiente paso: revisión de Ashley y Diana (textos); configurar `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` en EAS y `Google__ClientIds` en Render cuando se active Google Sign-In.

@@ -216,7 +216,7 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
     expect(sessionStore.getState().status).toBe('authenticated');
   });
 
-  it('shows Law 172-13 unchecked consents on 428 CONSENT_REQUIRED and completes first-time Google signup', async () => {
+  it('shows Law 172-13 unchecked consents on 400 CONSENT_REQUIRED and completes first-time Google signup', async () => {
     process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = 'android-client-id';
     process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'ios-client-id';
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-client-id';
@@ -231,7 +231,7 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
 
     const postSpy = jest
       .spyOn(apiModule.apiClient, 'post')
-      .mockRejectedValueOnce(new ApiError({ status: 428, code: 'CONSENT_REQUIRED' }))
+      .mockRejectedValueOnce(new ApiError({ status: 400, code: 'CONSENT_REQUIRED' }))
       .mockResolvedValueOnce(GOOGLE_SESSION);
 
     renderLoginScreen();
