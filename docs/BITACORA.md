@@ -48,6 +48,11 @@ Formato:
 - Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
 - Siguiente paso: revisión final de Ashley y fusión conjunta de #203 y #204 a `development` para habilitar `scope=club` en `/leaderboards` y desbloquear `CTZ-71` (Jorge).
 
+## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
+- Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
+- Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
+- Siguiente paso: PR 2/2 con la pantalla `P-34` (`mobile/app/neighborhood/[id].tsx`).
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
@@ -250,6 +255,17 @@ Formato:
 - Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
 - Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
 - Siguiente paso: la verificación de QA de lo liberado (Rangelis y Jaime, D-60); los arreglos #192 y #193 van en la próxima liberación.
+
+## 2026-12-14 — Jorge — CTZ-33 Agregar `expo-sqlite`
+
+- Hecho: `expo-sqlite ~16.0.10` en `mobile/package.json`, en un PR de archivos compartidos aparte. No se agregó su plugin a `app.json`: sin opciones no cambia nada y chocaría con #182.
+- Evidencia:
+  - `npx expo-doctor`: 18/18 comprobaciones sin problemas;
+  - `typecheck` y `lint` sin errores; `npx jest` en verde;
+  - prueba de humo en Expo Go (emulador Android, código temporal que no está en el PR): abre la base, escribe y lee una fila, y el diario queda en modo WAL.
+- Decisiones: D-68 (propuesta; pendiente de revisión de Ashley; número asignado por Ashley).
+- Siguiente paso: después del merge, el almacenamiento de puntos y la recuperación de la sesión en `feat/CTZ-33-tracker`.
+
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
