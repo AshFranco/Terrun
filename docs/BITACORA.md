@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-21 — Jorge — CTZ-44 P-13 v2 aprobada por Diana
+- Hecho: aplicadas las respuestas explícitas de Diana del 21/12 en #181 (https://github.com/AshFranco/Terrun/pull/181#issuecomment-7901285111). Son tres: «Llevas» en lugar de «De ti» (`zone.owner.you`); `zone.state.minePointsOnly` = «La dominas con {{points}} puntos.»; y «Volver» en neutro, con la prop nueva `tone` de `Button` (por omisión `accent`, sin cambios en el resto de pantallas). La insignia «Conquistada» en zonas de otra persona queda como está, como pidió. D-69 pasa a «v2 aprobada por Diana» y registra el 40 pt de `heroNumber` y el radio de casilla 17 del hero como excepción a la escala del manual. `P-13-alta-fidelidad.md` queda con la v2 como vigente.
+- Evidencia: commits fb94271 (código), 25d794c (D-69) y ea460c0 (diseño) en `feat/CTZ-44-zone-detail`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 38 suites, 264/264 (nueva prueba: «Volver» no es cian).
+- Decisiones: D-69 actualizada (v2 aprobada).
+- Siguiente paso: #181 sigue en borrador hasta que Jorge diga. Queda pendiente lo que Diana no respondió: `zone.subtitle` («{{owner}} · {{progress}}», que el lector de pantalla lee como «Llevas · 3 de 7 celdas»). Los SVG y PNG v2 todavía dicen «De ti». `auth.subtitle` no se toca en esta tarea.
+
 ## 2026-12-20 — Jorge — CTZ-44 P-13 v2 (composición del progreso)
 - Hecho: sobre la fase 1 ya subida en #181, la pantalla `zone/[h3]` pasa a la composición v2. El título en `titleLg` lleva su icono y la píldora «Conquistada» a la derecha. La tarjeta de progreso tiene las 7 celdas a radio 17 y, al lado, «De ti», el número en Saira 800 a 40 pt y «de 7 celdas». Debajo quedan el mensaje, los conquistadores y el top. Las tarjetas van en `background.primary` con borde sobre la pantalla en `surface`. Mismos textos (ninguna clave de `es.json` cambia): el número sale de `zone.progress` partida en `{{visited}}` (`zoneProgressParts`). Tokens nuevos: `typography.scale.heroNumber` y `progressHero.cellRadius`. Dibujos v2 en `docs/producto/wireframes/` y los de la v1 renombrados con `-v1`.
 - Evidencia: commits e38e1af (tokens), 4a73c49 (pantalla y pruebas), 92604fe (wireframes y D-69), sin push. tsc 0, eslint 0, Jest 38 suites, 263/263.
