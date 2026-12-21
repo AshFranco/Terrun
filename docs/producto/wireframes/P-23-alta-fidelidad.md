@@ -33,7 +33,7 @@ Regla: la barra fija solo aparece si `me` no está entre los `items`.
 - **Un solo cian por pantalla (manual p. 16).** La selección (segmento y chip) va en neutro: relleno `text.primary` con texto `background`. El cian queda solo para tu fila, la barra «Tu puesto» o el botón principal («Reintentar»); nunca coinciden dos.
 - El rango no depende del color: forma (hexágono para 1.º–3.º) + número. El 1.º va relleno en neutro (`text.primary`), 2.º y 3.º con contorno.
 - Rango de fechas con raya y sin año: «14–20 dic», «1–31 dic» (si cruza de mes: «28 dic–3 ene»).
-- Formato: el de es-DO, que es el que ya usa la app: punto decimal y coma para miles (`new Intl.NumberFormat('es-DO')` da «412.8» y «12,500»). La distancia usa el formateador común de la app (`formatDistanceKm`, dos decimales: «412.80 km»); XP y zonas llevan coma de miles («12,500 XP»). `distance_m` llega en metros. (Corrección del 20/12: una versión anterior de este documento decía coma decimal, que es es-ES, no es-DO.)
+- Formato: el de es-DO, que es el que ya usa la app: punto decimal y coma para miles (`new Intl.NumberFormat('es-DO')` da «412.8» y «12,500»). La distancia lleva un decimal en toda la app («412.8 km», decisión de Diana del 21/12) y sale del formateador común (`formatDistanceKm`), que pasa a un decimal en un PR aparte contra `development`; XP y zonas llevan coma de miles («12,500 XP»). `distance_m` llega en metros. (Corrección del 20/12: una versión anterior de este documento decía coma decimal, que es es-ES, no es-DO.)
 
 ## Tokens (todos existentes)
 | Uso | Token |
