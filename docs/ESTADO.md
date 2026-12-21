@@ -79,7 +79,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Rangelis — QA
 - 🔄 **CTZ-28** Casos de M1/M2 y colección de API contra QA (`docs/qa/coleccion-api/` y `docs/qa/04-CASOS/M1-M2-y-verificacion-qa.md`, rama `docs/CTZ-28-api-collection-and-qa`): **81/81** comprobaciones de API en QA en verde (**103** sumando `CTZ-38` y `CTZ-48`) + **3/3** solo lectura en producción (`CTZ-53`), **0 defectos**, **20 ítems de backend marcados ✅** (`CTZ-13`, `16`, `17`, `19`, `30`, `31a`, `31b`, `32`, `41`, `42`, `50`, `51`, `53`, `61`, `69`, `70`, `94`, `105`, `106`, `#239`, `#253`). *Pendiente en un segundo PR: pantallas móviles con el APK `qa` (CTZ-63), códigos reales de correo (CTZ-14/15) y caminos felices `admin` con Ashley.*
 - ⬜ **CTZ-38** (S2) Pruebas de API de actividades y **CTZ-48** (S3) casos MT del motor a mano (`docs/qa/04-CASOS/`).
-- ⬜ **CTZ-59** (S4, P0) Regresión completa del P0 cuando haya instalador. ⬜ **CTZ-11** Plan de pruebas v1.
+- ⬜ **CTZ-59** (S4, P0) Regresión completa del P0 cuando haya instalador. 🔄 **CTZ-11** Plan de pruebas v1 (`docs/qa/01-PLAN-PRUEBAS.md` redactado en rama `docs/CTZ-11-test-plan`, listo para PR y revisión de Ashley y Diana).
 - ✅ Prueba de 1 hora de CTZ-20 (13/12), que cerró la historia.
 
 ### Jaime — QA

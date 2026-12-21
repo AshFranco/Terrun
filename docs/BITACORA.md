@@ -19,6 +19,11 @@ Formato:
 - Evidencia: 81/81 comprobaciones en QA en verde (103/103 sumando `CTZ-38` y `CTZ-48`), 3/3 en producción (solo lectura), 0 defectos abiertos en `docs/qa/02-REGISTRO-DEFECTOS.md`; `docs/qa/04-CASOS/M1-M2-y-verificacion-qa.md` y `docs/qa/coleccion-api/` (rama `docs/CTZ-28-api-collection-and-qa`).
 - Siguiente paso: abrir PR contra `development`; instalar el APK `qa` (build 2) en teléfono Android para verificar las pantallas móviles mergeadas y los códigos reales por correo (`CTZ-14`/`15`), y coordinar con Ashley los caminos felices con cuenta `admin`/`moderator` (`CTZ-77a`, `#217`, `#219`, parámetros y catálogo).
 
+## 2026-12-21 — Rangelis — CTZ-11 Plan de pruebas v1
+- Hecho: completadas las 10 secciones de `docs/qa/01-PLAN-PRUEBAS.md` alineadas con el HLD v2.0 (§3.1 y §3.4), el HLD v1.2 (Anexo B), el LLD (§2.3, §3, §7 y §9), `docs/06-PRODUCCION.md` y las decisiones vigentes (incluyendo D-27, D-29, D-49, D-60, D-63, D-70 a D-73 y D-76 a D-78). Cubre alcance P0/P1 por módulo (M1–M13), exclusiones P2 e iOS (D-63), niveles de prueba, ambientes y reglas de datos descartables/sintéticos, criterios de entrada y salida por sprint, severidades y ciclo de defectos, tabla completa de casos obligatorios `MT-01` a `MT-21`, matriz de verificación de `RNF-01` a `RNF-12`, calendario hasta la entrega del 20/01/2027 y lista de entregables.
+- Evidencia: `docs/qa/01-PLAN-PRUEBAS.md` (rama `docs/CTZ-11-test-plan`); revisión de completitud ejecutada con `scripts/revision_completitud.py CTZ-11`.
+- Siguiente paso: abrir PR contra `development` para revisión de Ashley y Diana (criterio de aceptación de `CTZ-11`).
+
 ## 2026-12-21 — Jorge — CTZ-44 pruebas de P-13 en el emulador
 - Hecho:
   - 08/12: la versión anterior al diseño se probó en el emulador Pixel 7 contra QA (cuenta `@jorge.qa.p13`, ver comentarios en #181). Quedaron sin probar `conquered` sin dueño y `owned_by_other`.
