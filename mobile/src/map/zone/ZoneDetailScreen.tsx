@@ -72,7 +72,14 @@ export function ZoneDetailScreen(): React.JSX.Element {
 
   const header = (
     <View style={styles.header}>
-      <Button label={t('zone.back')} variant="ghost" onPress={goBack} testID="zone-back-button" />
+      {/* «Volver» in neutral: the only cyan of P-13 is the main button (Diana, 21/12 in #181). */}
+      <Button
+        label={t('zone.back')}
+        variant="ghost"
+        tone="neutral"
+        onPress={goBack}
+        testID="zone-back-button"
+      />
       <Text style={styles.headerTitle} accessibilityRole="header">
         {t('zone.title')}
       </Text>

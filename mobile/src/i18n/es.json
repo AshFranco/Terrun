@@ -624,7 +624,7 @@
     "freeHint": "Recorre {{threshold}} de sus {{total}} celdas para conquistarla.",
     "conqueredOn": "La conquistaste el {{date}}.",
     "owner": {
-      "you": "De ti"
+      "you": "Llevas"
     },
     "subtitle": "{{owner}} · {{progress}}",
     "status": {
@@ -638,7 +638,7 @@
       "noOwner": "Nadie domina esta zona todavía.",
       "conqueredNoOwner": "Nadie la domina. Recórrela otra vez para dominarla.",
       "mine": "La dominas con {{points}} puntos. Tus puntos más antiguos vencen el {{date}}.",
-      "minePointsOnly": "Tienes {{points}} puntos.",
+      "minePointsOnly": "La dominas con {{points}} puntos.",
       "other": "@{{handle}} la domina con {{points}} puntos. Suma más para dominarla tú."
     },
     "conquerors": "{{count}} personas la han conquistado.",

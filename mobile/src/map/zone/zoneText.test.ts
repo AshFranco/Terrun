@@ -60,8 +60,8 @@ describe('progress and subtitle', () => {
     expect(zoneProgressText({ myProgress: progress(3) })).toBe('3 de 7 celdas');
   });
 
-  it('says "De ti" once the runner has visited a cell, and only the count before', () => {
-    expect(zoneSubtitle({ myProgress: progress(3) })).toBe('De ti · 3 de 7 celdas');
+  it('says "Llevas" once the runner has visited a cell, and only the count before', () => {
+    expect(zoneSubtitle({ myProgress: progress(3) })).toBe('Llevas · 3 de 7 celdas');
     expect(zoneSubtitle({ myProgress: progress(0) })).toBe('0 de 7 celdas');
   });
 
@@ -189,7 +189,7 @@ describe('message by state', () => {
     expect(zoneMessage({ ...owned, pointsExpireOn: '2026-12-19' })).toBe(
       'La dominas con 42 puntos. Tus puntos más antiguos vencen el 19 dic 2026.',
     );
-    expect(zoneMessage(owned)).toBe('Tienes 42 puntos.');
+    expect(zoneMessage(owned)).toBe('La dominas con 42 puntos.');
   });
 
   it('owned by another runner: who, and the cells left when the runner has not conquered it', () => {

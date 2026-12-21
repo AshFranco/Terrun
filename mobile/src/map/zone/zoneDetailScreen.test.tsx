@@ -6,6 +6,7 @@ import { Text } from 'react-native';
 
 import { queryClient, type PublicSettings, type ZoneDetail } from '@/api';
 import { sessionStore, type AuthResponse } from '@/state';
+import { colorPalettes } from '@/theme';
 
 import AuthLayout from '../../../app/(auth)/_layout';
 import RootLayout from '../../../app/_layout';
@@ -153,10 +154,10 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     installFakeServer(makeServer());
     await openZone();
 
-    // v2 card: "De ti", the count large and the rest of the approved `zone.progress` text.
+    // v2 card: "Llevas", the count large and the rest of the approved `zone.progress` text.
     const progress = await screen.findByTestId('zone-progress');
-    expect(progress.props.accessibilityLabel).toBe('De ti · 3 de 7 celdas');
-    expect(screen.getByTestId('zone-progress-owner')).toHaveTextContent('De ti');
+    expect(progress.props.accessibilityLabel).toBe('Llevas · 3 de 7 celdas');
+    expect(screen.getByTestId('zone-progress-owner')).toHaveTextContent('Llevas');
     expect(screen.getByTestId('zone-progress-count')).toHaveTextContent('3 de 7 celdas');
     expect(screen.getByTestId('zone-hero')).toBeTruthy();
     expect(screen.getByTestId('zone-status-label')).toHaveTextContent('En progreso');
@@ -289,6 +290,19 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     expect(screen.queryByTestId('zone-conquered-badge')).toBeNull();
   });
 
+  it('keeps «Volver» neutral: the only cyan of P-13 is the main button', async () => {
+    installFakeServer(makeServer());
+    await openZone();
+    await screen.findByTestId('zone-status-label');
+
+    const style = [screen.getByText('Volver').props.style].flat(Infinity);
+    const color = Object.assign({}, ...style).color;
+    const textPrimaries = Object.values(colorPalettes).map((palette) => palette.text.primary);
+    const cyans = Object.values(colorPalettes).map((palette) => palette.brand.primary);
+    expect(textPrimaries).toContain(color);
+    expect(cyans).not.toContain(color);
+  });
+
   it('marks the current runner in the top with "(tú)", not only by color', async () => {
     installFakeServer(makeServer());
     await openZone();
@@ -346,7 +360,7 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     fireEvent.press(screen.getByTestId('zone-retry-button'));
 
     expect((await screen.findByTestId('zone-progress')).props.accessibilityLabel).toBe(
-      'De ti · 3 de 7 celdas',
+      'Llevas · 3 de 7 celdas',
     );
   });
 

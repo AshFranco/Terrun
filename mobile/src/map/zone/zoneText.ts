@@ -129,7 +129,7 @@ export function zoneProgressParts(zone: Pick<ZoneDetail, 'myProgress'>): {
   };
 }
 
-/** "De ti · 3 de 7 celdas"; with no cell visited yet, only "0 de 7 celdas". */
+/** "Llevas · 3 de 7 celdas"; with no cell visited yet, only "0 de 7 celdas". */
 export function zoneSubtitle(zone: Pick<ZoneDetail, 'myProgress'>): string {
   const progress = zoneProgressText(zone);
   return zone.myProgress.visitedCells === 0
