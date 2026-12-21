@@ -14,6 +14,39 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
+- Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
+- Evidencia: `LeaderboardTests` 15/15.
+- Siguiente paso: PR a `development`.
+
+## 2026-12-21 — Ashley — Revisión y fusión de PR del equipo
+- Hecho: aprobados y mergeados CTZ-69 clubes (#203 y #204; la entrada de clubes del LLD pasó a v1.45 porque development ya usaba la v1.44) y la capa de barrios de la app (#235, CTZ-95 1/2). Revisión de #234 (#211): la descarga directa del JWKS con espera de 5 minutos está bien; se pidió que las llaves descargadas directamente no se acepten para siempre. #237 alineado con `development`. `/neighborhoods` sin `bbox` y `/leaderboards?scope=neighborhood` probados en QA con una cuenta descartable. Rowlis agregado al buzón `soporte@` (miembro externo).
+- Evidencia: suite del backend 595/595 con #204 sobre `development`; los 4 checks en verde en #204, #235 y #237. La primera fusión de #203 la bloqueó la protección de `development` (rama atrasada) y su rama se borró antes de confirmar la fusión: se restauró desde el commit, se reabrió y quedó mergeada con #204.
+- Siguiente paso: alcance `club` en `/leaderboards`; revisar #236 (P-34) y #237; weekly del 23.
+
+
+## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
+- Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
+- Evidencia: PR de esta rama.
+- Decisiones: D-79 (de Diana).
+- Siguiente paso: weekly del 23: decidir si se publica en Google Play (D-80 reservado) y, si es sí, `DELETE /me` con su botón y su enlace web.
+
+## 2026-12-20 — Ashley — `bbox` opcional en `/neighborhoods` (CTZ-45)
+- Hecho: a pedido de Jorge (comentario en #232), `GET /neighborhoods` sin `bbox` devuelve todos los barrios, para el selector de barrio de P-23; con `bbox` sigue igual. Antes el OpenAPI lo marcaba opcional pero la API respondía `400`. LLD v1.44 y tipos de la app regenerados.
+- Evidencia: `NeighborhoodTests` 10/10 (nueva `Map_WithoutBbox_ReturnsEveryNeighborhood`).
+- Siguiente paso: PR a `development`; Jorge arma el selector con `GET /neighborhoods`.
+
+## 2026-12-19 — Rowlis — CTZ-69 Ajustes de revisión en clubes (rotación de invite_code y LLD v1.45)
+- Hecho: resueltos en `feat/CTZ-69-clubs-endpoints` (#204, sobre la migración `AddClubsTables` ya regenerada por Ashley en #203) los puntos de la revisión: (1) `RemoveMemberAsync` rota `club.invite_code` para que un miembro expulsado no pueda volver a entrar con el código que había visto; (2) `SearchAsync` escapa `\`, `%` y `_` en `ILike`; (3) `UpdateMemberAsync` rechaza asignar rol `admin` a una solicitud `pending` (`400 VALIDATION_ERROR` en `errors.role`); (4) `docs/02-LLD.md` actualizado a `v1.45` (`club.invite_code` en §2.3, `POST /clubs/join` en §3.2 con 121 operaciones, trazabilidad en §9 y nota en `zone_ownership.owner_club_id` diferido a `CTZ-100` en P2).
+- Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
+- Siguiente paso: revisión final de Ashley y fusión conjunta de #203 y #204 a `development` para habilitar `scope=club` en `/leaderboards` y desbloquear `CTZ-71` (Jorge).
+
+## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
+- Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
+- Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
+- Siguiente paso: PR 2/2 con la pantalla `P-34` (`mobile/app/neighborhood/[id].tsx`).
+
+
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
 - Evidencia: los 7 PR con `autoria`, `integridad`, `backend` y `mobile` en verde antes de fusionar.
@@ -168,6 +201,12 @@ Formato:
 - Responsables: CTZ-34 pasa a Rowlis y CTZ-46 queda solo en Rowlis (reparto del P0 aprobado por Ashley el 16/12).
 - Siguiente paso: Ashley corrige el LLD (§3.2 y §5.2) por D-64; Rowlis hace el PR de D-65. P-30 y `PUT /me/preferences` siguen en CTZ-78 (#199, #200).
 
+## 2026-12-15 — Rowlis — CTZ-69 M7 Backend de clubes básicos (modelo, endpoints y territorio del club)
+- Hecho: implementado el módulo `M7` de clubes básicos en 2 PRs apilados: (1/2, PR #203) entidades `Club`/`ClubMember` y enums `ClubPrivacy`/`ClubRole`/`ClubMemberStatus` (`Terrun.Domain/Clubs`), configuración EF Core (`ClubsConfiguration.cs`, índices únicos `uk_club_slug`/`uk_club_invite_code`, `ck_club_member_count`) y migración `AddClubsTables`; (2/2) `ClubsController`, `ClubService`, `ClubContracts`, `ClubValidators` y `ClubsModule` (`GET /clubs`, `GET /me/clubs`, `POST /clubs`, `GET/PATCH/DELETE /clubs/{id}`, `POST /clubs/join` por código, `POST /clubs/{id}/members`, `DELETE /clubs/{id}/members/me`, `GET /clubs/{id}/members`, `PATCH/DELETE /clubs/{id}/members/{userId}` y `GET /clubs/{id}/territory` GeoJSON con zonas dominadas de miembros activos), bloqueo transaccional `FOR UPDATE` para garantizar al menos un admin activo por club (`422 BUSINESS_RULE_VIOLATION`), ocultamiento de `inviteCode` a no miembros y de solicitudes `pending` a no admins, y tipos regenerados en `mobile/src/api/schema.d.ts`.
+- Evidencia: PR #203 y PR 2/2 (cierra issue #73); build `Release` sin advertencias, `OpenApiTests`/`OpenApiErrorResponsesTests`, `Terrun.Engine.Tests`, suite `ClubsTests` (creación, búsqueda, unión por código, ocultamiento de `inviteCode`, invariante de último admin, permisos `403`, aprobación de solicitudes y suma/GeoJSON de zonas dominadas del club) y `npm run typecheck` en `mobile/`.
+- Siguiente paso: revisión de Ashley sobre #203 y PR 2/2; desbloquea `CTZ-71` (Jorge), `CTZ-73` (Diana) y `CTZ-100`.
+
+
 ## 2026-12-15 — Rowlis — CTZ-72 Pantallas P-24 logros y racha y P-25/P-26 retos deportivos
 - Hecho: implementada `CTZ-72` dividida en 3 PRs pequeños siguiendo `CONTRIBUTING.md`: (1/3, PR #196) cliente API tipado y hooks en `mobile/src/api/achievements.ts` y `mobile/src/api/challenges.ts` con validación estricta de UUID, consultas condicionadas a sesión y actualización/invalidación de caché; (2/3, PR #197) pantalla `P-24` (`mobile/app/achievements.tsx`) reutilizando `XpProgressBar`, tarjeta de racha semanal desde `/me`, filtros por categoría y barras de progreso accesibles; (3/3) pantallas `P-25` (`mobile/app/challenges.tsx`) con pestañas `active`/`upcoming`/`finished` y `P-26` (`mobile/app/challenge/[id].tsx`) con progreso, inscripción/abandono (`POST`/`DELETE /enrollment`), clasificación (`/standings`) y validación estricta de UUID en enlaces profundos, accesibles desde `P-15` (`mobile/app/(tabs)/profile.tsx`), sin usos de `fontWeight` (compatible con #190).
 - Evidencia: PRs #196, #197 y PR 3/3 (cierra issue #85); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (29 suites, 185 pruebas) incluyendo `gamification.test.tsx`, `achievementsScreen.test.tsx` y `challengesScreens.test.tsx` con router real (`renderRouter`: redirección sin sesión con cero llamadas, rechazo sin red de IDs malformados / *path traversal*, inscripción y abandono, errores `422` saneados y purga de caché al cerrar sesión).
@@ -216,6 +255,17 @@ Formato:
 - Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
 - Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
 - Siguiente paso: la verificación de QA de lo liberado (Rangelis y Jaime, D-60); los arreglos #192 y #193 van en la próxima liberación.
+
+## 2026-12-14 — Jorge — CTZ-33 Agregar `expo-sqlite`
+
+- Hecho: `expo-sqlite ~16.0.10` en `mobile/package.json`, en un PR de archivos compartidos aparte. No se agregó su plugin a `app.json`: sin opciones no cambia nada y chocaría con #182.
+- Evidencia:
+  - `npx expo-doctor`: 18/18 comprobaciones sin problemas;
+  - `typecheck` y `lint` sin errores; `npx jest` en verde;
+  - prueba de humo en Expo Go (emulador Android, código temporal que no está en el PR): abre la base, escribe y lee una fila, y el diario queda en modo WAL.
+- Decisiones: D-68 (propuesta; pendiente de revisión de Ashley; número asignado por Ashley).
+- Siguiente paso: después del merge, el almacenamiento de puntos y la recuperación de la sesión en `feat/CTZ-33-tracker`.
+
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
