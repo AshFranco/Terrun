@@ -52,18 +52,18 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 ### Jorge — Front, experiencia de usuario y núcleo técnico
 - 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *`expo-sqlite` y D-68 mergeados (PR #191, 21/12). Estados, pausa, auto-pausa, métricas en vivo, recuperación y boceto de P-08 en el PR #247 (borrador, 21/12). Faltan guardar los puntos en SQLite, la tarea de GPS en segundo plano con notificación, que la app lea la auto-pausa de `/settings/public` (el backend ya la publica desde el PR #193) y la pantalla P-08 completa. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.*
 - ⬜ **CTZ-21** Mapa base MapLibre y **CTZ-43** (S3) capa de hexágonos en P-07 (`/zones?bbox=` listo).
-- 👀 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla está en revisión (PR #181), alineado con `development` el 21/12; Diana aprobó la v2 el 21/12 (decisión de diseño D-69). #185 (CTZ-65 de Rowlis) espera a #181.*
-- 🔄 **CTZ-45** (S6, P1) P-23 rankings: v1 en el borrador #240 y v2 en el borrador #246, montado sobre #240 (D-81: entra solo si se fusiona antes del 28/12). Orden de fusión: #181 → #240 → #246.
+- 👀 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla se mergeó el 21/12 (PR #181), esperando QA; Diana aprobó la v2 el 21/12 (decisión de diseño D-69).*
+- 🔄 **CTZ-45** (S6, P1) P-23 rankings: v1 mergeada el 21/12 (#240); v2 en el borrador #246, ya contra `development` (D-81: entra solo si se fusiona antes de que QA llegue a Rankings el lunes 28/12).
 - ⬜ Registrar **D-83** en `DECISIONES.md` y la corrección en `docs/producto/marca/FE-DE-ERRATAS.md`, en un PR nuevo (#249 ya está mergeado).
 - ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62).
-- 👀 **CTZ-45** (S6, P1) P-23 rankings (`RF-27`), en revisión (PR #240). D-81 aprobada por Diana el 21/12. *Pantalla, API de rankings y lista de barrios (`/neighborhoods` sin bbox), con los 5 cambios de la revisión de Diana. La fila «Rankings» de P-15 (la entrada a la pantalla) la hace Rowlis en un PR aparte tras fusionar #240.*
+- 👀 **CTZ-45** (S6, P1) P-23 rankings (`RF-27`), v1 mergeada el 21/12 (PR #240), esperando QA el 28/12. D-81 aprobada por Diana el 21/12. *Pantalla, API de rankings y lista de barrios (`/neighborhoods` sin bbox), con los 5 cambios de la revisión de Diana. La fila «Rankings» de P-15 (la entrada a la pantalla) la hace Rowlis en un PR aparte tras fusionar #240.*
 - ⬜ **CTZ-09** MapLibre en la app (con Rowlis); `expo-location` y `TaskManager` ya entraron con CTZ-20.
 - ⬜ Pendientes del front: enchufar el mapa de la ruta en P-11 (hueco `activity-route-map-slot` de CTZ-35), la voz por kilómetro de **CTZ-78** (`RF-15`, issue #75), **CTZ-55** token push en P-06, **CTZ-64** push en la app y **CTZ-71** pantallas de clubes (espera CTZ-69).
 - 👀 **CTZ-10** Sistema de diseño (D-52): tokens y componentes (PR #160) y fuente Saira (PR #190, D-67) mergeados.
 - ✅ **CTZ-20** GPS en segundo plano en Android: cumple RNF-02 (D-61), 65 min sin errores en un Samsung Galaxy A14 5G. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 
 ### Rowlis — Front y apoyo puntual en Backend
-- 🔄 **CTZ-46** (S3, P0) P-06 permisos y onboarding (PR #206). *Diana pidió el 21/12 los puntos 2 a 5 de texto («grabar el recorrido», «200 m», eyebrow en minúsculas, «Reintentar»), también en `docs/producto/legal/README.md` §3.2. Tiene conflictos con `development`.*
+- 👀 **CTZ-46** (S3, P0) P-06 permisos y onboarding: mergeada el 21/12 (PR #206), aprobada por Ashley y Diana, en el APK `qa` build 4; esperando QA. *Solo pide el permiso de primer plano después del aviso (D-53).*
 - 🔄 **CTZ-34** (S2, P0) P-09 mergeado (PR #210, 17/12). *Falta el PR 2/2: cola de subida con reintentos (`RF-16`) sobre CTZ-33. Las 2 sugerencias de la revisión de #210 entraron con el PR #237 (21/12).*
 - ✅ **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204), con la rotación de `club.invite_code` al expulsar, el rol `admin` bloqueado en solicitudes `pending`, el escape de `%`/`_` en la búsqueda y el LLD v1.45. *Verificada en QA por Rangelis el 21/12 (6/6 casos en verde).*
 - 👀 **#211** Refrescar las llaves de Google cuando cambian (PR #234, mergeado el 21/12).
@@ -71,7 +71,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 Formato `es-DO` con un decimal en km (PR #249, mergeado el 21/12). *D-83 la registra Jorge.*
 - ⬜ #241 («celdas» en la bienvenida): usar el texto aprobado por Diana el 21/12.
 - ✅ En el buzón `soporte@terrun-info.com` como miembro (21/12).
-- 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones (PR #185, aprobado). *Espera a #181 (Jorge), que trae la ruta `/zone/[h3]`.*
+- 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones: mergeada el 21/12 (PR #185), esperando QA. *Entra en el próximo APK `qa` (build 5); el build 4 no la trae.*
 - 👀 **CTZ-95** (S6, P1) Capa de API de barrios (`1/2`, PR #235) y pantalla `P-34` (`2/2`, PR #236) mergeadas el 21/12; falta la capa del mapa en `P-07` (Jorge), que es la entrada a P-34. *CTZ-42 pasó a Ashley (D-78).*
 - 👀 Mergeadas, esperando la verificación de QA: **CTZ-22** navegación y sesión (PR #167), **CTZ-23** P-01 a P-04 (PR #168), **CTZ-24** P-17 perfil y foto (PR #170), **CTZ-36** P-15 (PR #172), **CTZ-15** recuperar contraseña (PR #179 y #209, D-65), **CTZ-23b** P-05 (PR #180), **CTZ-35** P-10/P-11/P-12 (PR #178), **CTZ-57** XP en P-15 (PR #184), **CTZ-72** P-24/P-25/P-26 (PR #196, #197 y #198), **CTZ-52** `POST /auth/google` (PR #205) y **CTZ-78** `PUT /me/preferences` y P-30 (PR #199 y #200).
 - ✅ **CTZ-17** y **CTZ-19** verificadas en QA por Rangelis el 21/12 (PR #147 y #146). ✅ CTZ-08 esqueleto de la app.
@@ -92,7 +92,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 | Desde | Bloqueo | Afecta a | Responsable de resolverlo |
 |---|---|---|---|
 | 20/11 | Sin tracker ni cola de subida (CTZ-33 #247, CTZ-34 2/2) | CTZ-78 voz, demo de Diana (CTZ-47), aceptación del P0 (CTZ-58), todas las pruebas de campo de Jaime | Jorge, luego Rowlis |
-| 03/12 | Sin mapa de zonas (CTZ-21, CTZ-43, #181) | CTZ-44, CTZ-54, CTZ-65 (#185), CTZ-95, CTZ-49 | Jorge |
+| 03/12 | Sin mapa de zonas (CTZ-21, CTZ-43, #181) | CTZ-54, CTZ-95, CTZ-49 | Jorge |
 | 30/11 | Sin instalador EAS (perfiles `qa` y `prod` de CTZ-63) | CTZ-58, CTZ-59, CTZ-60, CTZ-68 | Ashley |
 | 20/11 | Sin verificación de QA de lo mergeado | Que cualquier historia pase a ✅ | Rangelis |
 
