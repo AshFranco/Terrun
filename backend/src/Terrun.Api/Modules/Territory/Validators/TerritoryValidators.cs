@@ -36,8 +36,10 @@ internal sealed class NeighborhoodMapQueryValidator : AbstractValidator<Neighbor
 {
     public NeighborhoodMapQueryValidator()
     {
+        // Optional: without it come all the neighborhoods (CTZ-45)
         RuleFor(q => q.Bbox)
             .Must(bbox => BoundingBox.TryParse(bbox, out _))
+            .When(q => q.Bbox is not null)
             .WithMessage("bbox must be minLon,minLat,maxLon,maxLat in degrees, with min < max.");
     }
 }
