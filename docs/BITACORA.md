@@ -14,10 +14,16 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Borrador de la weekly del S6
+- Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
+- Evidencia: `docs/sprints/S6.md`.
+- Siguiente paso: cerrar el S6 en la weekly y planificar el S7.
+
 ## 2026-12-21 — Ashley — CTZ-42 alcance `club` en `/leaderboards`
 - Hecho: `scope=club` con `ref` = id del club en `/leaderboards` y `/leaderboards/history` (LLD v1.46). Ordena a los miembros `active` (no a las solicitudes `pending`) con sus propios totales y las 4 métricas; lo ve cualquier usuario con sesión, como los miembros y el territorio del club; club inexistente: 404. `LeaderboardSnapshotJob` guarda también cada club, con los miembros que tiene al guardar el periodo, y `DELETE /clubs/{id}` borra sus rankings guardados (`scope_ref` no tiene FK). Migración `AddClubLeaderboardScope`: `ALTER TYPE leaderboard_scope ADD VALUE 'club'`; su `Down` solo borra los rankings de clubes, porque PostgreSQL no puede quitar un valor de un enum (el `Down` que generaba EF fallaba).
 - Evidencia: `LeaderboardTests` 18/18 (3 nuevas o ampliadas: miembros activos y pendientes, historial y borrado del club, `ref` y club inexistente); suite de la API 466/467 y del motor 134/134. La que falla es `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (#234), que no toca este cambio: falla 5 de 5 veces en local y pasó en la CI. Es una carrera: el `RequestRefresh()` del paso 1 carga la llave rotada en la caché de `ConfigurationManager` en segundo plano, y esa caché no usa el reloj de la prueba, así que la llave revocada se sigue aceptando hasta que la caché se renueva. El código está bien; la prueba exige más de lo que el diseño garantiza. Se avisó a Rowlis.
 - Siguiente paso: PR a `development`; Jorge lo usa en P-21 (CTZ-71).
+
 
 ## 2026-12-21 — Ashley — Dueño y renovación del dominio
 - Hecho: `06-PRODUCCION.md` §6 dice ahora a quién pertenecen el dominio y el correo, como pidió Diana. `terrun-info.com` (Squarespace Domains, comprado desde Google Workspace) se renueva el 16/11/2027. El dominio, el Workspace y los Grupos están en la cuenta de función `terrun@`, a la que entran Ashley y Diana, con verificación en dos pasos y correo de recuperación. No hay cuentas personales.
