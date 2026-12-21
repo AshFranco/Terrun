@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Dueño y renovación del dominio
+- Hecho: `06-PRODUCCION.md` §6 dice ahora a quién pertenecen el dominio y el correo, como pidió Diana. `terrun-info.com` (Squarespace Domains, comprado desde Google Workspace) se renueva el 16/11/2027. El dominio, el Workspace y los Grupos están en la cuenta de función `terrun@`, a la que entran Ashley y Diana, con verificación en dos pasos y correo de recuperación. No hay cuentas personales.
+- Evidencia: fecha de renovación confirmada por Ashley en la consola de administración.
+- Siguiente paso: probar con Diana si se puede responder como `soporte@` y `privacidad@`, y anotarlo en §6.
+
 ## 2026-12-21 — Ashley — Cuenta de Google Play Console y revisiones de la tarde
 - Hecho (Play Console): cuenta de desarrollador **personal** creada a nombre de Ashley, con la identidad y el teléfono verificados. Jorge, Rowlis y Diana están invitados como usuarios (los correos no se anotan aquí). **Todavía no se creó la app:** se espera a D-80 en la weekly del 23/12, porque el nombre del paquete del primer AAB queda fijo para siempre (el nuestro es `com.terrun.app`, en `mobile/app.json`).
 - Lo que hay que saber para D-80:
