@@ -17,22 +17,51 @@ public interface IGoogleTokenVerifier
 
 // LLD §7.1 (RF-04, CTZ-52): validates RS256 signature against Google OIDC JWKS, aud (configured client IDs), iss, exp
 // and email_verified=true. Never trusts client-decoded claims or unverified Google emails
-public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
+public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier, IDisposable
 {
+    public static readonly TimeSpan DirectRefreshCooldown = TimeSpan.FromMinutes(5);
+
     private static readonly string[] _validIssuers = ["https://accounts.google.com", "accounts.google.com"];
     private static readonly TimeSpan _clockSkew = TimeSpan.FromSeconds(30);
 
     private readonly GoogleAuthOptions _options;
     private readonly IConfigurationManager<OpenIdConnectConfiguration> _configurationManager;
+    private readonly IConfigurationRetriever<OpenIdConnectConfiguration>? _retriever;
+    private readonly IDocumentRetriever? _documentRetriever;
     private readonly TimeProvider _clock;
     private readonly ILogger<GoogleIdTokenVerifier> _logger;
     private readonly JsonWebTokenHandler _handler = new() { MapInboundClaims = false };
+    private readonly SemaphoreSlim _directRefreshLock = new(1, 1);
+
+    private DateTimeOffset? _lastDirectRefreshAt;
+    private OpenIdConnectConfiguration? _directConfiguration;
 
     public GoogleIdTokenVerifier(
         IOptions<GoogleAuthOptions> options,
         TimeProvider clock,
         ILogger<GoogleIdTokenVerifier> logger)
-        : this(options.Value, CreateConfigurationManager(options.Value), clock, logger)
+        : this(
+            options.Value,
+            new OpenIdConnectConfigurationRetriever(),
+            new HttpDocumentRetriever { RequireHttps = true },
+            clock,
+            logger)
+    {
+    }
+
+    public GoogleIdTokenVerifier(
+        GoogleAuthOptions options,
+        IConfigurationRetriever<OpenIdConnectConfiguration> retriever,
+        IDocumentRetriever documentRetriever,
+        TimeProvider clock,
+        ILogger<GoogleIdTokenVerifier> logger)
+        : this(
+            options,
+            new ConfigurationManager<OpenIdConnectConfiguration>(options.MetadataAddress, retriever, documentRetriever),
+            retriever,
+            documentRetriever,
+            clock,
+            logger)
     {
     }
 
@@ -41,12 +70,27 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
         IConfigurationManager<OpenIdConnectConfiguration> configurationManager,
         TimeProvider clock,
         ILogger<GoogleIdTokenVerifier> logger)
+        : this(options, configurationManager, retriever: null, documentRetriever: null, clock, logger)
+    {
+    }
+
+    private GoogleIdTokenVerifier(
+        GoogleAuthOptions options,
+        IConfigurationManager<OpenIdConnectConfiguration> configurationManager,
+        IConfigurationRetriever<OpenIdConnectConfiguration>? retriever,
+        IDocumentRetriever? documentRetriever,
+        TimeProvider clock,
+        ILogger<GoogleIdTokenVerifier> logger)
     {
         _options = options;
         _configurationManager = configurationManager;
+        _retriever = retriever;
+        _documentRetriever = documentRetriever;
         _clock = clock;
         _logger = logger;
     }
+
+    public void Dispose() => _directRefreshLock.Dispose();
 
     public async Task<GoogleUserClaims> VerifyAsync(string idToken, CancellationToken cancellationToken)
     {
@@ -55,34 +99,22 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
             throw new ServiceUnavailableException("Google Sign-In is not configured on this server.");
         }
 
-        OpenIdConnectConfiguration configuration;
-        try
+        var configuration = await LoadConfigurationAsync(cancellationToken);
+        var result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(configuration.SigningKeys));
+
+        // Issue #211: in IdentityModel 8.x, ConfigurationManager.GetConfigurationAsync() returns the cached keys
+        // immediately after RequestRefresh() while refreshing asynchronously in the background. On an unknown RS256
+        // kid, validate on the retry against a direct JWKS fetch (throttled to once per 5 minutes under a
+        // SemaphoreSlim) without merging old direct keys into the primary pass, so revoked keys expire cleanly
+        if (!result.IsValid && ShouldRefreshSigningKeys(result, idToken, configuration.SigningKeys))
         {
-            configuration = await _configurationManager.GetConfigurationAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            _logger.LogWarning(exception, "Could not retrieve Google OIDC discovery metadata.");
-            throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
+            var refreshed = await TryFetchDirectConfigurationAsync(cancellationToken);
+            if (refreshed is not null)
+            {
+                result = await _handler.ValidateTokenAsync(idToken, BuildValidationParameters(refreshed.SigningKeys));
+            }
         }
 
-        var parameters = new TokenValidationParameters
-        {
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKeys = configuration.SigningKeys,
-            ValidateIssuer = true,
-            ValidIssuers = _validIssuers,
-            ValidateAudience = true,
-            ValidAudiences = _options.ClientIds,
-            ValidateLifetime = true,
-            RequireExpirationTime = true,
-            RequireSignedTokens = true,
-            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-            ClockSkew = _clockSkew,
-            LifetimeValidator = (notBefore, expires, _, _) => IsWithinLifetime(notBefore, expires),
-        };
-
-        var result = await _handler.ValidateTokenAsync(idToken, parameters);
         if (!result.IsValid)
         {
             throw InvalidToken();
@@ -109,6 +141,92 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
             string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim());
     }
 
+    private async Task<OpenIdConnectConfiguration> LoadConfigurationAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _configurationManager.GetConfigurationAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(exception, "Could not retrieve Google OIDC discovery metadata.");
+            throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
+        }
+    }
+
+    private async Task<OpenIdConnectConfiguration?> TryFetchDirectConfigurationAsync(CancellationToken cancellationToken)
+    {
+        if (_retriever is null || _documentRetriever is null)
+        {
+            return null;
+        }
+
+        await _directRefreshLock.WaitAsync(cancellationToken);
+        try
+        {
+            var now = _clock.GetUtcNow();
+            if (_lastDirectRefreshAt is { } lastRefresh && now - lastRefresh < DirectRefreshCooldown)
+            {
+                return _directConfiguration;
+            }
+
+            _lastDirectRefreshAt = now;
+            OpenIdConnectConfiguration fresh;
+            try
+            {
+                fresh = await _retriever.GetConfigurationAsync(_options.MetadataAddress, _documentRetriever, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogWarning(exception, "Could not directly refresh Google OIDC discovery metadata.");
+                throw new ServiceUnavailableException("Google Sign-In is temporarily unavailable.", exception);
+            }
+
+            _directConfiguration = fresh;
+            _configurationManager.RequestRefresh();
+            return fresh;
+        }
+        finally
+        {
+            _directRefreshLock.Release();
+        }
+    }
+
+    private TokenValidationParameters BuildValidationParameters(ICollection<SecurityKey> signingKeys) =>
+        new()
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKeys = signingKeys,
+            ValidateIssuer = true,
+            ValidIssuers = _validIssuers,
+            ValidateAudience = true,
+            ValidAudiences = _options.ClientIds,
+            ValidateLifetime = true,
+            RequireExpirationTime = true,
+            RequireSignedTokens = true,
+            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+            ClockSkew = _clockSkew,
+            LifetimeValidator = (notBefore, expires, _, _) => IsWithinLifetime(notBefore, expires),
+        };
+
+    private bool ShouldRefreshSigningKeys(TokenValidationResult result, string idToken, ICollection<SecurityKey> cachedKeys)
+    {
+        if (!_handler.CanReadToken(idToken))
+        {
+            return false;
+        }
+
+        var jwt = _handler.ReadJsonWebToken(idToken);
+        if (!string.Equals(jwt.Alg, SecurityAlgorithms.RsaSha256, StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(jwt.Kid))
+        {
+            return false;
+        }
+
+        return result.Exception is SecurityTokenSignatureKeyNotFoundException
+            || !cachedKeys.Any(key => string.Equals(key.KeyId, jwt.Kid, StringComparison.Ordinal));
+    }
+
     private bool IsWithinLifetime(DateTime? notBefore, DateTime? expires)
     {
         var now = _clock.GetUtcNow().UtcDateTime;
@@ -119,12 +237,6 @@ public sealed class GoogleIdTokenVerifier : IGoogleTokenVerifier
 
         return !notBefore.HasValue || now >= notBefore.Value - _clockSkew;
     }
-
-    private static ConfigurationManager<OpenIdConnectConfiguration> CreateConfigurationManager(GoogleAuthOptions options) =>
-        new(
-            options.MetadataAddress,
-            new OpenIdConnectConfigurationRetriever(),
-            new HttpDocumentRetriever { RequireHttps = true });
 
     private static string? ReadStringClaim(IDictionary<string, object> claims, string name) =>
         claims.TryGetValue(name, out var value) ? value?.ToString() : null;

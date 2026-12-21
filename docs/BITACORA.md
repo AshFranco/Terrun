@@ -25,6 +25,11 @@ Formato:
 - Decisiones: D-69 actualizada (v2 aprobada).
 - Siguiente paso: #181 sigue en borrador hasta que Jorge diga. Queda pendiente lo que Diana no respondió: `zone.subtitle` («{{owner}} · {{progress}}», que el lector de pantalla lee como «Llevas · 3 de 7 celdas»). Los SVG y PNG v2 todavía dicen «De ti». `auth.subtitle` no se toca en esta tarea.
 
+## 2026-12-21 — Rowlis — Formato `es-DO` con un decimal en km (`formatMetrics.ts`)
+- Hecho: actualizado `mobile/src/utils/formatMetrics.ts` para aplicar la decisión aprobada por Diana en #240: formato numérico `es-DO` (coma para miles, punto para decimales, determinista entre Hermes y Jest) con **un decimal en kilómetros** en `formatDistanceKm` y `formatSignedDistanceDeltaKm` (umbral de cero ajustado a `< 0.05 km` para evitar `+0.0 km`), además de separador de miles en elevación, calorías y deltas de conteo. Actualizadas las expectativas en `formatMetrics.test.ts`, `activityScreens.test.tsx`, `achievementsScreen.test.tsx`, `challengesScreens.test.tsx` y `myProfile.test.tsx`.
+- Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde (34/34 suites, 213/213 pruebas).
+- Siguiente paso: revisión de Ashley y Jorge; cuando entre, #240 (P-23) heredará automáticamente el formato de 1 decimal en km.
+
 ## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
 - Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
 - Evidencia: `LeaderboardTests` 15/15.
@@ -64,15 +69,39 @@ Formato:
 - Decisiones: D-69 (P-13 en alta fidelidad), propuesta y pendiente de aprobación de Diana.
 - Siguiente paso: Jorge decide las claves de `es.json` (commit propio); Diana aprueba o corrige D-69 y los 5 puntos pendientes del .md; Ashley responde en #232 sobre los barrios.
 
+## 2026-12-20 — Rowlis — CTZ-56 (1/2) Dependencias de Google Sign-In en la app
+- Hecho: instaladas con `npx expo install` las versiones de SDK 54 `expo-auth-session ~7.0.11`, `expo-web-browser ~15.0.11` (plugin en `mobile/app.json` sin permisos sensibles) y `expo-crypto ~15.0.9` en un PR de archivos compartidos aparte; registrada decisión propuesta `D-82` en `docs/DECISIONES.md`.
+- Evidencia: `expo-doctor`, `format:check`, `typecheck`, `lint` y `appPermissions.security.test.ts` en verde (`Refs #66`).
+- Decisiones: D-82 (propuesta; pendiente de revisión de Ashley).
+- Siguiente paso: PR 2/2 apilado con `loginWithGoogle` y el flujo de Google Sign-In + consentimientos (`428 CONSENT_REQUIRED`) en `P-03`.
+
 ## 2026-12-19 — Rowlis — CTZ-69 Ajustes de revisión en clubes (rotación de invite_code y LLD v1.45)
 - Hecho: resueltos en `feat/CTZ-69-clubs-endpoints` (#204, sobre la migración `AddClubsTables` ya regenerada por Ashley en #203) los puntos de la revisión: (1) `RemoveMemberAsync` rota `club.invite_code` para que un miembro expulsado no pueda volver a entrar con el código que había visto; (2) `SearchAsync` escapa `\`, `%` y `_` en `ILike`; (3) `UpdateMemberAsync` rechaza asignar rol `admin` a una solicitud `pending` (`400 VALIDATION_ERROR` en `errors.role`); (4) `docs/02-LLD.md` actualizado a `v1.45` (`club.invite_code` en §2.3, `POST /clubs/join` en §3.2 con 121 operaciones, trazabilidad en §9 y nota en `zone_ownership.owner_club_id` diferido a `CTZ-100` en P2).
 - Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
 - Siguiente paso: revisión final de Ashley y fusión conjunta de #203 y #204 a `development` para habilitar `scope=club` en `/leaderboards` y desbloquear `CTZ-71` (Jorge).
 
+## 2026-12-19 — Rowlis — CTZ-95 (2/2) Pantalla P-34 de detalle de barrio y corona
+- Hecho: pantalla `P-34` (`mobile/app/neighborhood/[id].tsx` + `mobile/src/neighborhoods/*`, sobre el PR 1/2 #235) con silueta SVG del `MultiPolygon` del barrio (`react-native-svg`), tarjeta de corona activa o vacante (usando `minZonesForRuler` de la API sin fijar el 3 en el código), posición propia del corredor, tabla de dominio con marcas textuales `(tú)` y `♛ CORONA` (sin depender solo del color, D-52) y acceso rápido a otros barrios donde el corredor domina zonas (`/me/neighborhoods`). Cero usos de `fontWeight` (compatible con Saira D-67) y textos en `es.json` siguiendo la voz sobria y sin género del Manual de Identidad.
+- Evidencia: `neighborhoodDetailScreen.test.tsx` en verde con router real, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
+- Siguiente paso: revisión de Ashley, Jorge y Diana (textos); Jorge conecta la capa de barrios en `P-07` hacia `/neighborhood/{id}`.
+
+
 ## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
 - Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
 - Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
 - Siguiente paso: PR 2/2 con la pantalla `P-34` (`mobile/app/neighborhood/[id].tsx`).
+
+## 2026-12-19 — Rowlis — CTZ-52 Refrescar llaves JWKS de Google ante un kid nuevo (#211)
+- Hecho: `GoogleIdTokenVerifier.VerifyAsync` detecta cuando un `idToken` firmado con `RS256` trae un `kid` ausente en las llaves cacheadas de Google y descarga directamente el JWKS con `IConfigurationRetriever.GetConfigurationAsync` en el reintento (sin mezclar llaves previas en la primera validación, para que una llave retirada por Google deje de aceptarse), limitado a una descarga cada 5 minutos con `SemaphoreSlim` y `TimeProvider`, y luego llama a `_configurationManager.RequestRefresh()` para sincronizar la caché. Nunca refresca ante tokens `HS256`, sin `kid` o con `kid` ya conocido.
+- Evidencia: `GoogleIdTokenVerifierTests` 15/15 en verde con el `ConfigurationManager<OpenIdConnectConfiguration>` real de IdentityModel 8.19.2 y un `IConfigurationRetriever` falso (incluyendo rotación inmediata, throttling de 5 min, bloqueo de `HS256` y rechazo `401` tras retirar una llave del JWKS); cierra #211.
+- Siguiente paso: revisión de Ashley para dejar el backend listo antes de configurar `Google__ClientIds` en producción y avanzar con `CTZ-56` (Google Sign-In en `P-03`).
+
+## 2026-12-19 — Rowlis — CTZ-34 P-09: título según el estado y límite al sondeo
+- Hecho: el título de `P-09` cambia según el estado (procesada «Actividad completada», en cola o procesando «Actividad registrada», en revisión «Actividad en revisión», rechazada «Actividad rechazada», fallida «No pudimos procesar tu actividad», decisión de Diana en #210); la tarjeta de territorio solo se muestra si la actividad está `processed`; el sondeo se corta a los 2 min (`ACTIVITY_SUMMARY_POLL_LIMIT_MS`) con el aviso «Sigue en cola; la verás en tu historial cuando esté lista» (sugerencias de Ashley en #210); el motivo del antitrampas ya no dice «a pie».
+- Evidencia: `activitySummaryScreen.test.tsx` 9/9, suite completa de la app, `typecheck`, `lint` y `format:check` sin errores (`Refs #43`).
+- Siguiente paso: el PR 2/2 de CTZ-34 (cola de subida con reintentos) sigue esperando el almacenamiento del tracker de Jorge (#191).
+
+
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
