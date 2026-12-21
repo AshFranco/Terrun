@@ -15,9 +15,10 @@ public enum LeaderboardMetric
     Xp,
 }
 
-// Club arrives with CTZ-69; city and friends are P2 (D-78)
+// city and friends are P2 (D-78)
 public enum LeaderboardScope
 {
     Global,
     Neighborhood,
+    Club,
 }

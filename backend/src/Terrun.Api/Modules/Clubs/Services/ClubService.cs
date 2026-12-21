@@ -8,6 +8,7 @@ using Terrun.Api.Modules.Clubs.Validators;
 using Terrun.Api.Modules.Territory.Contracts;
 using Terrun.Domain.Clubs;
 using Terrun.Domain.Errors;
+using Terrun.Domain.Leaderboards;
 using Terrun.Engine.Territory;
 using Terrun.Infrastructure.Persistence;
 
@@ -155,6 +156,11 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
 
         db.Clubs.Remove(club);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Its saved rankings go with it (leaderboard_snapshot.scope_ref has no foreign key)
+        await db.LeaderboardSnapshots
+            .Where(s => s.Scope == LeaderboardScope.Club && s.ScopeRef == clubId)
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     // CTZ-69 / CTZ-71: joining with the club's invite code grants direct active membership
