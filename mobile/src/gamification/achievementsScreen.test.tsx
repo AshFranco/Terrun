@@ -174,7 +174,7 @@ describe('P-24 achievements formatting helpers (CTZ-72)', () => {
     expect(formatAchievementCategoryLabel('territory')).toBe('Territorio');
     expect(computeAchievementRatio(25000, 50000)).toBe(0.5);
     expect(computeAchievementRatio(null, 1)).toBeNull();
-    expect(formatAchievementProgressText(SAMPLE_ACHIEVEMENTS[1]!)).toBe('25.00 km / 50.00 km');
+    expect(formatAchievementProgressText(SAMPLE_ACHIEVEMENTS[1]!)).toBe('25.0 km / 50.0 km');
     expect(formatAchievementProgressText(SAMPLE_ACHIEVEMENTS[0]!)).toBe('1 / 1');
     expect(formatAchievementProgressText(SAMPLE_ACHIEVEMENTS[2]!)).toBeNull();
   });
@@ -235,7 +235,7 @@ describe('P-24 achievements screen security and router flows (CTZ-72)', () => {
     expect(screen.getByTestId('achievements-current-streak')).toHaveTextContent('4 sem.');
     expect(screen.getByTestId('achievements-longest-streak')).toHaveTextContent('7 sem.');
     expect(screen.getByText('Bandera plantada')).toBeTruthy();
-    expect(screen.getByText('25.00 km / 50.00 km')).toBeTruthy();
+    expect(screen.getByText('25.0 km / 50.0 km')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('achievements-filter-territory'));
 

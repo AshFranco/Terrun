@@ -181,8 +181,20 @@ public sealed class NeighborhoodTests(MigratedDatabaseFixture database) : IAsync
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // Without a box come all the neighborhoods: the 6 of the migration and the one of this test (CTZ-45)
+    [Fact]
+    public async Task Map_WithoutBbox_ReturnsEveryNeighborhood()
+    {
+        var map = await GetJsonAsync(_a, "/api/v1/neighborhoods");
+        var ids = map.GetProperty("features").EnumerateArray().Select(f => f.GetProperty("properties").GetProperty("id").GetGuid()).ToList();
+        var total = await _app.QueryAsync(db => db.Neighborhoods.CountAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(total, ids.Count);
+        Assert.Contains(_hood.Id, ids);
+        Assert.Contains(Guid.Parse("6f56133c-a569-5377-9199-c5d24b8f8ce2"), ids);
+    }
+
     [Theory]
-    [InlineData("")]
     [InlineData("1,2,3")]
     [InlineData("-69.9,18.5,-70,18.4")]
     public async Task Map_InvalidBbox_Returns400(string bbox)

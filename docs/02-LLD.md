@@ -2,8 +2,8 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.39
-fecha: 18 de diciembre de 2026
+version: 1.46
+fecha: 21 de diciembre de 2026
 ---
 
 # Control del documento
@@ -21,6 +21,9 @@ fecha: 18 de diciembre de 2026
 | 1.8 | 15/11/2026 | Convenciones transversales de la API (D-24): carpeta `Web/`, logs JSON con el logger nativo en lugar de Serilog y variables de límites | Ashley |
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
+| 1.46 | 21/12/2026 | Rankings de club (CTZ-42 con CTZ-69, D-78): `scope=club` con `ref` = id del club en `/leaderboards` y `/leaderboards/history`; ordena a los miembros activos con todas las métricas; `leaderboard_scope` suma `club`; `LeaderboardSnapshotJob` guarda también cada club; al borrar un club se borran sus rankings guardados | Ashley |
+| 1.45 | 20/12/2026 | Clubes básicos (CTZ-69): columna única `club.invite_code` (§2.3, visible solo para miembros activos y rotada al expulsar a un miembro), endpoint `POST /clubs/join` (§3.2; total de 121 operaciones), rol `admin` restringido a miembros `active` y nota en `zone_ownership.owner_club_id` (§2.2, diferido a CTZ-100 en P2 porque un corredor puede pertenecer a varios clubes y el territorio del club se calcula sobre `zone_ownership` de sus miembros activos) | Rowlis |
+| 1.44 | 20/12/2026 | `bbox` opcional en `GET /neighborhoods`: sin él vuelven todos los barrios, para el selector de barrio de P-23 (CTZ-45, pedido de Jorge en #232) | Ashley |
 | 1.43 | 19/12/2026 | Rankings (CTZ-42, D-78): contrato de `/leaderboards` y `/leaderboards/history` (métricas `zones_owned`, `zones_conquered`, `distance_m` y `xp`; periodos `week`, `month` y `all`; alcances `global` y `neighborhood`, este último solo con las métricas de territorio; empates con el mismo puesto; solo corredores activos), `leaderboard_snapshot` con `scope_ref uuid` y clave única que trata los nulos como iguales, `LeaderboardSnapshotJob` diario a las 00:05; el alcance de club llega con CTZ-69, y ciudad y amigos pasan a P2; P-23 con backend de Ashley | Ashley |
 | 1.42 | 19/12/2026 | Catálogo desde la administración (D-77): contrato de `/admin/challenges[/{id}]` y `/admin/achievements[/{id}]` (un reto empezado conserva métrica, meta e inicio; con participantes o ganado se desactiva en lugar de borrarse; el código de un logro no cambia; auditoría) y `scripts/admin/challenges.sh` | Ashley |
 | 1.41 | 19/12/2026 | Parámetros desde la administración (D-76): contrato de `GET /admin/settings` y `PUT /admin/settings/{key}` (solo claves existentes, misma forma y valores positivos, `territory.zone_resolution` no cambia, auditoría `setting_changed`) y script `scripts/admin/settings.sh`; `GET /users/{id}` pasa a P2 como su pantalla P-16 y su historia CTZ-79 | Ashley |
@@ -203,7 +206,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `cell_visit` | `id bigint identity`, `user_id uuid`, `activity_id uuid`, `zone_h3 bigint`, `cell_h3 bigint` (res 10), `position smallint` (0–6), `visit_date date` | UK (`activity_id`, `cell_h3`); índices (`zone_h3`, `visit_date`), (`user_id`, `zone_h3`); base del cálculo de dominio |
 | `zone_progress` | `user_id uuid`, `zone_h3 bigint`, `cell_mask smallint` (bits 0–6), `visited_cells smallint` (columna generada: bits en 1), `first_visit_at`, `last_visit_at` | PK (`user_id`, `zone_h3`); CHECK `cell_mask` entre 0 y 127 |
 | `conquest` | `id uuid`, `user_id uuid`, `zone_h3 bigint`, `activity_id uuid null` (la actividad que completó el umbral; nulo si se borró y la zona sigue conquistada), `conquered_at` | UK (`user_id`, `zone_h3`): una conquista por usuario y zona |
-| `zone_ownership` | `zone_h3 bigint`, `owner_id uuid null`, `owner_club_id uuid null` (llega con los clubes de CTZ-69), `owner_points int`, `owned_since timestamptz`, `recalculated_at`, `version int` | PK/FK `zone_h3`; índice (`owner_id`); el recálculo bloquea la fila (`FOR UPDATE`, D-43) y `version` sube en cada cambio de dueño |
+| `zone_ownership` | `zone_h3 bigint`, `owner_id uuid null`, `owner_club_id uuid null` (diferido a CTZ-100 en P2: en CTZ-69 un corredor puede pertenecer a varios clubes y el territorio de un club se calcula sobre las zonas dominadas por sus miembros activos), `owner_points int`, `owned_since timestamptz`, `recalculated_at`, `version int` | PK/FK `zone_h3`; índice (`owner_id`); el recálculo bloquea la fila (`FOR UPDATE`, D-43) y `version` sube en cada cambio de dueño |
 | `zone_event` | `id bigint identity`, `zone_h3 bigint null`, `neighborhood_id uuid null`, `type zone_event_type` (ownership_gained, stolen, defended, lost_inactivity, ruler_gained, ruler_lost), `user_id uuid null`, `previous_owner_id uuid null`, `activity_id uuid null`, `points int`, `occurred_at` | Índices (`zone_h3`, `occurred_at` desc), (`neighborhood_id`, `occurred_at` desc), (`previous_owner_id`); CHECK: `ruler_gained`/`ruler_lost` llevan `neighborhood_id` (y la zona cuyo cambio movió la corona, o ninguna si fue el trabajo nocturno), los demás tipos llevan `zone_h3` y no `neighborhood_id` (D-72) |
 
 ### M6 — Social
@@ -220,8 +223,8 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
-| `club` | `id uuid`, `name varchar(60)`, `slug citext`, `description varchar(500)`, `city varchar(80)`, `photo_url text`, `privacy club_privacy` (open, approval_required), `creator_id uuid`, `member_count int`, `created_at`, `updated_at` | UK `slug`; índice (`city`) |
-| `club_member` | `club_id uuid`, `user_id uuid`, `role club_role` (admin, member), `status member_status` (pending, active), `joined_at` | PK (`club_id`, `user_id`); al menos un admin activo por club |
+| `club` | `id uuid`, `name varchar(60)`, `slug citext`, `invite_code citext`, `description varchar(500)`, `city varchar(80)`, `photo_url text`, `privacy club_privacy` (open, approval_required), `creator_id uuid`, `member_count int`, `created_at`, `updated_at` | UK `slug`; UK `invite_code` (solo se expone a miembros activos y rota al expulsar a un miembro); CHECK `member_count >= 0`; índice (`city`) |
+| `club_member` | `club_id uuid`, `user_id uuid`, `role club_role` (admin, member), `status member_status` (pending, active), `joined_at` | PK (`club_id`, `user_id`); índice (`user_id`, `status`); al menos un admin activo por club; un miembro `pending` solo puede tener rol `member` |
 
 ### M8 — Gamificación
 
@@ -237,7 +240,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 
 | Tabla | Columnas | Restricciones e índices |
 |---|---|---|
-| `leaderboard_snapshot` | `id bigint identity`, `period leaderboard_period` (week, month), `period_start date` (lunes o día 1, calendario del juego), `metric leaderboard_metric` (zones_owned, zones_conquered, distance_m, xp), `scope leaderboard_scope` (global, neighborhood; club con CTZ-69), `scope_ref uuid null` (el barrio), `user_id uuid`, `rank int`, `value numeric(14,2)`, `created_at` | UK (`period`, `period_start`, `metric`, `scope`, `scope_ref`, `user_id`) con `NULLS NOT DISTINCT`; índice por (`period`, `period_start`, `metric`, `scope`, `scope_ref`, `rank`). El ranking del periodo en curso se calcula en vivo; el snapshot guarda los periodos cerrados (D-78) |
+| `leaderboard_snapshot` | `id bigint identity`, `period leaderboard_period` (week, month), `period_start date` (lunes o día 1, calendario del juego), `metric leaderboard_metric` (zones_owned, zones_conquered, distance_m, xp), `scope leaderboard_scope` (global, neighborhood, club), `scope_ref uuid null` (el barrio o el club; sin FK: al borrar un club se borran sus filas), `user_id uuid`, `rank int`, `value numeric(14,2)`, `created_at` | UK (`period`, `period_start`, `metric`, `scope`, `scope_ref`, `user_id`) con `NULLS NOT DISTINCT`; índice por (`period`, `period_start`, `metric`, `scope`, `scope_ref`, `rank`). El ranking del periodo en curso se calcula en vivo; el snapshot guarda los periodos cerrados (D-78) |
 
 ### M10 — Notificaciones
 
@@ -379,7 +382,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/me/conquests` | aut | Zonas conquistadas (paginado, con la actividad que las conquistó) | P0 |
 | GET | `/me/owned-zones` | aut | Zonas que domino, con margen de puntos y fecha de vencimiento | P1 |
 | GET | `/users/{id}/territory` | aut | Territorio de otro usuario (zonas dominadas) | P2 |
-| GET | `/neighborhoods?bbox=` | aut | Barrios del área visible (GeoJSON `MultiPolygon`) con su rey o reina | P1 |
+| GET | `/neighborhoods[?bbox=]` | aut | Barrios del área visible, o todos sin `bbox` (selector de P-23) (GeoJSON `MultiPolygon`) con su rey o reina | P1 |
 | GET | `/neighborhoods/{id}` | aut | Detalle: rey o reina, top 10 por zonas dominadas, mis zonas en el barrio | P1 |
 | GET | `/me/neighborhoods` | aut | Barrios donde tengo zonas, mi posición y los títulos que tengo | P1 |
 
@@ -415,11 +418,12 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/clubs/{id}` | aut | Detalle con totales | P1 |
 | PATCH | `/clubs/{id}` | aut | Edita (admin del club) | P1 |
 | DELETE | `/clubs/{id}` | aut | Elimina (admin del club) | P1 |
+| POST | `/clubs/join` | aut | Se une con el código de invitación (queda activo de inmediato, incluso en clubes `approval_required`) | P1 |
 | POST | `/clubs/{id}/members` | aut | Se une o solicita unirse | P1 |
 | DELETE | `/clubs/{id}/members/me` | aut | Abandona el club | P1 |
 | GET | `/clubs/{id}/members` | aut | Lista los miembros | P1 |
 | PATCH | `/clubs/{id}/members/{userId}` | aut | Aprueba una solicitud o cambia el rol (admin del club) | P1 |
-| DELETE | `/clubs/{id}/members/{userId}` | aut | Expulsa a un miembro (admin del club) | P1 |
+| DELETE | `/clubs/{id}/members/{userId}` | aut | Expulsa a un miembro y rota `invite_code` (admin del club) | P1 |
 | GET | `/clubs/{id}/territory` | aut | Zonas dominadas por el club (GeoJSON) | P1 |
 | GET | `/me/clubs` | aut | Mis clubes | P1 |
 
@@ -435,7 +439,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/challenges/{id}/enrollment` | aut | Se inscribe | P1 |
 | DELETE | `/challenges/{id}/enrollment` | aut | Abandona | P1 |
 | GET | `/challenges/{id}/standings` | aut | Clasificación del reto | P1 |
-| GET | `/leaderboards?metric=&period=&scope=&ref=&limit=` | aut | Ranking en vivo con mi posición (§3.3, D-78). Alcances `global` y `neighborhood`; `club` llega con CTZ-69; `city` y `friends` son P2 | P1 |
+| GET | `/leaderboards?metric=&period=&scope=&ref=&limit=` | aut | Ranking en vivo con mi posición (§3.3, D-78). Alcances `global`, `neighborhood` y `club`; `city` y `friends` son P2 | P1 |
 | GET | `/leaderboards/history?metric=&period=&start=&scope=&ref=&limit=` | aut | Ranking de una semana o un mes cerrados (§3.3) | P1 |
 
 ### Notificaciones (M10)
@@ -471,7 +475,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | GET | `/health` | pub | Salud de la API y de la base de datos | P0 |
 | POST | `/internal/jobs/run` | clave | Ejecuta los trabajos programados vencidos; lo llama GitHub Actions cada hora con `X-Jobs-Key` (§6, D-25). Fuera de `/api/v1` y de Swagger | P0 |
 
-**Total: 120 operaciones** (112 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
+**Total: 121 operaciones** (113 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
 
 ## 3.3 Ejemplos de contrato
 
@@ -620,9 +624,9 @@ Detalle del contrato del territorio (CTZ-41, D-41):
 - **Zona en riesgo** (`/me/territory.zonesAtRisk`, `isAtRisk`): sus puntos empiezan a vencer en `territory.at_risk_days` días o menos, o el segundo corredor está a `territory.at_risk_margin` puntos o menos.
 - **GET `/zones/{h3}/events?limit=`** (P-13, CTZ-54): `[{ type, user: { id, handle } | null, previousOwner: { id, handle } | null, points, occurredAt }]`, del más reciente al más antiguo; `limit` de 1 a 50 (20 por defecto). No trae las coronas (`ruler_gained`, `ruler_lost`): son del barrio, no de la zona (CTZ-94).
 - **`neighborhood` en `/zones/{h3}`** (CTZ-94): `{ id, name, slug }` del barrio que contiene el centro de la zona, o `null` fuera de los barrios del juego.
-- **GET `/neighborhoods?bbox=minLon,minLat,maxLon,maxLat`** (P-07, CTZ-94, D-72): `FeatureCollection` de los barrios que intersecan el área, con `geometry` `MultiPolygon` (`[lon, lat]`, anillos cerrados) y `properties: { id, name, slug, ruler: { id, handle, zonesOwned, since } | null }`. El bbox se valida como en `/zones` (`400` en `errors.bbox`); no hay límite de área porque los barrios son pocos.
+- **GET `/neighborhoods?bbox=minLon,minLat,maxLon,maxLat`** (P-07, CTZ-94, D-72): `FeatureCollection` de los barrios que intersecan el área, con `geometry` `MultiPolygon` (`[lon, lat]`, anillos cerrados) y `properties: { id, name, slug, ruler: { id, handle, zonesOwned, since } | null }`. El bbox se valida como en `/zones` (`400` en `errors.bbox`); no hay límite de área porque los barrios son pocos. **`bbox` es opcional:** sin él vuelven todos los barrios, ordenados por nombre (selector de barrio de P-23, CTZ-45).
 - **GET `/neighborhoods/{id}`** (P-34): `{ id, name, slug, city, country, geometry, center: [lon, lat], ruler, minZonesForRuler, top: [{ rank, id, handle, zonesOwned }], myZonesOwned, myRank }`. `top`: hasta 10 corredores por zonas dominadas **ahora** en el barrio; en un empate va primero el rey o reina y después quien llegó primero a ese número (el mismo orden que decide la corona). `myRank` es `null` si el corredor no domina zonas allí. Un id que no existe: `404 NOT_FOUND`.
-- **Rankings (CTZ-42, RF-27, D-78; P-23 y la tabla de P-34):** **GET `/leaderboards?metric=&period=&scope=&ref=&limit=`** → `{ metric, period, scope, ref, periodStart, periodEnd, items: [{ rank, runner: { id, handle }, value }], me: { rank, value } | null }`. `metric`: `zones_owned` (zonas dominadas ahora), `zones_conquered` (conquistas del periodo), `distance_m` (metros de las actividades `processed` que empezaron en el periodo) o `xp` (XP otorgado en el periodo); por omisión `zones_owned`. `period`: `week` (de lunes 00:00), `month` (del día 1) o `all`, en el calendario del juego (AST); por omisión `week`; con `all`, `periodStart` y `periodEnd` son `null`. `scope`: `global` (por omisión) o `neighborhood` con `ref` = id del barrio, que solo admite `zones_owned` y `zones_conquered` (una carrera no se reparte por barrio). `limit` de 1 a 100 (50). Entran solo los corredores activos con valor mayor que 0; un empate comparte el puesto (1, 1, 3). `me` da mi puesto aunque quede fuera del top, o `null`. Del corredor solo se publica el `@handle` (§7.2). **GET `/leaderboards/history?metric=&period=&start=&scope=&ref=&limit=`**: el mismo cuerpo para una semana o un mes ya cerrados (`period` `week` o `month`; `start` = su lunes o su día 1, `YYYY-MM-DD`), leído de `leaderboard_snapshot`; `zones_owned` guarda el valor que había al cerrarse. Errores: `400 VALIDATION_ERROR` por campo (también si el periodo sigue abierto, en `errors.start`); barrio inexistente: `404 NOT_FOUND`.
+- **Rankings (CTZ-42, RF-27, D-78; P-23 y la tabla de P-34):** **GET `/leaderboards?metric=&period=&scope=&ref=&limit=`** → `{ metric, period, scope, ref, periodStart, periodEnd, items: [{ rank, runner: { id, handle }, value }], me: { rank, value } | null }`. `metric`: `zones_owned` (zonas dominadas ahora), `zones_conquered` (conquistas del periodo), `distance_m` (metros de las actividades `processed` que empezaron en el periodo) o `xp` (XP otorgado en el periodo); por omisión `zones_owned`. `period`: `week` (de lunes 00:00), `month` (del día 1) o `all`, en el calendario del juego (AST); por omisión `week`; con `all`, `periodStart` y `periodEnd` son `null`. `scope`: `global` (por omisión), `neighborhood` con `ref` = id del barrio, que solo admite `zones_owned` y `zones_conquered` (una carrera no se reparte por barrio), o `club` con `ref` = id del club, que ordena a sus miembros `active` (no a las solicitudes `pending`) con sus propios totales y todas las métricas; como los miembros y el territorio del club, lo ve cualquier usuario con sesión (P-21). `limit` de 1 a 100 (50). Entran solo los corredores activos con valor mayor que 0; un empate comparte el puesto (1, 1, 3). `me` da mi puesto aunque quede fuera del top, o `null`. Del corredor solo se publica el `@handle` (§7.2). **GET `/leaderboards/history?metric=&period=&start=&scope=&ref=&limit=`**: el mismo cuerpo para una semana o un mes ya cerrados (`period` `week` o `month`; `start` = su lunes o su día 1, `YYYY-MM-DD`), leído de `leaderboard_snapshot`; `zones_owned` guarda el valor que había al cerrarse y un club guarda los miembros que tenía al guardarse el periodo. Errores: `400 VALIDATION_ERROR` por campo (también si el periodo sigue abierto, en `errors.start`); barrio o club inexistente: `404 NOT_FOUND`.
 - **Retos y logros desde la administración (D-77):** solo `admin`. **Retos globales** (`/admin/challenges`): `GET` → todos, del que termina más tarde al que terminó antes, con `participants`, `isActive` y `createdBy`; `GET /{id}`; `POST` `{ title, description, metric, goal, startsAt, endsAt, xp, recurrenceDays? }` → `201` (`metric`: `distance_m`, `activities`, `zones_conquered` o `zones_owned`; `title` hasta 80 y `description` hasta 500 caracteres; `goal` > 0 con 2 decimales; `endsAt` después de `startsAt` y en el futuro; `xp` de 0 a 10 000; `recurrenceDays` de 1 a 366); `PUT /{id}` con el mismo cuerpo: un reto ya empezado conserva `metric`, `goal` y `startsAt`, y uno terminado o cancelado no se edita (`422 BUSINESS_RULE_VIOLATION`); `DELETE /{id}` → `204`: sin participantes se borra; con participantes se cancela (`isActive = false`: deja de sumar progreso, sale de las listas y no se renueva). **Logros** (`/admin/achievements`): `GET` → el catálogo completo con `earned` (cuántos lo ganaron), por `sortOrder`; `GET /{id}`; `POST` `{ code, name, description, icon, category, rule: { metric, threshold }, xp, sortOrder }` → `201` (`code` único en minúsculas con guiones bajos; `icon`, un nombre de Ionicons; `rule.metric`, una métrica de §4.4, y `threshold` > 0, hasta 24 para `started_before_hour`); `PUT /{id}`: el `code` no cambia, la regla nueva vale desde la siguiente revisión y quien ya ganó el logro lo conserva; un `PUT` reactiva un logro desactivado; `DELETE /{id}` → `204`: si nadie lo ganó se borra, si no se desactiva (no se desbloquea más ni aparece en el catálogo, y quien lo tiene lo conserva). Errores de forma: `400 VALIDATION_ERROR`; inexistente: `404 NOT_FOUND`. Todo cambio queda en `audit_log` (`challenge_created`, `challenge_updated`, `challenge_deleted`, `achievement_created`, `achievement_updated`, `achievement_deleted`).
 - **Parámetros del juego (D-76):** solo `admin`. **GET `/admin/settings`** → `[{ key, value, description, isPublic, updatedBy, updatedAt }]` ordenados por `key`, con `value` en el JSON guardado. **PUT `/admin/settings/{key}`** `{ value }` → `200` con el parámetro actualizado; `404 NOT_FOUND` si la clave no existe (no se crean claves nuevas: las crea la semilla). El valor nuevo conserva la forma del actual: un número entero sigue entero, un decimal acepta decimales, un objeto conserva exactamente sus campos, y todo número es mayor que 0; `territory.zone_resolution` no se puede cambiar (las zonas guardadas son celdas de esa resolución) y `territory.conquest_threshold` no pasa de 7. Si no, `400 VALIDATION_ERROR` en `errors.value`. El cambio vale desde la siguiente lectura (sin caché) y queda en `audit_log` (`setting_changed`, con el valor anterior y el nuevo).
 - **POST `/admin/neighborhoods/import`** (#217, D-75): solo `admin` (un corredor o un `moderator` recibe `403 FORBIDDEN`). El cuerpo es un GeoJSON `FeatureCollection` como `docs/producto/barrios/barrios-santo-domingo.geojson`, con 1 a 50 `Feature` de `geometry` `MultiPolygon` (`[lon, lat]`, anillos cerrados, geometría válida) y `properties: { name, slug, city, country, source }` (`name` y `city` hasta 80 caracteres; `slug` en minúsculas con guiones; `country` ISO 3166-1 alfa-2 en mayúsculas; `source` `one`, `osm` o `manual`); las demás propiedades se ignoran. Hasta 8 MB. Un barrio se identifica por país y slug (su id es el UUID v5 de D-72): si no existe se crea con su fila de corona; si existe y cambió el nombre, la ciudad, la fuente o el límite, se actualiza; los barrios que no están en el archivo no se tocan. → `200 { created: [slug], updated: [slug], unchanged: [slug], zonesReassigned }`. Un archivo mal formado responde `400 VALIDATION_ERROR` con `errors.features` (el primer `Feature` con problemas, por su posición); también si un límite se superpone con otro barrio (compartir el borde está permitido). Todo ocurre en una transacción: si algo falla no se guarda nada.
@@ -924,7 +928,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | `NightlyOwnershipJob` | Primera corrida después de las 03:00 (AST) | Recalcula todas las zonas con dueño, así una noche sin correr no deja territorio sin perder (D-43) |
 | `XpReconciliationJob` | Primera corrida después de las 03:30 (AST) | Paga el XP que falte (también de logros y retos), corrige los niveles y desbloquea los logros ganados sin actividad (D-44, D-47) |
 | `StreakJob` | Primera corrida después del lunes 00:10 | Cierra la semana y actualiza las rachas |
-| `LeaderboardSnapshotJob` | Todos los días a las 00:05 (CTZ-42, D-78) | Guarda la última semana y el último mes cerrados que falten, cada métrica en global y las de territorio por barrio |
+| `LeaderboardSnapshotJob` | Todos los días a las 00:05 (CTZ-42, D-78) | Guarda la última semana y el último mes cerrados que falten, cada métrica en global y por club, y las de territorio por barrio |
 | `ChallengeCloseJob` | Cada corrida horaria | Cierra los retos vencidos y abre la siguiente edición de los recurrentes, avisando a sus participantes (D-47) |
 | `AccountDeletionJob` | Cada corrida horaria | Ejecuta las eliminaciones de cuenta pendientes (§4.5), dentro de las 24 h |
 | `TokenCleanupJob` | Primera corrida de cada día | Borra refresh tokens y tokens de verificación vencidos (un refresh revocado pero no vencido se conserva para detectar su reutilización, §7.1) |
@@ -1058,14 +1062,14 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `comment` | `/activities/{id}/comments`, `DELETE /comments/{id}` | `/activities/{id}/comments` | P-11 |
 | `user_block` | `/users/{id}/block` | `/me/blocked-users`, todas las reglas de visibilidad | P-16, P-31 |
 | `report` | `/reports` | `/admin/reports` | P-33, ADM |
-| `club` | `/clubs` | `/clubs`, `/clubs/{id}`, `/me/clubs` | P-20, P-21, P-22 |
-| `club_member` | `/clubs/{id}/members*` | `/clubs/{id}/members`, dominio de club, `/leaderboards?scope=club` | P-21, P-23 |
+| `club` | `/clubs`, `DELETE /clubs/{id}/members/{userId}` (rota `invite_code`) | `/clubs`, `/clubs/{id}`, `/clubs/join`, `/me/clubs` | P-20, P-21, P-22 |
+| `club_member` | `/clubs`, `/clubs/join`, `/clubs/{id}/members*` | `/clubs/{id}/members`, dominio de club, `/leaderboards?scope=club` | P-21, P-23 |
 | `xp_transaction` | `ActivityProcessorJob` (distancia, territorio, logros y retos), `NightlyOwnershipJob`, `XpReconciliationJob`, `DELETE /activities/{id}` | `/me/xp`, `/activities/{id}` (`xpEarned`) | P-09, P-24 |
 | `achievement` | Semilla (CTZ-70), `/admin/achievements` | `/achievements` | P-24 |
 | `user_achievement` | `ActivityProcessorJob`, `XpReconciliationJob` | `/achievements`, `/users/{id}/achievements`, `/feed` | P-09, P-14, P-16, P-24 |
 | `challenge` | Semilla (CTZ-70), `ChallengeCloseJob` (ediciones), `/admin/challenges` | `/challenges`, `/challenges/{id}` | P-25, P-26 |
 | `challenge_participant` | `/challenges/{id}/enrollment`, `ActivityProcessorJob`, `DELETE /activities/{id}` (recálculo) | `/challenges/{id}`, `/challenges/{id}/standings` | P-25, P-26 |
-| `leaderboard_snapshot` | `LeaderboardSnapshotJob` | `/leaderboards/history` | P-23 |
+| `leaderboard_snapshot` | `LeaderboardSnapshotJob`, `DELETE /clubs/{id}` (borra las del club) | `/leaderboards/history` | P-21, P-23 |
 | `push_device` | `/me/devices` | `PushDispatchJob` | P-06 |
 | `push_ticket` | `PushDispatchJob` | `PushDispatchJob` (recibos) | — |
 | `notification` | `ActivityProcessorJob`, `NightlyOwnershipJob`, `DELETE /activities/{id}` (robos), social, clubes, retos | `/me/notifications`, `PushDispatchJob` | P-27 |
