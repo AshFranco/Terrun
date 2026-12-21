@@ -35,6 +35,12 @@ Formato:
 - Evidencia: `NeighborhoodTests` 10/10 (nueva `Map_WithoutBbox_ReturnsEveryNeighborhood`).
 - Siguiente paso: PR a `development`; Jorge arma el selector con `GET /neighborhoods`.
 
+## 2026-12-20 — Rowlis — CTZ-56 (1/2) Dependencias de Google Sign-In en la app
+- Hecho: instaladas con `npx expo install` las versiones de SDK 54 `expo-auth-session ~7.0.11`, `expo-web-browser ~15.0.11` (plugin en `mobile/app.json` sin permisos sensibles) y `expo-crypto ~15.0.9` en un PR de archivos compartidos aparte; registrada decisión propuesta `D-82` en `docs/DECISIONES.md`.
+- Evidencia: `expo-doctor`, `format:check`, `typecheck`, `lint` y `appPermissions.security.test.ts` en verde (`Refs #66`).
+- Decisiones: D-82 (propuesta; pendiente de revisión de Ashley).
+- Siguiente paso: PR 2/2 apilado con `loginWithGoogle` y el flujo de Google Sign-In + consentimientos (`428 CONSENT_REQUIRED`) en `P-03`.
+
 ## 2026-12-19 — Rowlis — CTZ-69 Ajustes de revisión en clubes (rotación de invite_code y LLD v1.45)
 - Hecho: resueltos en `feat/CTZ-69-clubs-endpoints` (#204, sobre la migración `AddClubsTables` ya regenerada por Ashley en #203) los puntos de la revisión: (1) `RemoveMemberAsync` rota `club.invite_code` para que un miembro expulsado no pueda volver a entrar con el código que había visto; (2) `SearchAsync` escapa `\`, `%` y `_` en `ILike`; (3) `UpdateMemberAsync` rechaza asignar rol `admin` a una solicitud `pending` (`400 VALIDATION_ERROR` en `errors.role`); (4) `docs/02-LLD.md` actualizado a `v1.45` (`club.invite_code` en §2.3, `POST /clubs/join` en §3.2 con 121 operaciones, trazabilidad en §9 y nota en `zone_ownership.owner_club_id` diferido a `CTZ-100` en P2).
 - Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
