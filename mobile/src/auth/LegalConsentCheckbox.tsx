@@ -87,7 +87,7 @@ function createStyles(colors: ColorPalette) {
     checkMark: {
       ...typography.scale.label,
       color: colors.brand.onPrimary,
-      fontWeight: typography.weight.bold,
+      ...typography.font.bold,
     },
     label: {
       ...typography.scale.body,

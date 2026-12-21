@@ -1,7 +1,10 @@
 using Terrun.Api.Jobs;
 using Terrun.Api.Modules.Activities;
+using Terrun.Api.Modules.Clubs;
 using Terrun.Api.Modules.Feed;
 using Terrun.Api.Modules.Identity;
+using Terrun.Api.Modules.Leaderboards;
+using Terrun.Api.Modules.Moderation;
 using Terrun.Api.Modules.Notifications;
 using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Profiles;
@@ -25,8 +28,11 @@ builder.Services.AddProfilesModule(builder.Configuration);
 builder.Services.AddActivitiesModule();
 builder.Services.AddTerritoryModule();
 builder.Services.AddProgressionModule();
+builder.Services.AddClubsModule();
+builder.Services.AddLeaderboardsModule();
 builder.AddNotificationsModule();
 builder.Services.AddFeedModule();
+builder.Services.AddModerationModule();
 builder.AddJobsModule();
 
 var app = builder.Build();

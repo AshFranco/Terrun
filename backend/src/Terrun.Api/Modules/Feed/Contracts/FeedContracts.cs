@@ -4,8 +4,8 @@ using Terrun.Domain.Activities;
 
 namespace Terrun.Api.Modules.Feed.Contracts;
 
-// LLD §3.3 (M6, CTZ-61, D-46; P-14, CTZ-65): the community feed. Medals arrived with CTZ-70; neighborhood crowns (CTZ-94)
-// will be a new kind of the same list
+// LLD §3.3 (M6, CTZ-61, D-46; P-14, CTZ-65): the community feed. Medals arrived with CTZ-70 and neighborhood crowns
+// (ruler_gained) with CTZ-94
 public enum FeedItemKind
 {
     Activity,
@@ -13,6 +13,7 @@ public enum FeedItemKind
     OwnershipGained,
     ZoneStolen,
     Achievement,
+    RulerGained,
 }
 
 // LLD §7.2: of another runner only the @handle is shown in the feed
@@ -35,6 +36,9 @@ public sealed record FeedActivity(
 // CTZ-70: a medal unlocked by the runner
 public sealed record FeedAchievement(string Code, string Name, string Icon, int Xp);
 
+// CTZ-94: the neighborhood whose crown the runner won
+public sealed record FeedNeighborhood(Guid Id, string Name, string Slug);
+
 public sealed record FeedItem(
     string Id,
     FeedItemKind Kind,
@@ -43,7 +47,8 @@ public sealed record FeedItem(
     FeedActivity? Activity,
     FeedZone? Zone,
     FeedRunner? PreviousOwner,
-    FeedAchievement? Achievement = null);
+    FeedAchievement? Achievement = null,
+    FeedNeighborhood? Neighborhood = null);
 
 public sealed record FeedPage(IReadOnlyList<FeedItem> Items, string? NextCursor);
 

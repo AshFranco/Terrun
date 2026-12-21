@@ -1,5 +1,4 @@
 export {
-  brandFontEnabled,
   colorPalettes,
   colors,
   darkColors,
@@ -13,6 +12,14 @@ export {
   typography,
   uppercaseTracking,
 } from './tokens';
-export type { ColorPalette, ColorSchemeName, TextStyleToken } from './tokens';
+export type {
+  ColorPalette,
+  ColorSchemeName,
+  FontToken,
+  FontWeightName,
+  TextStyleToken,
+} from './tokens';
+export { brandFontSources, useBrandFonts } from './brandFonts';
+export type { BrandFontsState } from './brandFonts';
 export { followSystemScheme, resolveColorScheme, useTheme } from './useTheme';
 export type { Theme } from './useTheme';
