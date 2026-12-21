@@ -47,7 +47,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ CTZ-25, CTZ-26, CTZ-27, CTZ-37 y las decisiones D-46, D-47, D-52 y D-53.
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *PR #191 (`expo-sqlite`, D-68, que entra en `DECISIONES.md` con ese PR), alineado con `development` el 19/12 y en verde. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.* Los parámetros de auto-pausa ya salen de `/settings/public` (PR #193).
+- 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *`expo-sqlite` y D-68 mergeados (PR #191, 21/12). Estados, pausa, auto-pausa, métricas en vivo y recuperación hechos en `feat/CTZ-33-tracker` (sin subir al 21/12); faltan guardar los puntos en SQLite, la tarea de GPS en segundo plano, leer la auto-pausa de `/settings/public` y la pantalla P-08. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.* Los parámetros de auto-pausa ya salen de `/settings/public` (PR #193).
 - ⬜ **CTZ-21** Mapa base MapLibre y **CTZ-43** (S3) capa de hexágonos en P-07 (`/zones?bbox=` listo).
 - 🔄 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla está en el borrador #181, alineado con `development` el 19/12; Diana aprobó la v2 el 21/12 (decisión de diseño D-69). #185 (CTZ-65 de Rowlis) espera a #181.*
 - ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62).
