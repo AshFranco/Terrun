@@ -232,6 +232,34 @@ describe('auto-pause', () => {
     expect(result.point).toBeNull();
   });
 
+  it('resumes as soon as the runner moves again after a long stop when the OS gives no speed', () => {
+    // 0.54 steps of 0.0001° of latitude is about 6 m: 3 m/s with a fix every 2 s.
+    const step = 0.54;
+    let session = startRecording(createRecordingSession(), s(0));
+    for (let k = 1; k <= 30; k += 1) {
+      session = applyLocation(session, fix(2 * k, k * step, null), settings).session;
+    }
+    const stop = 30 * step;
+
+    // Ten-minute stop: the OS sends a fix now and then from the same place.
+    for (let t = 62; t <= 660; t += 30) {
+      session = applyLocation(session, fix(t, stop, null), settings).session;
+    }
+    expect(session).toMatchObject({ state: 'paused', pauseReason: 'auto' });
+
+    // Running again at 3 m/s: it must resume within the first few fixes, not ~900 m later.
+    let resumedAfterM: number | null = null;
+    for (let j = 1; j <= 400 && resumedAfterM === null; j += 1) {
+      const next = fix(660 + 2 * j, stop + j * step, null);
+      session = applyLocation(session, next, settings).session;
+      if (session.state === 'recording') {
+        resumedAfterM = haversineDistanceM(fix(0, stop), next);
+      }
+    }
+    expect(resumedAfterM).not.toBeNull();
+    expect(resumedAfterM).toBeLessThan(20);
+  });
+
   it('takes the thresholds it is given instead of fixed values', () => {
     const strict = { ...settings, pauseSpeedMps: 2, pauseDelayS: 5 };
     let session = startRecording(createRecordingSession(), s(0));

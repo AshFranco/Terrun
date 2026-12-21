@@ -65,6 +65,11 @@ export type RecordingSession = {
   lastMovingAt: number | null;
   /** Last point stored in the current segment, to add distance and derive speed. */
   lastPoint: RecordedPoint | null;
+  /**
+   * Last fix received during an automatic pause (not stored). Auto-resume derives the speed from
+   * it, so after a long stop the runner does not have to cover hundreds of metres to resume.
+   */
+  lastFixWhilePaused: LocationFix | null;
   distanceM: number;
 };
 
@@ -87,6 +92,7 @@ export function createRecordingSession(): RecordingSession {
     closedMovingMs: 0,
     lastMovingAt: null,
     lastPoint: null,
+    lastFixWhilePaused: null,
     distanceM: 0,
   };
 }
@@ -126,6 +132,7 @@ export function resumeRecording(session: RecordingSession, now: number): Recordi
     pausedAt: null,
     lastMovingAt: now,
     lastPoint: null,
+    lastFixWhilePaused: null,
   };
 }
 
@@ -170,8 +177,9 @@ export function applyLocation(
   let current = session;
 
   if (current.state === 'paused' && current.pauseReason === 'auto') {
-    if (fixSpeedMps(fix, current.lastPoint) < settings.resumeSpeedMps) {
-      return { session: current, point: null };
+    const previous = current.lastFixWhilePaused ?? current.lastPoint;
+    if (fixSpeedMps(fix, previous) < settings.resumeSpeedMps) {
+      return { session: { ...current, lastFixWhilePaused: fix }, point: null };
     }
     current = resumeRecording(current, fix.recordedAt);
   }
@@ -255,11 +263,15 @@ function closeSpan(
     closedMovingMs: session.closedMovingMs + spanMs,
     spanStartedAt: null,
     pausedAt: endedAt,
+    lastFixWhilePaused: null,
   };
 }
 
-/** The OS speed when known; otherwise the speed from the previous point of the segment. */
-function fixSpeedMps(fix: LocationFix, previous: RecordedPoint | null): number {
+/** The OS speed when known; otherwise the speed from the previous fix or point. */
+function fixSpeedMps(
+  fix: LocationFix,
+  previous: Pick<LocationFix, 'recordedAt' | 'lat' | 'lon'> | null,
+): number {
   if (fix.speedMps !== null && fix.speedMps >= 0) {
     return fix.speedMps;
   }
