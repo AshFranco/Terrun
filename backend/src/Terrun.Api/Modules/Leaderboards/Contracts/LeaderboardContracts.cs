@@ -4,7 +4,7 @@ using Terrun.Domain.Leaderboards;
 namespace Terrun.Api.Modules.Leaderboards.Contracts;
 
 // LLD §3.3 (M9, RF-27, CTZ-42, D-78). The query values are snake_case text, as in the JSON of the API:
-// metric = zones_owned | zones_conquered | distance_m | xp; period = week | month | all; scope = global | neighborhood
+// metric = zones_owned | zones_conquered | distance_m | xp; period = week | month | all; scope = global | neighborhood | club
 public sealed class LeaderboardQuery
 {
     public const int DefaultLimit = 50;
@@ -19,7 +19,7 @@ public sealed class LeaderboardQuery
     [FromQuery(Name = "scope")]
     public string Scope { get; set; } = "global";
 
-    // The neighborhood of scope=neighborhood
+    // The neighborhood of scope=neighborhood or the club of scope=club
     [FromQuery(Name = "ref")]
     public Guid? Ref { get; set; }
 
