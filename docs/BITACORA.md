@@ -14,6 +14,10 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Revisión de la documentación de QA
+- Hecho: `CONTRIBUTING.md` dice quién revisa `docs/qa/` (Diana, y Ashley si toca el contrato o el backend) y que fusionar no cierra la historia sin la verificación de la DoD. La DoD ya no pide probar en iOS, por D-63. Lo pidió Diana tras la fusión de #256.
+- Siguiente paso: confirmarlo con el equipo en la weekly del 23.
+
 ## 2026-12-21 — Rangelis — CTZ-48 Auditoría manual y en QA de los casos MT del motor
 - Hecho: verificados de forma independiente los 20 casos `MT` del MVP (`MT-01` a `MT-15` y `MT-17` a `MT-21`; `MT-16` es P2) mediante recálculo matemático (Haversine `R = 6.371.008,8 m`, velocidades, *splits*, MET, distancias de sub-celdas de Zona Z, máscaras de 7 bits y curva XP), cruce línea a línea con todas las pruebas `[Trait("Case", "MT-NN")]` en `Terrun.Engine.Tests` y `Terrun.Api.Tests`, y ejecución en vivo contra `https://terrun-api-qa.onrender.com` para `MT-04`, `MT-05`, `MT-06` (`mask=15`, 4/7), `MT-07` (`mask=31`, 5/7, conquista +50 XP, `newZones=1`), `MT-08` (`mask=31`, `newZones=0`), `MT-09`, `MT-13` (`DELETE` revierte `31→15` y borra la conquista), `MT-15` y `MT-21`. Actualizado `docs/qa/04-CASOS/README.md` para incluir `MT-19` y `MT-20` en la tabla índice y documentada la observación menor de redondeo en prosa de `MT-01.md` (`0,008993216°` vs `0,008993204°`, sin impacto funcional).
 - Evidencia: `docs/qa/04-CASOS/VERIFICACION-MT.md` y `docs/qa/04-CASOS/README.md` (rama `docs/CTZ-48-engine-mt-verification`); 0 defectos encontrados.
