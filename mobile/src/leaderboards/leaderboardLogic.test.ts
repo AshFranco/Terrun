@@ -1,20 +1,30 @@
+import type { PublicSettings } from '@/api';
 import { formatWholeNumber } from '@/utils';
 
 import {
   INITIAL_LEADERBOARD_SELECTION,
   isMetricAllowed,
-  isPodiumRank,
+  orderPodium,
+  podiumSize,
   selectMetric,
   selectNeighborhood,
   selectPeriod,
   selectScope,
-  shouldShowMyPositionBar,
+  splitPodium,
   toLeaderboardRequest,
 } from './leaderboardSelection';
-import { formatLeaderboardValue, formatPeriodRange } from './leaderboardText';
+import { formatLeaderboardValue, formatMetricHelp, formatPeriodRange } from './leaderboardText';
 
 const NACO = '6f1c0000-0000-5000-8000-000000000001';
-const ME = '01937c6a-4444-7000-8000-000000000005';
+const TERRITORY = {
+  zoneResolution: 9,
+  conquestThreshold: 4,
+  ownershipWindowDays: 21,
+} as PublicSettings['territory'];
+
+const entry = (rank: number, handle: string) => ({ rank, runner: { id: `u-${handle}`, handle } });
+const handles = (items: readonly { runner: { handle: string } }[]) =>
+  items.map((item) => item.runner.handle);
 
 describe('P-23 selection rules (CTZ-45)', () => {
   it('starts on the server defaults: global, zones owned, this week', () => {
@@ -66,16 +76,29 @@ describe('P-23 selection rules (CTZ-45)', () => {
     expect(toLeaderboardRequest(selectScope(naco, 'global'))?.ref).toBeNull();
   });
 
-  it('gives the hexagon to ranks 1 to 3, ties included', () => {
-    expect([1, 1, 3, 4].map(isPodiumRank)).toEqual([true, true, true, false]);
+  it('sizes the podium hexagon by rank, so ties share the size', () => {
+    expect([1, 1, 3].map(podiumSize)).toEqual(['first', 'first', 'third']);
+    expect([1, 2, 2].map(podiumSize)).toEqual(['first', 'second', 'second']);
+    expect([1, 2, 3].map(podiumSize)).toEqual(['first', 'second', 'third']);
   });
 
-  it('shows the «Tu puesto» bar only when the runner is not in the list', () => {
-    const items = [{ rank: 1, runner: { id: 'u-ana', handle: 'ana_corre' }, value: 9 }];
-    expect(shouldShowMyPositionBar({ items, me: { rank: 14, value: 7 } }, ME)).toBe(true);
-    expect(shouldShowMyPositionBar({ items, me: null }, ME)).toBe(true);
-    const withMe = [...items, { rank: 3, runner: { id: ME, handle: 'jorge' }, value: 7 }];
-    expect(shouldShowMyPositionBar({ items: withMe, me: { rank: 3, value: 7 } }, ME)).toBe(false);
+  it('puts the first three rows on the podium and starts the list at the fourth', () => {
+    const items = [1, 1, 3, 4, 5].map((rank, i) => entry(rank, `r${i}`));
+    const { podium, rest } = splitPodium(items);
+    expect(handles(podium)).toEqual(['r0', 'r1', 'r2']);
+    expect(handles(rest)).toEqual(['r3', 'r4']);
+    expect(splitPodium(items.slice(0, 2)).rest).toEqual([]);
+  });
+
+  it('orders the podium 2-1-3 only when every place is different', () => {
+    const distinct = [entry(1, 'ana'), entry(2, 'luis'), entry(3, 'eva')];
+    expect(handles(orderPodium(distinct))).toEqual(['luis', 'ana', 'eva']);
+    expect(handles(orderPodium(distinct.slice(0, 2)))).toEqual(['luis', 'ana']);
+    expect(handles(orderPodium(distinct.slice(0, 1)))).toEqual(['ana']);
+    const tie = [entry(1, 'ana'), entry(1, 'luis'), entry(3, 'eva')];
+    expect(handles(orderPodium(tie))).toEqual(['ana', 'luis', 'eva']);
+    const tieBelow = [entry(1, 'ana'), entry(2, 'luis'), entry(2, 'eva')];
+    expect(handles(orderPodium(tieBelow))).toEqual(['ana', 'luis', 'eva']);
   });
 });
 
@@ -101,6 +124,19 @@ describe('P-23 formatting (CTZ-45)', () => {
     expect(formatPeriodRange('2026-12-01T04:00:00Z', '2027-01-01T04:00:00Z')).toBe('1–31 dic');
     expect(formatPeriodRange('2026-11-30T04:00:00Z', '2026-12-07T04:00:00Z')).toBe('30 nov–6 dic');
     expect(formatPeriodRange('2026-12-28T04:00:00Z', '2027-01-04T04:00:00Z')).toBe('28 dic–3 ene');
+  });
+
+  it('takes the threshold and the window of the zone help texts from the settings', () => {
+    expect(formatMetricHelp('zones_conquered', TERRITORY)).toBe(
+      'Zonas que conquistaste: 4 de 7 celdas, permanente.',
+    );
+    expect(formatMetricHelp('zones_owned', TERRITORY)).toBe(
+      'Zonas que dominas: más celdas en 21 días.',
+    );
+    expect(formatMetricHelp('zones_owned', null)).toBeNull();
+    expect(formatMetricHelp('zones_conquered', null)).toBeNull();
+    expect(formatMetricHelp('distance_m', null)).toBe('Kilómetros que sumaste en este periodo.');
+    expect(formatMetricHelp('xp', null)).toBe('Puntos de experiencia ganados en este periodo.');
   });
 
   it('says «Desde el inicio» without dates', () => {

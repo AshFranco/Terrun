@@ -516,8 +516,7 @@
       "zonesOwned": "Zonas dominadas",
       "zonesConquered": "Zonas conquistadas",
       "distance": "Distancia",
-      "xp": "XP",
-      "neighborhoodOnlyZones": "En un barrio solo se miden zonas."
+      "xp": "XP"
     },
     "tab": {
       "zonesOwned": "Dominadas",
@@ -547,7 +546,6 @@
     "handle": "@{{handle}}",
     "handleMe": "@{{handle}} ({{tag}})",
     "me": {
-      "title": "Tu puesto",
       "rank": "#{{rank}}",
       "none": "Aún no apareces. Corre para entrar al ranking.",
       "tag": "tú",
@@ -565,7 +563,6 @@
     "accessibility": {
       "row": "Puesto {{rank}}: @{{handle}}, {{value}}",
       "rowMe": "Puesto {{rank}}: tú, {{value}}",
-      "me": "Tu puesto: {{rank}}, {{value}}",
       "neighborhoodPicker": "Barrio: {{name}}. Toca para cambiarlo.",
       "loading": "Cargando el ranking",
       "meCard": "Tu puesto en {{metric}}, {{period}}: puesto {{rank}}, {{value}}.",

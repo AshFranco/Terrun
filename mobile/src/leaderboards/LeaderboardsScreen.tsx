@@ -1,21 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 
 import {
   useAllNeighborhoodsQuery,
   useLeaderboardQuery,
+  usePublicSettingsQuery,
   type LeaderboardEntry,
   type LeaderboardMetric,
-  type LeaderboardPosition,
 } from '@/api';
 import { Button } from '@/components';
 import { t } from '@/i18n';
 import { useSessionStore } from '@/state';
 import { icon, layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-import { MetricChips, NeighborhoodPicker, SegmentedControl } from './LeaderboardSelectors';
+import { MetricTabs, NeighborhoodPicker, SegmentedControl } from './LeaderboardSelectors';
 import {
   INITIAL_LEADERBOARD_SELECTION,
   LEADERBOARD_PERIODS,
@@ -24,28 +24,31 @@ import {
   selectNeighborhood,
   selectPeriod,
   selectScope,
-  shouldShowMyPositionBar,
+  splitPodium,
   toLeaderboardRequest,
   type LeaderboardSelection,
 } from './leaderboardSelection';
 import {
   formatLeaderboardValue,
+  formatMetricHelp,
   formatPeriodLabel,
   formatPeriodRange,
   formatScopeLabel,
 } from './leaderboardText';
-import { hexagonPoints, RankBadge } from './RankBadge';
+import { MyPositionCard, MyPositionCardSkeleton } from './MyPositionCard';
+import { hexagonPoints, Podium, PodiumSkeleton } from './Podium';
 
-const SKELETON_ROWS = 6;
 const EMPTY_HEXAGON_HEIGHT = 2 * spacing.xxl;
 const EMPTY_HEXAGON_WIDTH = (EMPTY_HEXAGON_HEIGHT * Math.sqrt(3)) / 2;
+const SKELETON_WIDTHS: readonly DimensionValue[] = ['34%', '41%', '48%'];
 
 type ListState = 'loading' | 'error' | 'empty' | 'ready';
 
 /**
- * P-23 Rankings (CTZ-45, RF-27, LLD §3.3 and §5.2): scope, neighborhood, metric and period live
- * in screen state. Each change asks the server again and only the list below the selectors shows
- * the skeleton: the screen never reloads.
+ * P-23 Rankings v2 (CTZ-45, RF-27, LLD §3.3 and §5.2, D-81). Scope, neighborhood, metric and
+ * period live in screen state; each change asks the server again and only the part below the
+ * selectors shows the skeleton. Top to bottom: title with Global | Barrio, metric tabs, period,
+ * the «Tu puesto» card, the podium (top 3) and the list from the 4th row.
  */
 export function LeaderboardsScreen(): React.JSX.Element {
   const { colors } = useTheme();
@@ -58,6 +61,7 @@ export function LeaderboardsScreen(): React.JSX.Element {
   const isNeighborhood = selection.scope === 'neighborhood';
   const neighborhoodsQuery = useAllNeighborhoodsQuery(isNeighborhood);
   const neighborhoods = useMemo(() => neighborhoodsQuery.data ?? [], [neighborhoodsQuery.data]);
+  const settingsQuery = usePublicSettingsQuery();
 
   // Until the runner picks one, a neighborhood ranking opens on the first by name.
   const effectiveSelection = useMemo<LeaderboardSelection>(
@@ -96,28 +100,34 @@ export function LeaderboardsScreen(): React.JSX.Element {
     void leaderboardQuery.refetch();
   };
 
+  const metric = data?.metric ?? effectiveSelection.metric;
   const periodText =
     effectiveSelection.period === 'all'
       ? t('ranking.periodAll')
       : data
         ? formatPeriodRange(data.periodStart, data.periodEnd)
         : '';
+  const help = formatMetricHelp(metric, settingsQuery.data?.territory ?? null);
+  const { podium, rest } = splitPodium(listState === 'ready' && data ? data.items : []);
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <Text style={styles.title} accessibilityRole="header">
-        {t('ranking.title')}
-      </Text>
-      <SegmentedControl
-        options={LEADERBOARD_SCOPES}
-        value={selection.scope}
-        label={formatScopeLabel}
-        onChange={(scope) => {
-          setPickerOpen(false);
-          setSelection((current) => selectScope(current, scope));
-        }}
-        testID="ranking-scope"
-      />
+      <View style={styles.titleRow}>
+        <Text style={styles.title} accessibilityRole="header">
+          {t('ranking.title')}
+        </Text>
+        <SegmentedControl
+          options={LEADERBOARD_SCOPES}
+          value={selection.scope}
+          label={formatScopeLabel}
+          onChange={(scope) => {
+            setPickerOpen(false);
+            setSelection((current) => selectScope(current, scope));
+          }}
+          compact
+          testID="ranking-scope"
+        />
+      </View>
       {isNeighborhood && neighborhoods.length > 0 ? (
         <NeighborhoodPicker
           neighborhoods={neighborhoods}
@@ -130,10 +140,10 @@ export function LeaderboardsScreen(): React.JSX.Element {
           }}
         />
       ) : null}
-      <MetricChips
+      <MetricTabs
         scope={selection.scope}
         value={effectiveSelection.metric}
-        onChange={(metric) => setSelection((current) => selectMetric(current, metric))}
+        onChange={(next) => setSelection((current) => selectMetric(current, next))}
       />
       <SegmentedControl
         options={LEADERBOARD_PERIODS}
@@ -142,15 +152,21 @@ export function LeaderboardsScreen(): React.JSX.Element {
         onChange={(period) => setSelection((current) => selectPeriod(current, period))}
         testID="ranking-period"
       />
-      <Text style={styles.periodRange} testID="ranking-period-range">
-        {periodText}
-      </Text>
+      {listState === 'loading' ? (
+        <MyPositionCardSkeleton />
+      ) : listState === 'error' ? null : (
+        <MyPositionCard me={data?.me ?? null} metric={metric} periodText={periodText} help={help} />
+      )}
+      {podium.length > 0 ? <Podium items={podium} metric={metric} myUserId={myUserId} /> : null}
     </View>
   );
 
   const renderEmpty = () => {
+    if (listState === 'ready') {
+      return null;
+    }
     if (listState === 'loading') {
-      return <LoadingRows styles={styles} />;
+      return <LoadingState styles={styles} />;
     }
     if (listState === 'error') {
       return (
@@ -179,13 +195,10 @@ export function LeaderboardsScreen(): React.JSX.Element {
     );
   };
 
-  const items = listState === 'ready' && data ? data.items : [];
-  const metric = data?.metric ?? effectiveSelection.metric;
-
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
       <FlatList
-        data={items}
+        data={rest}
         keyExtractor={(item) => item.runner.id}
         renderItem={({ item }) => (
           <LeaderboardRow
@@ -201,26 +214,26 @@ export function LeaderboardsScreen(): React.JSX.Element {
         keyboardShouldPersistTaps="handled"
         testID="ranking-list"
       />
-      <View style={styles.bottomArea}>
-        {listState === 'error' ? (
+      {listState === 'error' ? (
+        <View style={styles.bottomArea}>
           <Button
             label={t('ranking.error.retry')}
             onPress={retry}
             fullWidth
             testID="ranking-retry-button"
           />
-        ) : listState === 'loading' ? (
-          <View style={[styles.meCard, styles.meCardSkeleton]} testID="ranking-me-skeleton" />
-        ) : data && shouldShowMyPositionBar(data, myUserId) ? (
-          <MyPositionBar me={data.me} metric={metric} styles={styles} />
-        ) : null}
-      </View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 type Styles = ReturnType<typeof createStyles>;
 
+/**
+ * A row from the 4th place on: number, handle and value. The runner's own row (when outside the
+ * podium) sits on `elevated` and says «(tú)», so it does not rely on the background alone.
+ */
 function LeaderboardRow({
   entry,
   metric,
@@ -247,11 +260,7 @@ function LeaderboardRow({
       accessibilityLabel={label}
       testID={isMe ? 'ranking-row-me' : `ranking-row-${entry.runner.handle}`}
     >
-      <RankBadge
-        rank={entry.rank}
-        onElevated={isMe}
-        testID={`ranking-rank-${entry.runner.handle}`}
-      />
+      <Text style={[styles.rowRank, isMe ? styles.rowRankMe : undefined]}>{entry.rank}</Text>
       <Text style={[styles.rowHandle, isMe ? styles.rowTextMe : undefined]} numberOfLines={1}>
         {handle}
       </Text>
@@ -260,44 +269,8 @@ function LeaderboardRow({
   );
 }
 
-function MyPositionBar({
-  me,
-  metric,
-  styles,
-}: {
-  me: LeaderboardPosition | null;
-  metric: LeaderboardMetric;
-  styles: Styles;
-}): React.JSX.Element {
-  if (me === null) {
-    return (
-      <View style={styles.meCard} accessible testID="ranking-me-bar">
-        <Text style={styles.meLabel}>{t('ranking.me.title')}</Text>
-        <Text style={styles.meNone}>{t('ranking.me.none')}</Text>
-      </View>
-    );
-  }
-  const value = formatLeaderboardValue(metric, me.value);
-  const rank = t('ranking.me.rank', { rank: me.rank });
-  return (
-    <View
-      style={[styles.meCard, styles.meCardRanked]}
-      accessible
-      accessibilityLabel={t('ranking.accessibility.me', { rank, value })}
-      testID="ranking-me-bar"
-    >
-      <View style={styles.meTexts}>
-        <Text style={styles.meLabel}>{t('ranking.me.title')}</Text>
-        <Text style={styles.meRank}>{rank}</Text>
-      </View>
-      <Text style={styles.meValue}>{value}</Text>
-    </View>
-  );
-}
-
-const SKELETON_WIDTHS = ['34%', '41%', '48%', '37%', '44%', '51%'] as const;
-
-function LoadingRows({ styles }: { styles: Styles }): React.JSX.Element {
+/** Loading below the card: the podium hexagons and three rows, while the selectors stay usable. */
+function LoadingState({ styles }: { styles: Styles }): React.JSX.Element {
   return (
     <View
       accessible
@@ -305,10 +278,11 @@ function LoadingRows({ styles }: { styles: Styles }): React.JSX.Element {
       accessibilityState={{ busy: true }}
       testID="ranking-loading"
     >
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+      <PodiumSkeleton />
+      {SKELETON_WIDTHS.map((width, index) => (
         <View key={index} style={styles.row}>
           <View style={styles.skeletonDot} />
-          <View style={[styles.skeletonBar, { width: SKELETON_WIDTHS[index] }]} />
+          <View style={[styles.skeletonBar, { width }]} />
           <View style={[styles.skeletonBar, styles.skeletonValue]} />
         </View>
       ))}
@@ -327,18 +301,18 @@ function createStyles(colors: ColorPalette) {
       paddingBottom: spacing.lg,
     },
     header: {
-      gap: spacing.sm,
+      gap: spacing.md,
       paddingTop: spacing.lg,
-      paddingBottom: spacing.sm,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
     },
     title: {
       ...typography.scale.titleLg,
       color: colors.text.primary,
-    },
-    periodRange: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-      minHeight: typography.lineHeight.xs,
+      flex: 1,
     },
     row: {
       flexDirection: 'row',
@@ -346,14 +320,24 @@ function createStyles(colors: ColorPalette) {
       gap: spacing.md,
       minHeight: layout.minTouchTargetSize + spacing.sm,
       paddingHorizontal: spacing.xs,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: colors.border.subtle,
     },
     rowMe: {
       backgroundColor: colors.background.elevated,
-      borderWidth: 1,
-      borderColor: colors.brand.primary,
       borderRadius: radius.md,
+      borderBottomColor: 'transparent',
+    },
+    rowRank: {
+      ...typography.scale.body,
+      ...typography.font.bold,
+      ...typography.tabularNumbers,
+      color: colors.text.secondary,
+      width: spacing.xxl,
+      textAlign: 'center',
+    },
+    rowRankMe: {
+      color: colors.text.primary,
     },
     rowHandle: {
       ...typography.scale.body,
@@ -385,53 +369,8 @@ function createStyles(colors: ColorPalette) {
       textAlign: 'center',
     },
     bottomArea: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border.subtle,
-      backgroundColor: colors.background.primary,
-    },
-    meCard: {
-      minHeight: layout.minTouchTargetSize + spacing.lg,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
       paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.sm,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-      backgroundColor: colors.background.elevated,
-      flexWrap: 'wrap',
-    },
-    meCardRanked: {
-      borderColor: colors.brand.primary,
-    },
-    meCardSkeleton: {
-      borderWidth: 0,
-    },
-    meTexts: {
-      flex: 1,
-    },
-    meLabel: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-      width: '100%',
-    },
-    meRank: {
-      ...typography.scale.titleMd,
-      ...typography.tabularNumbers,
-      color: colors.text.primary,
-    },
-    meNone: {
-      ...typography.scale.label,
-      color: colors.text.primary,
-    },
-    meValue: {
-      ...typography.scale.body,
-      ...typography.font.bold,
-      ...typography.tabularNumbers,
-      color: colors.text.primary,
+      paddingVertical: spacing.md,
     },
     skeletonDot: {
       width: spacing.xl,

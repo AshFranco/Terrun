@@ -80,6 +80,11 @@ function board(overrides: Partial<LeaderboardResponse> = {}): LeaderboardRespons
   };
 }
 
+// Mock of GET /settings/public: values other than 5 and 30 prove the help texts read them.
+const PUBLIC_SETTINGS = {
+  territory: { zoneResolution: 9, conquestThreshold: 4, ownershipWindowDays: 21 },
+};
+
 type Requested = Record<string, string>;
 
 type FakeServer = {
@@ -113,6 +118,9 @@ function installFakeServer(server: FakeServer): void {
           properties,
         })),
       });
+    }
+    if (url.pathname === '/api/v1/settings/public') {
+      return json(200, PUBLIC_SETTINGS);
     }
     if (url.pathname === '/api/v1/leaderboards') {
       const query = Object.fromEntries(url.searchParams);
@@ -174,21 +182,48 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     queryClient.clear();
   });
 
-  it('shows the global week with ranks, values and «Tu puesto» outside the top', async () => {
+  it('shows «Tu puesto», the podium 2-1-3 and the list from the 4th place', async () => {
     const server = makeServer();
     installFakeServer(server);
     await openRankings();
 
-    expect(await screen.findByTestId('ranking-row-ana_corre')).toHaveTextContent(/24 zonas/);
+    expect(await screen.findByTestId('ranking-podium-ana_corre')).toHaveTextContent(/24 zonas/);
     expect(server.requests[0]).toEqual({ metric: 'zones_owned', period: 'week', scope: 'global' });
+    // «Tu puesto» card on top: cyan border only because `me` exists.
+    const card = screen.getByTestId('ranking-me-card');
     expect(screen.getByTestId('ranking-period-range')).toHaveTextContent('14–20 dic');
-    expect(screen.getByTestId('ranking-rank-ana_corre-hexagon-filled')).toBeTruthy();
-    expect(screen.getByTestId('ranking-rank-luis.km-hexagon-outline')).toBeTruthy();
-    expect(screen.queryByTestId('ranking-rank-pedro_r-hexagon-outline')).toBeNull();
-    expect(screen.getByTestId('ranking-row-ana_corre').props.accessibilityLabel).toBe(
+    expect(screen.getByTestId('ranking-me-rank')).toHaveTextContent('#14');
+    expect(screen.getByTestId('ranking-me-value')).toHaveTextContent('7 zonas');
+    expect(screen.getByTestId('ranking-me-help')).toHaveTextContent(
+      'Zonas que dominas: más celdas en 21 días.',
+    );
+    expect(card.props.accessibilityLabel).toBe(
+      'Tu puesto en Zonas dominadas, 14–20 dic: puesto 14, 7 zonas. Zonas que dominas: más celdas en 21 días.',
+    );
+    expect(screen.getByTestId('ranking-me-texture')).toBeTruthy();
+    // Podium: 1st filled and larger, 2nd and 3rd outlined, laid out 2-1-3.
+    expect(screen.getByTestId('ranking-podium-ana_corre-first-filled')).toBeTruthy();
+    expect(screen.getByTestId('ranking-podium-luis.km-second-outline')).toBeTruthy();
+    expect(screen.getByTestId('ranking-podium-marta-third-outline')).toBeTruthy();
+    const places = screen
+      .getByTestId('ranking-podium')
+      .findAll((node: RenderedNode) =>
+        /^ranking-podium-[^-]+$/.test(String(node.props.testID ?? '')),
+      )
+      .map((node: RenderedNode) => node.props.testID as string);
+    expect([...new Set(places)]).toEqual([
+      'ranking-podium-luis.km',
+      'ranking-podium-ana_corre',
+      'ranking-podium-marta',
+    ]);
+    expect(screen.getByTestId('ranking-podium-ana_corre').props.accessibilityLabel).toBe(
       'Puesto 1: @ana_corre, 24 zonas',
     );
-    expect(screen.getByTestId('ranking-me-bar')).toHaveTextContent(/Tu puesto#147 zonas/);
+    expect(screen.getByTestId('ranking-podium').props['aria-label']).toBe('Podio');
+    // The list starts at the 4th place; podium runners are not repeated.
+    expect(screen.getByTestId('ranking-row-pedro_r')).toHaveTextContent(/17 zonas/);
+    expect(screen.queryByTestId('ranking-row-ana_corre')).toBeNull();
+    expect(screen.queryByTestId('ranking-me-bar')).toBeNull();
   });
 
   it('changes metric and period without leaving the screen', async () => {
@@ -207,7 +242,7 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     });
     installFakeServer(server);
     await openRankings();
-    await screen.findByTestId('ranking-row-ana_corre');
+    await screen.findByTestId('ranking-podium-ana_corre');
 
     fireEvent.press(screen.getByTestId('ranking-metric-distance_m'));
     fireEvent.press(screen.getByTestId('ranking-period-all'));
@@ -220,9 +255,15 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     });
     expect(screen.getByText('Rankings')).toBeTruthy();
     expect(screen.getByTestId('ranking-period-range')).toHaveTextContent('Desde el inicio');
-    expect(screen.getByTestId('ranking-me-bar')).toHaveTextContent(
-      'Tu puestoAún no apareces. Corre para entrar al ranking.',
+    expect(screen.getByTestId('ranking-me-none')).toHaveTextContent(
+      'Aún no apareces. Corre para entrar al ranking.',
     );
+    expect(screen.getByTestId('ranking-me-help')).toHaveTextContent(
+      'Kilómetros que sumaste en este periodo.',
+    );
+    // A single runner: only the 1st place on the podium and no list rows.
+    expect(screen.getByTestId('ranking-podium-ana_corre-first-filled')).toBeTruthy();
+    expect(screen.queryByTestId(/^ranking-row-/)).toBeNull();
   });
 
   it('switches to a neighborhood: lists them without bbox, falls back to zones and asks with ref', async () => {
@@ -230,6 +271,7 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
       leaderboard: (query) =>
         query.scope === 'neighborhood'
           ? board({
+              metric: query.metric as LeaderboardResponse['metric'],
               scope: 'neighborhood',
               ref: query.ref ?? null,
               items: [
@@ -243,12 +285,12 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     });
     installFakeServer(server);
     await openRankings();
-    await screen.findByTestId('ranking-row-ana_corre');
+    await screen.findByTestId('ranking-podium-ana_corre');
     fireEvent.press(screen.getByTestId('ranking-metric-xp'));
 
     fireEvent.press(screen.getByTestId('ranking-scope-neighborhood'));
 
-    expect(await screen.findByTestId('ranking-row-me')).toHaveTextContent(/@jorge \(tú\)/);
+    expect(await screen.findByTestId('ranking-podium-jorge-ring')).toBeTruthy();
     expect(server.neighborhoodCalls).toEqual(['']);
     expect(screen.getByTestId('ranking-neighborhood-value')).toHaveTextContent(BELLA_VISTA.name);
     expect(server.requests.at(-1)).toEqual({
@@ -257,24 +299,28 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
       scope: 'neighborhood',
       ref: BELLA_VISTA.id,
     });
-    // Distance and XP are hidden with a neighborhood, not disabled.
+    // Only the two zone tabs in a neighborhood: distance and XP are hidden, not disabled.
     expect(screen.queryByTestId('ranking-metric-xp')).toBeNull();
     expect(screen.queryByTestId('ranking-metric-distance_m')).toBeNull();
     expect(screen.getByTestId('ranking-metric-zones_owned')).toBeTruthy();
-    expect(screen.getByTestId('ranking-metric-note')).toHaveTextContent(
-      'En un barrio solo se miden zonas.',
+    expect(screen.getByTestId('ranking-metric-zones_conquered')).toBeTruthy();
+    // Tie 1-1-3: both firsts share the large filled hexagon and keep the server order.
+    expect(screen.getByTestId('ranking-podium-luis.km-first-filled')).toBeTruthy();
+    expect(screen.getByTestId('ranking-podium-ana_corre-first-filled')).toBeTruthy();
+    expect(screen.getByTestId('ranking-podium-jorge-third-outline')).toBeTruthy();
+    expect(screen.getByTestId('ranking-podium-jorge').props.accessibilityLabel).toBe(
+      'Puesto 3: tú, 7 zonas',
     );
-    // Tie 1-1-3: both firsts are filled hexagons; the runner is in the list, so no fixed bar.
-    expect(screen.getByTestId('ranking-rank-luis.km-hexagon-filled')).toBeTruthy();
-    expect(screen.getByTestId('ranking-rank-ana_corre-hexagon-filled')).toBeTruthy();
-    expect(screen.queryByTestId('ranking-me-bar')).toBeNull();
+    expect(screen.queryByTestId('ranking-row-me')).toBeNull();
 
     fireEvent.press(screen.getByTestId('ranking-neighborhood-field'));
     fireEvent.press(screen.getByTestId(`ranking-neighborhood-option-${NACO.slug}`));
     fireEvent.press(screen.getByTestId('ranking-metric-zones_conquered'));
 
     expect(await screen.findByTestId('ranking-neighborhood-value')).toHaveTextContent('Naco');
-    await screen.findByTestId('ranking-row-me');
+    expect(
+      await screen.findByText('Zonas que conquistaste: 4 de 7 celdas, permanente.'),
+    ).toBeTruthy();
     expect(server.requests.at(-1)).toEqual({
       metric: 'zones_conquered',
       period: 'week',
@@ -282,6 +328,28 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
       ref: NACO.id,
     });
     expect(server.neighborhoodCalls).toHaveLength(1);
+  });
+
+  it('raises the runner row in the list when it is outside the podium', async () => {
+    installFakeServer(
+      makeServer({
+        leaderboard: () =>
+          board({
+            items: [...board().items, { rank: 5, runner: { id: ME, handle: 'jorge' }, value: 15 }],
+            me: { rank: 5, value: 15 },
+          }),
+      }),
+    );
+    await openRankings();
+
+    const row = await screen.findByTestId('ranking-row-me');
+    expect(row).toHaveTextContent(/@jorge \(tú\)/);
+    const elevated = Object.values(colorPalettes).map((palette) => palette.background.elevated);
+    expect(elevated).toContain(flattenStyle(row.props.style).backgroundColor);
+    expect(
+      flattenStyle(screen.getByTestId('ranking-row-pedro_r').props.style).backgroundColor,
+    ).toBeUndefined();
+    expect(screen.queryByTestId(/-ring$/)).toBeNull();
   });
 
   it('shows the empty state of a neighborhood with no activity', async () => {
@@ -294,14 +362,15 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
       }),
     );
     await openRankings();
-    await screen.findByTestId('ranking-row-ana_corre');
+    await screen.findByTestId('ranking-podium-ana_corre');
 
     fireEvent.press(screen.getByTestId('ranking-scope-neighborhood'));
 
     expect(await screen.findByTestId('ranking-empty')).toHaveTextContent(
       'Nadie ha sumado todavía en este periodo. Corre una calle de este barrio para estrenarlo.',
     );
-    expect(screen.getByTestId('ranking-me-bar')).toHaveTextContent(/Aún no apareces/);
+    expect(screen.getByTestId('ranking-me-none')).toHaveTextContent(/Aún no apareces/);
+    expect(screen.queryByTestId('ranking-podium')).toBeNull();
   });
 
   it('shows the network error and retries', async () => {
@@ -312,18 +381,20 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     expect(await screen.findByTestId('ranking-error')).toHaveTextContent(
       /No pudimos cargar los rankingsRevisa tu conexión e inténtalo de nuevo\./,
     );
-    expect(screen.queryByTestId('ranking-me-bar')).toBeNull();
+    expect(screen.queryByTestId('ranking-me-card')).toBeNull();
+    expect(screen.getByTestId('ranking-retry-button')).toHaveTextContent('Reintentar');
 
     fail = false;
     fireEvent.press(screen.getByTestId('ranking-retry-button'));
 
-    expect(await screen.findByTestId('ranking-row-ana_corre')).toBeTruthy();
+    expect(await screen.findByTestId('ranking-podium-ana_corre')).toBeTruthy();
+    expect(screen.queryByTestId('ranking-retry-button')).toBeNull();
   });
 
   it('shows the error when the neighborhoods cannot be listed', async () => {
     installFakeServer(makeServer({ neighborhoods: 'error' }));
     await openRankings();
-    await screen.findByTestId('ranking-row-ana_corre');
+    await screen.findByTestId('ranking-podium-ana_corre');
 
     fireEvent.press(screen.getByTestId('ranking-scope-neighborhood'));
 
@@ -331,7 +402,7 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     expect(screen.getByTestId('ranking-retry-button')).toBeTruthy();
   });
 
-  it('keeps the selectors usable while the list loads', async () => {
+  it('keeps the selectors usable while the podium and the list load', async () => {
     const server = makeServer({
       leaderboard: (query) => (query.period === 'week' ? 'hang' : board({ period: 'month' })),
     });
@@ -339,22 +410,31 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     await openRankings();
 
     expect(await screen.findByTestId('ranking-loading')).toBeTruthy();
+    expect(screen.getByTestId('ranking-podium-skeleton')).toBeTruthy();
     expect(screen.getByTestId('ranking-me-skeleton')).toBeTruthy();
-    expect(screen.queryByTestId('ranking-me-bar')).toBeNull();
+    expect(screen.queryByTestId('ranking-me-card')).toBeNull();
 
     fireEvent.press(screen.getByTestId('ranking-period-month'));
 
-    expect(await screen.findByTestId('ranking-row-ana_corre')).toBeTruthy();
+    expect(await screen.findByTestId('ranking-podium-ana_corre')).toBeTruthy();
     expect(server.requests.at(-1)).toMatchObject({ period: 'month' });
   });
 
-  it('gives chips and segments a 44 pt touch area', async () => {
+  it('gives tabs and segments a 44 pt touch area', async () => {
     installFakeServer(makeServer());
     await openRankings();
-    await screen.findByTestId('ranking-row-ana_corre');
+    await screen.findByTestId('ranking-podium-ana_corre');
 
-    expect(screen.getByTestId('ranking-metric-xp').props.hitSlop).toBe(4);
-    expect(screen.getByTestId('ranking-period-week').props.hitSlop).toBe(4);
+    for (const id of ['ranking-period-week', 'ranking-scope-global']) {
+      const segment = screen.getByTestId(id);
+      const { minHeight } = flattenStyle(segment.props.style);
+      expect(Number(minHeight) + 2 * Number(segment.props.hitSlop)).toBeGreaterThanOrEqual(44);
+    }
+    for (const metric of ['zones_owned', 'zones_conquered', 'distance_m', 'xp']) {
+      const tab = flattenStyle(screen.getByTestId(`ranking-metric-${metric}`).props.style);
+      expect(tab.minHeight).toBeGreaterThanOrEqual(44);
+      expect(tab.minWidth).toBeGreaterThanOrEqual(44);
+    }
   });
 
   it('shows the global empty text when nobody has scored', async () => {
@@ -366,49 +446,46 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     );
   });
 
-  it("keeps the selection neutral: cyan only on the runner's own place", async () => {
-    installFakeServer(makeServer());
+  it('keeps the selection neutral: one cyan, only on the card border when the runner ranks', async () => {
+    installFakeServer(
+      makeServer({ leaderboard: (query) => board(query.period === 'all' ? { me: null } : {}) }),
+    );
     await openRankings();
-    await screen.findByTestId('ranking-row-ana_corre');
+    await screen.findByTestId('ranking-podium-ana_corre');
 
     const cyans = Object.values(colorPalettes).map((palette) => palette.brand.primary);
+    const surfaces = Object.values(colorPalettes).map((palette) => palette.background.surface);
     const textPrimaries = Object.values(colorPalettes).map((palette) => palette.text.primary);
-    for (const id of [
-      'ranking-metric-zones_owned',
-      'ranking-scope-global',
-      'ranking-period-week',
-    ]) {
-      const { backgroundColor } = flattenStyle(screen.getByTestId(id).props.style);
-      expect(textPrimaries).toContain(backgroundColor);
-      expect(cyans).not.toContain(backgroundColor);
+    for (const id of ['ranking-scope-global', 'ranking-period-week']) {
+      const style = flattenStyle(screen.getByTestId(id).props.style);
+      expect(surfaces).toContain(style.backgroundColor);
+      expect(textPrimaries).toContain(style.borderColor);
+      expect(style.borderWidth).toBe(1.2);
     }
-    const { borderColor } = flattenStyle(screen.getByTestId('ranking-me-bar').props.style);
-    expect(cyans).toContain(borderColor);
-  });
+    const indicator = flattenStyle(screen.getByTestId('ranking-metric-indicator').props.style);
+    expect(textPrimaries).toContain(indicator.backgroundColor);
+    expect(cyans).toContain(
+      flattenStyle(screen.getByTestId('ranking-me-card').props.style).borderColor,
+    );
+    const cyanNodes = screen.root.findAll((node: RenderedNode) =>
+      Object.values(flattenStyle(node.props.style)).some(
+        (value) => typeof value === 'string' && cyans.includes(value),
+      ),
+    );
+    expect(new Set(cyanNodes.map((node: RenderedNode) => node.props.testID))).toEqual(
+      new Set(['ranking-me-card']),
+    );
 
-  it('fades the chip row at the edge where chips are cut', async () => {
-    installFakeServer(makeServer());
-    await openRankings();
-    await screen.findByTestId('ranking-row-ana_corre');
-    const chips = screen.getByTestId('ranking-metric-chips');
-    expect(screen.queryByTestId('ranking-fade-right')).toBeNull();
-
-    act(() => {
-      fireEvent(chips, 'layout', {
-        nativeEvent: { layout: { x: 0, y: 0, width: 328, height: 44 } },
-      });
-      fireEvent(chips, 'contentSizeChange', 470, 44);
-    });
-    expect(screen.getByTestId('ranking-fade-right')).toBeTruthy();
-    expect(screen.queryByTestId('ranking-fade-left')).toBeNull();
-
-    act(() => {
-      fireEvent.scroll(chips, { nativeEvent: { contentOffset: { x: 142, y: 0 } } });
-    });
-    expect(screen.getByTestId('ranking-fade-left')).toBeTruthy();
-    expect(screen.queryByTestId('ranking-fade-right')).toBeNull();
+    fireEvent.press(screen.getByTestId('ranking-period-all'));
+    await screen.findByTestId('ranking-me-none');
+    expect(cyans).not.toContain(
+      flattenStyle(screen.getByTestId('ranking-me-card').props.style).borderColor,
+    );
   });
 });
+
+/** The part of a rendered host node these tests read. */
+type RenderedNode = { props: Record<string, unknown> };
 
 function flattenStyle(style: unknown): Record<string, unknown> {
   if (Array.isArray(style)) {

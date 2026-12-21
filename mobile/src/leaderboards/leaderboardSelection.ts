@@ -2,7 +2,6 @@ import type {
   LeaderboardMetric,
   LeaderboardPeriod,
   LeaderboardRequest,
-  LeaderboardResponse,
   LeaderboardScope,
 } from '@/api';
 
@@ -90,24 +89,38 @@ export function toLeaderboardRequest(selection: LeaderboardSelection): Leaderboa
   return { scope: 'global', ref: null, metric: selection.metric, period: selection.period };
 }
 
-/** Ranks 1 to 3 carry the hexagon; ties share a rank (1, 1, 3), so more than 3 rows may get one. */
-export function isPodiumRank(rank: number): boolean {
-  return rank >= 1 && rank <= 3;
+export type PodiumSize = 'first' | 'second' | 'third';
+
+/**
+ * The podium hexagon size goes by rank, not by position: ties share it (two 1st places are both
+ * the large filled hexagon).
+ */
+export function podiumSize(rank: number): PodiumSize {
+  if (rank <= 1) {
+    return 'first';
+  }
+  return rank === 2 ? 'second' : 'third';
 }
 
 /**
- * The fixed «Tu puesto» bar shows only when the runner is not already in the list: either they
- * have no place (`me = null`) or their place is outside the returned top.
+ * The first three rows go to the podium and the list starts with the fourth. With competition
+ * ranks (1, 1, 3) the row in position n never ranks below n, so the podium holds ranks 1 to 3.
  */
-export function shouldShowMyPositionBar(
-  response: Pick<LeaderboardResponse, 'items' | 'me'>,
-  myUserId: string | null,
-): boolean {
-  if (response.me === null) {
-    return true;
+export function splitPodium<T extends { rank: number }>(
+  items: readonly T[],
+): { podium: T[]; rest: T[] } {
+  return { podium: items.slice(0, 3), rest: items.slice(3) };
+}
+
+/**
+ * Left to right: the classic 2-1-3 when every rank is different; with a tie the server order is
+ * kept (1-1-3 stays 1-1-3), so two equal places never look like different steps.
+ */
+export function orderPodium<T extends { rank: number }>(podium: readonly T[]): T[] {
+  const distinct = new Set(podium.map((item) => item.rank)).size === podium.length;
+  if (!distinct || podium.length < 2) {
+    return [...podium];
   }
-  if (myUserId === null) {
-    return true;
-  }
-  return !response.items.some((item) => item.runner.id === myUserId);
+  const [first, second, third] = podium;
+  return third ? [second!, first!, third] : [second!, first!];
 }
