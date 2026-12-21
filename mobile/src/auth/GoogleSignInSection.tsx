@@ -274,7 +274,7 @@ function createStyles(colors: ColorPalette) {
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.border.strong,
-      backgroundColor: colors.background.elevated,
+      backgroundColor: colors.background.primary,
       gap: spacing.sm,
     },
     consentTitle: {
