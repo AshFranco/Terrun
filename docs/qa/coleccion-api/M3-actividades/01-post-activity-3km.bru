@@ -1,0 +1,57 @@
+meta {
+  name: Upload 3 km Activity (202 Accepted)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{apiUrl}}/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  if (!bru.getEnvVar("activityClientId")) {
+    bru.setEnvVar("activityClientId", "9b2f6a7e-3c1d-4e8b-a1f2-5d6c7b8a9e01");
+  }
+}
+
+body:json {
+  {
+    "clientId": "{{activityClientId}}",
+    "type": "run",
+    "startedAt": "2026-12-20T10:00:00Z",
+    "endedAt": "2026-12-20T10:15:00Z",
+    "device": "QA Bruno",
+    "appVersion": "1.0.0",
+    "points": [
+      { "seq": 0, "segment": 0, "recordedAt": "2026-12-20T10:00:00Z", "lat": 10.0500000, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 1, "segment": 0, "recordedAt": "2026-12-20T10:01:30Z", "lat": 10.0526980, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 2, "segment": 0, "recordedAt": "2026-12-20T10:03:00Z", "lat": 10.0553959, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 3, "segment": 0, "recordedAt": "2026-12-20T10:04:30Z", "lat": 10.0580939, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 4, "segment": 0, "recordedAt": "2026-12-20T10:06:00Z", "lat": 10.0607918, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 5, "segment": 0, "recordedAt": "2026-12-20T10:07:30Z", "lat": 10.0634898, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 6, "segment": 0, "recordedAt": "2026-12-20T10:09:00Z", "lat": 10.0661878, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 7, "segment": 0, "recordedAt": "2026-12-20T10:10:30Z", "lat": 10.0688857, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 8, "segment": 0, "recordedAt": "2026-12-20T10:12:00Z", "lat": 10.0715837, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 9, "segment": 0, "recordedAt": "2026-12-20T10:13:30Z", "lat": 10.0742816, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 },
+      { "seq": 10, "segment": 0, "recordedAt": "2026-12-20T10:15:00Z", "lat": 10.0769796, "lon": -60.05, "altitudeM": 10.0, "accuracyM": 5.0, "speedMps": 3.33 }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 202
+  res.body.id: isDefined
+  res.body.status: eq pending
+}
+
+script:post-response {
+  if (res.status === 202 && res.body && res.body.id) {
+    bru.setEnvVar("activityId", res.body.id);
+  }
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Get My Summary Week (200)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{apiUrl}}/me/summary?period=week
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.period: eq week
+  res.body.current: isDefined
+  res.body.previous: isDefined
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Admin Reviews Forbidden For Runner (403, CTZ-77a)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{apiUrl}}/admin/reviews?status=pending
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq FORBIDDEN
+}
