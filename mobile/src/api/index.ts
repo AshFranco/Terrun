@@ -34,6 +34,13 @@ export {
 export { createAppQueryClient, queryClient } from './queryClient';
 
 export {
+  fetchPublicSettings,
+  publicSettingsQueryKey,
+  usePublicSettingsQuery,
+  type PublicSettings,
+} from './settings';
+
+export {
   fetchCurrentLegalDocuments,
   legalDocumentsQueryKey,
   loginWithPassword,
