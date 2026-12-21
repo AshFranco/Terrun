@@ -34,13 +34,6 @@ export {
 export { createAppQueryClient, queryClient } from './queryClient';
 
 export {
-  fetchPublicSettings,
-  publicSettingsQueryKey,
-  usePublicSettingsQuery,
-  type PublicSettings,
-} from './settings';
-
-export {
   fetchCurrentLegalDocuments,
   legalDocumentsQueryKey,
   loginWithPassword,
@@ -194,3 +187,11 @@ export {
   type NeighborhoodFeatureCollection,
   type NeighborhoodSummary,
 } from './neighborhoods';
+
+export {
+  fetchPublicSettings,
+  PUBLIC_SETTINGS_STALE_MS,
+  publicSettingsQueryKey,
+  usePublicSettingsQuery,
+  type PublicSettings,
+} from './settings';

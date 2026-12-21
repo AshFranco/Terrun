@@ -5,16 +5,14 @@ import type { components } from './schema';
 
 export type PublicSettings = components['schemas']['PublicSettingsResponse'];
 
+/**
+ * Game parameters the app needs (LLD §3.3, `system_setting` rows marked public). The app never
+ * hard-codes them (guía §8.4): it reads them here. They change rarely, so they are cached for an hour.
+ */
+export const PUBLIC_SETTINGS_STALE_MS = 60 * 60 * 1000;
+
 export const publicSettingsQueryKey = ['settings', 'public'] as const;
 
-/** The game parameters change rarely (admin only, D-76): five minutes is fresh enough. */
-const PUBLIC_SETTINGS_STALE_MS = 5 * 60_000;
-
-/**
- * The public game parameters (`GET /settings/public`, no token): conquest threshold, ownership
- * window and the rest. The app never hardcodes them (team rule 4); P-23 uses them in its help
- * texts.
- */
 export function fetchPublicSettings(
   client: ApiClient = apiClient,
   signal?: AbortSignal,
