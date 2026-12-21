@@ -32,6 +32,16 @@ Formato:
 - Decisiones: D-69 actualizada (v2 aprobada).
 - Siguiente paso: #181 sigue en borrador hasta que Jorge diga. Queda pendiente lo que Diana no respondió: `zone.subtitle` («{{owner}} · {{progress}}», que el lector de pantalla lee como «Llevas · 3 de 7 celdas»). Los SVG y PNG v2 todavía dicen «De ti». `auth.subtitle` no se toca en esta tarea.
 
+## 2026-12-21 — Ashley — CTZ-56 Google Sign-In: Google Cloud y QA
+- Hecho: proyecto **Terrun** en Google Cloud con la cuenta `terrun@`; pantalla de consentimiento para usuarios externos, en modo de prueba, sin logotipo ni enlaces (con logotipo Google pide verificación, y los enlaces exigen un dominio autorizado: se completan cuando la política esté en `terrun-info.com`). Clientes de OAuth web y Android (`com.terrun.app` + SHA-1 del keystore «Default» de EAS). `Google__ClientIds` con los dos IDs en Render QA: `POST /auth/google` con un token falso pasó de 503 a `401 INVALID_TOKEN`. Producción sin configurar. Los JSON descargados de Google se borraron; el secreto del cliente web no se usa.
+- Problema: #243 usa `expo-auth-session`, que en Android vuelve con un esquema propio (`com.terrun.app:/oauthredirect`). Google ya no lo admite (*«Custom URI schemes are no longer supported on Android»*, guía de OAuth para apps nativas). Las pruebas no lo detectan porque simulan a Google. Ashley retiró su aprobación y pidió `@react-native-google-signin/google-signin` con `webClientId` = ID web.
+- Decisiones: D-85 pendiente (Rowlis, reemplaza D-82).
+- Siguiente paso: Rowlis cambia la librería; Ashley define `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en EAS, compila un APK `qa` y agrega al equipo como usuarios de prueba. Si se publica en Play (D-80), agregar un cliente Android con la SHA-1 de Play.
+
+## 2026-12-21 — Ashley — CTZ-42 alcance `club` probado en QA
+- Hecho: con dos cuentas descartables `@example.test`: club inexistente 404, `scope=club` sin `ref` 400, ranking del club con las 4 métricas 200, historial 200 y, tras borrar el club, 404. 12/12. El orden con valores lo cubren las pruebas automáticas (los rankings salieron vacíos porque las cuentas no tenían carreras).
+- Siguiente paso: verlo con datos reales en P-21 (CTZ-71).
+
 ## 2026-12-21 — Ashley — Borrador de la weekly del S6
 - Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
 - Evidencia: `docs/sprints/S6.md`.
