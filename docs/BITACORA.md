@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Rowlis — Formato `es-DO` con un decimal en km (`formatMetrics.ts`)
+- Hecho: actualizado `mobile/src/utils/formatMetrics.ts` para aplicar la decisión aprobada por Diana en #240: formato numérico `es-DO` (coma para miles, punto para decimales, determinista entre Hermes y Jest) con **un decimal en kilómetros** en `formatDistanceKm` y `formatSignedDistanceDeltaKm` (umbral de cero ajustado a `< 0.05 km` para evitar `+0.0 km`), además de separador de miles en elevación, calorías y deltas de conteo. Actualizadas las expectativas en `formatMetrics.test.ts`, `activityScreens.test.tsx`, `achievementsScreen.test.tsx`, `challengesScreens.test.tsx` y `myProfile.test.tsx`.
+- Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde (34/34 suites, 213/213 pruebas).
+- Siguiente paso: revisión de Ashley y Jorge; cuando entre, #240 (P-23) heredará automáticamente el formato de 1 decimal en km.
+
 ## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
 - Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
 - Evidencia: `LeaderboardTests` 15/15.
@@ -53,6 +58,12 @@ Formato:
 - Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
 - Siguiente paso: revisión final de Ashley y fusión conjunta de #203 y #204 a `development` para habilitar `scope=club` en `/leaderboards` y desbloquear `CTZ-71` (Jorge).
 
+## 2026-12-19 — Rowlis — CTZ-95 (2/2) Pantalla P-34 de detalle de barrio y corona
+- Hecho: pantalla `P-34` (`mobile/app/neighborhood/[id].tsx` + `mobile/src/neighborhoods/*`, sobre el PR 1/2 #235) con silueta SVG del `MultiPolygon` del barrio (`react-native-svg`), tarjeta de corona activa o vacante (usando `minZonesForRuler` de la API sin fijar el 3 en el código), posición propia del corredor, tabla de dominio con marcas textuales `(tú)` y `♛ CORONA` (sin depender solo del color, D-52) y acceso rápido a otros barrios donde el corredor domina zonas (`/me/neighborhoods`). Cero usos de `fontWeight` (compatible con Saira D-67) y textos en `es.json` siguiendo la voz sobria y sin género del Manual de Identidad.
+- Evidencia: `neighborhoodDetailScreen.test.tsx` en verde con router real, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
+- Siguiente paso: revisión de Ashley, Jorge y Diana (textos); Jorge conecta la capa de barrios en `P-07` hacia `/neighborhood/{id}`.
+
+
 ## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
 - Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
 - Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
@@ -62,6 +73,12 @@ Formato:
 - Hecho: `GoogleIdTokenVerifier.VerifyAsync` detecta cuando un `idToken` firmado con `RS256` trae un `kid` ausente en las llaves cacheadas de Google y descarga directamente el JWKS con `IConfigurationRetriever.GetConfigurationAsync` en el reintento (sin mezclar llaves previas en la primera validación, para que una llave retirada por Google deje de aceptarse), limitado a una descarga cada 5 minutos con `SemaphoreSlim` y `TimeProvider`, y luego llama a `_configurationManager.RequestRefresh()` para sincronizar la caché. Nunca refresca ante tokens `HS256`, sin `kid` o con `kid` ya conocido.
 - Evidencia: `GoogleIdTokenVerifierTests` 15/15 en verde con el `ConfigurationManager<OpenIdConnectConfiguration>` real de IdentityModel 8.19.2 y un `IConfigurationRetriever` falso (incluyendo rotación inmediata, throttling de 5 min, bloqueo de `HS256` y rechazo `401` tras retirar una llave del JWKS); cierra #211.
 - Siguiente paso: revisión de Ashley para dejar el backend listo antes de configurar `Google__ClientIds` en producción y avanzar con `CTZ-56` (Google Sign-In en `P-03`).
+
+## 2026-12-19 — Rowlis — CTZ-34 P-09: título según el estado y límite al sondeo
+- Hecho: el título de `P-09` cambia según el estado (procesada «Actividad completada», en cola o procesando «Actividad registrada», en revisión «Actividad en revisión», rechazada «Actividad rechazada», fallida «No pudimos procesar tu actividad», decisión de Diana en #210); la tarjeta de territorio solo se muestra si la actividad está `processed`; el sondeo se corta a los 2 min (`ACTIVITY_SUMMARY_POLL_LIMIT_MS`) con el aviso «Sigue en cola; la verás en tu historial cuando esté lista» (sugerencias de Ashley en #210); el motivo del antitrampas ya no dice «a pie».
+- Evidencia: `activitySummaryScreen.test.tsx` 9/9, suite completa de la app, `typecheck`, `lint` y `format:check` sin errores (`Refs #43`).
+- Siguiente paso: el PR 2/2 de CTZ-34 (cola de subida con reintentos) sigue esperando el almacenamiento del tracker de Jorge (#191).
+
 
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12

@@ -63,7 +63,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 🔄 **#211** Refrescar las llaves de Google cuando cambian (PR #234). *Cambios del 20/12 aplicados y aprobados el 21/12; hay que fusionarlo antes de configurar `Google__ClientIds` en producción.* Después, **CTZ-56** Google Sign-In en P-03 (PR #242 y #243, esperan a #234).
 - ✅ En el buzón `soporte@terrun-info.com` como miembro (21/12).
 - 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones (PR #185, aprobado). *Espera a #181 (Jorge), que trae la ruta `/zone/[h3]`.*
-- 🔄 **CTZ-95** (S6, P1) Capa de API de barrios (`1/2`, PR #235) mergeada el 21/12; pantalla `P-34` (`2/2`) en el PR #236, en revisión; CTZ-94 ya está mergeada. *CTZ-42 pasó a Ashley (D-78).*
+- 🔄 **CTZ-95** (S6, P1) Capa de API de barrios (`1/2`, PR #235) mergeada el 21/12; pantalla `P-34` (`2/2`) en el PR #236, en revisión; falta la capa del mapa en `P-07` (Jorge); CTZ-94 ya está mergeada. *CTZ-42 pasó a Ashley (D-78).*
 - 👀 Mergeadas, esperando la verificación de QA: **CTZ-22** navegación y sesión (PR #167), **CTZ-23** P-01 a P-04 (PR #168), **CTZ-24** P-17 perfil y foto (PR #170), **CTZ-36** P-15 (PR #172), **CTZ-15** recuperar contraseña (PR #179 y #209, D-65), **CTZ-23b** P-05 (PR #180), **CTZ-35** P-10/P-11/P-12 (PR #178), **CTZ-57** XP en P-15 (PR #184), **CTZ-72** P-24/P-25/P-26 (PR #196, #197 y #198), **CTZ-52** `POST /auth/google` (PR #205) y **CTZ-78** `PUT /me/preferences` y P-30 (PR #199 y #200).
 - 👀 CTZ-17 y CTZ-19 mergeadas (PR #147 y #146). ✅ CTZ-08 esqueleto de la app.
 

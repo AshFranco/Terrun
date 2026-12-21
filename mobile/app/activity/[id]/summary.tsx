@@ -5,7 +5,10 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  ACTIVITY_SUMMARY_POLL_LIMIT_MS,
+  activityQueryKey,
   ApiError,
+  hasActivityPollingExpired,
   isValidActivityId,
   useActivityQuery,
   useActivityRouteQuery,
@@ -42,6 +45,22 @@ import {
 } from '@/utils';
 
 const SUMMARY_XP_LIMIT = 5;
+
+/** P-09 heading by status: it only says "completed" when the server processed the activity. */
+function summaryHeading(status: ActivityResponse['status']): string {
+  switch (status) {
+    case 'processed':
+      return t('activities.summary.title');
+    case 'in_review':
+      return t('activities.summary.titleInReview');
+    case 'rejected':
+      return t('activities.summary.titleRejected');
+    case 'failed':
+      return t('activities.summary.titleFailed');
+    default:
+      return t('activities.summary.titleQueued');
+  }
+}
 
 function SummaryStatusBanner({
   activity,
@@ -86,10 +105,20 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
   const activityId = typeof params.id === 'string' ? params.id : undefined;
   const hasValidId = isValidActivityId(activityId);
 
-  const activityQuery = useActivityQuery(activityId);
+  const activityQuery = useActivityQuery(activityId, {
+    pollLimitMs: ACTIVITY_SUMMARY_POLL_LIMIT_MS,
+  });
   const activity = activityQuery.data;
   const isWaitingForProcessing =
     activity?.status === 'pending' || activity?.status === 'processing';
+  // `dataUpdatedAt` is read so the screen re-renders after every poll, even when the data is identical
+  const pollingState =
+    hasValidId && activityQuery.dataUpdatedAt > 0
+      ? queryClient.getQueryState(activityQueryKey(activityId))
+      : undefined;
+  const isPollingStopped =
+    isWaitingForProcessing &&
+    hasActivityPollingExpired(pollingState?.dataUpdateCount ?? 0, ACTIVITY_SUMMARY_POLL_LIMIT_MS);
   const isOwner = activity?.isOwner ?? false;
   const isProcessed = activity?.status === 'processed' && isOwner;
 
@@ -181,17 +210,28 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
           <View style={styles.headerBlock}>
             <Text style={styles.eyebrow}>{t('activities.summary.eyebrow')}</Text>
             <Text style={styles.screenHeading} accessibilityRole="header">
-              {title}
+              {summaryHeading(activity.status)}
             </Text>
+            <Text style={styles.activityTitle}>{title}</Text>
             <Text style={styles.caption}>
               {activityTypeLabel(activity.type)} · {formatActivityDateTime(activity.startedAt)}
             </Text>
           </View>
 
           <Card style={styles.processingCard} testID="activity-summary-processing">
-            <ActivityIndicator size="large" color={colors.brand.primary} />
-            <Text style={styles.sectionTitle}>{t('activities.summary.processingTitle')}</Text>
-            <Text style={styles.secondaryText}>{t('activities.summary.processingBody')}</Text>
+            {isPollingStopped ? null : (
+              <ActivityIndicator size="large" color={colors.brand.primary} />
+            )}
+            <Text style={styles.sectionTitle}>
+              {isPollingStopped
+                ? t('activities.summary.pollingStoppedTitle')
+                : t('activities.summary.processingTitle')}
+            </Text>
+            <Text style={styles.secondaryText} testID="activity-summary-processing-body">
+              {isPollingStopped
+                ? t('activities.summary.pollingStoppedBody')
+                : t('activities.summary.processingBody')}
+            </Text>
           </Card>
 
           <View style={styles.actions}>{backToMapButton}</View>
@@ -243,8 +283,12 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.headerBlock} testID="activity-summary-header">
           <Text style={styles.eyebrow}>{t('activities.summary.eyebrow')}</Text>
-          <Text style={styles.screenHeading} accessibilityRole="header">
-            {t('activities.summary.title')}
+          <Text
+            style={styles.screenHeading}
+            accessibilityRole="header"
+            testID="activity-summary-heading"
+          >
+            {summaryHeading(activity.status)}
           </Text>
           <Text style={styles.activityTitle} testID="activity-summary-title">
             {title}
@@ -298,22 +342,24 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
           </Card>
         ) : null}
 
-        <Card style={styles.card} testID="activity-summary-territory-card">
-          <Text style={styles.sectionTitle}>{t('activities.summary.territoryTitle')}</Text>
-          {/* Jorge plugs the CTZ-44 new-zones and 7 sub-cell hexagon drawings here (P-09) */}
-          <View testID="activity-summary-new-zones-slot" style={styles.slotBlock}>
-            <Text style={styles.zoneHighlight} testID="activity-summary-new-zones-count">
-              {activity.newZones > 0
-                ? t('activities.summary.newZonesCount', { count: activity.newZones })
-                : t('activities.summary.noNewZones')}
-            </Text>
-            {visitedZonesCount > 0 ? (
-              <Text style={styles.caption} testID="activity-summary-visited-zones-count">
-                {t('activities.summary.visitedZonesCount', { count: visitedZonesCount })}
+        {isProcessed ? (
+          <Card style={styles.card} testID="activity-summary-territory-card">
+            <Text style={styles.sectionTitle}>{t('activities.summary.territoryTitle')}</Text>
+            {/* Jorge plugs the CTZ-44 new-zones and 7 sub-cell hexagon drawings here (P-09) */}
+            <View testID="activity-summary-new-zones-slot" style={styles.slotBlock}>
+              <Text style={styles.zoneHighlight} testID="activity-summary-new-zones-count">
+                {activity.newZones > 0
+                  ? t('activities.summary.newZonesCount', { count: activity.newZones })
+                  : t('activities.summary.noNewZones')}
               </Text>
-            ) : null}
-          </View>
-        </Card>
+              {visitedZonesCount > 0 ? (
+                <Text style={styles.caption} testID="activity-summary-visited-zones-count">
+                  {t('activities.summary.visitedZonesCount', { count: visitedZonesCount })}
+                </Text>
+              ) : null}
+            </View>
+          </Card>
+        ) : null}
 
         {isProcessed ? (
           <Card style={styles.card}>

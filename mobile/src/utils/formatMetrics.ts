@@ -1,18 +1,32 @@
 const METERS_PER_KILOMETER = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
+const DISTANCE_DECIMALS = 1;
+const ZERO_DISTANCE_DELTA_THRESHOLD_KM = 0.05;
 
 function padTwoDigits(value: number): string {
   return String(value).padStart(2, '0');
 }
 
 /**
- * Formats SI meters as kilometers with two decimals (e.g. `5230` -> `"5.23 km"`).
- * Per `04-ESTANDARES-DESARROLLO.md` §3.2, SI conversions happen exclusively in `src/utils/format*.ts`.
+ * Formats a non-negative number in `es-DO` style (comma for thousands, dot for decimals) without
+ * relying on `Intl`, so Hermes and Jest always produce the exact same string.
+ */
+function formatEsDoNumber(value: number, decimals: number): string {
+  const fixed = value.toFixed(decimals);
+  const [integerPart, fractionalPart] = fixed.split('.');
+  const groupedInteger = (integerPart ?? '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return fractionalPart !== undefined ? `${groupedInteger}.${fractionalPart}` : groupedInteger;
+}
+
+/**
+ * Formats SI meters as kilometers in `es-DO` with one decimal (e.g. `5230` -> `"5.2 km"`,
+ * `1250400` -> `"1,250.4 km"`). Per `04-ESTANDARES-DESARROLLO.md` §3.2, SI conversions happen
+ * exclusively in `src/utils/format*.ts`.
  */
 export function formatDistanceKm(distanceM: number): string {
   const safeMeters = Number.isFinite(distanceM) && distanceM > 0 ? distanceM : 0;
-  return `${(safeMeters / METERS_PER_KILOMETER).toFixed(2)} km`;
+  return `${formatEsDoNumber(safeMeters / METERS_PER_KILOMETER, DISTANCE_DECIMALS)} km`;
 }
 
 /**
@@ -57,27 +71,28 @@ export function formatPaceMinPerKm(avgPaceSPerKm: number | null): string {
 
 export function formatElevationM(elevationGainM: number): string {
   const safeMeters = Number.isFinite(elevationGainM) && elevationGainM > 0 ? elevationGainM : 0;
-  return `${Math.round(safeMeters)} m`;
+  return `${formatEsDoNumber(Math.round(safeMeters), 0)} m`;
 }
 
 export function formatCaloriesKcal(calories: number): string {
   const safeCalories = Number.isFinite(calories) && calories > 0 ? calories : 0;
-  return `${Math.round(safeCalories)} kcal`;
+  return `${formatEsDoNumber(Math.round(safeCalories), 0)} kcal`;
 }
 
 export function formatSignedDistanceDeltaKm(currentM: number, previousM: number): string {
   const deltaKm = (currentM - previousM) / METERS_PER_KILOMETER;
-  if (Math.abs(deltaKm) < 0.005) {
-    return '0.00 km';
+  if (!Number.isFinite(deltaKm) || Math.abs(deltaKm) < ZERO_DISTANCE_DELTA_THRESHOLD_KM) {
+    return '0.0 km';
   }
   const sign = deltaKm > 0 ? '+' : '-';
-  return `${sign}${Math.abs(deltaKm).toFixed(2)} km`;
+  return `${sign}${formatEsDoNumber(Math.abs(deltaKm), DISTANCE_DECIMALS)} km`;
 }
 
 export function formatSignedCountDelta(current: number, previous: number): string {
   const delta = Math.trunc(current) - Math.trunc(previous);
-  if (delta === 0) {
+  if (!Number.isFinite(delta) || delta === 0) {
     return '0';
   }
-  return delta > 0 ? `+${delta}` : String(delta);
+  const formatted = formatEsDoNumber(Math.abs(delta), 0);
+  return delta > 0 ? `+${formatted}` : `-${formatted}`;
 }
