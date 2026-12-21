@@ -32,3 +32,7 @@ Cada caso MT del LLD §9 tiene aquí su entrada, el cálculo paso a paso y el re
 | MT-13 | CTZ-40, CTZ-50 y CTZ-51 | [MT-13.md](MT-13.md) | `TerritoryStepTests.Delete_ActivityThatConquered_RebuildsTheMaskAndUndoesTheConquest` |
 | MT-17 | CTZ-51 | [MT-17.md](MT-17.md) | `LevelCurveTests.LevelFor_TotalXpAroundEachThreshold_IsTheRightLevel` |
 | MT-18 | CTZ-40 | [MT-18.md](MT-18.md) | `H3GridTests.Locate_PointWhoseGeometricZoneIsTheNeighbor_BelongsToTheParentOfItsSubCell` |
+| MT-19 | CTZ-94 | [MT-19.md](MT-19.md) | `NeighborhoodTests.Steal_RulerFallsBelowTheMinimum_LosesTheCrown` |
+| MT-20 | CTZ-94 | [MT-20.md](MT-20.md) | `NeighborhoodTests.Tie_WithTheRuler_KeepsTheCrownUntilTheChallengerHasMore` |
+
+Registro de la auditoría independiente de QA (`CTZ-48`): [VERIFICACION-MT.md](VERIFICACION-MT.md).

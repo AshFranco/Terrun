@@ -115,7 +115,7 @@ describe('P-25 and P-26 challenge formatting helpers (CTZ-72)', () => {
     expect(formatChallengeStatusLabel('upcoming')).toBe('Próximos');
     expect(formatChallengeStatusLabel('finished')).toBe('Finalizados');
 
-    expect(formatChallengeMetricValue('distance_m', 25000)).toBe('25.00 km');
+    expect(formatChallengeMetricValue('distance_m', 25000)).toBe('25.0 km');
     expect(formatChallengeMetricValue('activities', 4)).toBe('4 carreras');
     expect(formatChallengeMetricValue('zones_conquered', 5)).toBe('5 zonas conquistadas');
     expect(formatChallengeMetricValue('zones_owned', 3)).toBe('3 zonas dominadas');

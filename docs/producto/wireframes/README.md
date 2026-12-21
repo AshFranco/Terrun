@@ -6,3 +6,4 @@ Cada pantalla tiene tres archivos, escritos justo antes de construirla: la espec
 |---|---|---|---|
 | P-08 Trackear carrera | [`P-08-tracker.md`](P-08-tracker.md) (imagen `P-08-tracker.png`, fuente `P-08-tracker.svg`) | CTZ-33 | Boceto de baja fidelidad |
 | P-13 Detalle de zona | [`P-13-detalle-de-zona.md`](P-13-detalle-de-zona.md) | CTZ-44 | Borrador para revisión |
+| P-23 Rankings | [`P-23-alta-fidelidad.md`](P-23-alta-fidelidad.md); oscuro: [PNG](P-23-rankings-oscuro.png), [SVG](P-23-rankings-oscuro.svg); claro: [PNG](P-23-rankings-claro.png), [SVG](P-23-rankings-claro.svg) | CTZ-45 | Diana lo aprueba con 5 cambios (20/12, aplicados); falta su comentario escrito (D-81) |

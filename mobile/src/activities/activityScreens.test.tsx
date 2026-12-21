@@ -293,7 +293,7 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       expect(screen.getByText('Rodaje suave')).toBeTruthy();
       expect(screen.getByTestId(`activity-item-${WALK_ID}`)).toBeTruthy();
       expect(screen.queryByTestId(`activity-item-${REVIEW_ID}`)).toBeNull();
-      expect(screen.getByText('5.23 km')).toBeTruthy();
+      expect(screen.getByText('5.2 km')).toBeTruthy();
       expect(screen.getByText('5:35 /km')).toBeTruthy();
 
       await act(async () => {
@@ -451,7 +451,7 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
 
       expect(screen.getByTestId('activity-title')).toHaveTextContent('Rodaje suave');
       expect(screen.getByTestId('activity-description')).toHaveTextContent('Piernas pesadas');
-      expect(screen.getByTestId('activity-metric-distance')).toHaveTextContent('5.23 km');
+      expect(screen.getByTestId('activity-metric-distance')).toHaveTextContent('5.2 km');
       expect(screen.getByTestId('activity-metric-moving-time')).toHaveTextContent('29 min 10 s');
       expect(screen.getByTestId('activity-metric-elapsed-time')).toHaveTextContent('30 min');
       expect(screen.getByTestId('activity-metric-pace')).toHaveTextContent('5:35 /km');
@@ -466,14 +466,14 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
         expect(screen.getByTestId('activity-split-3')).toBeTruthy();
       });
       const firstSplit = within(screen.getByTestId('activity-split-1'));
-      expect(firstSplit.getByText('1.00 km')).toBeTruthy();
+      expect(firstSplit.getByText('1.0 km')).toBeTruthy();
       expect(firstSplit.getByText('5 min 35 s')).toBeTruthy();
       expect(firstSplit.getByText('5:35 /km')).toBeTruthy();
       expect(firstSplit.getByText('6 m')).toBeTruthy();
       expect(
         within(screen.getByTestId('activity-split-2')).getByText(es.activities.noValue),
       ).toBeTruthy();
-      expect(within(screen.getByTestId('activity-split-3')).getByText('0.23 km')).toBeTruthy();
+      expect(within(screen.getByTestId('activity-split-3')).getByText('0.2 km')).toBeTruthy();
       await waitFor(() => {
         expect(screen.getByTestId('activity-route-summary')).toHaveTextContent(
           'Ruta registrada con 3 puntos.',

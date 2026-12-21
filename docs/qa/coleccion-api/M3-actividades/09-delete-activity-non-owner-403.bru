@@ -1,0 +1,20 @@
+meta {
+  name: Delete Activity Non-Owner Forbidden (403)
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{apiUrl}}/activities/{{activityId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessTokenB}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq FORBIDDEN
+}

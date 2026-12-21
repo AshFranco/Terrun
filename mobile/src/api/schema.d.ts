@@ -7603,7 +7603,7 @@ export interface components {
             handle: string;
         };
         /** @enum {unknown} */
-        LeaderboardScope: "global" | "neighborhood";
+        LeaderboardScope: "global" | "neighborhood" | "club";
         LegalDocumentResponse: {
             /** Format: uuid */
             id: string;

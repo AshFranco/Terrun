@@ -169,6 +169,20 @@ export {
 } from './challenges';
 
 export {
+  fetchLeaderboard,
+  leaderboardQueryKey,
+  leaderboardsQueryKey,
+  useLeaderboardQuery,
+  type LeaderboardEntry,
+  type LeaderboardMetric,
+  type LeaderboardPeriod,
+  type LeaderboardPosition,
+  type LeaderboardRequest,
+  type LeaderboardResponse,
+  type LeaderboardScope,
+} from './leaderboards';
+
+export {
   fetchAllNeighborhoods,
   fetchMapNeighborhoods,
   fetchMyNeighborhoods,
@@ -195,3 +209,23 @@ export {
   type NeighborhoodStanding,
   type NeighborhoodSummary,
 } from './neighborhoods';
+
+export {
+  fetchZoneDetail,
+  isValidZoneH3,
+  useZoneDetailQuery,
+  zoneDetailQueryKey,
+  type ZoneDetail,
+  type ZoneGeometry,
+  type ZoneRunner,
+  type ZoneStatus,
+  type ZoneSubCell,
+} from './zones';
+
+export {
+  fetchPublicSettings,
+  PUBLIC_SETTINGS_STALE_MS,
+  publicSettingsQueryKey,
+  usePublicSettingsQuery,
+  type PublicSettings,
+} from './settings';

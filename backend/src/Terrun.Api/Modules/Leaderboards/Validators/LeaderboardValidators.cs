@@ -10,8 +10,11 @@ internal static class LeaderboardRules
     public static IRuleBuilderOptions<T, string> OneOf<T, TValue>(this IRuleBuilder<T, string> rule, IReadOnlyDictionary<string, TValue> values) =>
         rule.Must(values.ContainsKey).WithMessage($"{{PropertyName}} must be one of {string.Join(", ", values.Keys)}.");
 
+    // global has no ref; neighborhood and club need the id of theirs
     public static bool ScopeFits(string scope, Guid? reference) =>
-        scope != "neighborhood" ? reference is null : reference is not null;
+        scope == "global" ? reference is null : reference is not null;
+
+    public const string RefMessage = "ref is the neighborhood of scope=neighborhood or the club of scope=club, and only goes with them.";
 
     public static bool MetricFits(string scope, string metric) =>
         scope != "neighborhood"
@@ -28,7 +31,7 @@ internal sealed class LeaderboardQueryValidator : AbstractValidator<LeaderboardQ
         RuleFor(q => q.Period).OneOf(LeaderboardValues.Ranges);
         RuleFor(q => q.Scope).OneOf(LeaderboardValues.Scopes);
         RuleFor(q => q.Ref).Must((q, reference) => LeaderboardRules.ScopeFits(q.Scope, reference))
-            .WithMessage("ref is the neighborhood of scope=neighborhood, and only goes with it.");
+            .WithMessage(LeaderboardRules.RefMessage);
         RuleFor(q => q.Limit).InclusiveBetween(1, LeaderboardQuery.MaxLimit);
     }
 }
@@ -43,7 +46,7 @@ internal sealed class LeaderboardHistoryQueryValidator : AbstractValidator<Leade
         RuleFor(q => q.Period).Must(period => period is "week" or "month").WithMessage("period must be week or month.");
         RuleFor(q => q.Scope).OneOf(LeaderboardValues.Scopes);
         RuleFor(q => q.Ref).Must((q, reference) => LeaderboardRules.ScopeFits(q.Scope, reference))
-            .WithMessage("ref is the neighborhood of scope=neighborhood, and only goes with it.");
+            .WithMessage(LeaderboardRules.RefMessage);
         RuleFor(q => q.Start).NotNull()
             .Must((q, start) => start is null || q.Period is not ("week" or "month")
                 || LeaderboardPeriods.IsStart(q.Period == "week" ? LeaderboardPeriod.Week : LeaderboardPeriod.Month, start.Value))
