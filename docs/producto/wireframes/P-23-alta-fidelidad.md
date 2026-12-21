@@ -1,8 +1,8 @@
 # P-23 · Rankings (CTZ-45, RF-27) · alta fidelidad v2
 
 Estado: **v2 propuesta por Jorge (20/12), pendiente de aprobación de Diana.** La v1 la aprobó Diana con 5 cambios (20/12, aplicados); la v2 conserva esos 5 cambios y solo cambia la composición. Decisión: D-81. Tokens de `tokens.ts` (D-52); no hay colores nuevos.
-Archivos v2: `P-23-rankings-oscuro.png/.svg`, `P-23-rankings-claro.png/.svg` (6 estados en cada modo).
-Archivos v1 (referencia): `P-23-rankings-oscuro-v1.png/.svg`, `P-23-rankings-claro-v1.png/.svg`.
+Archivos v2: `P-23v2-rankings-oscuro.png/.svg`, `P-23v2-rankings-claro.png/.svg` (6 estados en cada modo).
+Archivos v1 (referencia): `P-23-rankings-oscuro.png/.svg`, `P-23-rankings-claro.png/.svg`.
 
 ## Alcance
 - Criterio de aceptación (backlog): cambio de categoría y de barrio **sin recargar la pantalla**.
@@ -44,7 +44,7 @@ Archivos v1 (referencia): `P-23-rankings-oscuro-v1.png/.svg`, `P-23-rankings-cla
 - **Selección neutra:** el segmento elegido va con fondo `surface`, borde 1,2 en `text.primary` y texto 700. Sin relleno blanco o negro y sin cian. La pestaña elegida lleva texto 700 y subrayado en `text.primary`.
 - El puesto no depende del color: forma (tamaño y relleno del hexágono) + número.
 - Rango de fechas con raya y sin año: «14–20 dic», «28 dic–3 ene».
-- Formato es-DO: punto decimal y coma de miles («412.80 km», «12,500 XP»).
+- Formato es-DO: punto decimal y coma de miles («412.8 km», «12,500 XP»).
 
 ## Textos de ayuda (PENDIENTES de aprobación de Diana)
 | Métrica | Pestaña | Ayuda |
