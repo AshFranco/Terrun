@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Borrador de la weekly del S6
+- Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
+- Evidencia: `docs/sprints/S6.md`.
+- Siguiente paso: cerrar el S6 en la weekly y planificar el S7.
+
 ## 2026-12-21 — Ashley — Dueño y renovación del dominio
 - Hecho: `06-PRODUCCION.md` §6 dice ahora a quién pertenecen el dominio y el correo, como pidió Diana. `terrun-info.com` (Squarespace Domains, comprado desde Google Workspace) se renueva el 16/11/2027. El dominio, el Workspace y los Grupos están en la cuenta de función `terrun@`, a la que entran Ashley y Diana, con verificación en dos pasos y correo de recuperación. No hay cuentas personales.
 - Evidencia: fecha de renovación confirmada por Ashley en la consola de administración.
