@@ -201,7 +201,6 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
         var unknownEx1 = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(unknownToken1, Ct));
         Assert.Equal(ErrorCodes.InvalidToken, unknownEx1.Code);
 
-        var callsAfterSync = retriever.Calls;
         for (var attempt = 0; attempt < 3; attempt++)
         {
             var spamToken = _keys.CreateIdToken(
@@ -213,7 +212,9 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
             Assert.Equal(ErrorCodes.InvalidToken, spamEx.Code);
         }
 
-        Assert.Equal(callsAfterSync, retriever.Calls);
+        // At most one background ConfigurationManager refresh from step 2's RequestRefresh(); zero direct downloads
+        Assert.InRange(retriever.Calls - callsAfterFirstRotation, 0, 1);
+        var callsBeforeNextRotation = retriever.Calls;
 
         // 4. Once the 5-minute cooldown elapses, a subsequent key rotation refreshes directly and succeeds
         _clock.Advance(GoogleIdTokenVerifier.DirectRefreshCooldown);
@@ -226,7 +227,7 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
 
         var thirdClaims = await verifier.VerifyAsync(thirdToken, Ct);
         Assert.Equal("sub-third", thirdClaims.Subject);
-        Assert.True(retriever.Calls > callsAfterSync);
+        Assert.True(retriever.Calls > callsBeforeNextRotation);
     }
 
     [Fact]
@@ -269,7 +270,9 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
             _clock,
             NullLogger<GoogleIdTokenVerifier>.Instance);
 
-        // 1. Warm cache with initialKey, then rotate to rotatedKey so _directConfiguration caches rotatedKey
+        // 1. Warm cache with initialKey, then serve rotatedKey only on the direct JWKS fetch so
+        // _directConfiguration caches rotatedKey while ConfigurationManager's async RequestRefresh()
+        // (which uses wall-clock time) never caches the soon-to-be-revoked key
         await verifier.VerifyAsync(
             _keys.CreateIdToken(
                 "sub-1",
@@ -278,7 +281,7 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
                 overrideCredentials: new SigningCredentials(initialKey, SecurityAlgorithms.RsaSha256)),
             Ct);
 
-        retriever.PublishKey(rotatedKey);
+        retriever.PublishKeyForNextFetchOnly(rotatedKey);
         var rotatedToken = _keys.CreateIdToken(
             "sub-2",
             "runner2@example.test",
@@ -287,9 +290,8 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
         var claims = await verifier.VerifyAsync(rotatedToken, Ct);
         Assert.Equal("sub-2", claims.Subject);
 
-        // 2. Google revokes rotatedKey; after the 5-minute cooldown, ConfigurationManager and direct refresh
-        // must both reject tokens signed with the revoked key (401 INVALID_TOKEN)
-        retriever.RevokeKey("google-kid-rotated");
+        // 2. rotatedKey is no longer in the JWKS; once the 5-minute cooldown elapses,
+        // _directConfiguration must refresh and reject tokens signed with the revoked key (401)
         _clock.Advance(GoogleIdTokenVerifier.DirectRefreshCooldown + TimeSpan.FromSeconds(1));
 
         var exception = await Assert.ThrowsAsync<UnauthorizedException>(() => verifier.VerifyAsync(rotatedToken, Ct));
@@ -318,6 +320,7 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
     {
         private readonly Lock _sync = new();
         private readonly List<SecurityKey> _keys = [initialKey];
+        private readonly List<SecurityKey> _nextFetchOnlyKeys = [];
         private int _calls;
 
         public int Calls => Volatile.Read(ref _calls);
@@ -330,11 +333,11 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
             }
         }
 
-        public void RevokeKey(string keyId)
+        public void PublishKeyForNextFetchOnly(SecurityKey key)
         {
             lock (_sync)
             {
-                _keys.RemoveAll(k => string.Equals(k.KeyId, keyId, StringComparison.Ordinal));
+                _nextFetchOnlyKeys.Add(key);
             }
         }
 
@@ -351,6 +354,13 @@ public sealed class GoogleIdTokenVerifierTests : IDisposable
                 {
                     configuration.SigningKeys.Add(key);
                 }
+
+                foreach (var key in _nextFetchOnlyKeys)
+                {
+                    configuration.SigningKeys.Add(key);
+                }
+
+                _nextFetchOnlyKeys.Clear();
             }
 
             return Task.FromResult(configuration);
