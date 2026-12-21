@@ -519,6 +519,18 @@
       "xp": "XP",
       "neighborhoodOnlyZones": "En un barrio solo se miden zonas."
     },
+    "tab": {
+      "zonesOwned": "Dominadas",
+      "zonesConquered": "Conquistadas",
+      "distance": "Distancia",
+      "xp": "XP"
+    },
+    "help": {
+      "zonesOwned": "Zonas que dominas: más celdas en {{days}} días.",
+      "zonesConquered": "Zonas que conquistaste: {{threshold}} de 7 celdas, permanente.",
+      "distance": "Kilómetros que sumaste en este periodo.",
+      "xp": "Puntos de experiencia ganados en este periodo."
+    },
     "period": {
       "week": "Semana",
       "month": "Mes",
@@ -538,7 +550,8 @@
       "title": "Tu puesto",
       "rank": "#{{rank}}",
       "none": "Aún no apareces. Corre para entrar al ranking.",
-      "tag": "tú"
+      "tag": "tú",
+      "heading": "Tu puesto · {{metric}}"
     },
     "empty": {
       "global": "Nadie ha sumado todavía en este periodo. Corre una calle para estrenarlo.",
@@ -554,7 +567,10 @@
       "rowMe": "Puesto {{rank}}: tú, {{value}}",
       "me": "Tu puesto: {{rank}}, {{value}}",
       "neighborhoodPicker": "Barrio: {{name}}. Toca para cambiarlo.",
-      "loading": "Cargando el ranking"
+      "loading": "Cargando el ranking",
+      "meCard": "Tu puesto en {{metric}}, {{period}}: puesto {{rank}}, {{value}}.",
+      "meCardNone": "Tu puesto en {{metric}}, {{period}}: {{none}}",
+      "podium": "Podio"
     }
   },
   "errors": {
