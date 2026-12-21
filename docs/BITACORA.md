@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-20 — Jorge — CTZ-44 P-13 v2 (composición del progreso)
+- Hecho: sobre la fase 1 ya subida en #181, la pantalla `zone/[h3]` pasa a la composición v2. El título en `titleLg` lleva su icono y la píldora «Conquistada» a la derecha. La tarjeta de progreso tiene las 7 celdas a radio 17 y, al lado, «De ti», el número en Saira 800 a 40 pt y «de 7 celdas». Debajo quedan el mensaje, los conquistadores y el top. Las tarjetas van en `background.primary` con borde sobre la pantalla en `surface`. Mismos textos (ninguna clave de `es.json` cambia): el número sale de `zone.progress` partida en `{{visited}}` (`zoneProgressParts`). Tokens nuevos: `typography.scale.heroNumber` y `progressHero.cellRadius`. Dibujos v2 en `docs/producto/wireframes/` y los de la v1 renombrados con `-v1`.
+- Evidencia: commits e38e1af (tokens), 4a73c49 (pantalla y pruebas), 92604fe (wireframes y D-69), sin push. tsc 0, eslint 0, Jest 38 suites, 263/263.
+- Decisiones: D-69 anota «v2 propuesta por Jorge, pendiente de aprobación de Diana».
+- Siguiente paso: Diana revisa la v2 en #181; push cuando Jorge lo pida. La bajada del mapa (56 pt) va con la fase 2 (CTZ-43).
+
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
 - Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
 - Evidencia: PR de esta rama.
