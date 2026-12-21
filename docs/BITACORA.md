@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-21 — Jorge — CTZ-45 #240 al día con `development` y lista para revisión
+- Hecho: fusionado `development` (con #249, #253 y #241) en `feat/CTZ-45-leaderboards`; los conflictos fueron solo BITACORA y DECISIONES (D-81 y D-82 se conservan). #253 agrega `club` a `LeaderboardScope`: P-23 usa ahora `RankingScope` (`Exclude<LeaderboardScope, 'club'>`), sin pestaña Club ni textos nuevos; el club es de P-21. Las 2 pruebas de P-23 y el comentario de `leaderboardText.ts` pasan a «412.8 km» (#249). D-81 queda aprobada por Diana el 21/12 por escrito en #240. La descripción pasa a `Refs #84`: la fila «Rankings» de P-15 la hace Rowlis en un PR aparte.
+- Evidencia: commits b22c6ad (tipo), 8f0ed88 (pruebas) y b1869d8 (D-81 y ESTADO); `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 37 suites, 241/241.
+- Decisiones: D-81 aprobada (21/12).
+- Siguiente paso: revisión y fusión de #240 tras #181; luego #246 con su base cambiada a `development`.
+
 ## 2026-12-21 — Ashley — Borrador de la weekly del S6
 - Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
 - Evidencia: `docs/sprints/S6.md`.
