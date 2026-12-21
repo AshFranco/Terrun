@@ -13,6 +13,7 @@ export {
   shouldShowMyPositionBar,
   toLeaderboardRequest,
   type LeaderboardSelection,
+  type RankingScope,
 } from './leaderboardSelection';
 export {
   formatLeaderboardValue,

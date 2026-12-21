@@ -12,11 +12,11 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import type { LeaderboardMetric, LeaderboardScope, NeighborhoodSummary } from '@/api';
+import type { LeaderboardMetric, NeighborhoodSummary } from '@/api';
 import { t } from '@/i18n';
 import { icon, layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-import { isMetricAllowed, LEADERBOARD_METRICS } from './leaderboardSelection';
+import { isMetricAllowed, LEADERBOARD_METRICS, type RankingScope } from './leaderboardSelection';
 import { formatMetricLabel } from './leaderboardText';
 
 /** Chips and segments are 36 pt; `hitSlop` adds 4 per side to reach the 44 pt minimum. */
@@ -75,7 +75,7 @@ export function SegmentedControl<T extends string>({
 }
 
 type MetricChipsProps = {
-  scope: LeaderboardScope;
+  scope: RankingScope;
   value: LeaderboardMetric;
   onChange: (metric: LeaderboardMetric) => void;
 };
