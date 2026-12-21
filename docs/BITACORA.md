@@ -14,6 +14,16 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
+- Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
+- Evidencia: `LeaderboardTests` 15/15.
+- Siguiente paso: PR a `development`.
+
+## 2026-12-21 — Ashley — Revisión y fusión de PR del equipo
+- Hecho: aprobados y mergeados CTZ-69 clubes (#203 y #204; la entrada de clubes del LLD pasó a v1.45 porque development ya usaba la v1.44) y la capa de barrios de la app (#235, CTZ-95 1/2). Revisión de #234 (#211): la descarga directa del JWKS con espera de 5 minutos está bien; se pidió que las llaves descargadas directamente no se acepten para siempre. #237 alineado con `development`. `/neighborhoods` sin `bbox` y `/leaderboards?scope=neighborhood` probados en QA con una cuenta descartable. Rowlis agregado al buzón `soporte@` (miembro externo).
+- Evidencia: suite del backend 595/595 con #204 sobre `development`; los 4 checks en verde en #204, #235 y #237. La primera fusión de #203 la bloqueó la protección de `development` (rama atrasada) y su rama se borró antes de confirmar la fusión: se restauró desde el commit, se reabrió y quedó mergeada con #204.
+- Siguiente paso: alcance `club` en `/leaderboards`; revisar #236 (P-34) y #237; weekly del 23.
+
 ## 2026-12-20 — Jorge — CTZ-45 P-23: cambios de la revisión de Diana y PR en borrador
 - Hecho: aplicados los 5 cambios que pidió Diana: selección neutra (segmentos, chips y hexágono del 1.º en `text.primary`; cian solo en la fila propia y en «Tu puesto»), distancia y XP ocultas con barrio, degradado de 32 pt en el borde de la fila de chips cuando un chip queda cortado, texto vacío por ámbito (`ranking.empty.global` y `ranking.empty.neighborhood`) y rango «14–20 dic» sin año. Diseño de `docs/producto/wireframes/` sustituido por la versión final (.md y SVG; los PNG no llegaron). D-81 corregida para que coincida con el diseño.
 - Evidencia: commits 9df8bab (código y es.json), 6503a4e (diseño), 398e780 (D-81) en `feat/CTZ-45-leaderboards`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 35 suites, 228/228. PR en borrador contra `development` (Closes #84).
