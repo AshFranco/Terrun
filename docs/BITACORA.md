@@ -14,6 +14,17 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
+- Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
+- Evidencia: `LeaderboardTests` 15/15.
+- Siguiente paso: PR a `development`.
+
+## 2026-12-21 — Ashley — Revisión y fusión de PR del equipo
+- Hecho: aprobados y mergeados CTZ-69 clubes (#203 y #204; la entrada de clubes del LLD pasó a v1.45 porque development ya usaba la v1.44) y la capa de barrios de la app (#235, CTZ-95 1/2). Revisión de #234 (#211): la descarga directa del JWKS con espera de 5 minutos está bien; se pidió que las llaves descargadas directamente no se acepten para siempre. #237 alineado con `development`. `/neighborhoods` sin `bbox` y `/leaderboards?scope=neighborhood` probados en QA con una cuenta descartable. Rowlis agregado al buzón `soporte@` (miembro externo).
+- Evidencia: suite del backend 595/595 con #204 sobre `development`; los 4 checks en verde en #204, #235 y #237. La primera fusión de #203 la bloqueó la protección de `development` (rama atrasada) y su rama se borró antes de confirmar la fusión: se restauró desde el commit, se reabrió y quedó mergeada con #204.
+- Siguiente paso: alcance `club` en `/leaderboards`; revisar #236 (P-34) y #237; weekly del 23.
+
+
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
 - Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
 - Evidencia: PR de esta rama.
@@ -30,10 +41,16 @@ Formato:
 - Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
 - Siguiente paso: revisión final de Ashley y fusión conjunta de #203 y #204 a `development` para habilitar `scope=club` en `/leaderboards` y desbloquear `CTZ-71` (Jorge).
 
+## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
+- Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
+- Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
+- Siguiente paso: PR 2/2 con la pantalla `P-34` (`mobile/app/neighborhood/[id].tsx`).
+
 ## 2026-12-19 — Rowlis — CTZ-34 P-09: título según el estado y límite al sondeo
 - Hecho: el título de `P-09` cambia según el estado (procesada «Actividad completada», en cola o procesando «Actividad registrada», en revisión «Actividad en revisión», rechazada «Actividad rechazada», fallida «No pudimos procesar tu actividad», decisión de Diana en #210); la tarjeta de territorio solo se muestra si la actividad está `processed`; el sondeo se corta a los 2 min (`ACTIVITY_SUMMARY_POLL_LIMIT_MS`) con el aviso «Sigue en cola; la verás en tu historial cuando esté lista» (sugerencias de Ashley en #210); el motivo del antitrampas ya no dice «a pie».
 - Evidencia: `activitySummaryScreen.test.tsx` 9/9, suite completa de la app, `typecheck`, `lint` y `format:check` sin errores (`Refs #43`).
 - Siguiente paso: el PR 2/2 de CTZ-34 (cola de subida con reintentos) sigue esperando el almacenamiento del tracker de Jorge (#191).
+
 
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
@@ -238,6 +255,17 @@ Formato:
 - Hecho: PR de liberación #189 (`development` → `main`) fusionado, commit `e4bade9`, con la excepción de D-60. Render desplegó `terrun-api-prod` y las migraciones se aplicaron al arrancar. Se activaron los trabajos programados de producción: variable `JOBS_API_URL_PROD` y corrida manual de `jobs.yml`.
 - Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
 - Siguiente paso: la verificación de QA de lo liberado (Rangelis y Jaime, D-60); los arreglos #192 y #193 van en la próxima liberación.
+
+## 2026-12-14 — Jorge — CTZ-33 Agregar `expo-sqlite`
+
+- Hecho: `expo-sqlite ~16.0.10` en `mobile/package.json`, en un PR de archivos compartidos aparte. No se agregó su plugin a `app.json`: sin opciones no cambia nada y chocaría con #182.
+- Evidencia:
+  - `npx expo-doctor`: 18/18 comprobaciones sin problemas;
+  - `typecheck` y `lint` sin errores; `npx jest` en verde;
+  - prueba de humo en Expo Go (emulador Android, código temporal que no está en el PR): abre la base, escribe y lee una fila, y el diario queda en modo WAL.
+- Decisiones: D-68 (propuesta; pendiente de revisión de Ashley; número asignado por Ashley).
+- Siguiente paso: después del merge, el almacenamiento de puntos y la recuperación de la sesión en `feat/CTZ-33-tracker`.
+
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
