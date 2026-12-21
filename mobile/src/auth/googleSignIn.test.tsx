@@ -1,9 +1,9 @@
+import type { SignInResponse, User } from '@react-native-google-signin/google-signin';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import type { AuthSessionResult } from 'expo-auth-session';
 import React from 'react';
+import { TurboModuleRegistry } from 'react-native';
 
-import * as apiModule from '@/api';
 import {
   ApiError,
   createAppQueryClient,
@@ -11,7 +11,15 @@ import {
   loginWithGoogle,
   type LegalDocument,
 } from '@/api';
-import { extractGoogleIdToken, readGoogleClientConfig } from '@/auth';
+import * as apiModule from '@/api/client';
+import {
+  extractGoogleIdToken,
+  isNativeGoogleSignInAvailable,
+  mapNativeGoogleSignInError,
+  PERMISSIONS_ONBOARDING_COMPLETED_KEY,
+  readGoogleClientConfig,
+  resetGoogleSignInConfigCacheForTests,
+} from '@/auth';
 import { es } from '@/i18n';
 import { sessionStore, type AuthResponse } from '@/state';
 
@@ -19,54 +27,70 @@ import LoginScreen from '../../app/(auth)/login';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
-const mockPromptAsync = jest.fn<Promise<AuthSessionResult>, []>();
+const mockSecureStoreMemory = new Map<string, string>();
+
+const mockConfigure = jest.fn();
+const mockHasPlayServices = jest.fn();
+const mockSignIn = jest.fn();
+const mockSignOut = jest.fn();
+
+const MOCK_STATUS_CODES = {
+  SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',
+  SIGN_IN_REQUIRED: 'SIGN_IN_REQUIRED',
+  NULL_PRESENTER: 'NULL_PRESENTER',
+} as const;
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({
-    replace: mockReplace,
-    push: mockPush,
-  }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
   useLocalSearchParams: () => ({}),
 }));
 
 jest.mock('expo-secure-store', () => ({
-  getItemAsync: jest.fn(async () => null),
-  setItemAsync: jest.fn(async () => undefined),
-  deleteItemAsync: jest.fn(async () => undefined),
+  getItemAsync: jest.fn(async (key: string) => mockSecureStoreMemory.get(key) ?? null),
+  setItemAsync: jest.fn(async (key: string, value: string) => {
+    mockSecureStoreMemory.set(key, value);
+  }),
+  deleteItemAsync: jest.fn(async (key: string) => {
+    mockSecureStoreMemory.delete(key);
+  }),
 }));
 
-jest.mock('expo-web-browser', () => ({
-  maybeCompleteAuthSession: jest.fn(),
-}));
-
-jest.mock('expo-auth-session/providers/google', () => ({
-  useAuthRequest: jest.fn(() => [{ url: 'https://accounts.google.com' }, null, mockPromptAsync]),
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: (...args: unknown[]) => mockConfigure(...args),
+    hasPlayServices: (...args: unknown[]) => mockHasPlayServices(...args),
+    signIn: (...args: unknown[]) => mockSignIn(...args),
+    signOut: (...args: unknown[]) => mockSignOut(...args),
+  },
+  statusCodes: MOCK_STATUS_CODES,
 }));
 
 const LEGAL_DOCS: LegalDocument[] = [
   {
-    id: '6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e01',
+    id: '01937c6a-aaaa-7000-8000-000000000001',
     type: 'terms',
     version: '1.0',
-    url: 'https://github.com/AshFranco/Terrun/blob/HEAD/docs/producto/legal/terminos-v1.0.md',
+    url: 'https://terrun.example/terms',
     effectiveFrom: '2026-11-17T00:00:00Z',
   },
   {
-    id: '6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e02',
+    id: '01937c6a-bbbb-7000-8000-000000000002',
     type: 'privacy',
     version: '1.0',
-    url: 'https://github.com/AshFranco/Terrun/blob/HEAD/docs/producto/legal/privacidad-v1.0.md',
+    url: 'https://terrun.example/privacy',
     effectiveFrom: '2026-11-17T00:00:00Z',
   },
 ];
 
 const GOOGLE_SESSION: AuthResponse = {
-  accessToken: 'jwt-google-access',
+  accessToken: 'google-access-token',
   accessTokenExpiresAt: '2030-01-01T00:15:00Z',
-  refreshToken: 'jwt-google-refresh',
+  refreshToken: 'google-refresh-token',
   refreshTokenExpiresAt: '2030-01-31T00:00:00Z',
   user: {
-    id: '01937c6a-5555-7000-8000-000000000056',
+    id: '01937c6a-9999-7000-8000-000000000056',
     email: 'corredor.google@terrun.test',
     displayName: 'Corredor Google',
     handle: 'corredor.google',
@@ -74,6 +98,23 @@ const GOOGLE_SESSION: AuthResponse = {
     role: 'runner',
   },
 };
+
+function makeSuccessResponse(idToken: string | null): SignInResponse {
+  const user: User = {
+    user: {
+      id: 'google-sub-1',
+      name: 'Corredor Google',
+      email: 'corredor.google@terrun.test',
+      photo: null,
+      familyName: 'Google',
+      givenName: 'Corredor',
+    },
+    scopes: ['email', 'profile'],
+    idToken,
+    serverAuthCode: null,
+  };
+  return { type: 'success', data: user };
+}
 
 function renderLoginScreen() {
   const qc = createAppQueryClient();
@@ -89,35 +130,35 @@ function renderLoginScreen() {
   );
 }
 
-describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
-  const originalAndroidId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
-  const originalIosId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
   const originalWebId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  const originalTurboGet = TurboModuleRegistry.get.bind(TurboModuleRegistry);
+  let turboGetSpy: jest.SpyInstance;
 
   beforeEach(async () => {
     jest.restoreAllMocks();
+    resetGoogleSignInConfigCacheForTests();
     mockReplace.mockClear();
     mockPush.mockClear();
-    mockPromptAsync.mockReset();
-    delete process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
-    delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+    mockConfigure.mockReset();
+    mockHasPlayServices.mockReset().mockResolvedValue(true);
+    mockSignIn.mockReset();
+    mockSignOut.mockReset().mockResolvedValue(null);
+    mockSecureStoreMemory.clear();
     delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+
+    turboGetSpy = jest
+      .spyOn(TurboModuleRegistry, 'get')
+      .mockImplementation((name: string) =>
+        name === 'RNGoogleSignin' ? {} : originalTurboGet(name),
+      );
+
     await act(async () => {
       await sessionStore.getState().clearSession('none');
     });
   });
 
   afterAll(() => {
-    if (originalAndroidId !== undefined) {
-      process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = originalAndroidId;
-    } else {
-      delete process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
-    }
-    if (originalIosId !== undefined) {
-      process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = originalIosId;
-    } else {
-      delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
-    }
     if (originalWebId !== undefined) {
       process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = originalWebId;
     } else {
@@ -125,56 +166,49 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
     }
   });
 
-  it('reads platform-specific public client IDs and normalizes auth session results', () => {
-    expect(readGoogleClientConfig({}, 'android').isConfigured).toBe(false);
+  it('reads only EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID and normalizes native responses and errors', () => {
+    expect(readGoogleClientConfig({}).isConfigured).toBe(false);
+    expect(readGoogleClientConfig({ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '   ' }).isConfigured).toBe(
+      false,
+    );
     expect(
-      readGoogleClientConfig({ EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: '  ' }, 'android')
-        .isConfigured,
+      readGoogleClientConfig({
+        EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: 'android-only-not-used-in-code',
+      }).isConfigured,
     ).toBe(false);
     expect(
-      readGoogleClientConfig(
-        { EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: 'android-id.apps.googleusercontent.com' },
-        'android',
-      ).isConfigured,
-    ).toBe(true);
-    expect(
-      readGoogleClientConfig(
-        { EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: 'android-id.apps.googleusercontent.com' },
-        'web',
-      ).isConfigured,
-    ).toBe(false);
+      readGoogleClientConfig({
+        EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'web-id.apps.googleusercontent.com',
+      }),
+    ).toEqual({
+      webClientId: 'web-id.apps.googleusercontent.com',
+      isConfigured: true,
+    });
 
-    expect(extractGoogleIdToken({ type: 'cancel' })).toEqual({ status: 'cancelled' });
-    expect(extractGoogleIdToken({ type: 'dismiss' })).toEqual({ status: 'cancelled' });
+    expect(extractGoogleIdToken({ type: 'cancelled', data: null })).toEqual({
+      status: 'cancelled',
+    });
+    expect(extractGoogleIdToken(makeSuccessResponse(null))).toEqual({
+      status: 'error',
+      message: es.auth.login.googleMissingToken,
+    });
+    expect(extractGoogleIdToken(makeSuccessResponse('native-id-token'))).toEqual({
+      status: 'success',
+      idToken: 'native-id-token',
+    });
+
     expect(
-      extractGoogleIdToken({
-        type: 'success',
-        url: 'terrun://',
-        params: {},
-        authentication: {
-          accessToken: 'at',
-          idToken: 'pkce-id-token',
-          tokenType: 'bearer',
-          issuedAt: 1,
-          refreshToken: undefined,
-          scope: undefined,
-          state: undefined,
-          expiresIn: 3600,
-        } as unknown as NonNullable<
-          Extract<AuthSessionResult, { type: 'success' }>['authentication']
-        >,
-        errorCode: null,
-      }),
-    ).toEqual({ status: 'success', idToken: 'pkce-id-token' });
+      mapNativeGoogleSignInError({ code: MOCK_STATUS_CODES.SIGN_IN_CANCELLED }, MOCK_STATUS_CODES),
+    ).toEqual({ status: 'cancelled' });
     expect(
-      extractGoogleIdToken({
-        type: 'success',
-        url: 'terrun://',
-        params: { id_token: 'param-id-token' },
-        authentication: null,
-        errorCode: null,
-      }),
-    ).toEqual({ status: 'success', idToken: 'param-id-token' });
+      mapNativeGoogleSignInError({ code: MOCK_STATUS_CODES.IN_PROGRESS }, MOCK_STATUS_CODES),
+    ).toEqual({ status: 'cancelled' });
+    expect(
+      mapNativeGoogleSignInError(
+        { code: MOCK_STATUS_CODES.PLAY_SERVICES_NOT_AVAILABLE },
+        MOCK_STATUS_CODES,
+      ),
+    ).toEqual({ status: 'error', message: es.auth.login.googleFailed });
   });
 
   it('rejects empty Google ID token before calling POST /api/v1/auth/google', async () => {
@@ -183,23 +217,25 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
     expect(postSpy).not.toHaveBeenCalled();
   });
 
-  it('hides the Google button in P-03 when no client ID is configured', () => {
+  it('hides the Google button when webClientId is unset or when running in Expo Go without RNGoogleSignin', () => {
+    renderLoginScreen();
+    expect(screen.queryByTestId('login-google-button')).toBeNull();
+
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
+    turboGetSpy.mockImplementation((name: string) =>
+      name === 'RNGoogleSignin' ? null : originalTurboGet(name),
+    );
+    expect(isNativeGoogleSignInAvailable('android')).toBe(false);
+
     renderLoginScreen();
     expect(screen.queryByTestId('login-google-button')).toBeNull();
   });
 
-  it('signs in a returning Google user and navigates to the map', async () => {
-    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = 'android-client-id';
-    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'ios-client-id';
-    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-client-id';
+  it('signs in a returning Google user directly to the map when P-06 was already completed', async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
+    mockSecureStoreMemory.set(PERMISSIONS_ONBOARDING_COMPLETED_KEY, '1');
 
-    mockPromptAsync.mockResolvedValue({
-      type: 'success',
-      url: 'terrun://',
-      params: { id_token: 'google-oidc-jwt-1' },
-      authentication: null,
-      errorCode: null,
-    });
+    mockSignIn.mockResolvedValue(makeSuccessResponse('google-native-jwt-1'));
     const postSpy = jest.spyOn(apiModule.apiClient, 'post').mockResolvedValue(GOOGLE_SESSION);
 
     renderLoginScreen();
@@ -208,27 +244,21 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/(tabs)/map');
     });
+    expect(mockConfigure).toHaveBeenCalledWith({
+      webClientId: 'web-id.apps.googleusercontent.com',
+    });
     expect(postSpy).toHaveBeenCalledWith(
       '/api/v1/auth/google',
-      expect.objectContaining({ idToken: 'google-oidc-jwt-1' }),
+      expect.objectContaining({ idToken: 'google-native-jwt-1' }),
       { auth: false },
     );
     expect(sessionStore.getState().status).toBe('authenticated');
   });
 
-  it('shows Law 172-13 unchecked consents on 400 CONSENT_REQUIRED and completes first-time Google signup', async () => {
-    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = 'android-client-id';
-    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'ios-client-id';
-    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-client-id';
+  it('shows Law 172-13 unchecked consents on 400 CONSENT_REQUIRED and routes first-time Google users to P-06', async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
 
-    mockPromptAsync.mockResolvedValue({
-      type: 'success',
-      url: 'terrun://',
-      params: { id_token: 'google-first-signup-jwt' },
-      authentication: null,
-      errorCode: null,
-    });
-
+    mockSignIn.mockResolvedValue(makeSuccessResponse('google-first-signup-jwt'));
     const postSpy = jest
       .spyOn(apiModule.apiClient, 'post')
       .mockRejectedValueOnce(new ApiError({ status: 400, code: 'CONSENT_REQUIRED' }))
@@ -251,7 +281,7 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
     fireEvent.press(screen.getByTestId('google-consent-submit-button'));
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/(tabs)/map');
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/permissions');
     });
     expect(postSpy).toHaveBeenLastCalledWith(
       '/api/v1/auth/google',
@@ -263,36 +293,38 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
     );
   });
 
-  it('handles prompt cancellation silently and shows sanitized errors for 403 and 503', async () => {
-    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = 'android-client-id';
-    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'ios-client-id';
-    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-client-id';
+  it('cancels silently, signs out native session when consent is cancelled, and shows sanitized errors for 403 and 503', async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
 
-    mockPromptAsync.mockResolvedValueOnce({ type: 'cancel' });
+    mockSignIn.mockResolvedValueOnce({ type: 'cancelled', data: null });
     renderLoginScreen();
     fireEvent.press(screen.getByTestId('login-google-button'));
 
     await waitFor(() => {
-      expect(mockPromptAsync).toHaveBeenCalledTimes(1);
+      expect(mockSignIn).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId('login-google-button').props.accessibilityState.disabled).toBe(
         false,
       );
     });
     expect(screen.queryByTestId('login-banner-error')).toBeNull();
 
-    // Unverified existing account (403 EMAIL_NOT_VERIFIED)
-    mockPromptAsync.mockResolvedValueOnce({
-      type: 'success',
-      url: 'terrun://',
-      params: { id_token: 'google-jwt-unverified' },
-      authentication: null,
-      errorCode: null,
-    });
+    // Consent cancellation clears native Google session
+    mockSignIn.mockResolvedValueOnce(makeSuccessResponse('google-cancel-consent-jwt'));
     const postSpy = jest
       .spyOn(apiModule.apiClient, 'post')
+      .mockRejectedValueOnce(new ApiError({ status: 400, code: 'CONSENT_REQUIRED' }))
       .mockRejectedValueOnce(new ApiError({ status: 403, code: 'EMAIL_NOT_VERIFIED' }))
       .mockRejectedValueOnce(new ApiError({ status: 503, code: 'SERVICE_UNAVAILABLE' }));
 
+    fireEvent.press(screen.getByTestId('login-google-button'));
+    expect(await screen.findByTestId('google-consent-card')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('google-consent-cancel-button'));
+    await waitFor(() => {
+      expect(mockSignOut).toHaveBeenCalledTimes(1);
+    });
+
+    // Unverified existing account (403 EMAIL_NOT_VERIFIED)
+    mockSignIn.mockResolvedValueOnce(makeSuccessResponse('google-jwt-unverified'));
     fireEvent.press(screen.getByTestId('login-google-button'));
     expect(await screen.findByTestId('login-banner-error')).toHaveTextContent(
       es.errors.EMAIL_NOT_VERIFIED,
@@ -305,17 +337,11 @@ describe('CTZ-56 Google Sign-In on P-03 (RF-04)', () => {
         false,
       );
     });
-    mockPromptAsync.mockResolvedValueOnce({
-      type: 'success',
-      url: 'terrun://',
-      params: { id_token: 'google-jwt-503' },
-      authentication: null,
-      errorCode: null,
-    });
+    mockSignIn.mockResolvedValueOnce(makeSuccessResponse('google-jwt-503'));
     fireEvent.press(screen.getByTestId('login-google-button'));
     expect(await screen.findByTestId('login-banner-error')).toHaveTextContent(
       es.errors.SERVICE_UNAVAILABLE,
     );
-    expect(postSpy).toHaveBeenCalledTimes(2);
+    expect(postSpy).toHaveBeenCalledTimes(3);
   });
 });

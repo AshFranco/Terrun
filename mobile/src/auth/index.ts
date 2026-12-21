@@ -1,7 +1,14 @@
 export { AuthBanner, type AuthBannerProps } from './AuthBanner';
 export {
   extractGoogleIdToken,
+  hasCompletedPermissionsOnboarding,
+  isNativeGoogleSignInAvailable,
+  mapNativeGoogleSignInError,
+  performNativeGoogleSignIn,
+  PERMISSIONS_ONBOARDING_COMPLETED_KEY,
   readGoogleClientConfig,
+  resetGoogleSignInConfigCacheForTests,
+  signOutNativeGoogleSession,
   type GoogleClientConfig,
   type GooglePromptResult,
 } from './googleSignIn';

@@ -1,5 +1,3 @@
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -15,23 +13,25 @@ import type { AuthResponse } from '@/state';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 import { AuthBanner } from './AuthBanner';
-import { extractGoogleIdToken, type GoogleClientConfig } from './googleSignIn';
+import {
+  performNativeGoogleSignIn,
+  signOutNativeGoogleSession,
+  type GoogleClientConfig,
+} from './googleSignIn';
 import { LegalConsentCheckbox } from './LegalConsentCheckbox';
-
-WebBrowser.maybeCompleteAuthSession();
 
 export type GoogleSignInSectionProps = {
   config: GoogleClientConfig;
   disabled?: boolean;
-  onSignedIn: (session: AuthResponse) => void;
+  onSignedIn: (session: AuthResponse) => void | Promise<void>;
   onError: (message: string) => void;
   onClearFeedback: () => void;
 };
 
 /**
- * Google Sign-In button and inline Law 172-13 consent confirmation for first-time Google accounts
- * (`CTZ-56`, `RF-04`, `D-82`). Mounted only when public Google client IDs are configured for the
- * active platform.
+ * Native Google Sign-In button and inline Law 172-13 consent confirmation for first-time Google
+ * accounts (`CTZ-56`, `RF-04`, `D-85`). Mounted only when `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is
+ * set and the native `RNGoogleSignin` module is available in the binary.
  */
 export function GoogleSignInSection({
   config,
@@ -42,13 +42,6 @@ export function GoogleSignInSection({
 }: GoogleSignInSectionProps): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-
-  const [request, , promptAsync] = Google.useAuthRequest({
-    androidClientId: config.androidClientId,
-    iosClientId: config.iosClientId,
-    webClientId: config.webClientId,
-    selectAccount: true,
-  });
 
   const googleLoginMutation = useGoogleLoginMutation();
   const [isPrompting, setIsPrompting] = useState(false);
@@ -81,7 +74,7 @@ export function GoogleSignInSection({
       setAcceptedTerms(false);
       setAcceptedPrivacy(false);
       setConsentError(null);
-      onSignedIn(session);
+      await onSignedIn(session);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'CONSENT_REQUIRED') {
         setPendingIdToken(idToken);
@@ -97,7 +90,7 @@ export function GoogleSignInSection({
   };
 
   const handleGooglePress = async () => {
-    if (isBusy || !request) {
+    if (isBusy || !config.webClientId) {
       return;
     }
 
@@ -106,17 +99,16 @@ export function GoogleSignInSection({
     setIsPrompting(true);
 
     try {
-      const authResult = await promptAsync();
-      const extracted = extractGoogleIdToken(authResult);
-      if (extracted.status === 'cancelled') {
+      const result = await performNativeGoogleSignIn(config.webClientId);
+      if (result.status === 'cancelled') {
         return;
       }
-      if (extracted.status === 'error') {
-        onError(extracted.message);
+      if (result.status === 'error') {
+        onError(result.message);
         return;
       }
 
-      await submitGoogleToken(extracted.idToken);
+      await submitGoogleToken(result.idToken);
     } catch {
       onError(t('auth.login.googleFailed'));
     } finally {
@@ -149,6 +141,7 @@ export function GoogleSignInSection({
     setAcceptedTerms(false);
     setAcceptedPrivacy(false);
     setConsentError(null);
+    void signOutNativeGoogleSession();
   };
 
   return (
@@ -240,7 +233,7 @@ export function GoogleSignInSection({
           variant="secondary"
           onPress={() => void handleGooglePress()}
           loading={isPrompting || googleLoginMutation.isPending}
-          disabled={isBusy || !request}
+          disabled={isBusy || !config.webClientId}
           fullWidth
           testID="login-google-button"
         />

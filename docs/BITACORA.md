@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-21 — Rowlis — CTZ-56 Google Sign-In nativo en P-03 (`D-85`)
+- Hecho: migrado `#243` de `expo-auth-session` a `@react-native-google-signin/google-signin ^17.0.0` (eliminados `expo-auth-session`, `expo-web-browser` y `expo-crypto`, más `expo-web-browser` en `app.json`). Configurado únicamente con `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (`webClientId`), con comprobación de `TurboModuleRegistry.get('RNGoogleSignin')` para no romper Expo Go, redirigiendo cuentas nuevas o sin onboarding completado a `/onboarding/permissions` (`P-06`) antes del mapa, y manteniendo el consentimiento de Ley 172-13 (`400 CONSENT_REQUIRED`) con `idToken` solo en memoria y los textos aprobados por Diana.
+- Evidencia: PR #243; `format:check`, `lint`, `typecheck`, `googleSignIn.test.tsx`, `authScreens.test.tsx`, `appPermissions.security.test.ts` y `expo-doctor` en verde.
+- Decisiones: `D-85` (reemplaza `D-82`).
+- Siguiente paso: revisión de Ashley y Diana; compilar APK `qa` con `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` y probar con cuenta Gmail de prueba.
+
 ## 2026-12-21 — Ashley — Borrador de la weekly del S6
 - Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
 - Evidencia: `docs/sprints/S6.md`.

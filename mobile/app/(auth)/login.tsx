@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,6 +8,8 @@ import {
   AuthBanner,
   EMAIL_MAX_LENGTH,
   GoogleSignInSection,
+  hasCompletedPermissionsOnboarding,
+  isNativeGoogleSignInAvailable,
   mapAuthApiError,
   PASSWORD_MAX_LENGTH,
   PasswordField,
@@ -18,6 +20,7 @@ import {
 } from '@/auth';
 import { Button, Card, TextField } from '@/components';
 import { t } from '@/i18n';
+import type { AuthResponse } from '@/state';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export default function LoginScreen(): React.JSX.Element {
@@ -27,6 +30,7 @@ export default function LoginScreen(): React.JSX.Element {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const loginMutation = useLoginMutation();
   const googleConfig = useMemo(() => readGoogleClientConfig(), []);
+  const showGoogleSignIn = googleConfig.isConfigured && isNativeGoogleSignInAvailable();
 
   const [email, setEmail] = useState(() => sanitizeEmailParam(params.email));
   const [password, setPassword] = useState('');
@@ -57,6 +61,16 @@ export default function LoginScreen(): React.JSX.Element {
       });
       setBannerError(mapped.bannerMessage);
     }
+  };
+
+  const handleGoogleSignedIn = async (session: AuthResponse) => {
+    if (!session.user.isEmailVerified) {
+      router.replace('/(auth)/verify-email');
+      return;
+    }
+
+    const seenPermissions = await hasCompletedPermissionsOnboarding();
+    router.replace((seenPermissions ? '/(tabs)/map' : '/onboarding/permissions') as Href);
   };
 
   const handleGoForgotPassword = () => {
@@ -135,15 +149,11 @@ export default function LoginScreen(): React.JSX.Element {
                 fullWidth
                 testID="login-submit-button"
               />
-              {googleConfig.isConfigured ? (
+              {showGoogleSignIn ? (
                 <GoogleSignInSection
                   config={googleConfig}
                   disabled={loginMutation.isPending}
-                  onSignedIn={(session) =>
-                    router.replace(
-                      session.user.isEmailVerified ? '/(tabs)/map' : '/(auth)/verify-email',
-                    )
-                  }
+                  onSignedIn={handleGoogleSignedIn}
                   onError={(message) => setBannerError(message)}
                   onClearFeedback={() => {
                     setBannerError(null);
