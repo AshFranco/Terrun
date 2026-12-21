@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Rowlis — Prueba determinista de revocación JWKS (`#234`)
+- Hecho: eliminada la condición de carrera en `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (y ajustado el conteo de sincronización en segundo plano en la prueba de throttle): `FakeOidcConfigurationRetriever.PublishKeyForNextFetchOnly` entrega la llave rotada únicamente en la descarga directa del paso 1, de modo que el `RequestRefresh()` en segundo plano de `ConfigurationManager` nunca cachea la llave ya retirada con el reloj real.
+- Evidencia: `GoogleIdTokenVerifierTests` 15/15 en 10 corridas consecutivas, `dotnet build -c Release` y `dotnet format whitespace` en verde.
+- Siguiente paso: PR a `development`.
+
 ## 2026-12-21 — Ashley — Borrador de la weekly del S6
 - Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
 - Evidencia: `docs/sprints/S6.md`.
