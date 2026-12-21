@@ -28,7 +28,7 @@
     "welcome": {
       "badge": "Territorio en juego",
       "title": "Cada carrera suma territorio",
-      "subtitle": "Recorre tu ciudad, conquista zonas hexagonales al sumar 5 de 7 sub-celdas y defiende tu dominio cada mes.",
+      "subtitle": "Recorre tu ciudad, conquista zonas y defiende tu dominio.",
       "registerButton": "Crear cuenta",
       "loginButton": "Iniciar sesión",
       "legalNotice": "Documentos legales vigentes:",

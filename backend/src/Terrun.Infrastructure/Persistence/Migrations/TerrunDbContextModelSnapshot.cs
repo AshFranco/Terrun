@@ -43,7 +43,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_metric", new[] { "distance_m", "xp", "zones_conquered", "zones_owned" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_period", new[] { "month", "week" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_scope", new[] { "global", "neighborhood" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_scope", new[] { "club", "global", "neighborhood" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "legal_document_type", new[] { "privacy", "terms" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "login_provider", new[] { "apple", "google" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "member_status", new[] { "active", "pending" });

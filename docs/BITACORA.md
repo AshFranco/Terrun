@@ -14,6 +14,35 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Borrador de la weekly del S6
+- Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
+- Evidencia: `docs/sprints/S6.md`.
+- Siguiente paso: cerrar el S6 en la weekly y planificar el S7.
+
+## 2026-12-21 — Ashley — CTZ-42 alcance `club` en `/leaderboards`
+- Hecho: `scope=club` con `ref` = id del club en `/leaderboards` y `/leaderboards/history` (LLD v1.46). Ordena a los miembros `active` (no a las solicitudes `pending`) con sus propios totales y las 4 métricas; lo ve cualquier usuario con sesión, como los miembros y el territorio del club; club inexistente: 404. `LeaderboardSnapshotJob` guarda también cada club, con los miembros que tiene al guardar el periodo, y `DELETE /clubs/{id}` borra sus rankings guardados (`scope_ref` no tiene FK). Migración `AddClubLeaderboardScope`: `ALTER TYPE leaderboard_scope ADD VALUE 'club'`; su `Down` solo borra los rankings de clubes, porque PostgreSQL no puede quitar un valor de un enum (el `Down` que generaba EF fallaba).
+- Evidencia: `LeaderboardTests` 18/18 (3 nuevas o ampliadas: miembros activos y pendientes, historial y borrado del club, `ref` y club inexistente); suite de la API 466/467 y del motor 134/134. La que falla es `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (#234), que no toca este cambio: falla 5 de 5 veces en local y pasó en la CI. Es una carrera: el `RequestRefresh()` del paso 1 carga la llave rotada en la caché de `ConfigurationManager` en segundo plano, y esa caché no usa el reloj de la prueba, así que la llave revocada se sigue aceptando hasta que la caché se renueva. El código está bien; la prueba exige más de lo que el diseño garantiza. Se avisó a Rowlis.
+- Siguiente paso: PR a `development`; Jorge lo usa en P-21 (CTZ-71).
+
+
+## 2026-12-21 — Ashley — Dueño y renovación del dominio
+- Hecho: `06-PRODUCCION.md` §6 dice ahora a quién pertenecen el dominio y el correo, como pidió Diana. `terrun-info.com` (Squarespace Domains, comprado desde Google Workspace) se renueva el 16/11/2027. El dominio, el Workspace y los Grupos están en la cuenta de función `terrun@`, a la que entran Ashley y Diana, con verificación en dos pasos y correo de recuperación. No hay cuentas personales.
+- Evidencia: fecha de renovación confirmada por Ashley en la consola de administración.
+- Siguiente paso: probar con Diana si se puede responder como `soporte@` y `privacidad@`, y anotarlo en §6.
+
+## 2026-12-21 — Ashley — Cuenta de Google Play Console y revisiones de la tarde
+- Hecho (Play Console): cuenta de desarrollador **personal** creada a nombre de Ashley, con la identidad y el teléfono verificados. Jorge, Rowlis y Diana están invitados como usuarios (los correos no se anotan aquí). **Todavía no se creó la app:** se espera a D-80 en la weekly del 23/12, porque el nombre del paquete del primer AAB queda fijo para siempre (el nuestro es `com.terrun.app`, en `mobile/app.json`).
+- Lo que hay que saber para D-80:
+  - **Prueba cerrada antes de producción:** a las cuentas personales nuevas Google les exige una prueba cerrada con **al menos 12 personas durante 14 días seguidos** antes de abrir producción (confirmarlo en la consola, porque la regla cambia). Si la prueba empieza el 23/12, producción no llega antes del 6 al 8 de enero, más la revisión de Google: justo después del congelamiento y antes de la entrega del 20/01.
+  - **Alternativa:** la pista de **prueba interna** (hasta 100 personas, sin los 14 días, se instala desde Play) alcanza para la demo de la asignatura.
+  - **Ficha de la tienda:** URL de la Política de Privacidad; formulario de Seguridad de los datos (ubicación, correo, foto de perfil); **URL para borrar la cuenta**, obligatoria porque la app crea cuentas (por eso D-80 implica `DELETE /me`, su botón y el enlace web); clasificación de contenido; público objetivo; declaración de anuncios (no hay); y una **cuenta de prueba para los revisores de Google**, porque la app pide iniciar sesión.
+  - **Formato:** Play pide un **AAB**. Hoy los tres perfiles de `mobile/eas.json` generan APK: si D-80 es sí, hay que agregar un perfil de tienda con `app-bundle`.
+- Hecho (PR): mergeados #191 (`expo-sqlite`, D-68), #244, #245, #248, #234 (#211, llaves de Google), #242 (D-82), #236 (P-34), #237 (P-09) y #249 (km con un decimal). Antes de fusionar #242, la base de #243 se cambió a `development` para que no se cerrara al borrarse la rama de #242. Aprobado #243 (Google Sign-In en P-03); espera el visto bueno de Diana a los textos de consentimiento. Revisión publicada en el borrador #247 (CTZ-33): la reanudación automática no funciona cuando el teléfono no da la velocidad (probado: tras una parada de 10 minutos reanuda recién a los ~900 m), y los tres parámetros de auto-pausa ya salen de `/settings/public`.
+- Evidencia: los 4 checks en verde en cada PR antes de fusionarlo; `GoogleIdTokenVerifierTests` 15/15 en #234; app 204/204 en #242, 210/210 en #243 y 213/213 en #237.
+- Incidente: #249 se fusionó antes de que Diana confirmara el alcance extra (separador de miles en desnivel, calorías y conteos, y «0.2 km» en Splits), cosa que Jorge y Rowlis habían pedido esperar. Si Diana no lo aprueba, se deshace en un PR chico. **D-83** (formato `es-DO` con un decimal en km) falta en `DECISIONES.md`: la registra Rowlis cuando Diana la confirme.
+- Para activar Google Sign-In (Ashley): `Google__ClientIds` en Render debe incluir los Client IDs de Android, iOS y web, porque el token llega con el ID del cliente que lo pidió. Las `EXPO_PUBLIC_GOOGLE_*` van en EAS. El backend responde `400 CONSENT_REQUIRED` en el primer registro; la prueba de #243 dice 428, y Rowlis la corrige.
+- Siguiente paso: D-80 en la weekly del 23 (prueba interna o producción). Fusionar #181 → #240 → #246, con merge commit y cambiando antes la base de #246 a `development`. Cuando entre #246, agregar `/settings/public` a la fila de P-23 en el LLD §5.2. Diana: visto bueno de #243, #206 y #241, y confirmar D-83.
+
 ## 2026-12-21 — Rowlis — Formato `es-DO` con un decimal en km (`formatMetrics.ts`)
 - Hecho: actualizado `mobile/src/utils/formatMetrics.ts` para aplicar la decisión aprobada por Diana en #240: formato numérico `es-DO` (coma para miles, punto para decimales, determinista entre Hermes y Jest) con **un decimal en kilómetros** en `formatDistanceKm` y `formatSignedDistanceDeltaKm` (umbral de cero ajustado a `< 0.05 km` para evitar `+0.0 km`), además de separador de miles en elevación, calorías y deltas de conteo. Actualizadas las expectativas en `formatMetrics.test.ts`, `activityScreens.test.tsx`, `achievementsScreen.test.tsx`, `challengesScreens.test.tsx` y `myProfile.test.tsx`.
 - Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde (34/34 suites, 213/213 pruebas).
