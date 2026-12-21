@@ -300,7 +300,7 @@
       "failed": "Con error"
     },
     "statusReason": {
-      "anticheat": "Detectamos un tramo que no parece hecho a pie, así que no suma territorio por ahora.",
+      "anticheat": "Detectamos un tramo demasiado rápido para esta actividad. Lo revisaremos antes de sumar su territorio.",
       "too_short": "La actividad fue demasiado corta para otorgar territorio.",
       "processing_failed": "No pudimos procesar esta actividad. Inténtalo de nuevo más tarde.",
       "unknown": "Revisaremos esta actividad antes de contarla."
@@ -400,6 +400,12 @@
     "summary": {
       "eyebrow": "RESUMEN DE ACTIVIDAD",
       "title": "Actividad completada",
+      "titleQueued": "Actividad registrada",
+      "titleInReview": "Actividad en revisión",
+      "titleRejected": "Actividad rechazada",
+      "titleFailed": "No pudimos procesar tu actividad",
+      "pollingStoppedTitle": "Sigue en cola",
+      "pollingStoppedBody": "Sigue en cola; la verás en tu historial cuando esté lista.",
       "loading": "Cargando el resumen de tu actividad…",
       "loadError": "No pudimos cargar el resumen de tu actividad en este momento.",
       "notFound": "No encontramos este resumen o no pertenece a tu cuenta.",
@@ -606,6 +612,55 @@
     "accessibility": {
       "export": "Exportar el archivo de puntos para enviarlo"
     }
+  },
+  "neighborhood": {
+    "eyebrow": "BARRIO",
+    "back": "Volver",
+    "backToMap": "Volver al mapa",
+    "loading": "Cargando el barrio…",
+    "notFound": "Este barrio no existe.",
+    "retry": "Reintentar",
+    "location": "{{city}}, {{country}}",
+    "boundaryLabel": "Límite del barrio {{name}}. {{crownState}}",
+    "crown": {
+      "activeBadge": "♛ CORONA DEL BARRIO",
+      "vacantBadge": "CORONA VACANTE",
+      "mineBadge": "♛ TU CORONA",
+      "handleWithYou": "@{{handle}} (tú)",
+      "handle": "@{{handle}}",
+      "zonesOne": "1 zona dominada",
+      "zonesMany": "{{count}} zonas dominadas",
+      "since": "Lleva la corona desde el {{date}}.",
+      "vacantBody": "Nadie lleva la corona todavía. Domina al menos {{minZones}} zonas de este barrio para ganarla.",
+      "accessibilityActive": "Corona activa en manos de @{{handle}} con {{count}} zonas dominadas.",
+      "accessibilityVacant": "Corona vacante. Se requieren {{minZones}} zonas dominadas."
+    },
+    "mine": {
+      "title": "Tu posición en el barrio",
+      "zonesLabel": "Zonas dominadas",
+      "rankLabel": "Posición",
+      "rankValue": "#{{rank}}",
+      "unranked": "Sin puesto",
+      "hintRuler": "Llevas la corona de este barrio. Defiende tus zonas para conservarla.",
+      "hintClaimOne": "Te falta 1 zona dominada para reclamar la corona.",
+      "hintClaimMany": "Te faltan {{count}} zonas dominadas para reclamar la corona.",
+      "hintOvertakeOne": "Te falta 1 zona dominada para superar la corona actual.",
+      "hintOvertakeMany": "Te faltan {{count}} zonas dominadas para superar la corona actual."
+    },
+    "standings": {
+      "title": "Tabla de dominio del barrio",
+      "crownTag": "♛ CORONA",
+      "youTag": "(tú)",
+      "zonesShortOne": "1 zona",
+      "zonesShortMany": "{{count}} zonas",
+      "empty": "Nadie domina zonas en este barrio todavía. Corre una calle aquí para abrir la tabla."
+    },
+    "otherMine": {
+      "title": "Otros barrios donde dominas zonas",
+      "rowSummary": "Puesto #{{rank}} · {{zones}}",
+      "crownTag": "♛ Corona"
+    },
+    "date": "{{day}} {{month}} {{year}}"
   },
   "onboarding": {
     "permissions": {
