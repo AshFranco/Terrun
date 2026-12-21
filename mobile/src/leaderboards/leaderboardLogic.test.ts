@@ -91,7 +91,7 @@ describe('P-23 formatting (CTZ-45)', () => {
   it('formats each metric value', () => {
     expect(formatLeaderboardValue('zones_owned', 24)).toBe('24 zonas');
     expect(formatLeaderboardValue('zones_conquered', 1)).toBe('1 zona');
-    expect(formatLeaderboardValue('distance_m', 412_800)).toBe('412.80 km');
+    expect(formatLeaderboardValue('distance_m', 412_800)).toBe('412.8 km');
     expect(formatLeaderboardValue('xp', 12_500)).toBe('12,500 XP');
   });
 

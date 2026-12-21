@@ -54,7 +54,7 @@ export function formatPeriodLabel(period: LeaderboardPeriod): string {
 
 /**
  * A row value: zones as a count («1 zona», «24 zonas»), distance with the app's distance
- * formatter («412.80 km»), XP as a whole number («12,500 XP»).
+ * formatter («412.8 km»), XP as a whole number («12,500 XP»).
  */
 export function formatLeaderboardValue(metric: LeaderboardMetric, value: number): string {
   switch (metric) {

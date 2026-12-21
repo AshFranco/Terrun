@@ -212,7 +212,7 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     fireEvent.press(screen.getByTestId('ranking-metric-distance_m'));
     fireEvent.press(screen.getByTestId('ranking-period-all'));
 
-    expect(await screen.findByText('412.80 km')).toBeTruthy();
+    expect(await screen.findByText('412.8 km')).toBeTruthy();
     expect(server.requests.at(-1)).toEqual({
       metric: 'distance_m',
       period: 'all',
