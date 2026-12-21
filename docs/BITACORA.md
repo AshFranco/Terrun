@@ -32,6 +32,11 @@ Formato:
 - Decisiones: D-69 actualizada (v2 aprobada).
 - Siguiente paso: #181 sigue en borrador hasta que Jorge diga. Queda pendiente lo que Diana no respondió: `zone.subtitle` («{{owner}} · {{progress}}», que el lector de pantalla lee como «Llevas · 3 de 7 celdas»). Los SVG y PNG v2 todavía dicen «De ti». `auth.subtitle` no se toca en esta tarea.
 
+## 2026-12-21 — Rowlis — Prueba determinista de revocación JWKS (`#234`)
+- Hecho: eliminada la condición de carrera en `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (y ajustado el conteo de sincronización en segundo plano en la prueba de throttle): `FakeOidcConfigurationRetriever.PublishKeyForNextFetchOnly` entrega la llave rotada únicamente en la descarga directa del paso 1, de modo que el `RequestRefresh()` en segundo plano de `ConfigurationManager` nunca cachea la llave ya retirada con el reloj real.
+- Evidencia: `GoogleIdTokenVerifierTests` 15/15 en 10 corridas consecutivas, `dotnet build -c Release` y `dotnet format whitespace` en verde.
+- Siguiente paso: PR a `development`.
+
 ## 2026-12-21 — Ashley — CTZ-56 Google Sign-In: Google Cloud y QA
 - Hecho: proyecto **Terrun** en Google Cloud con la cuenta `terrun@`; pantalla de consentimiento para usuarios externos, en modo de prueba, sin logotipo ni enlaces (con logotipo Google pide verificación, y los enlaces exigen un dominio autorizado: se completan cuando la política esté en `terrun-info.com`). Clientes de OAuth web y Android (`com.terrun.app` + SHA-1 del keystore «Default» de EAS). `Google__ClientIds` con los dos IDs en Render QA: `POST /auth/google` con un token falso pasó de 503 a `401 INVALID_TOKEN`. Producción sin configurar. Los JSON descargados de Google se borraron; el secreto del cliente web no se usa.
 - Problema: #243 usa `expo-auth-session`, que en Android vuelve con un esquema propio (`com.terrun.app:/oauthredirect`). Google ya no lo admite (*«Custom URI schemes are no longer supported on Android»*, guía de OAuth para apps nativas). Las pruebas no lo detectan porque simulan a Google. Ashley retiró su aprobación y pidió `@react-native-google-signin/google-signin` con `webClientId` = ID web.
