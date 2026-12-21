@@ -6,6 +6,7 @@ import { Text } from 'react-native';
 
 import {
   ACTIVITY_PROCESSING_POLL_MS,
+  ACTIVITY_SUMMARY_POLL_LIMIT_MS,
   apiClient,
   queryClient,
   type ActivityResponse,
@@ -347,6 +348,126 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
     expect(screen.queryByText(/INTERNAL_RAW_ANTICHEAT_RULE_99/)).toBeNull();
     expect(screen.getByText(new RegExp(es.activities.status.in_review))).toBeTruthy();
     expect(screen.queryByTestId('activity-summary-xp-card')).toBeNull();
+    expect(screen.queryByTestId('activity-summary-territory-card')).toBeNull();
+    expect(screen.getByTestId('activity-summary-heading')).toHaveTextContent(
+      'Actividad en revisión',
+    );
+    view.unmount();
+  });
+
+  it.each([
+    ['rejected', 'Actividad rechazada'],
+    ['failed', 'No pudimos procesar tu actividad'],
+  ] as const)(
+    'shows the "%s" heading and hides the territory card',
+    async (status, expectedHeading) => {
+      await act(async () => {
+        await sessionStore.getState().setSession(SESSION);
+      });
+      getSpy.mockImplementation(async (path: string) => {
+        if (path === `/api/v1/activities/${RUN_ID}`) {
+          return makeActivity({
+            id: RUN_ID,
+            status,
+            statusReason: 'anticheat',
+            newZones: 0,
+            xpEarned: 0,
+            territory: null,
+          });
+        }
+        throw new Error(`Unexpected call: ${path}`);
+      });
+
+      const view = renderSummaryApp(`/activity/${RUN_ID}/summary`);
+
+      expect(await screen.findByTestId('activity-summary-heading')).toHaveTextContent(
+        expectedHeading,
+      );
+      expect(screen.queryByTestId('activity-summary-territory-card')).toBeNull();
+      expect(screen.queryByText(/a pie/)).toBeNull();
+      view.unmount();
+    },
+  );
+
+  it('says "Actividad completada" with the territory card only when processed', async () => {
+    await act(async () => {
+      await sessionStore.getState().setSession(SESSION);
+    });
+    getSpy.mockImplementation(async (path: string) => {
+      if (path === `/api/v1/activities/${RUN_ID}`) {
+        return makeActivity({ id: RUN_ID });
+      }
+      if (path === '/api/v1/me/xp') {
+        return XP_SUMMARY;
+      }
+      if (path === `/api/v1/activities/${RUN_ID}/splits`) {
+        return SPLITS;
+      }
+      if (path === `/api/v1/activities/${RUN_ID}/route`) {
+        return ROUTE;
+      }
+      throw new Error(`Unexpected call: ${path}`);
+    });
+
+    const view = renderSummaryApp(`/activity/${RUN_ID}/summary`);
+
+    expect(await screen.findByTestId('activity-summary-heading')).toHaveTextContent(
+      'Actividad completada',
+    );
+    expect(screen.getByTestId('activity-summary-territory-card')).toBeTruthy();
+    view.unmount();
+  });
+
+  it('stops polling after the limit and tells the runner the activity is still queued', async () => {
+    jest.useFakeTimers();
+    await act(async () => {
+      await sessionStore.getState().setSession(SESSION);
+    });
+
+    let activityReads = 0;
+    getSpy.mockImplementation(async (path: string) => {
+      if (path === `/api/v1/activities/${RUN_ID}`) {
+        activityReads += 1;
+        return makeActivity({
+          id: RUN_ID,
+          status: 'pending',
+          distanceM: null,
+          movingTimeS: null,
+          elapsedTimeS: null,
+          avgPaceSPerKm: null,
+          newZones: 0,
+          xpEarned: 0,
+          territory: null,
+        });
+      }
+      throw new Error(`Unexpected call: ${path}`);
+    });
+
+    const view = renderSummaryApp(`/activity/${RUN_ID}/summary`);
+    expect(await screen.findByTestId('activity-summary-processing')).toBeTruthy();
+    expect(screen.getByText('Actividad registrada')).toBeTruthy();
+
+    // Each poll is scheduled only after the previous fetch resolves, so advance one tick at a time
+    const ticksToLimit = ACTIVITY_SUMMARY_POLL_LIMIT_MS / ACTIVITY_PROCESSING_POLL_MS + 2;
+    for (let tick = 0; tick < ticksToLimit; tick += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(ACTIVITY_PROCESSING_POLL_MS);
+      });
+    }
+    const readsAtLimit = activityReads;
+    expect(screen.getByTestId('activity-summary-processing-body')).toHaveTextContent(
+      'Sigue en cola; la verás en tu historial cuando esté lista.',
+    );
+
+    for (let tick = 0; tick < 6; tick += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(ACTIVITY_PROCESSING_POLL_MS);
+      });
+    }
+    expect(activityReads).toBe(readsAtLimit);
+    expect(readsAtLimit).toBeLessThanOrEqual(
+      ACTIVITY_SUMMARY_POLL_LIMIT_MS / ACTIVITY_PROCESSING_POLL_MS + 2,
+    );
     view.unmount();
   });
 });

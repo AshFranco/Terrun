@@ -299,7 +299,7 @@
       "failed": "Con error"
     },
     "statusReason": {
-      "anticheat": "Detectamos un tramo que no parece hecho a pie, así que no suma territorio por ahora.",
+      "anticheat": "Detectamos un tramo demasiado rápido para esta actividad. Lo revisaremos antes de sumar su territorio.",
       "too_short": "La actividad fue demasiado corta para otorgar territorio.",
       "processing_failed": "No pudimos procesar esta actividad. Inténtalo de nuevo más tarde.",
       "unknown": "Revisaremos esta actividad antes de contarla."
@@ -399,6 +399,12 @@
     "summary": {
       "eyebrow": "RESUMEN DE ACTIVIDAD",
       "title": "Actividad completada",
+      "titleQueued": "Actividad registrada",
+      "titleInReview": "Actividad en revisión",
+      "titleRejected": "Actividad rechazada",
+      "titleFailed": "No pudimos procesar tu actividad",
+      "pollingStoppedTitle": "Sigue en cola",
+      "pollingStoppedBody": "Sigue en cola; la verás en tu historial cuando esté lista.",
       "loading": "Cargando el resumen de tu actividad…",
       "loadError": "No pudimos cargar el resumen de tu actividad en este momento.",
       "notFound": "No encontramos este resumen o no pertenece a tu cuenta.",
