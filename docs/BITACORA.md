@@ -24,7 +24,6 @@ Formato:
 - Evidencia: suite del backend 595/595 con #204 sobre `development`; los 4 checks en verde en #204, #235 y #237. La primera fusión de #203 la bloqueó la protección de `development` (rama atrasada) y su rama se borró antes de confirmar la fusión: se restauró desde el commit, se reabrió y quedó mergeada con #204.
 - Siguiente paso: alcance `club` en `/leaderboards`; revisar #236 (P-34) y #237; weekly del 23.
 
-
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
 - Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
 - Evidencia: PR de esta rama.
@@ -45,6 +44,11 @@ Formato:
 - Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
 - Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
 - Siguiente paso: PR 2/2 con la pantalla `P-34` (`mobile/app/neighborhood/[id].tsx`).
+
+## 2026-12-19 — Rowlis — CTZ-52 Refrescar llaves JWKS de Google ante un kid nuevo (#211)
+- Hecho: `GoogleIdTokenVerifier.VerifyAsync` detecta cuando un `idToken` firmado con `RS256` trae un `kid` ausente en las llaves cacheadas de Google y descarga directamente el JWKS con `IConfigurationRetriever.GetConfigurationAsync` en el reintento (sin mezclar llaves previas en la primera validación, para que una llave retirada por Google deje de aceptarse), limitado a una descarga cada 5 minutos con `SemaphoreSlim` y `TimeProvider`, y luego llama a `_configurationManager.RequestRefresh()` para sincronizar la caché. Nunca refresca ante tokens `HS256`, sin `kid` o con `kid` ya conocido.
+- Evidencia: `GoogleIdTokenVerifierTests` 15/15 en verde con el `ConfigurationManager<OpenIdConnectConfiguration>` real de IdentityModel 8.19.2 y un `IConfigurationRetriever` falso (incluyendo rotación inmediata, throttling de 5 min, bloqueo de `HS256` y rechazo `401` tras retirar una llave del JWKS); cierra #211.
+- Siguiente paso: revisión de Ashley para dejar el backend listo antes de configurar `Google__ClientIds` en producción y avanzar con `CTZ-56` (Google Sign-In en `P-03`).
 
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12

@@ -60,7 +60,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 🔄 **CTZ-46** (S3, P0) P-06 permisos y onboarding. *Cambios pedidos en PR #206 (permiso de segundo plano que D-53 no declara, tarjeta de notificaciones y textos de Diana); además tiene conflictos.*
 - 🔄 **CTZ-34** (S2, P0) P-09 mergeado (PR #210, 17/12). *Falta el PR 2/2: cola de subida con reintentos (`RF-16`) sobre CTZ-33, *Las 2 sugerencias de la revisión de #210 (límite de 2 min al sondeo y tarjeta de territorio solo si está `processed`) están en el PR #237, en verde.*
 - 👀 **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204), con la rotación de `club.invite_code` al expulsar, el rol `admin` bloqueado en solicitudes `pending`, el escape de `%`/`_` en la búsqueda y el LLD v1.45. *Aprobada y mergeada el 21/12, espera QA.*
-- 🔄 **#211** Refrescar las llaves de Google cuando cambian (PR #234). *Cambios pedidos el 20/12; hay que resolverlo antes de configurar `Google__ClientIds` en producción.* Después, **CTZ-56** Google Sign-In en P-03 (PR #242 y #243, esperan a #234).
+- 🔄 **#211** Refrescar las llaves de Google cuando cambian (PR #234). *Cambios del 20/12 aplicados y aprobados el 21/12; hay que fusionarlo antes de configurar `Google__ClientIds` en producción.* Después, **CTZ-56** Google Sign-In en P-03 (PR #242 y #243, esperan a #234).
 - ✅ En el buzón `soporte@terrun-info.com` como miembro (21/12).
 - 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones (PR #185, aprobado). *Espera a #181 (Jorge), que trae la ruta `/zone/[h3]`.*
 - 🔄 **CTZ-95** (S6, P1) Capa de API de barrios (`1/2`, PR #235) mergeada el 21/12; pantalla `P-34` (`2/2`) en el PR #236, en revisión; CTZ-94 ya está mergeada. *CTZ-42 pasó a Ashley (D-78).*
