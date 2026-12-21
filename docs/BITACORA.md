@@ -32,6 +32,13 @@ Formato:
 - Decisiones: D-69 actualizada (v2 aprobada).
 - Siguiente paso: #181 sigue en borrador hasta que Jorge diga. Queda pendiente lo que Diana no respondió: `zone.subtitle` («{{owner}} · {{progress}}», que el lector de pantalla lee como «Llevas · 3 de 7 celdas»). Los SVG y PNG v2 todavía dicen «De ti». `auth.subtitle` no se toca en esta tarea.
 
+## 2026-12-21 — Jorge — CTZ-45 #240 al día con `development` y lista para revisión
+- Hecho: fusionado `development` (con #249, #253 y #241) en `feat/CTZ-45-leaderboards`; los conflictos fueron solo BITACORA y DECISIONES (D-81 y D-82 se conservan). #253 agrega `club` a `LeaderboardScope`: P-23 usa ahora `RankingScope` (`Exclude<LeaderboardScope, 'club'>`), sin pestaña Club ni textos nuevos; el club es de P-21. Las 2 pruebas de P-23 y el comentario de `leaderboardText.ts` pasan a «412.8 km» (#249). D-81 queda aprobada por Diana el 21/12 por escrito en #240. La descripción pasa a `Refs #84`: la fila «Rankings» de P-15 la hace Rowlis en un PR aparte.
+- Evidencia: commits b22c6ad (tipo), 8f0ed88 (pruebas) y b1869d8 (D-81 y ESTADO); `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 37 suites, 241/241.
+- Decisiones: D-81 aprobada (21/12).
+- Siguiente paso: revisión y fusión de #240 tras #181; luego #246 con su base cambiada a `development`.
+
+
 ## 2026-12-21 — Rowlis — Prueba determinista de revocación JWKS (`#234`)
 - Hecho: eliminada la condición de carrera en `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (y ajustado el conteo de sincronización en segundo plano en la prueba de throttle): `FakeOidcConfigurationRetriever.PublishKeyForNextFetchOnly` entrega la llave rotada únicamente en la descarga directa del paso 1, de modo que el `RequestRefresh()` en segundo plano de `ConfigurationManager` nunca cachea la llave ya retirada con el reloj real.
 - Evidencia: `GoogleIdTokenVerifierTests` 15/15 en 10 corridas consecutivas, `dotnet build -c Release` y `dotnet format whitespace` en verde.
@@ -96,6 +103,19 @@ Formato:
 - Evidencia: commits e38e1af (tokens), 4a73c49 (pantalla y pruebas), 92604fe (wireframes y D-69), sin push. tsc 0, eslint 0, Jest 38 suites, 263/263.
 - Decisiones: D-69 anota «v2 propuesta por Jorge, pendiente de aprobación de Diana».
 - Siguiente paso: Diana revisa la v2 en #181; push cuando Jorge lo pida. La bajada del mapa (56 pt) va con la fase 2 (CTZ-43).
+
+## 2026-12-20 — Jorge — CTZ-45 P-23: cambios de la revisión de Diana y PR en borrador
+- Hecho: aplicados los 5 cambios que pidió Diana: selección neutra (segmentos, chips y hexágono del 1.º en `text.primary`; cian solo en la fila propia y en «Tu puesto»), distancia y XP ocultas con barrio, degradado de 32 pt en el borde de la fila de chips cuando un chip queda cortado, texto vacío por ámbito (`ranking.empty.global` y `ranking.empty.neighborhood`) y rango «14–20 dic» sin año. Diseño de `docs/producto/wireframes/` sustituido por la versión final (.md y SVG; los PNG no llegaron). D-81 corregida para que coincida con el diseño.
+- Evidencia: commits 9df8bab (código y es.json), 6503a4e (diseño), 398e780 (D-81) en `feat/CTZ-45-leaderboards`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 35 suites, 228/228. PR en borrador contra `development` (Closes #84).
+- Decisiones: D-81 sigue como propuesta; Diana la aprobó de palabra con los 5 cambios y falta su comentario escrito.
+- Siguiente paso: Diana deja su comentario escrito en el PR y confirma el texto vacío global; decidir desde dónde se entra a P-23; la pestaña Barrio funciona contra QA cuando entre el PR de Ashley que hace opcional el bbox; añadir los PNG si llegan.
+
+## 2026-12-20 — Jorge — CTZ-45 P-23 rankings
+- Hecho: pantalla P-23 (`/leaderboards`) con selectores de ámbito, barrio, métrica y periodo que cambian la lista sin recargar; con barrio solo zonas dominadas y conquistadas (distancia y XP desactivadas, vuelta a `zones_owned`); puesto con hexágono y número; barra «Tu puesto» solo si el corredor no está en la lista; estados de carga, vacío, error con reintento y `me = null`. Lista de barrios con `GET /neighborhoods` sin bbox (respuesta de Ashley), barrio inicial el primero por nombre. Distancia con `formatDistanceKm` («412.80 km») y XP con miles es-DO («12,500 XP»). Textos propuestos en `ranking.*` de `es.json`. Diseño de alta fidelidad copiado a `docs/producto/wireframes/` (sin los PNG, que no llegaron).
+- Evidencia: commits 7ba703b (textos), 4154365 (API), 8376cb3 (pantalla), 9556eed (diseño) en `feat/CTZ-45-leaderboards`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 35 suites, 225/225 (25 de CTZ-45).
+- Decisiones: D-81 registrada como propuesta, pendiente de Diana.
+- Siguiente paso: Diana aprueba diseño y textos; decidir desde dónde se entra a P-23 (el LLD §5.2 y los wireframes no lo dicen); la pestaña Barrio funciona contra QA cuando entre el PR de Ashley que hace opcional el bbox; push y PR cuando Jorge lo pida.
+
 
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
 - Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).

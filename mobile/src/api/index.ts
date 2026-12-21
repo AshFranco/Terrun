@@ -169,6 +169,20 @@ export {
 } from './challenges';
 
 export {
+  fetchLeaderboard,
+  leaderboardQueryKey,
+  leaderboardsQueryKey,
+  useLeaderboardQuery,
+  type LeaderboardEntry,
+  type LeaderboardMetric,
+  type LeaderboardPeriod,
+  type LeaderboardPosition,
+  type LeaderboardRequest,
+  type LeaderboardResponse,
+  type LeaderboardScope,
+} from './leaderboards';
+
+export {
   fetchAllNeighborhoods,
   fetchMapNeighborhoods,
   fetchMyNeighborhoods,
