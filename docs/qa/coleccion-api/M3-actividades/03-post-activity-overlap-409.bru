@@ -1,0 +1,33 @@
+meta {
+  name: Upload Overlapping Activity (409 ACTIVITY_OVERLAP)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "clientId": "8a1e5b6d-2b0c-4d7a-90e1-4c5b6a798d02",
+    "type": "run",
+    "startedAt": "2026-12-20T10:05:00Z",
+    "endedAt": "2026-12-20T10:20:00Z",
+    "points": [
+      { "seq": 0, "segment": 0, "recordedAt": "2026-12-20T10:05:00Z", "lat": 10.0500000, "lon": -60.05, "accuracyM": 5.0 },
+      { "seq": 1, "segment": 0, "recordedAt": "2026-12-20T10:20:00Z", "lat": 10.0526980, "lon": -60.05, "accuracyM": 5.0 }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq ACTIVITY_OVERLAP
+}

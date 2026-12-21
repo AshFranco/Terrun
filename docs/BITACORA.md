@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Rangelis — CTZ-38 Pruebas de API de actividades y privacidad en QA
+- Hecho: agregadas 13 solicitudes Bruno en `docs/qa/coleccion-api/M3-actividades/` y ejecutados los 18 casos funcionales, de privacidad y de autorización contra `https://terrun-api-qa.onrender.com` (`docs/qa/04-CASOS/M3-actividades.md`). Verificados en QA: `POST /activities` (`202`), idempotencia por `clientId` (`200`, `MT-09`), `30.001` puntos (`413 PAYLOAD_TOO_LARGE`), solapamiento (`409 ACTIVITY_OVERLAP`), procesamiento automático en `2,02 s` (`< 10 s`, `RNF-04`), *splits* exactos, recorte de privacidad `MT-21` (3 km: `3000,0 m` dueño vs. `2600,0 m` tercero; 350 m: `LineString` dueño vs. `geometry: null` tercero), `MT-05` (`too_short`), `MT-04` (`in_review`, oculta `404` a terceros), `PATCH`/`DELETE` bloqueados a no-dueños (`403 FORBIDDEN`), actividad privada oculta (`404`), recálculo de calorías al cambiar `run → walk` (`177 → 78 kcal`, D-38), paginación y cursor inválido (`400`) en `/me/activities` y totales en `/me/summary?period=week|month|year` excluyendo `in_review`.
+- Evidencia: 18/18 pruebas en QA en verde, 0 defectos en `docs/qa/02-REGISTRO-DEFECTOS.md`; `docs/qa/04-CASOS/M3-actividades.md` y `docs/qa/coleccion-api/M3-actividades/` (rama `docs/CTZ-38-activities-api-tests`). Cubre la verificación en QA de `CTZ-30`, `CTZ-31a`, `CTZ-31b` y `CTZ-32`.
+- Siguiente paso: abrir PR contra `development` después de `CTZ-28` (sin conflictos dentro de `docs/qa/coleccion-api/`).
+
 ## 2026-12-21 — Jorge — CTZ-44 pruebas de P-13 en el emulador
 - Hecho:
   - 08/12: la versión anterior al diseño se probó en el emulador Pixel 7 contra QA (cuenta `@jorge.qa.p13`, ver comentarios en #181). Quedaron sin probar `conquered` sin dueño y `owned_by_other`.

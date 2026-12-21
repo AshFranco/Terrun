@@ -1,0 +1,35 @@
+meta {
+  name: Upload Same clientId Idempotent (200 OK, MT-09)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{apiUrl}}/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "clientId": "{{activityClientId}}",
+    "type": "run",
+    "startedAt": "2026-12-20T10:00:00Z",
+    "endedAt": "2026-12-20T10:15:00Z",
+    "device": "QA Bruno",
+    "appVersion": "1.0.0",
+    "points": [
+      { "seq": 0, "segment": 0, "recordedAt": "2026-12-20T10:00:00Z", "lat": 10.0500000, "lon": -60.05, "accuracyM": 5.0 },
+      { "seq": 1, "segment": 0, "recordedAt": "2026-12-20T10:15:00Z", "lat": 10.0769796, "lon": -60.05, "accuracyM": 5.0 }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{activityId}}
+}

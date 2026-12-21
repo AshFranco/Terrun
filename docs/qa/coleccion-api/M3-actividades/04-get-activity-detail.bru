@@ -1,0 +1,21 @@
+meta {
+  name: Get Activity Detail Owner (200)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{apiUrl}}/activities/{{activityId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.isOwner: eq true
+  res.body.status: eq processed
+}
