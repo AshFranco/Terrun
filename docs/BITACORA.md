@@ -14,6 +14,16 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
+- Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
+- Evidencia: `LeaderboardTests` 15/15.
+- Siguiente paso: PR a `development`.
+
+## 2026-12-21 — Ashley — Revisión y fusión de PR del equipo
+- Hecho: aprobados y mergeados CTZ-69 clubes (#203 y #204; la entrada de clubes del LLD pasó a v1.45 porque development ya usaba la v1.44) y la capa de barrios de la app (#235, CTZ-95 1/2). Revisión de #234 (#211): la descarga directa del JWKS con espera de 5 minutos está bien; se pidió que las llaves descargadas directamente no se acepten para siempre. #237 alineado con `development`. `/neighborhoods` sin `bbox` y `/leaderboards?scope=neighborhood` probados en QA con una cuenta descartable. Rowlis agregado al buzón `soporte@` (miembro externo).
+- Evidencia: suite del backend 595/595 con #204 sobre `development`; los 4 checks en verde en #204, #235 y #237. La primera fusión de #203 la bloqueó la protección de `development` (rama atrasada) y su rama se borró antes de confirmar la fusión: se restauró desde el commit, se reabrió y quedó mergeada con #204.
+- Siguiente paso: alcance `club` en `/leaderboards`; revisar #236 (P-34) y #237; weekly del 23.
+
 ## 2026-12-20 — Jorge — CTZ-45 P-23 v2 (rediseño visual)
 - Hecho: P-23 rehecha con la composición v2, con la misma API, los mismos estados, la paleta y Saira. Arriba van el título y Global | Barrio compacto, luego las pestañas de métrica con subrayado (solo 2 en Barrio) y el periodo. La tarjeta «Tu puesto» sustituye la barra fija: lleva «#14» en `heroNumber`, el valor, el rango, la ayuda y la textura de hexágonos, y el borde es cian solo si `me` existe. Sigue el podio de hexágonos (2-1-3; los empates comparten tamaño; anillo si el corredor está en él) y la lista desde el 4.º puesto, con la fila propia sobre `elevated`. Los estados vacío, error y cargando incluyen el podio. Los textos de ayuda toman el umbral y la ventana de `GET /settings/public` (nueva consulta `usePublicSettingsQuery` en `src/api`). Tokens nuevos: `radius.card`, `typography.scale.heroNumber` (los dos iguales a CTZ-44) y el grupo `leaderboard.*`. Wireframes v2 en `docs/producto/wireframes/`, con la v1 conservada con el sufijo `-v1`. Antes de empezar se fusionó `development` (sin rebase); #235 sigue abierta, así que `neighborhoods.ts` no se tocó.
 - Evidencia: commits 0ca7818 (merge), 5f9a940 (tokens), 337abe8 (settings), 1accc15 (textos), 2f13da4 (pantalla), e46013e (diseño), f1c6dcc (D-81) y eeff82a (ESTADO) en `feat/CTZ-45-leaderboards`, sin push. `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 36 suites, 231/231.
