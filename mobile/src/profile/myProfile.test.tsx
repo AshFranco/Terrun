@@ -250,32 +250,32 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
     expect(screen.getByText('Ajuste de XP')).toBeTruthy();
     expect(screen.getByText('-50 XP')).toBeTruthy();
     expect(screen.getByTestId('my-profile-total-activities')).toHaveTextContent('8');
-    expect(screen.getByTestId('my-profile-total-distance')).toHaveTextContent('42.20 km');
+    expect(screen.getByTestId('my-profile-total-distance')).toHaveTextContent('42.2 km');
     expect(screen.getByTestId('my-profile-total-time')).toHaveTextContent('3 h 30 min');
     expect(screen.getByTestId('my-profile-zones-conquered')).toHaveTextContent('14');
     expect(screen.getByTestId('my-profile-zones-owned')).toHaveTextContent('5');
     expect(screen.getByTestId('my-profile-zones-progress')).toHaveTextContent('3');
     expect(screen.getByTestId('my-profile-zones-risk')).toHaveTextContent('1');
 
-    // Default period: week (15.00 km vs 10.00 km -> +5.00 km)
+    // Default period: week (15.0 km vs 10.0 km -> +5.0 km)
     await waitFor(() => {
-      expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('15.00 km');
+      expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('15.0 km');
     });
-    expect(screen.getByText('Diferencia de distancia: +5.00 km')).toBeTruthy();
+    expect(screen.getByText('Diferencia de distancia: +5.0 km')).toBeTruthy();
 
-    // Switch to month -> 60.00 km vs 40.00 km -> +20.00 km
+    // Switch to month -> 60.0 km vs 40.0 km -> +20.0 km
     fireEvent.press(screen.getByTestId('my-profile-period-month'));
     await waitFor(() => {
-      expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('60.00 km');
+      expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('60.0 km');
     });
-    expect(screen.getByText('Diferencia de distancia: +20.00 km')).toBeTruthy();
+    expect(screen.getByText('Diferencia de distancia: +20.0 km')).toBeTruthy();
 
-    // Switch to year -> 300.00 km vs 200.00 km -> +100.00 km
+    // Switch to year -> 300.0 km vs 200.0 km -> +100.0 km
     fireEvent.press(screen.getByTestId('my-profile-period-year'));
     await waitFor(() => {
-      expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('300.00 km');
+      expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('300.0 km');
     });
-    expect(screen.getByText('Diferencia de distancia: +100.00 km')).toBeTruthy();
+    expect(screen.getByText('Diferencia de distancia: +100.0 km')).toBeTruthy();
     expect(requestedPeriods).toEqual(['week', 'month', 'year']);
 
     view.unmount();

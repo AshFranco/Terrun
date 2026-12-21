@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-21 — Rowlis — Formato `es-DO` con un decimal en km (`formatMetrics.ts`)
+- Hecho: actualizado `mobile/src/utils/formatMetrics.ts` para aplicar la decisión aprobada por Diana en #240: formato numérico `es-DO` (coma para miles, punto para decimales, determinista entre Hermes y Jest) con **un decimal en kilómetros** en `formatDistanceKm` y `formatSignedDistanceDeltaKm` (umbral de cero ajustado a `< 0.05 km` para evitar `+0.0 km`), además de separador de miles en elevación, calorías y deltas de conteo. Actualizadas las expectativas en `formatMetrics.test.ts`, `activityScreens.test.tsx`, `achievementsScreen.test.tsx`, `challengesScreens.test.tsx` y `myProfile.test.tsx`.
+- Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde (34/34 suites, 213/213 pruebas).
+- Siguiente paso: revisión de Ashley y Jorge; cuando entre, #240 (P-23) heredará automáticamente el formato de 1 decimal en km.
+
 ## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
 - Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
 - Evidencia: `LeaderboardTests` 15/15.
