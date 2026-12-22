@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-12-22 — Jorge — D-83 formato de números es-DO
+- Hecho: registrada **D-83** en `DECISIONES.md` (formato es-DO, kilómetros con un decimal), con los enlaces a la decisión de Diana en #240 y el alcance extra de #249 marcado como pendiente de su confirmación. Agregada la corrección 13 a `docs/producto/marca/FE-DE-ERRATAS.md` (pp. 21 y 29 del manual: «6,82 km» → «6.8 km» y la regla de coma decimal), con su estado propuesto y la fuente. `ESTADO.md` apunta las tres líneas de D-83 a este PR.
+- No se corrigió aquí: `docs/02-LLD.md:869` («3,2 km», de Ashley); `mobile/src/recording/probe/probeFormat.ts` (coma decimal) y `mobile/src/components/components.test.tsx` («12,4 km»), de Jorge; el boceto de P-08, que solo existe en #247 y se corrige allí.
+- Evidencia: PR #263, solo documentos.
+- Decisiones: D-83, pendiente de la aprobación de Diana en el PR.
+- Siguiente paso: Diana aprueba (o ajusta) D-83, la corrección 13 y el alcance extra de #249.
+
 ## 2026-12-21 — Ashley — Fusiones de la tarde y APK `qa` build 4
 - Hecho: mergeadas #255 (prueba determinista de la revocación de llaves de Google), #181 (P-13), #240 (P-23 v1), #206 (P-06) y #185 (P-14 y P-27). #246 pasó a apuntar a `development` antes de fusionar #240. Conflictos resueltos fusionando `development` en las ramas: bitácora en #240 y #243, `mobile/src/api/index.ts` en #206. APK `qa` build 3 desde la rama de #243 (Google nativo, para que lo pruebe Rowlis) y build 4 desde `development` `ebadf81` para QA.
 - Evidencia: #206 en local 296/296 pruebas; #243 330/330; #185 342/342; #255 15/15 en 6 corridas. CI verde en todas.
