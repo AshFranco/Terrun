@@ -97,6 +97,27 @@ describe('SQLite recording store on a database file', () => {
     expect(store.listPoints(id).map((point) => point.seq)).toEqual([0, 1, 2]);
   });
 
+  it('keeps the auto-pause settings of the run when the app reopens the file', () => {
+    const autoPause = {
+      isEnabled: false,
+      pauseSpeedMps: 0.8,
+      pauseDelayS: 15,
+      resumeSpeedMps: 1.4,
+    };
+    const first = open();
+    createSqliteRecordingStore(first).create(
+      id,
+      startRecording(createRecordingSession(), s(0)),
+      autoPause,
+      s(0),
+    );
+    close(first);
+
+    const store = createSqliteRecordingStore(open());
+    expect(store.get(id)!.autoPause).toEqual(autoPause);
+    expect(store.findUnfinished()!.autoPause).toEqual(autoPause);
+  });
+
   it('rolls the point back when the write fails before the session is updated', () => {
     const driver = open();
     let failSessionUpdate = false;
@@ -185,5 +206,32 @@ describe('SQLite recording store on a database file', () => {
     expect(error).toBeInstanceOf(RecordingDatabaseError);
     expect((error as RecordingDatabaseError).code).toBe('unreadable_session');
     expect(store.listPoints(id)).toHaveLength(1);
+  });
+
+  it.each([
+    ['JSON that does not parse', '{not json'],
+    ['null', 'null'],
+    [
+      'a missing numeric field',
+      JSON.stringify({ isEnabled: true, pauseSpeedMps: 0.5, resumeSpeedMps: 1 }),
+    ],
+    ['a number stored as text', JSON.stringify({ ...settings, pauseDelayS: '10' })],
+    [
+      'a missing preference',
+      JSON.stringify({ pauseSpeedMps: 0.5, pauseDelayS: 10, resumeSpeedMps: 1 }),
+    ],
+  ])('refuses auto-pause settings with %s, and deletes nothing', (_label, autoPauseJson) => {
+    const driver = open();
+    const store = createSqliteRecordingStore(driver);
+    recordPoints(store, 1);
+    driver.run('UPDATE recording SET auto_pause_json = ? WHERE client_id = ?', [autoPauseJson, id]);
+
+    for (const read of [() => store.get(id), () => store.findUnfinished()]) {
+      const error = errorOf(read);
+      expect(error).toBeInstanceOf(RecordingDatabaseError);
+      expect((error as RecordingDatabaseError).code).toBe('unreadable_session');
+    }
+    expect(store.listPoints(id)).toHaveLength(1);
+    expect(driver.get('SELECT COUNT(*) AS n FROM recording')).toEqual({ n: 1 });
   });
 });

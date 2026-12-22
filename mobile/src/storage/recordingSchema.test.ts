@@ -14,6 +14,23 @@ function tableNames(driver: SqlDriver): string[] {
     .map((row) => row.name);
 }
 
+/** Columns of the recording table as `name notnull`, in order. */
+function recordingColumns(driver: SqlDriver): string[] {
+  return driver
+    .all<{ name: string; notnull: number }>('PRAGMA table_info(recording)')
+    .map((column) => `${column.name} ${column.notnull}`);
+}
+
+const V1_RECORDING_COLUMNS = [
+  'client_id 1',
+  'state 1',
+  'session_json 1',
+  'auto_pause_json 1',
+  'version 1',
+  'created_at 1',
+  'updated_at 1',
+];
+
 function userVersion(driver: SqlDriver): number {
   return driver.get<{ user_version: number }>('PRAGMA user_version')!.user_version;
 }
@@ -33,6 +50,7 @@ describe('recording database schema', () => {
   it('creates the v1 tables on an empty database and records the schema version', () => {
     expect(migrateRecordingDatabase(driver)).toBe(RECORDING_MIGRATIONS.length);
     expect(tableNames(driver)).toEqual(['recording', 'recording_point']);
+    expect(recordingColumns(driver)).toEqual(V1_RECORDING_COLUMNS);
     expect(userVersion(driver)).toBe(1);
   });
 
@@ -41,6 +59,7 @@ describe('recording database schema', () => {
     driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', '{}', 0, 1, 1)");
     expect(() => prepareRecordingDatabase(driver)).not.toThrow();
     expect(userVersion(driver)).toBe(1);
+    expect(recordingColumns(driver)).toEqual(V1_RECORDING_COLUMNS);
     expect(driver.all('SELECT client_id FROM recording')).toEqual([{ client_id: 'a' }]);
   });
 

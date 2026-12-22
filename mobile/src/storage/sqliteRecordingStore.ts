@@ -4,8 +4,8 @@
  * the next `seq`; a forced close mid-write leaves either the whole write or none of it.
  *
  * Reads check that the stored session matches its points (`nextSeq` is the next `seq`). They
- * never repair or delete anything: a mismatch, or a session that cannot be read, throws a
- * `RecordingDatabaseError` and the run stays on disk.
+ * never repair or delete anything: a mismatch, or a session or auto-pause settings that cannot be
+ * read, throws a `RecordingDatabaseError` and the run stays on disk.
  */
 import type {
   AutoPauseSettings,
@@ -67,10 +67,43 @@ function toStored(row: RecordingRow): StoredRecording {
   return {
     clientId: row.client_id,
     session,
-    autoPause: JSON.parse(row.auto_pause_json) as AutoPauseSettings,
+    autoPause: toAutoPause(row),
     updatedAt: row.updated_at,
     version: row.version,
   };
+}
+
+/** The auto-pause settings of a row; JSON that does not parse or lacks a field is unreadable. */
+function toAutoPause(row: RecordingRow): AutoPauseSettings {
+  let parsed: Partial<Record<keyof AutoPauseSettings, unknown>> | null;
+  try {
+    parsed = JSON.parse(row.auto_pause_json) as typeof parsed;
+  } catch {
+    parsed = null;
+  }
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    typeof parsed.isEnabled !== 'boolean' ||
+    !isFiniteNumber(parsed.pauseSpeedMps) ||
+    !isFiniteNumber(parsed.pauseDelayS) ||
+    !isFiniteNumber(parsed.resumeSpeedMps)
+  ) {
+    throw new RecordingDatabaseError(
+      `The auto-pause settings of recording ${row.client_id} cannot be read`,
+      'unreadable_session',
+    );
+  }
+  return {
+    isEnabled: parsed.isEnabled,
+    pauseSpeedMps: parsed.pauseSpeedMps,
+    pauseDelayS: parsed.pauseDelayS,
+    resumeSpeedMps: parsed.resumeSpeedMps,
+  };
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
 }
 
 function toPoint(row: PointRow): RecordedPoint {
