@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-22 — Jorge — CTZ-33 umbrales de auto-pausa desde `/settings/public`
+- Hecho: en #247, `resolveAutoPauseSettings(settings, isEnabled)` en `mobile/src/recording/autoPauseSettings.ts` toma `autoPauseSpeedMps`, `autoPauseDelayS` y `autoResumeSpeedMps` de `/settings/public`. Sin settings usa `AUTO_PAUSE_FALLBACK` para los tres; si un valor no es un número finito mayor que cero, usa el fallback solo para ese valor. `isEnabled` es la preferencia del corredor. El hook `useAutoPauseSettings(isEnabled)` combina `usePublicSettingsQuery` con esa función. Actualizado el comentario de `autoPauseFallback.ts`, que decía que el fallback solo se usaba hasta tener los valores reales. No se tocaron la sesión, la tarea de GPS, el store ni `mobile/src/api`.
+- Evidencia: commits `9af479c` (función, 9 pruebas) y `fab9606` (hook, 3 pruebas con un QueryClient de prueba y `fetch` falso: fallback mientras carga, valores del servidor al cargar, fallback si falla, cambio de preferencia sin otra petición). tsc y lint en verde; Jest 53 suites / 414 pruebas.
+- Decisiones: ninguna.
+- Siguiente paso: decidir en el paso 2 cómo le llegan los umbrales a la tarea de GPS, que corre sin React Query.
+
 ## 2026-12-22 — Jorge — CTZ-33 D-86 en DECISIONES.md
 - Hecho: escrita la fila **D-86** en `docs/DECISIONES.md` (rama de #247): `version` y `stale` en el store de grabación, esquema SQLite con WAL y `synchronous = FULL`, `RecordingDatabaseError` como clase aparte (`newer_schema`, `unreadable_session`, `inconsistent_points`) que nunca borra la carrera, `recording_upload` como tabla propia de Rowlis y `node:sqlite` en las pruebas mediante `SqlDriver`. Antes se comprobó que D-86 seguía libre en `development` y en las ramas remotas.
 - Evidencia: PR #247 (borrador); checks de `9af5729` en verde antes del cambio; tsc y lint en verde.
