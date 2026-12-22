@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-22 — Jorge — CTZ-33 copia de los umbrales de auto-pausa en cada carrera
+- Hecho: en #247, `create(clientId, session, autoPause, now)`: cada carrera guarda al crearse una copia de los umbrales de auto-pausa y de la preferencia del corredor, y `get` y `findUnfinished` la devuelven en `StoredRecording.autoPause`. `appendPoint` y `saveSession` no la cambian ni suben la versión por ella. El store en memoria guarda y devuelve copias. En SQLite va en la columna `auto_pause_json TEXT NOT NULL` de la migración v1 (editada, sin v2); un JSON ilegible o al que le falta un campo lanza `RecordingDatabaseError` con `unreadable_session` y no borra nada. D-86 lleva una frase con esto; sigue pendiente de Ashley. No se tocaron `recordingSession.ts`, la tarea de GPS ni `mobile/src/api`, y no hay `saveAutoPause`.
+- Evidencia: commits `a3aaa00` (interfaz, memoria, contrato y la columna en SQLite, que el contrato necesita para pasar), `e2f5c35` (validación en SQLite: reabrir conserva los umbrales, 5 casos de JSON malo, columna comprobada al migrar desde cero y al repetir) y el de este documento. tsc y lint en verde; Jest 53 suites / 424 pruebas.
+- Decisiones: D-86 ampliada (propuesta de Jorge, revisión técnica pendiente de Ashley).
+- Siguiente paso: paso 2 de CTZ-33, la tarea de GPS leyendo `autoPause` del store.
+
 ## 2026-12-22 — Jorge — CTZ-33 umbrales de auto-pausa desde `/settings/public`
 - Hecho: en #247, `resolveAutoPauseSettings(settings, isEnabled)` en `mobile/src/recording/autoPauseSettings.ts` toma `autoPauseSpeedMps`, `autoPauseDelayS` y `autoResumeSpeedMps` de `/settings/public`. Sin settings usa `AUTO_PAUSE_FALLBACK` para los tres; si un valor no es un número finito mayor que cero, usa el fallback solo para ese valor. `isEnabled` es la preferencia del corredor. El hook `useAutoPauseSettings(isEnabled)` combina `usePublicSettingsQuery` con esa función. Actualizado el comentario de `autoPauseFallback.ts`, que decía que el fallback solo se usaba hasta tener los valores reales. No se tocaron la sesión, la tarea de GPS, el store ni `mobile/src/api`.
 - Evidencia: commits `9af479c` (función, 9 pruebas) y `fab9606` (hook, 3 pruebas con un QueryClient de prueba y `fetch` falso: fallback mientras carga, valores del servidor al cargar, fallback si falla, cambio de preferencia sin otra petición). tsc y lint en verde; Jest 53 suites / 414 pruebas.
