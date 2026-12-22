@@ -50,6 +50,11 @@ Formato:
 - Decisiones: versión y `stale`, y el adaptador de pruebas con `node:sqlite`. Número y texto propuestos a Ashley, sin registrar todavía.
 - Siguiente paso: pasada manual del contrato en Expo Go (Jorge, código temporal sin commit). La tabla `recording_upload` (migración v2) es de Rowlis, cuando confirme quién inserta en ella. Luego, la tarea de GPS (paso 2).
 
+## 2026-12-22 — Rowlis — Entrada «Rankings» en P-15 (`CTZ-45`, `D-81`)
+- Hecho: agregado el acceso directo «Rankings» (`my-profile-rankings-button`) en `mobile/app/(tabs)/profile.tsx` (`P-15`) navegando a `/leaderboards` (`P-23`, ya mergeado con `#240`), con su clave `myProfile.rankingsAction` en `mobile/src/i18n/es.json` y cobertura en `myProfile.test.tsx`, según lo aprobado por Diana en `#240`.
+- Evidencia: `format:check`, `lint`, `typecheck` y `myProfile.test.tsx` + `i18n/index.test.ts` en verde.
+- Siguiente paso: PR a `development`.
+
 ## 2026-12-21 — Ashley — Fusiones de la tarde y APK `qa` build 4
 - Hecho: mergeadas #255 (prueba determinista de la revocación de llaves de Google), #181 (P-13), #240 (P-23 v1), #206 (P-06) y #185 (P-14 y P-27). #246 pasó a apuntar a `development` antes de fusionar #240. Conflictos resueltos fusionando `development` en las ramas: bitácora en #240 y #243, `mobile/src/api/index.ts` en #206. APK `qa` build 3 desde la rama de #243 (Google nativo, para que lo pruebe Rowlis) y build 4 desde `development` `ebadf81` para QA.
 - Evidencia: #206 en local 296/296 pruebas; #243 330/330; #185 342/342; #255 15/15 en 6 corridas. CI verde en todas.
