@@ -195,10 +195,10 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
     expect(screen.getByTestId('ranking-me-rank')).toHaveTextContent('#14');
     expect(screen.getByTestId('ranking-me-value')).toHaveTextContent('7 zonas');
     expect(screen.getByTestId('ranking-me-help')).toHaveTextContent(
-      'Zonas que dominas: más celdas en 21 días.',
+      'Zonas que dominas: tienes más celdas que nadie en los últimos 21 días.',
     );
     expect(card.props.accessibilityLabel).toBe(
-      'Tu puesto en Zonas dominadas, 14–20 dic: puesto 14, 7 zonas. Zonas que dominas: más celdas en 21 días.',
+      'Tu puesto en Zonas dominadas, 14–20 dic: puesto 14, 7 zonas. Zonas que dominas: tienes más celdas que nadie en los últimos 21 días.',
     );
     expect(screen.getByTestId('ranking-me-texture')).toBeTruthy();
     // Podium: 1st filled and larger, 2nd and 3rd outlined, laid out 2-1-3.
@@ -319,7 +319,9 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
 
     expect(await screen.findByTestId('ranking-neighborhood-value')).toHaveTextContent('Naco');
     expect(
-      await screen.findByText('Zonas que conquistaste: 4 de 7 celdas, permanente.'),
+      await screen.findByText(
+        'Zonas que conquistaste: recorriste 4 de sus 7 celdas. La conquista no vence.',
+      ),
     ).toBeTruthy();
     expect(server.requests.at(-1)).toEqual({
       metric: 'zones_conquered',

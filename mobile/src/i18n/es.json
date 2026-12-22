@@ -604,10 +604,10 @@
       "xp": "XP"
     },
     "help": {
-      "zonesOwned": "Zonas que dominas: más celdas en {{days}} días.",
-      "zonesConquered": "Zonas que conquistaste: {{threshold}} de 7 celdas, permanente.",
+      "zonesOwned": "Zonas que dominas: tienes más celdas que nadie en los últimos {{days}} días.",
+      "zonesConquered": "Zonas que conquistaste: recorriste {{threshold}} de sus 7 celdas. La conquista no vence.",
       "distance": "Kilómetros que sumaste en este periodo.",
-      "xp": "Puntos de experiencia ganados en este periodo."
+      "xp": "Puntos de experiencia que ganaste en este periodo."
     },
     "period": {
       "week": "Semana",

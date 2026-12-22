@@ -128,15 +128,15 @@ describe('P-23 formatting (CTZ-45)', () => {
 
   it('takes the threshold and the window of the zone help texts from the settings', () => {
     expect(formatMetricHelp('zones_conquered', TERRITORY)).toBe(
-      'Zonas que conquistaste: 4 de 7 celdas, permanente.',
+      'Zonas que conquistaste: recorriste 4 de sus 7 celdas. La conquista no vence.',
     );
     expect(formatMetricHelp('zones_owned', TERRITORY)).toBe(
-      'Zonas que dominas: más celdas en 21 días.',
+      'Zonas que dominas: tienes más celdas que nadie en los últimos 21 días.',
     );
     expect(formatMetricHelp('zones_owned', null)).toBeNull();
     expect(formatMetricHelp('zones_conquered', null)).toBeNull();
     expect(formatMetricHelp('distance_m', null)).toBe('Kilómetros que sumaste en este periodo.');
-    expect(formatMetricHelp('xp', null)).toBe('Puntos de experiencia ganados en este periodo.');
+    expect(formatMetricHelp('xp', null)).toBe('Puntos de experiencia que ganaste en este periodo.');
   });
 
   it('says «Desde el inicio» without dates', () => {
