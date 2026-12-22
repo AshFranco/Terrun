@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-22 — Jorge — CTZ-33 D-86 en DECISIONES.md
+- Hecho: escrita la fila **D-86** en `docs/DECISIONES.md` (rama de #247): `version` y `stale` en el store de grabación, esquema SQLite con WAL y `synchronous = FULL`, `RecordingDatabaseError` como clase aparte (`newer_schema`, `unreadable_session`, `inconsistent_points`) que nunca borra la carrera, `recording_upload` como tabla propia de Rowlis y `node:sqlite` en las pruebas mediante `SqlDriver`. Antes se comprobó que D-86 seguía libre en `development` y en las ramas remotas.
+- Evidencia: PR #247 (borrador); checks de `9af5729` en verde antes del cambio; tsc y lint en verde.
+- Decisiones: D-86, propuesta de Jorge con revisión técnica pendiente de Ashley.
+- Siguiente paso: Ashley revisa D-86.
+
 ## 2026-12-21 — Jorge — CTZ-33 pasada del store SQLite en Expo Go
 - Hecho: pasada manual del store SQLite de #247 en Expo Go, en el emulador Android (Pixel 7, API 35), con una pantalla temporal que no se commiteó y una base aparte (`terrun-recording-check.db`).
   - Las 6 comprobaciones salieron ✅: WAL y `user_version = 1`; crear, leer y 3 puntos en orden; `stale` con dos conexiones; `ROLLBACK` si la escritura falla a mitad; `nextSeq` incoherente con error tipado y sin borrar nada; reabrir el archivo conserva la carrera.
