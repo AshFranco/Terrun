@@ -1,8 +1,8 @@
 import type { AutoPauseSettings } from './recordingSession';
 
 /**
- * Fallback auto-pause thresholds, used only until the app has the live values. These are
- * the only place they live in the app code.
+ * Fallback auto-pause thresholds, used until the app has the live values and for any live value
+ * that is not usable (`resolveAutoPauseSettings`). These are the only place they live in the app code.
  *
  * Source: LLD §5.1 "Auto-pausa": below 0.5 m/s for 10 s → pause; above 1 m/s → resume. All
  * three are `system_setting` rows (LLD §2, v1.33) served by GET /settings/public under
