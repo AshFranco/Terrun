@@ -14,6 +14,16 @@ Formato:
 
 ---
 
+## 2026-12-21 — Jorge — CTZ-45 P-23 v2 (#246) al día con `development`
+- Hecho: fusionado `development` (con #181 y #240 dentro) en #246.
+  - Conflictos de `mobile/src` resueltos uno por uno, con el visto bueno de Jorge: `api/index.ts` (bloque de zonas de #181), `leaderboards/index.ts` (`PodiumSize` y `RankingScope`), `leaderboardText.ts` (sin `LeaderboardScope`, con `PublicSettings`) y `LeaderboardSelectors.tsx` (`MetricTabsProps` con `scope: RankingScope`).
+  - Con la fusión llegaron el tipo `RankingScope` y las expectativas de distancia con un decimal de la v1, así que no hizo falta cambiar más código para eso.
+  - D-81: la fila de `development` (v1 aprobada por Diana el 21/12) con la nota de la v2 al final; la v2 visual sigue pendiente de aprobación de Diana, que no la ha escrito en #240 ni en #246.
+  - Textos de ayuda de zonas dominadas, zonas conquistadas y XP copiados del comentario de Diana en #240; el de distancia ya coincidía.
+- Evidencia: commits c1832f3 y 46c72a9. tsc y lint sin errores; Jest, 48 suites y 345 pruebas.
+- Decisiones: ninguna nueva.
+- Siguiente paso: que Diana apruebe la v2 visual y que Ashley revise la consulta a `/settings/public` (weekly del 23/12). La v2 debe estar fusionada antes de que Rangelis empiece Rankings el 28/12. Queda pendiente la altura variable de «Tu puesto».
+
 ## 2026-12-21 — Ashley — Fusiones de la tarde y APK `qa` build 4
 - Hecho: mergeadas #255 (prueba determinista de la revocación de llaves de Google), #181 (P-13), #240 (P-23 v1), #206 (P-06) y #185 (P-14 y P-27). #246 pasó a apuntar a `development` antes de fusionar #240. Conflictos resueltos fusionando `development` en las ramas: bitácora en #240 y #243, `mobile/src/api/index.ts` en #206. APK `qa` build 3 desde la rama de #243 (Google nativo, para que lo pruebe Rowlis) y build 4 desde `development` `ebadf81` para QA.
 - Evidencia: #206 en local 296/296 pruebas; #243 330/330; #185 342/342; #255 15/15 en 6 corridas. CI verde en todas.
