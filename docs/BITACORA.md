@@ -14,6 +14,15 @@ Formato:
 
 ---
 
+## 2026-12-21 — Jorge — CTZ-33 pasada del store SQLite en Expo Go
+- Hecho: pasada manual del store SQLite de #247 en Expo Go, en el emulador Android (Pixel 7, API 35), con una pantalla temporal que no se commiteó y una base aparte (`terrun-recording-check.db`).
+  - Las 6 comprobaciones salieron ✅: WAL y `user_version = 1`; crear, leer y 3 puntos en orden; `stale` con dos conexiones; `ROLLBACK` si la escritura falla a mitad; `nextSeq` incoherente con error tipado y sin borrar nada; reabrir el archivo conserva la carrera.
+  - Cierre forzado: con la grabación de prueba escribiendo un punto cada 200 ms, se cerró Expo Go con `adb shell am force-stop host.exp.exponent`. Al reabrir, «Verificar recuperación» mostró `kill-check` con 317 puntos, `nextSeq = 317`, `version = 317` y `state = recording`: coinciden.
+  - Se borró la base de prueba desde la misma pantalla («Base de prueba borrada») y luego el archivo temporal.
+- Evidencia: capturas de las comprobaciones, de la recuperación y del borrado.
+- Decisiones: ninguna nueva.
+- Siguiente paso: la tarea de GPS (paso 2). El cierre forzado por el sistema durante una carrera real y la escritura desde la tarea en segundo plano quedan para el APK.
+
 ## 2026-12-21 — Jorge — CTZ-33 store SQLite del recorrido
 - Hecho: paso 1 de la parte SQLite en #247, en tres commits.
   - `RecordingStore` suma `version` (0 al crear, +1 por escritura) y el código `stale`. `appendPoint` y `saveSession` reciben la versión esperada y devuelven la nueva. El contrato suma 2 pruebas y el store en memoria copia también `lastFixWhilePaused`.
