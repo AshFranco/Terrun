@@ -319,6 +319,9 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
       params: { email: 'corredor@terrun.test' },
     });
 
+    fireEvent.press(screen.getByTestId('my-profile-rankings-button'));
+    expect(mockPush).toHaveBeenCalledWith('/leaderboards');
+
     fireEvent.press(screen.getByTestId('my-profile-history-button'));
     expect(mockPush).toHaveBeenCalledWith('/profile/activities');
 
