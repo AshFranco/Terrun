@@ -96,6 +96,40 @@ export {
 } from './activities';
 
 export {
+  fetchFeed,
+  FEED_PAGE_SIZE,
+  feedQueryKey,
+  useFeedQuery,
+  type FeedAchievement,
+  type FeedActivity,
+  type FeedItem,
+  type FeedItemKind,
+  type FeedPage,
+  type FeedRunner,
+  type FeedZone,
+} from './feed';
+
+export {
+  fetchNotifications,
+  fetchUnreadNotificationsCount,
+  isValidNotificationId,
+  markAllNotificationsRead,
+  markNotificationRead,
+  NOTIFICATIONS_PAGE_SIZE,
+  notificationsListQueryKey,
+  notificationsQueryKey,
+  unreadNotificationsCountQueryKey,
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+  useNotificationsQuery,
+  useUnreadNotificationsCountQuery,
+  type NotificationPage,
+  type NotificationResponse,
+  type NotificationType,
+  type UnreadCountResponse,
+} from './notifications';
+
+export {
   deleteMyProfilePhoto,
   fetchMe,
   fetchMySummary,
