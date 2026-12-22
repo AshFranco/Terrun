@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-22 — Jorge — CTZ-45 D-81: condición (2) de la v2 al día
+- Hecho: en la fila D-81 de `DECISIONES.md`, la condición (2) de la división v1/v2 ahora dice que la v2 se fusiona antes de que Rangelis empiece Rankings el lunes 28/12, con el enlace al [comentario de Diana en #246](https://github.com/AshFranco/Terrun/pull/246#issuecomment-7925916455). El resto de la fila no cambia; la v2 visual sigue pendiente de aprobación de Diana.
+- Evidencia: este commit en #246 (borrador); tsc, lint y Jest en verde antes del push.
+- Decisiones: ninguna nueva; D-81 recoge el ajuste de Diana.
+- Siguiente paso: las condiciones (1) y (3) de D-81 y la aprobación visual de la v2 por Diana.
+
 ## 2026-12-21 — Jorge — CTZ-45 P-23 v2 (#246) al día con `development`
 - Hecho: fusionado `development` (con #181 y #240 dentro) en #246.
   - Conflictos de `mobile/src` resueltos uno por uno, con el visto bueno de Jorge: `api/index.ts` (bloque de zonas de #181), `leaderboards/index.ts` (`PodiumSize` y `RankingScope`), `leaderboardText.ts` (sin `LeaderboardScope`, con `PublicSettings`) y `LeaderboardSelectors.tsx` (`MetricTabsProps` con `scope: RankingScope`).
