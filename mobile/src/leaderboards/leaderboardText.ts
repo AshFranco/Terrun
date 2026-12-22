@@ -1,8 +1,10 @@
-import type { LeaderboardMetric, LeaderboardPeriod, LeaderboardScope, PublicSettings } from '@/api';
+import type { LeaderboardMetric, LeaderboardPeriod, PublicSettings } from '@/api';
 import { t, type TranslationKey } from '@/i18n';
 import { formatDistanceKm, formatWholeNumber } from '@/utils';
 
-const SCOPE_KEYS: Record<LeaderboardScope, TranslationKey> = {
+import type { RankingScope } from './leaderboardSelection';
+
+const SCOPE_KEYS: Record<RankingScope, TranslationKey> = {
   global: 'ranking.scope.global',
   neighborhood: 'ranking.scope.neighborhood',
 };
@@ -45,7 +47,7 @@ const MONTH_KEYS = [
 /** The game calendar is `America/Santo_Domingo` (UTC-4, no daylight saving; LLD §3.3, D-40). */
 const GAME_UTC_OFFSET_MS = 4 * 60 * 60 * 1000;
 
-export function formatScopeLabel(scope: LeaderboardScope): string {
+export function formatScopeLabel(scope: RankingScope): string {
   return t(SCOPE_KEYS[scope]);
 }
 
@@ -89,7 +91,7 @@ export function formatPeriodLabel(period: LeaderboardPeriod): string {
 
 /**
  * A row value: zones as a count («1 zona», «24 zonas»), distance with the app's distance
- * formatter («412.80 km»), XP as a whole number («12,500 XP»).
+ * formatter («412.8 km»), XP as a whole number («12,500 XP»).
  */
 export function formatLeaderboardValue(metric: LeaderboardMetric, value: number): string {
   switch (metric) {

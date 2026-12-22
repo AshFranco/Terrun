@@ -5,15 +5,18 @@ import type {
   LeaderboardScope,
 } from '@/api';
 
+/** The scopes P-23 offers. The club scope of `/leaderboards` belongs to the club screens (P-21). */
+export type RankingScope = Exclude<LeaderboardScope, 'club'>;
+
 /** What P-23 shows: scope, neighborhood, metric and period, all kept in screen state. */
 export type LeaderboardSelection = {
-  scope: LeaderboardScope;
+  scope: RankingScope;
   neighborhoodId: string | null;
   metric: LeaderboardMetric;
   period: LeaderboardPeriod;
 };
 
-export const LEADERBOARD_SCOPES: readonly LeaderboardScope[] = ['global', 'neighborhood'];
+export const LEADERBOARD_SCOPES: readonly RankingScope[] = ['global', 'neighborhood'];
 
 export const LEADERBOARD_METRICS: readonly LeaderboardMetric[] = [
   'zones_owned',
@@ -35,14 +38,14 @@ export const INITIAL_LEADERBOARD_SELECTION: LeaderboardSelection = {
   period: 'week',
 };
 
-export function isMetricAllowed(scope: LeaderboardScope, metric: LeaderboardMetric): boolean {
+export function isMetricAllowed(scope: RankingScope, metric: LeaderboardMetric): boolean {
   return scope === 'global' || NEIGHBORHOOD_METRICS.includes(metric);
 }
 
 /** Switching to a neighborhood with distance or XP selected falls back to zones owned. */
 export function selectScope(
   selection: LeaderboardSelection,
-  scope: LeaderboardScope,
+  scope: RankingScope,
 ): LeaderboardSelection {
   const metric = isMetricAllowed(scope, selection.metric) ? selection.metric : 'zones_owned';
   return { ...selection, scope, metric };

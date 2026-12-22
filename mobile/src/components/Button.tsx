@@ -16,11 +16,18 @@ const PRESSED_SCALE = 0.97;
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 
+/**
+ * Label color of `ghost`: `accent` (cyan, the default) or `neutral` (`text.primary`), for screens
+ * whose only cyan is another button (one cyan per screen, manual p. 16).
+ */
+export type ButtonTone = 'accent' | 'neutral';
+
 export type ButtonProps = {
   /** Already-translated text: callers pass `t('...')`. */
   label: string;
   onPress: (event: GestureResponderEvent) => void;
   variant?: ButtonVariant;
+  tone?: ButtonTone;
   disabled?: boolean;
   /** Shows a spinner, keeps the label for screen readers and ignores presses. */
   loading?: boolean;
@@ -36,6 +43,7 @@ export function Button({
   label,
   onPress,
   variant = 'primary',
+  tone = 'accent',
   disabled = false,
   loading = false,
   accessibilityLabel,
@@ -47,7 +55,8 @@ export function Button({
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const inactive = disabled || loading;
-  const labelColor = variant === 'primary' ? colors.brand.onPrimary : variantText(variant, colors);
+  const labelColor =
+    variant === 'primary' ? colors.brand.onPrimary : variantText(variant, tone, colors);
 
   return (
     <Pressable
@@ -78,8 +87,12 @@ export function Button({
   );
 }
 
-function variantText(variant: Exclude<ButtonVariant, 'primary'>, colors: ColorPalette): string {
-  return variant === 'secondary' ? colors.text.primary : colors.brand.primary;
+function variantText(
+  variant: Exclude<ButtonVariant, 'primary'>,
+  tone: ButtonTone,
+  colors: ColorPalette,
+): string {
+  return variant === 'secondary' || tone === 'neutral' ? colors.text.primary : colors.brand.primary;
 }
 
 function createStyles(colors: ColorPalette) {

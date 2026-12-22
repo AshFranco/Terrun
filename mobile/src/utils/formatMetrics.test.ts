@@ -9,10 +9,12 @@ import {
 } from './formatMetrics';
 
 describe('formatMetrics (SI presentation helpers)', () => {
-  it('formats distance from meters to kilometers with two decimals', () => {
-    expect(formatDistanceKm(0)).toBe('0.00 km');
-    expect(formatDistanceKm(5230.4)).toBe('5.23 km');
-    expect(formatDistanceKm(42195)).toBe('42.20 km');
+  it('formats distance from meters to kilometers in es-DO with one decimal', () => {
+    expect(formatDistanceKm(0)).toBe('0.0 km');
+    expect(formatDistanceKm(5230.4)).toBe('5.2 km');
+    expect(formatDistanceKm(42195)).toBe('42.2 km');
+    expect(formatDistanceKm(999990)).toBe('1,000.0 km');
+    expect(formatDistanceKm(1_250_400)).toBe('1,250.4 km');
   });
 
   it('formats duration in seconds into Spanish human-readable units', () => {
@@ -30,16 +32,21 @@ describe('formatMetrics (SI presentation helpers)', () => {
     expect(formatPaceMinPerKm(295)).toBe('4:55 /km');
   });
 
-  it('formats elevation, calories, and signed period deltas', () => {
+  it('formats elevation, calories, and signed period deltas in es-DO', () => {
     expect(formatElevationM(124.6)).toBe('125 m');
+    expect(formatElevationM(1450)).toBe('1,450 m');
     expect(formatCaloriesKcal(612.2)).toBe('612 kcal');
+    expect(formatCaloriesKcal(1250)).toBe('1,250 kcal');
 
-    expect(formatSignedDistanceDeltaKm(15000, 10000)).toBe('+5.00 km');
-    expect(formatSignedDistanceDeltaKm(8000, 10500)).toBe('-2.50 km');
-    expect(formatSignedDistanceDeltaKm(5000, 5000)).toBe('0.00 km');
+    expect(formatSignedDistanceDeltaKm(15000, 10000)).toBe('+5.0 km');
+    expect(formatSignedDistanceDeltaKm(8000, 10500)).toBe('-2.5 km');
+    expect(formatSignedDistanceDeltaKm(5000, 5000)).toBe('0.0 km');
+    expect(formatSignedDistanceDeltaKm(5040, 5000)).toBe('0.0 km');
+    expect(formatSignedDistanceDeltaKm(1_250_000, 0)).toBe('+1,250.0 km');
 
     expect(formatSignedCountDelta(5, 2)).toBe('+3');
     expect(formatSignedCountDelta(1, 4)).toBe('-3');
     expect(formatSignedCountDelta(3, 3)).toBe('0');
+    expect(formatSignedCountDelta(1500, 200)).toBe('+1,300');
   });
 });

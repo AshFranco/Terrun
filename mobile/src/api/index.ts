@@ -63,6 +63,8 @@ export {
 export {
   ACTIVITY_PAGE_SIZE,
   ACTIVITY_PROCESSING_POLL_MS,
+  ACTIVITY_SUMMARY_POLL_LIMIT_MS,
+  hasActivityPollingExpired,
   activityQueryKey,
   activityRouteQueryKey,
   activitySplitsQueryKey,
@@ -92,6 +94,40 @@ export {
   type ActivityVisibility,
   type UpdateActivityRequest,
 } from './activities';
+
+export {
+  fetchFeed,
+  FEED_PAGE_SIZE,
+  feedQueryKey,
+  useFeedQuery,
+  type FeedAchievement,
+  type FeedActivity,
+  type FeedItem,
+  type FeedItemKind,
+  type FeedPage,
+  type FeedRunner,
+  type FeedZone,
+} from './feed';
+
+export {
+  fetchNotifications,
+  fetchUnreadNotificationsCount,
+  isValidNotificationId,
+  markAllNotificationsRead,
+  markNotificationRead,
+  NOTIFICATIONS_PAGE_SIZE,
+  notificationsListQueryKey,
+  notificationsQueryKey,
+  unreadNotificationsCountQueryKey,
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+  useNotificationsQuery,
+  useUnreadNotificationsCountQuery,
+  type NotificationPage,
+  type NotificationResponse,
+  type NotificationType,
+  type UnreadCountResponse,
+} from './notifications';
 
 export {
   deleteMyProfilePhoto,
@@ -207,6 +243,18 @@ export {
   type NeighborhoodStanding,
   type NeighborhoodSummary,
 } from './neighborhoods';
+
+export {
+  fetchZoneDetail,
+  isValidZoneH3,
+  useZoneDetailQuery,
+  zoneDetailQueryKey,
+  type ZoneDetail,
+  type ZoneGeometry,
+  type ZoneRunner,
+  type ZoneStatus,
+  type ZoneSubCell,
+} from './zones';
 
 export {
   fetchPublicSettings,

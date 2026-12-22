@@ -149,6 +149,12 @@ export const radius = {
   full: 999,
 } as const;
 
+/**
+ * P-13 progress card (v2 proposal, D-69): radius of each slot of the 7-cell component. The
+ * small version on the map card uses 11.5; the cell is drawn at 93 % of the slot.
+ */
+export const progressHero = { cellRadius: 17 } as const;
+
 // Minimum touch target required by docs/04-ESTANDARES-DESARROLLO.md §5 (44x44 pt)
 export const layout = {
   minTouchTargetSize: 44,

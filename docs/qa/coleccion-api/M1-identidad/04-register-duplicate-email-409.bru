@@ -1,0 +1,28 @@
+meta {
+  name: Register Duplicate Email (409 EMAIL_ALREADY_REGISTERED)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{apiUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{runnerEmailA}}",
+    "password": "{{runnerPasswordA}}",
+    "displayName": "QA Duplicado",
+    "handle": "qaduphandle99",
+    "acceptedLegalDocumentIds": ["{{termsDocId}}", "{{privacyDocId}}"],
+    "appVersion": "qa-bruno",
+    "device": "Bruno"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq EMAIL_ALREADY_REGISTERED
+}

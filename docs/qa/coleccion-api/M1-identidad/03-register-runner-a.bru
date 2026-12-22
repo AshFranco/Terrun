@@ -1,0 +1,37 @@
+meta {
+  name: Register Runner A (201)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{apiUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{runnerEmailA}}",
+    "password": "{{runnerPasswordA}}",
+    "displayName": "QA Runner A",
+    "handle": "{{runnerHandleA}}",
+    "acceptedLegalDocumentIds": ["{{termsDocId}}", "{{privacyDocId}}"],
+    "appVersion": "qa-bruno",
+    "device": "Bruno"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.accessToken: isDefined
+  res.body.refreshToken: isDefined
+}
+
+script:post-response {
+  if (res.status === 201 && res.body) {
+    bru.setEnvVar("accessToken", res.body.accessToken);
+    bru.setEnvVar("refreshToken", res.body.refreshToken);
+    bru.setEnvVar("userIdA", res.body.user.id);
+  }
+}

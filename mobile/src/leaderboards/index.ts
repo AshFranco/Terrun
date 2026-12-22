@@ -15,6 +15,7 @@ export {
   toLeaderboardRequest,
   type LeaderboardSelection,
   type PodiumSize,
+  type RankingScope,
 } from './leaderboardSelection';
 export {
   formatLeaderboardValue,

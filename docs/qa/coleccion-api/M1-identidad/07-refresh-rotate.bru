@@ -1,0 +1,31 @@
+meta {
+  name: Refresh Token Rotation (200)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}",
+    "device": "Bruno"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.refreshToken: isDefined
+}
+
+script:post-response {
+  if (res.status === 200 && res.body) {
+    bru.setEnvVar("rotatedRefreshToken", bru.getEnvVar("refreshToken"));
+    bru.setEnvVar("accessToken", res.body.accessToken);
+    bru.setEnvVar("refreshToken", res.body.refreshToken);
+  }
+}

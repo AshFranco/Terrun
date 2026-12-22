@@ -14,6 +14,113 @@ Formato:
 
 ---
 
+## 2026-12-21 — Ashley — Fusiones de la tarde y APK `qa` build 4
+- Hecho: mergeadas #255 (prueba determinista de la revocación de llaves de Google), #181 (P-13), #240 (P-23 v1), #206 (P-06) y #185 (P-14 y P-27). #246 pasó a apuntar a `development` antes de fusionar #240. Conflictos resueltos fusionando `development` en las ramas: bitácora en #240 y #243, `mobile/src/api/index.ts` en #206. APK `qa` build 3 desde la rama de #243 (Google nativo, para que lo pruebe Rowlis) y build 4 desde `development` `ebadf81` para QA.
+- Evidencia: #206 en local 296/296 pruebas; #243 330/330; #185 342/342; #255 15/15 en 6 corridas. CI verde en todas.
+- Siguiente paso: Rowlis prueba Google con el build 3; Jorge saca #246 de borrador; build 5 con #185 y #243.
+
+## 2026-12-21 — Ashley — Revisión de la documentación de QA
+- Hecho: `CONTRIBUTING.md` dice quién revisa `docs/qa/` (Diana, y Ashley si toca el contrato o el backend) y que fusionar no cierra la historia sin la verificación de la DoD. La DoD ya no pide probar en iOS, por D-63. Lo pidió Diana tras la fusión de #256.
+- Siguiente paso: confirmarlo con el equipo en la weekly del 23.
+
+## 2026-12-21 — Rangelis — CTZ-48 Auditoría manual y en QA de los casos MT del motor
+- Hecho: verificados de forma independiente los 20 casos `MT` del MVP (`MT-01` a `MT-15` y `MT-17` a `MT-21`; `MT-16` es P2) mediante recálculo matemático (Haversine `R = 6.371.008,8 m`, velocidades, *splits*, MET, distancias de sub-celdas de Zona Z, máscaras de 7 bits y curva XP), cruce línea a línea con todas las pruebas `[Trait("Case", "MT-NN")]` en `Terrun.Engine.Tests` y `Terrun.Api.Tests`, y ejecución en vivo contra `https://terrun-api-qa.onrender.com` para `MT-04`, `MT-05`, `MT-06` (`mask=15`, 4/7), `MT-07` (`mask=31`, 5/7, conquista +50 XP, `newZones=1`), `MT-08` (`mask=31`, `newZones=0`), `MT-09`, `MT-13` (`DELETE` revierte `31→15` y borra la conquista), `MT-15` y `MT-21`. Actualizado `docs/qa/04-CASOS/README.md` para incluir `MT-19` y `MT-20` en la tabla índice y documentada la observación menor de redondeo en prosa de `MT-01.md` (`0,008993216°` vs `0,008993204°`, sin impacto funcional).
+- Evidencia: `docs/qa/04-CASOS/VERIFICACION-MT.md` y `docs/qa/04-CASOS/README.md` (rama `docs/CTZ-48-engine-mt-verification`); 0 defectos encontrados.
+- Siguiente paso: abrir PR contra `development` y hacer el repaso breve de cierre junto con Ashley (criterio de `CTZ-48`).
+
+## 2026-12-21 — Rangelis — CTZ-38 Pruebas de API de actividades y privacidad en QA
+- Hecho: agregadas 13 solicitudes Bruno en `docs/qa/coleccion-api/M3-actividades/` y ejecutados los 18 casos funcionales, de privacidad y de autorización contra `https://terrun-api-qa.onrender.com` (`docs/qa/04-CASOS/M3-actividades.md`). Verificados en QA: `POST /activities` (`202`), idempotencia por `clientId` (`200`, `MT-09`), `30.001` puntos (`413 PAYLOAD_TOO_LARGE`), solapamiento (`409 ACTIVITY_OVERLAP`), procesamiento automático en `2,02 s` (`< 10 s`, `RNF-04`), *splits* exactos, recorte de privacidad `MT-21` (3 km: `3000,0 m` dueño vs. `2600,0 m` tercero; 350 m: `LineString` dueño vs. `geometry: null` tercero), `MT-05` (`too_short`), `MT-04` (`in_review`, oculta `404` a terceros), `PATCH`/`DELETE` bloqueados a no-dueños (`403 FORBIDDEN`), actividad privada oculta (`404`), recálculo de calorías al cambiar `run → walk` (`177 → 78 kcal`, D-38), paginación y cursor inválido (`400`) en `/me/activities` y totales en `/me/summary?period=week|month|year` excluyendo `in_review`.
+- Evidencia: 18/18 pruebas en QA en verde, 0 defectos en `docs/qa/02-REGISTRO-DEFECTOS.md`; `docs/qa/04-CASOS/M3-actividades.md` y `docs/qa/coleccion-api/M3-actividades/` (rama `docs/CTZ-38-activities-api-tests`). Cubre la verificación en QA de `CTZ-30`, `CTZ-31a`, `CTZ-31b` y `CTZ-32`.
+- Siguiente paso: abrir PR contra `development` después de `CTZ-28` (sin conflictos dentro de `docs/qa/coleccion-api/`).
+
+## 2026-12-21 — Rangelis — CTZ-28 Colección Bruno y verificación de API en QA
+- Hecho: creada la colección ejecutable en Bruno (`docs/qa/coleccion-api/` con ambientes `QA` y `Local` y carpetas `M13-sistema`, `M1-identidad`, `M2-perfil` y `S6-humo`) y ejecutadas 81 comprobaciones reales contra `https://terrun-api-qa.onrender.com` (13/13 de `scripts/qa/smoke-s6.sh`, M1 identidad con rotación y revocación de familia de refresh tokens, M2 perfil/preferencias, subida real de JPEG a Cloudflare R2 en `CTZ-105`, `MT-02`/`03`/`14`/`15` en vivo, robo de zona `MT-10` con `+40 XP` y alerta `zone_stolen` en bandeja + empate `MT-11`, perfil privado oculto en `/feed`, 6 logros desbloqueados automáticamente y progreso de reto D-47, clubes con rotación de `inviteCode` al expulsar y escape `%`/`_`, barrios con y sin `bbox`, rankings global/barrio/club, `401` en `/api/v1/internal/jobs/run` sin clave y `403` de corredor en `/admin/*`), más 3/3 solo lectura en producción (`CTZ-53`) y verificación 66/66 de `mobile/src/api/schema.d.ts` (`CTZ-19`). Actualizadas a ✅ las 20 historias/ítems de backend completamente verificados en `docs/ESTADO.md` y resumido en `docs/sprints/S6.md`.
+- Evidencia: 81/81 comprobaciones en QA en verde (103/103 sumando `CTZ-38` y `CTZ-48`), 3/3 en producción (solo lectura), 0 defectos abiertos en `docs/qa/02-REGISTRO-DEFECTOS.md`; `docs/qa/04-CASOS/M1-M2-y-verificacion-qa.md` y `docs/qa/coleccion-api/` (rama `docs/CTZ-28-api-collection-and-qa`).
+- Siguiente paso: abrir PR contra `development`; instalar el APK `qa` (build 2) en teléfono Android para verificar las pantallas móviles mergeadas y los códigos reales por correo (`CTZ-14`/`15`), y coordinar con Ashley los caminos felices con cuenta `admin`/`moderator` (`CTZ-77a`, `#217`, `#219`, parámetros y catálogo).
+
+## 2026-12-21 — Rangelis — CTZ-11 Plan de pruebas v1
+- Hecho: completadas las 10 secciones de `docs/qa/01-PLAN-PRUEBAS.md` alineadas con el HLD v2.0 (§3.1 y §3.4), el HLD v1.2 (Anexo B), el LLD (§2.3, §3, §7 y §9), `docs/06-PRODUCCION.md` y las decisiones vigentes (incluyendo D-27, D-29, D-49, D-60, D-63, D-70 a D-73 y D-76 a D-78). Cubre alcance P0/P1 por módulo (M1–M13), exclusiones P2 e iOS (D-63), niveles de prueba, ambientes y reglas de datos descartables/sintéticos, criterios de entrada y salida por sprint, severidades y ciclo de defectos, tabla completa de casos obligatorios `MT-01` a `MT-21`, matriz de verificación de `RNF-01` a `RNF-12`, calendario hasta la entrega del 20/01/2027 y lista de entregables.
+- Evidencia: `docs/qa/01-PLAN-PRUEBAS.md` (rama `docs/CTZ-11-test-plan`); revisión de completitud ejecutada con `scripts/revision_completitud.py CTZ-11`.
+- Siguiente paso: abrir PR contra `development` para revisión de Ashley y Diana (criterio de aceptación de `CTZ-11`).
+
+## 2026-12-21 — Jorge — CTZ-44 pruebas de P-13 en el emulador
+- Hecho:
+  - 08/12: la versión anterior al diseño se probó en el emulador Pixel 7 contra QA (cuenta `@jorge.qa.p13`, ver comentarios en #181). Quedaron sin probar `conquered` sin dueño y `owned_by_other`.
+  - 21/12: la v2 aprobada (D-69) se revisó visualmente en el emulador Android (Pixel 7, API 35), en claro y oscuro, con estados de ejemplo por rutas temporales ya retiradas: «En progreso» (claro) y «Dominada por mí» (oscuro).
+- Evidencia: revisión visual de Jorge en el emulador; las rutas temporales no están en la rama. No se probó contra QA, en iOS ni en un teléfono físico.
+- Siguiente paso: probar P-13 contra QA, en iOS y en un teléfono físico cuando CTZ-43 le dé una entrada desde el mapa.
+
+## 2026-12-21 — Jorge — CTZ-44 dibujos P-13 v2 con «Llevas»
+- Hecho: reemplazados `P-13v2-alta-fidelidad-claro/oscuro` (SVG y PNG) en `docs/producto/wireframes/` por la versión con la etiqueta «Llevas» que pidió Diana en #181. Los de la v1 no cambian. `P-13-alta-fidelidad.md` solo nombra «De ti» para explicar el cambio, así que no se toca.
+- Evidencia: commit 69291ae; los SVG nuevos no tienen «De ti» y tienen 6 «Llevas» cada uno. Los PNG nuevos son de 1946×2080 (los anteriores eran de 2780×2972).
+- Siguiente paso: #181 sigue en borrador. Queda pendiente `zone.subtitle`, que Diana no respondió.
+
+## 2026-12-21 — Jorge — CTZ-44 P-13 v2 aprobada por Diana
+- Hecho: aplicadas las respuestas explícitas de Diana del 21/12 en #181 (https://github.com/AshFranco/Terrun/pull/181#issuecomment-7901285111). Son tres: «Llevas» en lugar de «De ti» (`zone.owner.you`); `zone.state.minePointsOnly` = «La dominas con {{points}} puntos.»; y «Volver» en neutro, con la prop nueva `tone` de `Button` (por omisión `accent`, sin cambios en el resto de pantallas). La insignia «Conquistada» en zonas de otra persona queda como está, como pidió. D-69 pasa a «v2 aprobada por Diana» y registra el 40 pt de `heroNumber` y el radio de casilla 17 del hero como excepción a la escala del manual. `P-13-alta-fidelidad.md` queda con la v2 como vigente.
+- Evidencia: commits fb94271 (código), 25d794c (D-69) y ea460c0 (diseño) en `feat/CTZ-44-zone-detail`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 38 suites, 264/264 (nueva prueba: «Volver» no es cian).
+- Decisiones: D-69 actualizada (v2 aprobada).
+- Siguiente paso: #181 sigue en borrador hasta que Jorge diga. Queda pendiente lo que Diana no respondió: `zone.subtitle` («{{owner}} · {{progress}}», que el lector de pantalla lee como «Llevas · 3 de 7 celdas»). Los SVG y PNG v2 todavía dicen «De ti». `auth.subtitle` no se toca en esta tarea.
+
+## 2026-12-21 — Jorge — CTZ-45 #240 al día con `development` y lista para revisión
+- Hecho: fusionado `development` (con #249, #253 y #241) en `feat/CTZ-45-leaderboards`; los conflictos fueron solo BITACORA y DECISIONES (D-81 y D-82 se conservan). #253 agrega `club` a `LeaderboardScope`: P-23 usa ahora `RankingScope` (`Exclude<LeaderboardScope, 'club'>`), sin pestaña Club ni textos nuevos; el club es de P-21. Las 2 pruebas de P-23 y el comentario de `leaderboardText.ts` pasan a «412.8 km» (#249). D-81 queda aprobada por Diana el 21/12 por escrito en #240. La descripción pasa a `Refs #84`: la fila «Rankings» de P-15 la hace Rowlis en un PR aparte.
+- Evidencia: commits b22c6ad (tipo), 8f0ed88 (pruebas) y b1869d8 (D-81 y ESTADO); `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 37 suites, 241/241.
+- Decisiones: D-81 aprobada (21/12).
+- Siguiente paso: revisión y fusión de #240 tras #181; luego #246 con su base cambiada a `development`.
+
+
+## 2026-12-21 — Rowlis — Prueba determinista de revocación JWKS (`#234`)
+- Hecho: eliminada la condición de carrera en `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (y ajustado el conteo de sincronización en segundo plano en la prueba de throttle): `FakeOidcConfigurationRetriever.PublishKeyForNextFetchOnly` entrega la llave rotada únicamente en la descarga directa del paso 1, de modo que el `RequestRefresh()` en segundo plano de `ConfigurationManager` nunca cachea la llave ya retirada con el reloj real.
+- Evidencia: `GoogleIdTokenVerifierTests` 15/15 en 10 corridas consecutivas, `dotnet build -c Release` y `dotnet format whitespace` en verde.
+- Siguiente paso: PR a `development`.
+
+## 2026-12-21 — Ashley — LLD v1.47: ruta de `/internal/jobs/run`
+- Hecho: la tabla de §3.2 decía «Fuera de `/api/v1`», pero la ruta real es `/api/v1/internal/jobs/run` (`ApiConventions.RoutePrefix`), como ya decía §6. Corregida; el endpoint sigue fuera de Swagger (`IgnoreApi`). Lo detectó Rangelis con la colección de Bruno (CTZ-28).
+- Evidencia: `docs/02-LLD.md` v1.47, `backend/src/Terrun.Api/Jobs/JobsController.cs`.
+
+## 2026-12-21 — Ashley — CTZ-56 Google Sign-In: Google Cloud y QA
+- Hecho: proyecto **Terrun** en Google Cloud con la cuenta `terrun@`; pantalla de consentimiento para usuarios externos, en modo de prueba, sin logotipo ni enlaces (con logotipo Google pide verificación, y los enlaces exigen un dominio autorizado: se completan cuando la política esté en `terrun-info.com`). Clientes de OAuth web y Android (`com.terrun.app` + SHA-1 del keystore «Default» de EAS). `Google__ClientIds` con los dos IDs en Render QA: `POST /auth/google` con un token falso pasó de 503 a `401 INVALID_TOKEN`. Producción sin configurar. Los JSON descargados de Google se borraron; el secreto del cliente web no se usa.
+- Problema: #243 usa `expo-auth-session`, que en Android vuelve con un esquema propio (`com.terrun.app:/oauthredirect`). Google ya no lo admite (*«Custom URI schemes are no longer supported on Android»*, guía de OAuth para apps nativas). Las pruebas no lo detectan porque simulan a Google. Ashley retiró su aprobación y pidió `@react-native-google-signin/google-signin` con `webClientId` = ID web.
+- Decisiones: D-85 pendiente (Rowlis, reemplaza D-82).
+- Siguiente paso: Rowlis cambia la librería; Ashley define `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en EAS, compila un APK `qa` y agrega al equipo como usuarios de prueba. Si se publica en Play (D-80), agregar un cliente Android con la SHA-1 de Play.
+
+## 2026-12-21 — Ashley — CTZ-42 alcance `club` probado en QA
+- Hecho: con dos cuentas descartables `@example.test`: club inexistente 404, `scope=club` sin `ref` 400, ranking del club con las 4 métricas 200, historial 200 y, tras borrar el club, 404. 12/12. El orden con valores lo cubren las pruebas automáticas (los rankings salieron vacíos porque las cuentas no tenían carreras).
+- Siguiente paso: verlo con datos reales en P-21 (CTZ-71).
+
+## 2026-12-21 — Ashley — Borrador de la weekly del S6
+- Hecho: `docs/sprints/S6.md` con el resultado de cada historia al 21/12, el borrador del resumen para el profesor y las métricas. Demo y retrospectiva se completan en la weekly del 23.
+- Evidencia: `docs/sprints/S6.md`.
+- Siguiente paso: cerrar el S6 en la weekly y planificar el S7.
+
+## 2026-12-21 — Ashley — CTZ-42 alcance `club` en `/leaderboards`
+- Hecho: `scope=club` con `ref` = id del club en `/leaderboards` y `/leaderboards/history` (LLD v1.46). Ordena a los miembros `active` (no a las solicitudes `pending`) con sus propios totales y las 4 métricas; lo ve cualquier usuario con sesión, como los miembros y el territorio del club; club inexistente: 404. `LeaderboardSnapshotJob` guarda también cada club, con los miembros que tiene al guardar el periodo, y `DELETE /clubs/{id}` borra sus rankings guardados (`scope_ref` no tiene FK). Migración `AddClubLeaderboardScope`: `ALTER TYPE leaderboard_scope ADD VALUE 'club'`; su `Down` solo borra los rankings de clubes, porque PostgreSQL no puede quitar un valor de un enum (el `Down` que generaba EF fallaba).
+- Evidencia: `LeaderboardTests` 18/18 (3 nuevas o ampliadas: miembros activos y pendientes, historial y borrado del club, `ref` y club inexistente); suite de la API 466/467 y del motor 134/134. La que falla es `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (#234), que no toca este cambio: falla 5 de 5 veces en local y pasó en la CI. Es una carrera: el `RequestRefresh()` del paso 1 carga la llave rotada en la caché de `ConfigurationManager` en segundo plano, y esa caché no usa el reloj de la prueba, así que la llave revocada se sigue aceptando hasta que la caché se renueva. El código está bien; la prueba exige más de lo que el diseño garantiza. Se avisó a Rowlis.
+- Siguiente paso: PR a `development`; Jorge lo usa en P-21 (CTZ-71).
+
+
+## 2026-12-21 — Ashley — Dueño y renovación del dominio
+- Hecho: `06-PRODUCCION.md` §6 dice ahora a quién pertenecen el dominio y el correo, como pidió Diana. `terrun-info.com` (Squarespace Domains, comprado desde Google Workspace) se renueva el 16/11/2027. El dominio, el Workspace y los Grupos están en la cuenta de función `terrun@`, a la que entran Ashley y Diana, con verificación en dos pasos y correo de recuperación. No hay cuentas personales.
+- Evidencia: fecha de renovación confirmada por Ashley en la consola de administración.
+- Siguiente paso: probar con Diana si se puede responder como `soporte@` y `privacidad@`, y anotarlo en §6.
+
+## 2026-12-21 — Ashley — Cuenta de Google Play Console y revisiones de la tarde
+- Hecho (Play Console): cuenta de desarrollador **personal** creada a nombre de Ashley, con la identidad y el teléfono verificados. Jorge, Rowlis y Diana están invitados como usuarios (los correos no se anotan aquí). **Todavía no se creó la app:** se espera a D-80 en la weekly del 23/12, porque el nombre del paquete del primer AAB queda fijo para siempre (el nuestro es `com.terrun.app`, en `mobile/app.json`).
+- Lo que hay que saber para D-80:
+  - **Prueba cerrada antes de producción:** a las cuentas personales nuevas Google les exige una prueba cerrada con **al menos 12 personas durante 14 días seguidos** antes de abrir producción (confirmarlo en la consola, porque la regla cambia). Si la prueba empieza el 23/12, producción no llega antes del 6 al 8 de enero, más la revisión de Google: justo después del congelamiento y antes de la entrega del 20/01.
+  - **Alternativa:** la pista de **prueba interna** (hasta 100 personas, sin los 14 días, se instala desde Play) alcanza para la demo de la asignatura.
+  - **Ficha de la tienda:** URL de la Política de Privacidad; formulario de Seguridad de los datos (ubicación, correo, foto de perfil); **URL para borrar la cuenta**, obligatoria porque la app crea cuentas (por eso D-80 implica `DELETE /me`, su botón y el enlace web); clasificación de contenido; público objetivo; declaración de anuncios (no hay); y una **cuenta de prueba para los revisores de Google**, porque la app pide iniciar sesión.
+  - **Formato:** Play pide un **AAB**. Hoy los tres perfiles de `mobile/eas.json` generan APK: si D-80 es sí, hay que agregar un perfil de tienda con `app-bundle`.
+- Hecho (PR): mergeados #191 (`expo-sqlite`, D-68), #244, #245, #248, #234 (#211, llaves de Google), #242 (D-82), #236 (P-34), #237 (P-09) y #249 (km con un decimal). Antes de fusionar #242, la base de #243 se cambió a `development` para que no se cerrara al borrarse la rama de #242. Aprobado #243 (Google Sign-In en P-03); espera el visto bueno de Diana a los textos de consentimiento. Revisión publicada en el borrador #247 (CTZ-33): la reanudación automática no funciona cuando el teléfono no da la velocidad (probado: tras una parada de 10 minutos reanuda recién a los ~900 m), y los tres parámetros de auto-pausa ya salen de `/settings/public`.
+- Evidencia: los 4 checks en verde en cada PR antes de fusionarlo; `GoogleIdTokenVerifierTests` 15/15 en #234; app 204/204 en #242, 210/210 en #243 y 213/213 en #237.
+- Incidente: #249 se fusionó antes de que Diana confirmara el alcance extra (separador de miles en desnivel, calorías y conteos, y «0.2 km» en Splits), cosa que Jorge y Rowlis habían pedido esperar. Si Diana no lo aprueba, se deshace en un PR chico. **D-83** (formato `es-DO` con un decimal en km) falta en `DECISIONES.md`: la registra Rowlis cuando Diana la confirme.
+- Para activar Google Sign-In (Ashley): `Google__ClientIds` en Render debe incluir los Client IDs de Android, iOS y web, porque el token llega con el ID del cliente que lo pidió. Las `EXPO_PUBLIC_GOOGLE_*` van en EAS. El backend responde `400 CONSENT_REQUIRED` en el primer registro; la prueba de #243 dice 428, y Rowlis la corrige.
+- Siguiente paso: D-80 en la weekly del 23 (prueba interna o producción). Fusionar #181 → #240 → #246, con merge commit y cambiando antes la base de #246 a `development`. Cuando entre #246, agregar `/settings/public` a la fila de P-23 en el LLD §5.2. Diana: visto bueno de #243, #206 y #241, y confirmar D-83.
+
+## 2026-12-21 — Rowlis — Formato `es-DO` con un decimal en km (`formatMetrics.ts`)
+- Hecho: actualizado `mobile/src/utils/formatMetrics.ts` para aplicar la decisión aprobada por Diana en #240: formato numérico `es-DO` (coma para miles, punto para decimales, determinista entre Hermes y Jest) con **un decimal en kilómetros** en `formatDistanceKm` y `formatSignedDistanceDeltaKm` (umbral de cero ajustado a `< 0.05 km` para evitar `+0.0 km`), además de separador de miles en elevación, calorías y deltas de conteo. Actualizadas las expectativas en `formatMetrics.test.ts`, `activityScreens.test.tsx`, `achievementsScreen.test.tsx`, `challengesScreens.test.tsx` y `myProfile.test.tsx`.
+- Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde (34/34 suites, 213/213 pruebas).
+- Siguiente paso: revisión de Ashley y Jorge; cuando entre, #240 (P-23) heredará automáticamente el formato de 1 decimal en km.
+
 ## 2026-12-21 — Ashley — Prueba de rankings que fallaba los lunes
 - Hecho: `LeaderboardTests.Global_DistanceOfTheWeekIsTheSumOfTheRuns` creaba carreras «hace 1 y 2 horas» con el reloj real: si la CI corría justo después del lunes 00:00 de Santo Domingo, caían en la semana anterior y el ranking de la semana salía vacío (lo reportó Jorge). Ahora fija el reloj en el miércoles a mediodía, como ya hacía `SnapshotJob_SavesTheClosedWeekForTheHistory`.
 - Evidencia: `LeaderboardTests` 15/15.
@@ -30,6 +137,12 @@ Formato:
 - Decisiones: D-81 anota la v2 como propuesta de Jorge, pendiente de aprobación de Diana.
 - Siguiente paso: Diana aprueba la v2 y los 4 textos de ayuda; push y salida de borrador de #240 cuando Jorge lo pida; resolver el conflicto con #235 en `api/index.ts` cuando se fusione.
 
+## 2026-12-20 — Jorge — CTZ-44 P-13 v2 (composición del progreso)
+- Hecho: sobre la fase 1 ya subida en #181, la pantalla `zone/[h3]` pasa a la composición v2. El título en `titleLg` lleva su icono y la píldora «Conquistada» a la derecha. La tarjeta de progreso tiene las 7 celdas a radio 17 y, al lado, «De ti», el número en Saira 800 a 40 pt y «de 7 celdas». Debajo quedan el mensaje, los conquistadores y el top. Las tarjetas van en `background.primary` con borde sobre la pantalla en `surface`. Mismos textos (ninguna clave de `es.json` cambia): el número sale de `zone.progress` partida en `{{visited}}` (`zoneProgressParts`). Tokens nuevos: `typography.scale.heroNumber` y `progressHero.cellRadius`. Dibujos v2 en `docs/producto/wireframes/` y los de la v1 renombrados con `-v1`.
+- Evidencia: commits e38e1af (tokens), 4a73c49 (pantalla y pruebas), 92604fe (wireframes y D-69), sin push. tsc 0, eslint 0, Jest 38 suites, 263/263.
+- Decisiones: D-69 anota «v2 propuesta por Jorge, pendiente de aprobación de Diana».
+- Siguiente paso: Diana revisa la v2 en #181; push cuando Jorge lo pida. La bajada del mapa (56 pt) va con la fase 2 (CTZ-43).
+
 ## 2026-12-20 — Jorge — CTZ-45 P-23: cambios de la revisión de Diana y PR en borrador
 - Hecho: aplicados los 5 cambios que pidió Diana: selección neutra (segmentos, chips y hexágono del 1.º en `text.primary`; cian solo en la fila propia y en «Tu puesto»), distancia y XP ocultas con barrio, degradado de 32 pt en el borde de la fila de chips cuando un chip queda cortado, texto vacío por ámbito (`ranking.empty.global` y `ranking.empty.neighborhood`) y rango «14–20 dic» sin año. Diseño de `docs/producto/wireframes/` sustituido por la versión final (.md y SVG; los PNG no llegaron). D-81 corregida para que coincida con el diseño.
 - Evidencia: commits 9df8bab (código y es.json), 6503a4e (diseño), 398e780 (D-81) en `feat/CTZ-45-leaderboards`; `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 35 suites, 228/228. PR en borrador contra `development` (Closes #84).
@@ -42,6 +155,7 @@ Formato:
 - Decisiones: D-81 registrada como propuesta, pendiente de Diana.
 - Siguiente paso: Diana aprueba diseño y textos; decidir desde dónde se entra a P-23 (el LLD §5.2 y los wireframes no lo dicen); la pestaña Barrio funciona contra QA cuando entre el PR de Ashley que hace opcional el bbox; push y PR cuando Jorge lo pida.
 
+
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
 - Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
 - Evidencia: PR de esta rama.
@@ -53,15 +167,51 @@ Formato:
 - Evidencia: `NeighborhoodTests` 10/10 (nueva `Map_WithoutBbox_ReturnsEveryNeighborhood`).
 - Siguiente paso: PR a `development`; Jorge arma el selector con `GET /neighborhoods`.
 
+## 2026-12-20 — Jorge — CTZ-44 P-13 fase 1 (diseño aprobado, D-69)
+- Hecho: aplicada la revisión de Diana del 20/12 en #181: el .md de alta fidelidad queda «aprobado» (sin la sección de pendientes, «aro de selección de alto contraste», regla del glosario) y D-69 pasa a aprobada con sus tokens. En `tokens.ts` solo se crea `radius.card` (14); el radio 26, el botón de 52, las opacidades del mapa y el borde al 100 % se crean con CTZ-43. Fase 1 de `zone/[h3]`: textos de la tabla del 10/12 en `es.json`, `ZoneProgress` grande en la cabecera (sustituye al dibujo H3), icono por estado (Ionicons; el hexágono en SVG), insignia «Conquistada» según el umbral de la API o `conqueredAt`, «conquista en proceso» (`pendingConquest`), «De ti · {x} de 7 celdas», top con la fila propia en negrita sobre fondo elevado (sin cian), contorno punteado al cargar y error en dos líneas sin celdas. Sin «Correr aquí» (CTZ-33).
+- Evidencia: commits e19eb15 (.md), e2e39c7 (D-69), 21a70b8 (`radius.card`) y a0469be (pantalla y textos) en `feat/CTZ-44-zone-detail`, sin push. `tsc` 0, `eslint --max-warnings 0` 0, Jest 38 suites y 262/262 (`zoneText.test.ts` y `zoneDetailScreen.test.tsx` cubren los 6 casos de estado y sus textos). #181 sigue en borrador.
+- Decisiones: D-69 aprobada por Diana (20/12). Sin decisiones nuevas.
+- Siguiente paso: Jorge hace push cuando lo decida y saca #181 de borrador; Diana revisa `minePointsOnly` («Tienes {{points}} puntos.», fuera de su tabla) y «De ti» (`zone.owner.you`); Ashley añade «En la interfaz se dice "celda"» al glosario de `04-ESTANDARES-DESARROLLO.md`; Rowlis decide `auth.subtitle`.
+
+## 2026-12-20 — Jorge — CTZ-44 P-13 en alta fidelidad
+- Hecho: `git pull` sin rebase y `npm ci` en #181 y en la rama de #191, sin conflictos. Subidos a #181 el `testID` `zone-progress-cells` (8c0edf6) y los textos con «celdas» que Diana aprobó el 10/12 (64cf73d). Consulta a Ashley en #232 sobre cómo listar los 6 barrios para el selector de P-23 (CTZ-45). Diseño de P-13 en alta fidelidad copiado a `docs/producto/wireframes/` (.md con los textos aprobados, 7 estados en claro y oscuro, componentes; PNG regenerados a 2× desde los SVG); el wireframe de baja fidelidad se conserva como histórico. `zoneDrawingStyle.ts` ya dibujaba `conquered` con puntos y `owned_by_me` con doble borde y reloj desde 2f4128d (D-62); solo se corrigió su comentario. Comparadas las claves de `es.json` de #181 con la tabla de Diana: falta `pendingConquest` y difieren `remaining`, `remainingOne`, `state.conqueredNoOwner`, `state.mine`, `state.other`, `conquerors`, `conquerorsOne`, `top.title`, `top.titleNoWindow`, `top.empty` y `top.emptyNoWindow`.
+- Evidencia: commits 09f53ad, f712832, 7e7a2e5 y 11cf76b en `feat/CTZ-44-zone-detail` (sin push); `jest src/map` 45/45 y la suite completa 250/250 tras el pull; #181 sigue en borrador.
+- Decisiones: D-69 (P-13 en alta fidelidad), propuesta y pendiente de aprobación de Diana.
+- Siguiente paso: Jorge decide las claves de `es.json` (commit propio); Diana aprueba o corrige D-69 y los 5 puntos pendientes del .md; Ashley responde en #232 sobre los barrios.
+
+## 2026-12-20 — Rowlis — CTZ-56 (1/2) Dependencias de Google Sign-In en la app
+- Hecho: instaladas con `npx expo install` las versiones de SDK 54 `expo-auth-session ~7.0.11`, `expo-web-browser ~15.0.11` (plugin en `mobile/app.json` sin permisos sensibles) y `expo-crypto ~15.0.9` en un PR de archivos compartidos aparte; registrada decisión propuesta `D-82` en `docs/DECISIONES.md`.
+- Evidencia: `expo-doctor`, `format:check`, `typecheck`, `lint` y `appPermissions.security.test.ts` en verde (`Refs #66`).
+- Decisiones: D-82 (propuesta; pendiente de revisión de Ashley).
+- Siguiente paso: PR 2/2 apilado con `loginWithGoogle` y el flujo de Google Sign-In + consentimientos (`428 CONSENT_REQUIRED`) en `P-03`.
+
 ## 2026-12-19 — Rowlis — CTZ-69 Ajustes de revisión en clubes (rotación de invite_code y LLD v1.45)
 - Hecho: resueltos en `feat/CTZ-69-clubs-endpoints` (#204, sobre la migración `AddClubsTables` ya regenerada por Ashley en #203) los puntos de la revisión: (1) `RemoveMemberAsync` rota `club.invite_code` para que un miembro expulsado no pueda volver a entrar con el código que había visto; (2) `SearchAsync` escapa `\`, `%` y `_` en `ILike`; (3) `UpdateMemberAsync` rechaza asignar rol `admin` a una solicitud `pending` (`400 VALIDATION_ERROR` en `errors.role`); (4) `docs/02-LLD.md` actualizado a `v1.45` (`club.invite_code` en §2.3, `POST /clubs/join` en §3.2 con 121 operaciones, trazabilidad en §9 y nota en `zone_ownership.owner_club_id` diferido a `CTZ-100` en P2).
 - Evidencia: PR #204; `dotnet build -c Release` sin advertencias y `ClubsTests` en verde con nuevas pruebas de expulsión + intento de reingreso con código viejo (`404`), unión con código nuevo, bloqueo de `admin` en miembro `pending` y escape de comodines `%`/`_` en búsqueda.
 - Siguiente paso: revisión final de Ashley y fusión conjunta de #203 y #204 a `development` para habilitar `scope=club` en `/leaderboards` y desbloquear `CTZ-71` (Jorge).
 
+## 2026-12-19 — Rowlis — CTZ-95 (2/2) Pantalla P-34 de detalle de barrio y corona
+- Hecho: pantalla `P-34` (`mobile/app/neighborhood/[id].tsx` + `mobile/src/neighborhoods/*`, sobre el PR 1/2 #235) con silueta SVG del `MultiPolygon` del barrio (`react-native-svg`), tarjeta de corona activa o vacante (usando `minZonesForRuler` de la API sin fijar el 3 en el código), posición propia del corredor, tabla de dominio con marcas textuales `(tú)` y `♛ CORONA` (sin depender solo del color, D-52) y acceso rápido a otros barrios donde el corredor domina zonas (`/me/neighborhoods`). Cero usos de `fontWeight` (compatible con Saira D-67) y textos en `es.json` siguiendo la voz sobria y sin género del Manual de Identidad.
+- Evidencia: `neighborhoodDetailScreen.test.tsx` en verde con router real, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
+- Siguiente paso: revisión de Ashley, Jorge y Diana (textos); Jorge conecta la capa de barrios en `P-07` hacia `/neighborhood/{id}`.
+
+
 ## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
 - Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
 - Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
 - Siguiente paso: PR 2/2 con la pantalla `P-34` (`mobile/app/neighborhood/[id].tsx`).
+
+## 2026-12-19 — Rowlis — CTZ-52 Refrescar llaves JWKS de Google ante un kid nuevo (#211)
+- Hecho: `GoogleIdTokenVerifier.VerifyAsync` detecta cuando un `idToken` firmado con `RS256` trae un `kid` ausente en las llaves cacheadas de Google y descarga directamente el JWKS con `IConfigurationRetriever.GetConfigurationAsync` en el reintento (sin mezclar llaves previas en la primera validación, para que una llave retirada por Google deje de aceptarse), limitado a una descarga cada 5 minutos con `SemaphoreSlim` y `TimeProvider`, y luego llama a `_configurationManager.RequestRefresh()` para sincronizar la caché. Nunca refresca ante tokens `HS256`, sin `kid` o con `kid` ya conocido.
+- Evidencia: `GoogleIdTokenVerifierTests` 15/15 en verde con el `ConfigurationManager<OpenIdConnectConfiguration>` real de IdentityModel 8.19.2 y un `IConfigurationRetriever` falso (incluyendo rotación inmediata, throttling de 5 min, bloqueo de `HS256` y rechazo `401` tras retirar una llave del JWKS); cierra #211.
+- Siguiente paso: revisión de Ashley para dejar el backend listo antes de configurar `Google__ClientIds` en producción y avanzar con `CTZ-56` (Google Sign-In en `P-03`).
+
+## 2026-12-19 — Rowlis — CTZ-34 P-09: título según el estado y límite al sondeo
+- Hecho: el título de `P-09` cambia según el estado (procesada «Actividad completada», en cola o procesando «Actividad registrada», en revisión «Actividad en revisión», rechazada «Actividad rechazada», fallida «No pudimos procesar tu actividad», decisión de Diana en #210); la tarjeta de territorio solo se muestra si la actividad está `processed`; el sondeo se corta a los 2 min (`ACTIVITY_SUMMARY_POLL_LIMIT_MS`) con el aviso «Sigue en cola; la verás en tu historial cuando esté lista» (sugerencias de Ashley en #210); el motivo del antitrampas ya no dice «a pie».
+- Evidencia: `activitySummaryScreen.test.tsx` 9/9, suite completa de la app, `typecheck`, `lint` y `format:check` sin errores (`Refs #43`).
+- Siguiente paso: el PR 2/2 de CTZ-34 (cola de subida con reintentos) sigue esperando el almacenamiento del tracker de Jorge (#191).
+
+
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
@@ -187,6 +337,12 @@ Formato:
 - Evidencia: PR #199 y PR #200 (`Refs #75`, la síntesis de voz en segundo plano `RF-15` queda para Jorge sobre `CTZ-33`); `dotnet build --configuration Release` sin advertencias, `OpenApiTests`/`OpenApiErrorResponsesTests` (26/26), `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde con `preferencesScreen.test.tsx` (router real, redirección sin sesión/expirada con cero llamadas, ocultamiento de Imperial y avisos P2 preservando sus valores al enviar `PUT`, saneamiento de errores y purga al cerrar sesión).
 - Siguiente paso: revisión final de Ashley sobre #199 y #200; Jorge lee `me.preferences` en el tracker (`CTZ-33`) para conectar los avisos de voz `RF-15`.
 
+## 2026-12-16 — Rowlis — CTZ-46 Pantalla P-06 permisos y onboarding (RF-06)
+- Hecho: implementada la pantalla `P-06` (`mobile/app/onboarding/permissions.tsx` y `mobile/app/onboarding/_layout.tsx`, descubierta automáticamente por `expo-router`) junto con el módulo `mobile/src/onboarding/locationPermissions.ts`, sin dependencias nuevas (reutilizando `expo-location`, `expo-linking` y `expo-secure-store`) y sin `fontWeight` (D-67 Saira). Muestra el aviso destacado previo en español aprobado por Diana (`docs/producto/legal/README.md` §3.2) con los ajustes editoriales de voz e inclusión de la revisión; solicita únicamente permiso de ubicación en primer plano (`requestForegroundPermissionsAsync`) conforme a `D-53` y `D-61` (`isAndroidBackgroundLocationEnabled: false`, servicio en primer plano con notificación fija y sin `ACCESS_BACKGROUND_LOCATION`), considerando `granted` cuando hay permiso en primer plano + GPS encendido. Re-comprueba al volver de Ajustes (`AppState`), omite tarjetas sin funcionalidad (las notificaciones entran con `CTZ-55`) y nunca bloquea ni rompe la app si el corredor rechaza el permiso, tiene el GPS apagado o falla el módulo nativo. Enlazada al terminar de verificar correo en `P-04` (primera vez) y desde `P-15` («Permisos de ubicación»).
+- Evidencia: PR #206 (cierra issue #53); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde, incluyendo `locationPermissions.test.ts` y `permissionsScreen.test.tsx` con router real (`renderRouter`: redirección sin sesión con cero llamadas a `expo-location`, texto literal aprobado antes del diálogo nativo, llegada a `granted` incluso cuando `getBackgroundPermissionsAsync` lanza `NoPermissionInManifestException` como en Android real, denegación con apertura de ajustes y continuación segura, GPS apagado, fallo nativo, sanitización de parámetro `from` y transición `P-04` → `P-06`).
+- Siguiente paso: nueva revisión de Ashley, Diana y Jorge sobre #206; desbloquea `CTZ-55` (Jorge) y la redirección desde el tracker en `CTZ-33` cuando falte el permiso.
+
+
 ## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
 - Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
 - Evidencia: este PR (Refs #137).
@@ -215,7 +371,6 @@ Formato:
 - Hecho: implementado el módulo `M7` de clubes básicos en 2 PRs apilados: (1/2, PR #203) entidades `Club`/`ClubMember` y enums `ClubPrivacy`/`ClubRole`/`ClubMemberStatus` (`Terrun.Domain/Clubs`), configuración EF Core (`ClubsConfiguration.cs`, índices únicos `uk_club_slug`/`uk_club_invite_code`, `ck_club_member_count`) y migración `AddClubsTables`; (2/2) `ClubsController`, `ClubService`, `ClubContracts`, `ClubValidators` y `ClubsModule` (`GET /clubs`, `GET /me/clubs`, `POST /clubs`, `GET/PATCH/DELETE /clubs/{id}`, `POST /clubs/join` por código, `POST /clubs/{id}/members`, `DELETE /clubs/{id}/members/me`, `GET /clubs/{id}/members`, `PATCH/DELETE /clubs/{id}/members/{userId}` y `GET /clubs/{id}/territory` GeoJSON con zonas dominadas de miembros activos), bloqueo transaccional `FOR UPDATE` para garantizar al menos un admin activo por club (`422 BUSINESS_RULE_VIOLATION`), ocultamiento de `inviteCode` a no miembros y de solicitudes `pending` a no admins, y tipos regenerados en `mobile/src/api/schema.d.ts`.
 - Evidencia: PR #203 y PR 2/2 (cierra issue #73); build `Release` sin advertencias, `OpenApiTests`/`OpenApiErrorResponsesTests`, `Terrun.Engine.Tests`, suite `ClubsTests` (creación, búsqueda, unión por código, ocultamiento de `inviteCode`, invariante de último admin, permisos `403`, aprobación de solicitudes y suma/GeoJSON de zonas dominadas del club) y `npm run typecheck` en `mobile/`.
 - Siguiente paso: revisión de Ashley sobre #203 y PR 2/2; desbloquea `CTZ-71` (Jorge), `CTZ-73` (Diana) y `CTZ-100`.
-
 
 ## 2026-12-15 — Rowlis — CTZ-72 Pantallas P-24 logros y racha y P-25/P-26 retos deportivos
 - Hecho: implementada `CTZ-72` dividida en 3 PRs pequeños siguiendo `CONTRIBUTING.md`: (1/3, PR #196) cliente API tipado y hooks en `mobile/src/api/achievements.ts` y `mobile/src/api/challenges.ts` con validación estricta de UUID, consultas condicionadas a sesión y actualización/invalidación de caché; (2/3, PR #197) pantalla `P-24` (`mobile/app/achievements.tsx`) reutilizando `XpProgressBar`, tarjeta de racha semanal desde `/me`, filtros por categoría y barras de progreso accesibles; (3/3) pantallas `P-25` (`mobile/app/challenges.tsx`) con pestañas `active`/`upcoming`/`finished` y `P-26` (`mobile/app/challenge/[id].tsx`) con progreso, inscripción/abandono (`POST`/`DELETE /enrollment`), clasificación (`/standings`) y validación estricta de UUID en enlaces profundos, accesibles desde `P-15` (`mobile/app/(tabs)/profile.tsx`), sin usos de `fontWeight` (compatible con #190).
@@ -266,6 +421,23 @@ Formato:
 - Evidencia: respaldo previo en la rama de Neon `pre-release-20261214`. Después del despliegue: `/health` → `Healthy`; `/api/v1/legal/current` → términos y privacidad 1.0 vigentes; `/api/v1/settings/public` → 200. `jobs.yml` (corrida 49439241621): `run (prod)` y `run (qa)` en verde. No se crearon cuentas de prueba en producción.
 - Siguiente paso: la verificación de QA de lo liberado (Rangelis y Jaime, D-60); los arreglos #192 y #193 van en la próxima liberación.
 
+## 2026-12-14 — Jorge — CTZ-44 P-13: estados del dibujo según D-62
+- Hecho:
+  - `zoneDrawingStyle.ts` y `ZoneDrawing.tsx` aplican D-62: los puntos del contorno pasan a `conquered` («Mía»), y `owned_by_me` («Dominada») lleva un segundo borde interior y un reloj (trazo 2, dibujado con SVG porque Tabler todavía no está instalado).
+  - Las pruebas fijan que cada estado tiene un patrón distinto.
+  - En el wireframe de P-13 se actualizaron la tabla de estados y el punto abierto 2; el dibujo de Excalidraw se regenera cuando Diana apruebe D-62.
+  - La PR #181 sigue en borrador.
+- Evidencia:
+  - typecheck y lint en verde; `jest src/map/zone`: 39 pruebas en verde.
+  - Suite completa de `mobile`: en la primera corrida fallaron 3 pruebas (`profileEdit.test.tsx`, `appPermissions.security.test.ts` y `activityScreens.test.tsx`) en archivos que este cambio no toca.
+  - Esas 3 suites pasan corridas por separado (25 de 25), y la segunda corrida completa salió en verde (215 de 215).
+- Decisiones: D-62 (en la PR #182), pendiente de aprobación de Diana.
+- Siguiente paso:
+  - Aprobación de Diana de D-62 y del diseño de alta fidelidad.
+  - Rehacer la capa visual de P-13 según el manual.
+  - Mirar el dibujo en el emulador.
+  - Quitar el borrador de la PR para la revisión de Rowlis.
+
 ## 2026-12-14 — Jorge — CTZ-33 Agregar `expo-sqlite`
 
 - Hecho: `expo-sqlite ~16.0.10` en `mobile/package.json`, en un PR de archivos compartidos aparte. No se agregó su plugin a `app.json`: sin opciones no cambia nada y chocaría con #182.
@@ -275,7 +447,6 @@ Formato:
   - prueba de humo en Expo Go (emulador Android, código temporal que no está en el PR): abre la base, escribe y lee una fila, y el diario queda en modo WAL.
 - Decisiones: D-68 (propuesta; pendiente de revisión de Ashley; número asignado por Ashley).
 - Siguiente paso: después del merge, el almacenamiento de puntos y la recuperación de la sesión en `feat/CTZ-33-tracker`.
-
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
@@ -293,6 +464,11 @@ Formato:
 - Hecho: añadidos `fetchMyXp`, `useMyXpQuery` (condicionado a `status === 'authenticated'`) y tipos `XpResponse`/`XpMovement`/`XpReason` en `mobile/src/api/profile.ts`; creado el componente accesible `XpProgressBar` (`mobile/src/profile/XpProgressBar.tsx`) con cálculo puro `computeLevelProgress` basado exclusivamente en `currentLevelXp` y `nextLevelXp` devueltos por `GET /api/v1/me/xp` (sin parámetros de curva fijos en la app) y soporte opcional de insignia `+N XP` para `P-09`; integrado en la tarjeta «Nivel y constancia» de `P-15` (`mobile/app/(tabs)/profile.tsx`) junto con los últimos 5 movimientos de XP traducidos al español (`mobile/src/i18n/es.json`) y estado de error recuperable con reintento.
 - Evidencia: PR en revisión (cierra issue #67); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (`XpProgressBar.test.tsx`, `profile.test.ts`, `myProfile.test.tsx` y `profileSecurityFlow.test.tsx` verificando cero llamadas `/me/xp` tras cerrar sesión y limpieza de caché).
 - Siguiente paso: revisión de Ashley; Jorge reutiliza `XpProgressBar` en `P-09` al construir `CTZ-34`.
+
+## 2026-12-13 — Rowlis — CTZ-65 Pantallas P-14 muro de actividad y P-27 bandeja de notificaciones
+- Hecho: añadida la capa de API tipada en `mobile/src/api/feed.ts` (`fetchFeed`, `useFeedQuery` con paginación infinita por cursor de 20 elementos) y `mobile/src/api/notifications.ts` (`fetchNotifications`, `fetchUnreadNotificationsCount`, `markNotificationRead` con validación estricta UUID y `encodeURIComponent`, `markAllNotificationsRead`, hooks de consulta con `enabled: status === 'authenticated'` y mutaciones con actualización inmediata de caché e invalidación); componentes y formateadores en `mobile/src/feed/` (`FeedItemCard`, `NotificationCard`, etiquetas en español para los 5 tipos de evento del muro y los 13 tipos de `NotificationType`, aviso dinámico de recorte de privacidad desde `route.properties.trimM` sin valores fijos, y `resolveNotificationTarget` con validación estricta de UUID y de índice H3 de 15 hex normalizado a minúsculas para navegar a `/activity/{id}` o `/zone/{h3}` y bloquear redirecciones no confiables en `notification.data`); pantallas `P-14` (`mobile/app/(tabs)/feed.tsx`) y `P-27` (`mobile/app/notifications.tsx`) y textos en `mobile/src/i18n/es.json`.
+- Evidencia: PR #185 en revisión (cierra issue #77; ajustada la navegación de notificaciones de zona a `/zone/{h3}` tras revisión de Ashley); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde incluyendo las nuevas suites `feedNotifications.test.ts` y `feedAndNotifications.test.tsx` con router real (`renderRouter`: redirección de enlaces profundos sin sesión o con sesión vencida con cero llamadas, los 5 tipos del muro, paginación por cursor en muro y notificaciones, contador de no leídas, marcar individual y marcar todas como leídas, navegación verificada a `/activity/{id}` y `/zone/{h3}`, bloqueo de `activityId`/`h3` maliciosos, saneamiento de errores sin filtrar `detail` y purga de caché al cerrar sesión).
+- Siguiente paso: revisión final de Ashley sobre #185; cuando Jorge tenga el mapa listo, conectar la miniatura de ruta recortada en `feed-activity-route-slot-*` de `P-14`.
 
 ## 2026-12-07 — Jorge — CTZ-63 Ícono, splash y archivos de marca
 - Hecho:
@@ -316,6 +492,12 @@ Formato:
   - PR #182 abierto contra `development`.
   - Ver el ícono y el splash en un build `preview` de EAS (Expo Go no muestra el splash real).
   - El ícono de notificación va con CTZ-64.
+
+## 2026-12-07 — Jorge — CTZ-44 Pantalla P-13 detalle de zona
+- Hecho: dibujo de la zona en `mobile/src/map/zone/` (proyección de los polígonos `[lon, lat]` de la API corregida por la latitud, sin librería H3; sub-celdas visitadas con relleno y punto; contorno encima con el estilo de cada estado según D-52). Pantalla P-13 en `app/zone/[h3]` con progreso, estado, conquistadores y top 5; estados de cargando, zona no válida (sin llamar a la API), `400`, error con reintentar y `/settings/public` caído. Fechas de solo día (`pointsExpireOn`) sin correrse a la víspera en UTC−4. Hooks `useZoneDetailQuery` y `usePublicSettingsQuery` en `src/api` (carpeta de Rowlis, con su revisión) y bloque `zone` al final de `es.json` (commit aparte). Wireframe actualizado: punto abierto 1 resuelto con #176 («Más activos en los últimos {n} días»).
+- Evidencia: typecheck, lint, formato y 206 pruebas en verde con la caché vacía (nuevas: geometría y máscara, dibujo, textos, API y la pantalla con el router real y un servidor falso). La máscara dibujada coincide con `cellMask` con el mismo orden de bits que el backend (`ZoneMask.Bit`). Verificación visual del dibujo de los 5 estados con Chrome sin ventana. No se probó todavía en un teléfono contra QA.
+- Pendiente: Diana aprueba los textos y el dibujo de `conquered` (puntos 2 y 3 del wireframe); la parte de P-09 de CTZ-44 espera al tracker (CTZ-33); CTZ-47 (demo de Diana) depende de CTZ-44.
+- Siguiente paso: PR de la pantalla con Rowlis (API y `es.json`) y Diana (textos) como revisoras; probar P-13 en el emulador contra QA.
 
 ## 2026-12-06 — Rowlis — CTZ-23b Pantalla P-05 recuperar y restablecer contraseña
 - Hecho: añadidos `requestPasswordReset`, `resetPasswordWithCode`, `useForgotPasswordMutation` y `useResetPasswordMutation` en `mobile/src/api/auth.ts` sobre los tipos generados de `CTZ-15`; validaciones y mapeo tipado de errores (`newPassword`, confirmación de contraseña y saneamiento `sanitizeEmailParam` a 254 caracteres para enlaces profundos) en `mobile/src/auth/validation.ts`; textos en `mobile/src/i18n/es.json`; pantalla `P-05` (`mobile/app/(auth)/forgot-password.tsx`) con solicitud de código de 6 dígitos, espera de 60 s para reenviar, acceso directo «Ya tengo un código» para no invalidar códigos recibidos al cambiar de app, campos de nueva contraseña y confirmación, limpieza de caché/sesión residual al restablecer y conexión completa de ida y vuelta con `P-03` (`mobile/app/(auth)/login.tsx`).
