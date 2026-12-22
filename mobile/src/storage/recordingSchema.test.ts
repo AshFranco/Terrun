@@ -38,7 +38,7 @@ describe('recording database schema', () => {
 
   it('does nothing when the schema is already up to date', () => {
     migrateRecordingDatabase(driver);
-    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', 0, 1, 1)");
+    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', '{}', 0, 1, 1)");
     expect(() => prepareRecordingDatabase(driver)).not.toThrow();
     expect(userVersion(driver)).toBe(1);
     expect(driver.all('SELECT client_id FROM recording')).toEqual([{ client_id: 'a' }]);
@@ -46,7 +46,7 @@ describe('recording database schema', () => {
 
   it('refuses a database written by a newer app and leaves it untouched', () => {
     migrateRecordingDatabase(driver);
-    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', 0, 1, 1)");
+    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', '{}', 0, 1, 1)");
     driver.exec('PRAGMA user_version = 9');
 
     let caught: unknown = null;
@@ -71,14 +71,14 @@ describe('recording database schema', () => {
   it('enforces the constraints: valid state, existing recording, unique seq', () => {
     migrateRecordingDatabase(driver);
     expect(() =>
-      driver.run("INSERT INTO recording VALUES ('a', 'flying', '{}', 0, 1, 1)"),
+      driver.run("INSERT INTO recording VALUES ('a', 'flying', '{}', '{}', 0, 1, 1)"),
     ).toThrow();
     expect(() =>
       driver.run(
         "INSERT INTO recording_point VALUES ('nobody', 0, 0, 1, 18.4, -69.9, NULL, NULL, NULL)",
       ),
     ).toThrow();
-    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', 0, 1, 1)");
+    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', '{}', 0, 1, 1)");
     const point =
       "INSERT INTO recording_point VALUES ('a', 0, 0, 1, 18.4, -69.9, NULL, NULL, NULL)";
     driver.run(point);

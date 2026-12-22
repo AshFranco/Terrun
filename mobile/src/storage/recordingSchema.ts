@@ -18,12 +18,16 @@ export class RecordingDatabaseError extends Error {
   }
 }
 
-/** v1: the recording (state machine snapshot as JSON) and its points, one row each. */
+/**
+ * v1: the recording (state machine snapshot as JSON, plus the auto-pause settings copied when the
+ * run starts) and its points, one row each.
+ */
 const V1 = `
 CREATE TABLE recording (
   client_id    TEXT    NOT NULL PRIMARY KEY,
   state        TEXT    NOT NULL CHECK (state IN ('idle', 'recording', 'paused', 'finished')),
   session_json TEXT    NOT NULL,
+  auto_pause_json TEXT NOT NULL,
   version      INTEGER NOT NULL CHECK (version >= 0),
   created_at   INTEGER NOT NULL,
   updated_at   INTEGER NOT NULL

@@ -13,13 +13,23 @@
  * stored something in between, the write fails with `stale` and stores nothing: the caller reads
  * the recording again, applies its fix or action to the fresh session and retries once.
  */
-import type { RecordedPoint, RecordingSession } from '@/recording/recordingSession';
+import type {
+  AutoPauseSettings,
+  RecordedPoint,
+  RecordingSession,
+} from '@/recording/recordingSession';
 
 export type StoredRecording = {
   /** UUID generated on the phone; the same id goes to `POST /activities` (rule 6: no duplicates). */
   clientId: string;
   /** The latest snapshot of the state machine. */
   session: RecordingSession;
+  /**
+   * Auto-pause thresholds and the runner's preference, copied when the run starts and fixed for
+   * the whole run: the location task reads them here, without the network or React Query. A
+   * change in the middle of a run counts from the next one.
+   */
+  autoPause: AutoPauseSettings;
   /** When the snapshot was written (ms since epoch). */
   updatedAt: number;
   /** Write counter: 0 after `create`, plus one on every `appendPoint` or `saveSession`. */
@@ -40,8 +50,16 @@ export class RecordingStoreError extends Error {
 }
 
 export type RecordingStore = {
-  /** Stores a new session at version 0. Fails with `already_exists` if the clientId is taken. */
-  create(clientId: string, session: RecordingSession, now: number): void;
+  /**
+   * Stores a new session at version 0 with its auto-pause settings, which no later write changes.
+   * Fails with `already_exists` if the clientId is taken.
+   */
+  create(
+    clientId: string,
+    session: RecordingSession,
+    autoPause: AutoPauseSettings,
+    now: number,
+  ): void;
 
   /**
    * Stores a point and the session it produced, atomically: either both are written or neither.

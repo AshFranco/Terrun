@@ -78,19 +78,49 @@ export function describeRecordingStoreContract(
 
     it('stores a new session and reads it back', () => {
       const session = startRecording(createRecordingSession(), s(0));
-      store.create(id, session, s(0));
-      expect(store.get(id)).toEqual({ clientId: id, session, updatedAt: s(0), version: 0 });
+      store.create(id, session, settings, s(0));
+      expect(store.get(id)).toEqual({
+        clientId: id,
+        session,
+        autoPause: settings,
+        updatedAt: s(0),
+        version: 0,
+      });
       expect(store.get('unknown')).toBeNull();
+    });
+
+    it('stores the auto-pause settings of the run and returns them on every read', () => {
+      // Values that differ from the fallback, with auto-pause turned off by the runner.
+      const autoPause: AutoPauseSettings = {
+        isEnabled: false,
+        pauseSpeedMps: 0.8,
+        pauseDelayS: 15,
+        resumeSpeedMps: 1.4,
+      };
+      store.create(id, startRecording(createRecordingSession(), s(0)), autoPause, s(0));
+
+      expect(store.get(id)!.autoPause).toEqual(autoPause);
+      expect(store.findUnfinished()!.autoPause).toEqual(autoPause);
+    });
+
+    it('keeps the auto-pause settings unchanged while points and state changes are stored', () => {
+      const autoPause: AutoPauseSettings = { ...settings, pauseDelayS: 20 };
+      store.create(id, startRecording(createRecordingSession(), s(0)), autoPause, s(0));
+      const session = record(store, id, [fix(2, 1), fix(4, 2)]);
+      store.saveSession(id, pauseRecording(session, s(5)), 2, s(5));
+
+      expect(store.get(id)).toMatchObject({ autoPause, version: 3 });
+      expect(store.findUnfinished()!.autoPause).toEqual(autoPause);
     });
 
     it('rejects a second session with the same clientId', () => {
       const session = startRecording(createRecordingSession(), s(0));
-      store.create(id, session, s(0));
-      expectStoreError(() => store.create(id, session, s(1)), 'already_exists');
+      store.create(id, session, settings, s(0));
+      expectStoreError(() => store.create(id, session, settings, s(1)), 'already_exists');
     });
 
     it('stores every point with the session it produced, in seq order', () => {
-      store.create(id, startRecording(createRecordingSession(), s(0)), s(0));
+      store.create(id, startRecording(createRecordingSession(), s(0)), settings, s(0));
       const session = record(store, id, [fix(2, 1), fix(4, 2), fix(6, 3)]);
 
       expect(store.listPoints(id).map((point) => point.seq)).toEqual([0, 1, 2]);
@@ -99,7 +129,7 @@ export function describeRecordingStoreContract(
     });
 
     it('rejects a point that is not the next in sequence', () => {
-      store.create(id, startRecording(createRecordingSession(), s(0)), s(0));
+      store.create(id, startRecording(createRecordingSession(), s(0)), settings, s(0));
       const { session, point } = applyLocation(store.get(id)!.session, fix(2, 1), settings);
       expectStoreError(
         () => store.appendPoint(id, { ...point!, seq: 5 }, session, 0, s(2)),
@@ -113,14 +143,14 @@ export function describeRecordingStoreContract(
       const session = startRecording(createRecordingSession(), s(0));
       expectStoreError(() => store.saveSession(id, session, 0, s(1)), 'not_found');
 
-      store.create(id, session, s(0));
+      store.create(id, session, settings, s(0));
       store.saveSession(id, finishRecording(session, s(10)), 0, s(10));
       expectStoreError(() => store.saveSession(id, session, 1, s(11)), 'finished');
     });
 
     it('returns the next version on every write and exposes it on read', () => {
       const started = startRecording(createRecordingSession(), s(0));
-      store.create(id, started, s(0));
+      store.create(id, started, settings, s(0));
       expect(store.get(id)!.version).toBe(0);
 
       const paused = pauseRecording(started, s(5));
@@ -135,7 +165,7 @@ export function describeRecordingStoreContract(
     });
 
     it('rejects a write with an outdated version as stale and stores nothing', () => {
-      store.create(id, startRecording(createRecordingSession(), s(0)), s(0));
+      store.create(id, startRecording(createRecordingSession(), s(0)), settings, s(0));
       // Two writers read the same version 0.
       const first = store.get(id)!;
       const second = store.get(id)!;
@@ -166,7 +196,7 @@ export function describeRecordingStoreContract(
 
     it('keeps its own copies: later changes to the caller objects are not stored', () => {
       const session = startRecording(createRecordingSession(), s(0));
-      store.create(id, session, s(0));
+      store.create(id, session, settings, s(0));
       (session as { distanceM: number }).distanceM = 999;
       expect(store.get(id)!.session.distanceM).toBe(0);
 
@@ -175,27 +205,41 @@ export function describeRecordingStoreContract(
       expect(store.get(id)!.session.distanceM).toBe(0);
 
       const other = 'f0000000-0000-4000-8000-000000000002';
-      store.create(other, { ...session, distanceM: 0, lastFixWhilePaused: fix(1, 0) }, s(1));
+      store.create(
+        other,
+        { ...session, distanceM: 0, lastFixWhilePaused: fix(1, 0) },
+        settings,
+        s(1),
+      );
       const nested = store.get(other)!;
       (nested.session.lastFixWhilePaused as { lat: number }).lat = 0;
       expect(store.get(other)!.session.lastFixWhilePaused).toEqual(fix(1, 0));
+
+      const third = 'f0000000-0000-4000-8000-000000000003';
+      const autoPause: AutoPauseSettings = { ...settings };
+      store.create(third, session, autoPause, s(2));
+      autoPause.pauseDelayS = 99;
+      expect(store.get(third)!.autoPause).toEqual(settings);
+      const readBack = store.get(third)!;
+      readBack.autoPause.isEnabled = false;
+      expect(store.get(third)!.autoPause).toEqual(settings);
     });
 
     it('finds the session a forced close left recording or paused, and only that one', () => {
       expect(store.findUnfinished()).toBeNull();
 
       const done = 'f0000000-0000-4000-8000-000000000001';
-      store.create(done, startRecording(createRecordingSession(), s(0)), s(0));
+      store.create(done, startRecording(createRecordingSession(), s(0)), settings, s(0));
       store.saveSession(done, finishRecording(store.get(done)!.session, s(50)), 0, s(50));
       expect(store.findUnfinished()).toBeNull();
 
-      store.create(id, startRecording(createRecordingSession(), s(100)), s(100));
+      store.create(id, startRecording(createRecordingSession(), s(100)), settings, s(100));
       store.saveSession(id, pauseRecording(store.get(id)!.session, s(130)), 0, s(130));
       expect(store.findUnfinished()?.clientId).toBe(id);
     });
 
     it('rebuilds a run after a forced close without losing points', () => {
-      store.create(id, startRecording(createRecordingSession(), s(0)), s(0));
+      store.create(id, startRecording(createRecordingSession(), s(0)), settings, s(0));
       record(store, id, [fix(2, 1), fix(4, 2), fix(6, 3), fix(8, 4)]);
       // The app dies here: only the store survives.
 
@@ -207,7 +251,7 @@ export function describeRecordingStoreContract(
     });
 
     it('removes a session and its points', () => {
-      store.create(id, startRecording(createRecordingSession(), s(0)), s(0));
+      store.create(id, startRecording(createRecordingSession(), s(0)), settings, s(0));
       record(store, id, [fix(2, 1)]);
       store.remove(id);
       expect(store.get(id)).toBeNull();

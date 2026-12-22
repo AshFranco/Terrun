@@ -7,7 +7,11 @@
  * never repair or delete anything: a mismatch, or a session that cannot be read, throws a
  * `RecordingDatabaseError` and the run stays on disk.
  */
-import type { RecordedPoint, RecordingSession } from '@/recording/recordingSession';
+import type {
+  AutoPauseSettings,
+  RecordedPoint,
+  RecordingSession,
+} from '@/recording/recordingSession';
 
 import { RecordingStoreError, type RecordingStore, type StoredRecording } from './recordingStore';
 import { RecordingDatabaseError, prepareRecordingDatabase } from './recordingSchema';
@@ -17,6 +21,7 @@ type RecordingRow = {
   client_id: string;
   state: string;
   session_json: string;
+  auto_pause_json: string;
   version: number;
   updated_at: number;
   /** The `seq` the next point must have, from the points table (same snapshot as the row). */
@@ -35,7 +40,7 @@ type PointRow = {
 };
 
 const SELECT_RECORDING = `
-SELECT r.client_id, r.state, r.session_json, r.version, r.updated_at,
+SELECT r.client_id, r.state, r.session_json, r.auto_pause_json, r.version, r.updated_at,
        (SELECT COALESCE(MAX(p.seq) + 1, 0) FROM recording_point p WHERE p.client_id = r.client_id)
          AS next_seq
 FROM recording r`;
@@ -62,6 +67,7 @@ function toStored(row: RecordingRow): StoredRecording {
   return {
     clientId: row.client_id,
     session,
+    autoPause: JSON.parse(row.auto_pause_json) as AutoPauseSettings,
     updatedAt: row.updated_at,
     version: row.version,
   };
@@ -122,14 +128,14 @@ export function createSqliteRecordingStore(driver: SqlDriver): RecordingStore {
   }
 
   return {
-    create(clientId, session, now) {
+    create(clientId, session, autoPause, now) {
       inTransaction(driver, () => {
         if (driver.get('SELECT 1 AS found FROM recording WHERE client_id = ?', [clientId])) {
           throw new RecordingStoreError(`Recording ${clientId} already exists`, 'already_exists');
         }
         driver.run(
-          'INSERT INTO recording (client_id, state, session_json, version, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)',
-          [clientId, session.state, JSON.stringify(session), now, now],
+          'INSERT INTO recording (client_id, state, session_json, auto_pause_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)',
+          [clientId, session.state, JSON.stringify(session), JSON.stringify(autoPause), now, now],
         );
       });
     },

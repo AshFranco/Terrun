@@ -3,7 +3,11 @@
  * copies, never the caller's objects, so it behaves like a real store: changing a session after
  * saving it does not change what was saved.
  */
-import type { RecordedPoint, RecordingSession } from '@/recording/recordingSession';
+import type {
+  AutoPauseSettings,
+  RecordedPoint,
+  RecordingSession,
+} from '@/recording/recordingSession';
 
 import { RecordingStoreError, type RecordingStore, type StoredRecording } from './recordingStore';
 
@@ -17,8 +21,16 @@ function copySession(session: RecordingSession): RecordingSession {
   };
 }
 
+function copyAutoPause(autoPause: AutoPauseSettings): AutoPauseSettings {
+  return { ...autoPause };
+}
+
 function copyStored(stored: StoredRecording): StoredRecording {
-  return { ...stored, session: copySession(stored.session) };
+  return {
+    ...stored,
+    session: copySession(stored.session),
+    autoPause: copyAutoPause(stored.autoPause),
+  };
 }
 
 export function createMemoryRecordingStore(): RecordingStore {
@@ -42,19 +54,26 @@ export function createMemoryRecordingStore(): RecordingStore {
     return entry;
   }
 
-  function store(entry: Entry, clientId: string, session: RecordingSession, now: number): number {
+  function store(entry: Entry, session: RecordingSession, now: number): number {
     const version = entry.stored.version + 1;
-    entry.stored = { clientId, session: copySession(session), updatedAt: now, version };
+    // The auto-pause settings stay as `create` stored them.
+    entry.stored = { ...entry.stored, session: copySession(session), updatedAt: now, version };
     return version;
   }
 
   return {
-    create(clientId, session, now) {
+    create(clientId, session, autoPause, now) {
       if (entries.has(clientId)) {
         throw new RecordingStoreError(`Recording ${clientId} already exists`, 'already_exists');
       }
       entries.set(clientId, {
-        stored: { clientId, session: copySession(session), updatedAt: now, version: 0 },
+        stored: {
+          clientId,
+          session: copySession(session),
+          autoPause: copyAutoPause(autoPause),
+          updatedAt: now,
+          version: 0,
+        },
         points: [],
       });
     },
@@ -69,11 +88,11 @@ export function createMemoryRecordingStore(): RecordingStore {
       }
       // Both writes happen together, as the SQLite version does in one transaction.
       entry.points.push({ ...point });
-      return store(entry, clientId, session, now);
+      return store(entry, session, now);
     },
 
     saveSession(clientId, session, expectedVersion, now) {
-      return store(writableEntry(clientId, expectedVersion), clientId, session, now);
+      return store(writableEntry(clientId, expectedVersion), session, now);
     },
 
     get(clientId) {

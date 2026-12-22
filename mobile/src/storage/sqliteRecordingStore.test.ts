@@ -38,7 +38,7 @@ function fix(seconds: number, northSteps: number) {
 
 /** Starts a run and stores `count` points, the way the location task will. */
 function recordPoints(store: RecordingStore, count: number): void {
-  store.create(id, startRecording(createRecordingSession(), s(0)), s(0));
+  store.create(id, startRecording(createRecordingSession(), s(0)), settings, s(0));
   let { session, version } = store.get(id)!;
   for (let step = 1; step <= count; step += 1) {
     const result = applyLocation(session, fix(step * 2, step), settings);
