@@ -45,7 +45,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⬜ **CTZ-47** (S3) Demo interna con corredores y calibración de parámetros del motor. *Necesita la app; incluye la limpieza del ruido del GPS caminando (la prueba del 13/12 dio 6,26 km para unos 4,3 km reales).*
 - ⬜ Agregar la historia de backend social que pide **#221** (P2). *#219 ya se decidió: D-79, PR #238.*
 - 🔄 Textos de #206 (P-06), #241 y #243 revisados el 21/12. #241 mergeada; #206 aprobada por Ashley, falta Diana. El aviso de ubicación depende de la política de Google: con D-53 también hace falta el aviso destacado antes del permiso.
-- ⬜ Confirmar **D-83** (formato `es-DO`, #249) en el PR nuevo de Jorge. Orden del front confirmado el 21/12: P-23 v1 → CTZ-33 → mapa.
+- 👀 D-83 registrada en el PR #263; falta la aprobación de Diana. Orden del front confirmado el 21/12: P-23 v1 → CTZ-33 → mapa.
 - ✅ **CTZ-93** Límites de los 6 barrios (PR #171, issue #55 cerrado el 15/12). ✅ Decisiones D-63 a D-66 (PR #195): sin cuenta de Apple, preferencias en P1, el restablecimiento verifica el correo y el nombre «Terrun» se mantiene.
 - ✅ CTZ-25, CTZ-26, CTZ-27, CTZ-37 y las decisiones D-46, D-47, D-52 y D-53.
 
@@ -54,7 +54,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⬜ **CTZ-21** Mapa base MapLibre y **CTZ-43** (S3) capa de hexágonos en P-07 (`/zones?bbox=` listo).
 - 👀 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla se mergeó el 21/12 (PR #181), esperando QA; Diana aprobó la v2 el 21/12 (decisión de diseño D-69).*
 - 🔄 **CTZ-45** (S6, P1) P-23 rankings: v1 mergeada el 21/12 (#240); v2 en el borrador #246, ya contra `development` (D-81: entra solo si se fusiona antes de que QA llegue a Rankings el lunes 28/12).
-- ⬜ Registrar **D-83** en `DECISIONES.md` y la corrección en `docs/producto/marca/FE-DE-ERRATAS.md`, en un PR nuevo (#249 ya está mergeado).
+- 👀 D-83 registrada en el PR #263; falta la aprobación de Diana.
 - ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62).
 - 👀 **CTZ-45** (S6, P1) P-23 rankings (`RF-27`), v1 mergeada el 21/12 (PR #240), esperando QA el 28/12. D-81 aprobada por Diana el 21/12. *Pantalla, API de rankings y lista de barrios (`/neighborhoods` sin bbox), con los 5 cambios de la revisión de Diana. La fila «Rankings» de P-15 (la entrada a la pantalla) la hace Rowlis en un PR aparte tras fusionar #240.*
 - ⬜ **CTZ-09** MapLibre en la app (con Rowlis); `expo-location` y `TaskManager` ya entraron con CTZ-20.
@@ -68,7 +68,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204), con la rotación de `club.invite_code` al expulsar, el rol `admin` bloqueado en solicitudes `pending`, el escape de `%`/`_` en la búsqueda y el LLD v1.45. *Verificada en QA por Rangelis el 21/12 (6/6 casos en verde).*
 - 👀 **#211** Refrescar las llaves de Google cuando cambian (PR #234, mergeado el 21/12).
 - 🔄 **CTZ-56** Google Sign-In en P-03: dependencias mergeadas (#242, D-82); pantalla en #243, con cambios pedidos (21/12): `expo-auth-session` vuelve a la app con un esquema propio, que Google ya no admite en Android. Se cambia a `@react-native-google-signin/google-signin` (D-85, reemplaza D-82). Textos de Diana y el 400 ya aplicados. Se decide en la weekly del 23 si entra antes del congelamiento.
-- 👀 Formato `es-DO` con un decimal en km (PR #249, mergeado el 21/12). *D-83 la registra Jorge.*
+- 👀 Formato `es-DO` con un decimal en km (PR #249, mergeado el 21/12). D-83 registrada en el PR #263; falta la aprobación de Diana.
 - ⬜ #241 («celdas» en la bienvenida): usar el texto aprobado por Diana el 21/12.
 - ✅ En el buzón `soporte@terrun-info.com` como miembro (21/12).
 - 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones: mergeada el 21/12 (PR #185), esperando QA. *Entra en el próximo APK `qa` (build 5); el build 4 no la trae.*

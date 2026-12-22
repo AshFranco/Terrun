@@ -1,14 +1,15 @@
 # Fe de erratas · Manual de Identidad Terrun (variante «Seis de siete»)
 
 - **Manual al que corrige:** `TERRUN_Manual_de_Identidad_Seis-de-siete.pdf` (35 páginas, 30/11/2026), el de la PR #182.
-- **Estado:** propuesta de Jorge, 14/12/2026. **Aprobada completa por Diana** (Product Owner), correcciones 1 a 12 con sus dos tablas, el 14/12/2026 en la PR #182 ([comentario](https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831)).
+- **Estado:** propuesta de Jorge, 14/12/2026. **Aprobada completa por Diana** (Product Owner), correcciones 1 a 12 con sus dos tablas, el 14/12/2026 en la PR #182 ([comentario](https://github.com/AshFranco/Terrun/pull/182#issuecomment-7718535831)). La corrección 13 (D-83) es una propuesta del 22/12/2026, pendiente de aprobación de Diana.
 - **Regla:** hasta que se regenere el PDF, esta fe de erratas manda sobre el manual en todo lo que lo contradiga.
 - **Fuentes de las correcciones:**
   - las observaciones de Diana en la PR #183 (1 a 11);
   - HLD v2.0 (RF-19, RF-20, RF-21 y RF-22);
   - LLD §3.3;
   - `mobile/src/theme/tokens.ts`;
-  - `mobile/src/api/schema.d.ts`.
+  - `mobile/src/api/schema.d.ts`;
+  - el [comentario de Diana en #240](https://github.com/AshFranco/Terrun/pull/240#issuecomment-7901424693) y D-83 (corrección 13).
 
 ## Correcciones
 
@@ -26,6 +27,7 @@
 | 10 | 4, 34 | «CTZ-92 decide antes del 11/12» | «CTZ-92 queda en P2: para la demo académica se mantienen el nombre y el lema actuales». Lo decidió Diana el 14/12/2026 en la PR #182; la decisión se registra en un PR aparte de Diana. |
 | 11 | 25 | «Botón a todo el ancho, alto mín. 48 pt» | «Alto del botón principal: 48 pt. El mínimo para cualquier área táctil es 44 × 44 pt» (`layout.minTouchTargetSize`). |
 | 12 | 29 | `zone.lost`: «Perdiste la zona. Recupérala corriendo.» | **No estaba en la lista de Diana; salió al revisar.** La conquista es permanente, así que lo que se pierde es el dominio: «Perdiste el dominio de la zona. Recupéralo corriendo.» Aprobada por Diana el 14/12/2026. |
+| 13 | 21, 29 | «6,82 km» (p. 21) y la regla «Números con coma decimal» (p. 29) | «6.8 km» y «Números en es-DO: coma para los miles, punto para los decimales; kilómetros con un decimal» (D-83). Decisión de Diana del 21/12/2026 en #240. **Pendiente de su aprobación en este PR.** |
 
 ## Equivalencia de tokens (corrección 5)
 
