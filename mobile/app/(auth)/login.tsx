@@ -7,15 +7,20 @@ import { useLoginMutation } from '@/api';
 import {
   AuthBanner,
   EMAIL_MAX_LENGTH,
+  GoogleSignInSection,
+  isNativeGoogleSignInAvailable,
   mapAuthApiError,
   PASSWORD_MAX_LENGTH,
   PasswordField,
+  readGoogleClientConfig,
+  resolvePostGoogleSignInRoute,
   sanitizeEmailParam,
   validateLoginForm,
   type LoginFieldErrors,
 } from '@/auth';
 import { Button, Card, TextField } from '@/components';
 import { t } from '@/i18n';
+import type { AuthResponse } from '@/state';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export default function LoginScreen(): React.JSX.Element {
@@ -24,6 +29,8 @@ export default function LoginScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const loginMutation = useLoginMutation();
+  const googleConfig = useMemo(() => readGoogleClientConfig(), []);
+  const showGoogleSignIn = googleConfig.isConfigured && isNativeGoogleSignInAvailable();
 
   const [email, setEmail] = useState(() => sanitizeEmailParam(params.email));
   const [password, setPassword] = useState('');
@@ -54,6 +61,10 @@ export default function LoginScreen(): React.JSX.Element {
       });
       setBannerError(mapped.bannerMessage);
     }
+  };
+
+  const handleGoogleSignedIn = async (session: AuthResponse) => {
+    router.replace(await resolvePostGoogleSignInRoute(session));
   };
 
   const handleGoForgotPassword = () => {
@@ -132,6 +143,18 @@ export default function LoginScreen(): React.JSX.Element {
                 fullWidth
                 testID="login-submit-button"
               />
+              {showGoogleSignIn ? (
+                <GoogleSignInSection
+                  config={googleConfig}
+                  disabled={loginMutation.isPending}
+                  onSignedIn={handleGoogleSignedIn}
+                  onError={(message) => setBannerError(message)}
+                  onClearFeedback={() => {
+                    setBannerError(null);
+                    setShowResetNotice(false);
+                  }}
+                />
+              ) : null}
               <Button
                 label={t('auth.login.forgotPassword')}
                 variant="ghost"
