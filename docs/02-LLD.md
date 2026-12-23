@@ -2,8 +2,8 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.47
-fecha: 21 de diciembre de 2026
+version: 1.48
+fecha: 23 de diciembre de 2026
 ---
 
 # Control del documento
@@ -23,6 +23,7 @@ fecha: 21 de diciembre de 2026
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
 | 1.46 | 21/12/2026 | Rankings de club (CTZ-42 con CTZ-69, D-78): `scope=club` con `ref` = id del club en `/leaderboards` y `/leaderboards/history`; ordena a los miembros activos con todas las métricas; `leaderboard_scope` suma `club`; `LeaderboardSnapshotJob` guarda también cada club; al borrar un club se borran sus rankings guardados | Ashley |
 | 1.47 | 21/12/2026 | Corrección en §3.2: `/internal/jobs/run` va bajo `/api/v1` (ruta completa `/api/v1/internal/jobs/run`), como ya decía §6; solo queda fuera de Swagger y de los tipos de la app. Lo detectó Rangelis en CTZ-28 | Ashley |
+| 1.48 | 23/12/2026 | §5.2: P-02 suma `/auth/google` («Continuar con Google» también en «Crear cuenta», CTZ-56, aceptado por Diana el 23/12). En la matriz de tablas, P-02 en `external_login` y `/auth/google` en `consent` | Ashley |
 | 1.45 | 20/12/2026 | Clubes básicos (CTZ-69): columna única `club.invite_code` (§2.3, visible solo para miembros activos y rotada al expulsar a un miembro), endpoint `POST /clubs/join` (§3.2; total de 121 operaciones), rol `admin` restringido a miembros `active` y nota en `zone_ownership.owner_club_id` (§2.2, diferido a CTZ-100 en P2 porque un corredor puede pertenecer a varios clubes y el territorio del club se calcula sobre `zone_ownership` de sus miembros activos) | Rowlis |
 | 1.44 | 20/12/2026 | `bbox` opcional en `GET /neighborhoods`: sin él vuelven todos los barrios, para el selector de barrio de P-23 (CTZ-45, pedido de Jorge en #232) | Ashley |
 | 1.43 | 19/12/2026 | Rankings (CTZ-42, D-78): contrato de `/leaderboards` y `/leaderboards/history` (métricas `zones_owned`, `zones_conquered`, `distance_m` y `xp`; periodos `week`, `month` y `all`; alcances `global` y `neighborhood`, este último solo con las métricas de territorio; empates con el mismo puesto; solo corredores activos), `leaderboard_snapshot` con `scope_ref uuid` y clave única que trata los nulos como iguales, `LeaderboardSnapshotJob` diario a las 00:05; el alcance de club llega con CTZ-69, y ciudad y amigos pasan a P2; P-23 con backend de Ashley | Ashley |
@@ -877,7 +878,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | ID | Pantalla (ruta) | Endpoints principales | Responsable | P |
 |---|---|---|---|---|
 | P-01 | Bienvenida (`(auth)/welcome`) | `/legal/current` | Rowlis | P0 |
-| P-02 | Registro (`(auth)/register`) | `/auth/register` | Rowlis | P0 |
+| P-02 | Registro (`(auth)/register`) | `/auth/register`, `/auth/google` | Rowlis | P0 |
 | P-03 | Inicio de sesión (`(auth)/login`) | `/auth/login`, `/auth/google`, `/auth/apple` | Rowlis | P0 |
 | P-04 | Verificar correo (`(auth)/verify-email`) | `/auth/verify-email`, `/auth/resend-verification` | Rowlis | P0 |
 | P-05 | Recuperar contraseña (`(auth)/forgot-password`) | `/auth/forgot-password`, `/auth/reset-password` | Rowlis | P1 |
@@ -1036,11 +1037,11 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | Tabla | Escriben | Leen | Pantallas |
 |---|---|---|---|
 | `app_user` | `/auth/register`, `/auth/google`, `/auth/apple`, `DELETE /me`, `/admin/users/*`, `/admin/account-deletions` y `AccountDeletionJob` | `/me`, `/users/{id}` | P-02, P-03, P-15, P-32 |
-| `external_login` | `/auth/google`, `/auth/apple` | `/auth/google`, `/auth/apple`, `/me` | P-03, P-32 |
+| `external_login` | `/auth/google`, `/auth/apple` | `/auth/google`, `/auth/apple`, `/me` | P-02, P-03, P-32 |
 | `refresh_token` | `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/reset-password` | `/auth/refresh` | P-03 (sesión) |
 | `verification_token` | `/auth/register`, `/auth/forgot-password`, `/auth/resend-verification` | `/auth/verify-email`, `/auth/reset-password` | P-04, P-05 |
 | `legal_document` | `/admin/legal` | `/legal/current` | P-01, P-02, P-32 |
-| `consent` | `/auth/register`, `/me/consents` | `/me`, `/me/export` | P-02, P-32 |
+| `consent` | `/auth/register`, `/auth/google`, `/me/consents` | `/me`, `/me/export` | P-02, P-03, P-32 |
 | `profile` | `/auth/register`, `PATCH /me/profile`, `/me/photo/upload-url`, `PUT`/`DELETE /me/photo` | `/me`, `/users/{id}`, `/users?search=` | P-15, P-16, P-17, P-19 |
 | `user_preference` | `PUT /me/preferences` | `/me`, `ActivityProcessorJob` (visibilidad por defecto), `PushDispatchJob` | P-08, P-30 |
 | `privacy_zone` | `/me/privacy-zones` | `/activities/{id}/route`, `/feed` | P-31, P-11 |

@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
+- Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
+- Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.
+- Siguiente paso: Rowlis deja en #243 lo que probó con el build 6; QA suma el registro con Google desde P-02 a la ronda de pruebas (lo pidió Diana); Jorge opina si conviene subir el botón de Google arriba del formulario (PR aparte); Ashley configura Google en producción. #246, #247 y #263 tienen conflictos de documentos tras este merge.
+
 ## 2026-12-23 — Rowlis — CTZ-56 ajustes tras prueba en teléfono (build 5)
 - Hecho: correcciones sobre `#243` tras probar Google Sign-In en el APK `qa` build 5: (1) `performNativeGoogleSignIn` limpia la sesión previa del SDK (`GoogleSignin.signOut()`) antes de `signIn()` y el botón de cierre de sesión en `P-15` también llama a `signOutNativeGoogleSession()`, para que Android siempre muestre el selector de cuentas de Google al volver a iniciar sesión; (2) `resolvePostGoogleSignInRoute` reutiliza `@/onboarding` (se elimina la copia duplicada de `hasCompletedPermissionsOnboarding` en `src/auth`) y omite `P-06` si el permiso de ubicación ya está concedido (`granted`) en el sistema; (3) agregado `<GoogleSignInSection>` también en `P-02` (`mobile/app/(auth)/register.tsx`) con los mismos textos ya aprobados por Diana.
 - Evidencia: `format:check`, `lint`, `typecheck`, `googleSignIn.test.tsx`, `authScreens.test.tsx`, `myProfile.test.tsx` y `permissionsScreen.test.tsx` en verde.
