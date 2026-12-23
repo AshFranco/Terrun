@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.46
+version: 1.47
 fecha: 21 de diciembre de 2026
 ---
 
@@ -22,6 +22,7 @@ fecha: 21 de diciembre de 2026
 | 1.9 | 15/11/2026 | Trabajos en segundo plano para los planes gratis (D-25): programador externo con GitHub Actions, procesamiento al subir, tabla `job_run` y `POST /internal/jobs/run` | Ashley |
 | 1.11 | 17/11/2026 | Recorte de privacidad de la ruta (D-29): se ocultan a terceros los primeros y últimos `privacy.route_trim_m` metros (200, público); caso MT-21 | Ashley |
 | 1.46 | 21/12/2026 | Rankings de club (CTZ-42 con CTZ-69, D-78): `scope=club` con `ref` = id del club en `/leaderboards` y `/leaderboards/history`; ordena a los miembros activos con todas las métricas; `leaderboard_scope` suma `club`; `LeaderboardSnapshotJob` guarda también cada club; al borrar un club se borran sus rankings guardados | Ashley |
+| 1.47 | 21/12/2026 | Corrección en §3.2: `/internal/jobs/run` va bajo `/api/v1` (ruta completa `/api/v1/internal/jobs/run`), como ya decía §6; solo queda fuera de Swagger y de los tipos de la app. Lo detectó Rangelis en CTZ-28 | Ashley |
 | 1.45 | 20/12/2026 | Clubes básicos (CTZ-69): columna única `club.invite_code` (§2.3, visible solo para miembros activos y rotada al expulsar a un miembro), endpoint `POST /clubs/join` (§3.2; total de 121 operaciones), rol `admin` restringido a miembros `active` y nota en `zone_ownership.owner_club_id` (§2.2, diferido a CTZ-100 en P2 porque un corredor puede pertenecer a varios clubes y el territorio del club se calcula sobre `zone_ownership` de sus miembros activos) | Rowlis |
 | 1.44 | 20/12/2026 | `bbox` opcional en `GET /neighborhoods`: sin él vuelven todos los barrios, para el selector de barrio de P-23 (CTZ-45, pedido de Jorge en #232) | Ashley |
 | 1.43 | 19/12/2026 | Rankings (CTZ-42, D-78): contrato de `/leaderboards` y `/leaderboards/history` (métricas `zones_owned`, `zones_conquered`, `distance_m` y `xp`; periodos `week`, `month` y `all`; alcances `global` y `neighborhood`, este último solo con las métricas de territorio; empates con el mismo puesto; solo corredores activos), `leaderboard_snapshot` con `scope_ref uuid` y clave única que trata los nulos como iguales, `LeaderboardSnapshotJob` diario a las 00:05; el alcance de club llega con CTZ-69, y ciudad y amigos pasan a P2; P-23 con backend de Ashley | Ashley |
@@ -473,7 +474,7 @@ Columna **P**: prioridad. **Rol**: `pub` = público, `aut` = cualquier usuario a
 | POST | `/admin/neighborhoods/import` | adm | Carga o corrige límites de barrios (GeoJSON) y reasigna las zonas existentes (§3.3, #217, D-75). En producción, con `scripts/admin/import-neighborhoods.sh` | P1 |
 | GET | `/settings/public` | pub | Parámetros que usa la app (auto-pausa, umbral de conquista) | P0 |
 | GET | `/health` | pub | Salud de la API y de la base de datos | P0 |
-| POST | `/internal/jobs/run` | clave | Ejecuta los trabajos programados vencidos; lo llama GitHub Actions cada hora con `X-Jobs-Key` (§6, D-25). Fuera de `/api/v1` y de Swagger | P0 |
+| POST | `/internal/jobs/run` | clave | Ejecuta los trabajos programados vencidos; lo llama GitHub Actions cada hora con `X-Jobs-Key` (§6, D-25). Va bajo `/api/v1` como las demás (ruta completa `/api/v1/internal/jobs/run`), pero fuera de Swagger y de los tipos de la app | P0 |
 
 **Total: 121 operaciones** (113 filas, más los cuatro métodos de cada uno de los dos CRUD de administración).
 

@@ -1,0 +1,26 @@
+meta {
+  name: Admin Account Deletion Forbidden For Runner (403, #219)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{apiUrl}}/admin/account-deletions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "email": "{{runnerEmailA}}"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq FORBIDDEN
+}

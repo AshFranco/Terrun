@@ -14,6 +14,40 @@ Formato:
 
 ---
 
+## 2026-12-22 — Rowlis — Entrada «Rankings» en P-15 (`CTZ-45`, `D-81`)
+- Hecho: agregado el acceso directo «Rankings» (`my-profile-rankings-button`) en `mobile/app/(tabs)/profile.tsx` (`P-15`) navegando a `/leaderboards` (`P-23`, ya mergeado con `#240`), con su clave `myProfile.rankingsAction` en `mobile/src/i18n/es.json` y cobertura en `myProfile.test.tsx`, según lo aprobado por Diana en `#240`.
+- Evidencia: `format:check`, `lint`, `typecheck` y `myProfile.test.tsx` + `i18n/index.test.ts` en verde.
+- Siguiente paso: PR a `development`.
+
+## 2026-12-21 — Ashley — Fusiones de la tarde y APK `qa` build 4
+- Hecho: mergeadas #255 (prueba determinista de la revocación de llaves de Google), #181 (P-13), #240 (P-23 v1), #206 (P-06) y #185 (P-14 y P-27). #246 pasó a apuntar a `development` antes de fusionar #240. Conflictos resueltos fusionando `development` en las ramas: bitácora en #240 y #243, `mobile/src/api/index.ts` en #206. APK `qa` build 3 desde la rama de #243 (Google nativo, para que lo pruebe Rowlis) y build 4 desde `development` `ebadf81` para QA.
+- Evidencia: #206 en local 296/296 pruebas; #243 330/330; #185 342/342; #255 15/15 en 6 corridas. CI verde en todas.
+- Siguiente paso: Rowlis prueba Google con el build 3; Jorge saca #246 de borrador; build 5 con #185 y #243.
+
+## 2026-12-21 — Ashley — Revisión de la documentación de QA
+- Hecho: `CONTRIBUTING.md` dice quién revisa `docs/qa/` (Diana, y Ashley si toca el contrato o el backend) y que fusionar no cierra la historia sin la verificación de la DoD. La DoD ya no pide probar en iOS, por D-63. Lo pidió Diana tras la fusión de #256.
+- Siguiente paso: confirmarlo con el equipo en la weekly del 23.
+
+## 2026-12-21 — Rangelis — CTZ-48 Auditoría manual y en QA de los casos MT del motor
+- Hecho: verificados de forma independiente los 20 casos `MT` del MVP (`MT-01` a `MT-15` y `MT-17` a `MT-21`; `MT-16` es P2) mediante recálculo matemático (Haversine `R = 6.371.008,8 m`, velocidades, *splits*, MET, distancias de sub-celdas de Zona Z, máscaras de 7 bits y curva XP), cruce línea a línea con todas las pruebas `[Trait("Case", "MT-NN")]` en `Terrun.Engine.Tests` y `Terrun.Api.Tests`, y ejecución en vivo contra `https://terrun-api-qa.onrender.com` para `MT-04`, `MT-05`, `MT-06` (`mask=15`, 4/7), `MT-07` (`mask=31`, 5/7, conquista +50 XP, `newZones=1`), `MT-08` (`mask=31`, `newZones=0`), `MT-09`, `MT-13` (`DELETE` revierte `31→15` y borra la conquista), `MT-15` y `MT-21`. Actualizado `docs/qa/04-CASOS/README.md` para incluir `MT-19` y `MT-20` en la tabla índice y documentada la observación menor de redondeo en prosa de `MT-01.md` (`0,008993216°` vs `0,008993204°`, sin impacto funcional).
+- Evidencia: `docs/qa/04-CASOS/VERIFICACION-MT.md` y `docs/qa/04-CASOS/README.md` (rama `docs/CTZ-48-engine-mt-verification`); 0 defectos encontrados.
+- Siguiente paso: abrir PR contra `development` y hacer el repaso breve de cierre junto con Ashley (criterio de `CTZ-48`).
+
+## 2026-12-21 — Rangelis — CTZ-38 Pruebas de API de actividades y privacidad en QA
+- Hecho: agregadas 13 solicitudes Bruno en `docs/qa/coleccion-api/M3-actividades/` y ejecutados los 18 casos funcionales, de privacidad y de autorización contra `https://terrun-api-qa.onrender.com` (`docs/qa/04-CASOS/M3-actividades.md`). Verificados en QA: `POST /activities` (`202`), idempotencia por `clientId` (`200`, `MT-09`), `30.001` puntos (`413 PAYLOAD_TOO_LARGE`), solapamiento (`409 ACTIVITY_OVERLAP`), procesamiento automático en `2,02 s` (`< 10 s`, `RNF-04`), *splits* exactos, recorte de privacidad `MT-21` (3 km: `3000,0 m` dueño vs. `2600,0 m` tercero; 350 m: `LineString` dueño vs. `geometry: null` tercero), `MT-05` (`too_short`), `MT-04` (`in_review`, oculta `404` a terceros), `PATCH`/`DELETE` bloqueados a no-dueños (`403 FORBIDDEN`), actividad privada oculta (`404`), recálculo de calorías al cambiar `run → walk` (`177 → 78 kcal`, D-38), paginación y cursor inválido (`400`) en `/me/activities` y totales en `/me/summary?period=week|month|year` excluyendo `in_review`.
+- Evidencia: 18/18 pruebas en QA en verde, 0 defectos en `docs/qa/02-REGISTRO-DEFECTOS.md`; `docs/qa/04-CASOS/M3-actividades.md` y `docs/qa/coleccion-api/M3-actividades/` (rama `docs/CTZ-38-activities-api-tests`). Cubre la verificación en QA de `CTZ-30`, `CTZ-31a`, `CTZ-31b` y `CTZ-32`.
+- Siguiente paso: abrir PR contra `development` después de `CTZ-28` (sin conflictos dentro de `docs/qa/coleccion-api/`).
+
+## 2026-12-21 — Rangelis — CTZ-28 Colección Bruno y verificación de API en QA
+- Hecho: creada la colección ejecutable en Bruno (`docs/qa/coleccion-api/` con ambientes `QA` y `Local` y carpetas `M13-sistema`, `M1-identidad`, `M2-perfil` y `S6-humo`) y ejecutadas 81 comprobaciones reales contra `https://terrun-api-qa.onrender.com` (13/13 de `scripts/qa/smoke-s6.sh`, M1 identidad con rotación y revocación de familia de refresh tokens, M2 perfil/preferencias, subida real de JPEG a Cloudflare R2 en `CTZ-105`, `MT-02`/`03`/`14`/`15` en vivo, robo de zona `MT-10` con `+40 XP` y alerta `zone_stolen` en bandeja + empate `MT-11`, perfil privado oculto en `/feed`, 6 logros desbloqueados automáticamente y progreso de reto D-47, clubes con rotación de `inviteCode` al expulsar y escape `%`/`_`, barrios con y sin `bbox`, rankings global/barrio/club, `401` en `/api/v1/internal/jobs/run` sin clave y `403` de corredor en `/admin/*`), más 3/3 solo lectura en producción (`CTZ-53`) y verificación 66/66 de `mobile/src/api/schema.d.ts` (`CTZ-19`). Actualizadas a ✅ las 20 historias/ítems de backend completamente verificados en `docs/ESTADO.md` y resumido en `docs/sprints/S6.md`.
+- Evidencia: 81/81 comprobaciones en QA en verde (103/103 sumando `CTZ-38` y `CTZ-48`), 3/3 en producción (solo lectura), 0 defectos abiertos en `docs/qa/02-REGISTRO-DEFECTOS.md`; `docs/qa/04-CASOS/M1-M2-y-verificacion-qa.md` y `docs/qa/coleccion-api/` (rama `docs/CTZ-28-api-collection-and-qa`).
+- Siguiente paso: abrir PR contra `development`; instalar el APK `qa` (build 2) en teléfono Android para verificar las pantallas móviles mergeadas y los códigos reales por correo (`CTZ-14`/`15`), y coordinar con Ashley los caminos felices con cuenta `admin`/`moderator` (`CTZ-77a`, `#217`, `#219`, parámetros y catálogo).
+
+## 2026-12-21 — Rangelis — CTZ-11 Plan de pruebas v1
+- Hecho: completadas las 10 secciones de `docs/qa/01-PLAN-PRUEBAS.md` alineadas con el HLD v2.0 (§3.1 y §3.4), el HLD v1.2 (Anexo B), el LLD (§2.3, §3, §7 y §9), `docs/06-PRODUCCION.md` y las decisiones vigentes (incluyendo D-27, D-29, D-49, D-60, D-63, D-70 a D-73 y D-76 a D-78). Cubre alcance P0/P1 por módulo (M1–M13), exclusiones P2 e iOS (D-63), niveles de prueba, ambientes y reglas de datos descartables/sintéticos, criterios de entrada y salida por sprint, severidades y ciclo de defectos, tabla completa de casos obligatorios `MT-01` a `MT-21`, matriz de verificación de `RNF-01` a `RNF-12`, calendario hasta la entrega del 20/01/2027 y lista de entregables.
+- Evidencia: `docs/qa/01-PLAN-PRUEBAS.md` (rama `docs/CTZ-11-test-plan`); revisión de completitud ejecutada con `scripts/revision_completitud.py CTZ-11`.
+- Siguiente paso: abrir PR contra `development` para revisión de Ashley y Diana (criterio de aceptación de `CTZ-11`).
+
 ## 2026-12-21 — Jorge — CTZ-44 pruebas de P-13 en el emulador
 - Hecho:
   - 08/12: la versión anterior al diseño se probó en el emulador Pixel 7 contra QA (cuenta `@jorge.qa.p13`, ver comentarios en #181). Quedaron sin probar `conquered` sin dueño y `owned_by_other`.
@@ -49,6 +83,9 @@ Formato:
 - Decisiones: `D-85` (reemplaza `D-82`).
 - Siguiente paso: revisión de Ashley y Diana; compilar APK `qa` con `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` y probar con cuenta Gmail de prueba.
 
+## 2026-12-21 — Ashley — LLD v1.47: ruta de `/internal/jobs/run`
+- Hecho: la tabla de §3.2 decía «Fuera de `/api/v1`», pero la ruta real es `/api/v1/internal/jobs/run` (`ApiConventions.RoutePrefix`), como ya decía §6. Corregida; el endpoint sigue fuera de Swagger (`IgnoreApi`). Lo detectó Rangelis con la colección de Bruno (CTZ-28).
+- Evidencia: `docs/02-LLD.md` v1.47, `backend/src/Terrun.Api/Jobs/JobsController.cs`.
 
 ## 2026-12-21 — Ashley — CTZ-56 Google Sign-In: Google Cloud y QA
 - Hecho: proyecto **Terrun** en Google Cloud con la cuenta `terrun@`; pantalla de consentimiento para usuarios externos, en modo de prueba, sin logotipo ni enlaces (con logotipo Google pide verificación, y los enlaces exigen un dominio autorizado: se completan cuando la política esté en `terrun-info.com`). Clientes de OAuth web y Android (`com.terrun.app` + SHA-1 del keystore «Default» de EAS). `Google__ClientIds` con los dos IDs en Render QA: `POST /auth/google` con un token falso pasó de 503 a `401 INVALID_TOKEN`. Producción sin configurar. Los JSON descargados de Google se borraron; el secreto del cliente web no se usa.
@@ -438,6 +475,11 @@ Formato:
 - Hecho: añadidos `fetchMyXp`, `useMyXpQuery` (condicionado a `status === 'authenticated'`) y tipos `XpResponse`/`XpMovement`/`XpReason` en `mobile/src/api/profile.ts`; creado el componente accesible `XpProgressBar` (`mobile/src/profile/XpProgressBar.tsx`) con cálculo puro `computeLevelProgress` basado exclusivamente en `currentLevelXp` y `nextLevelXp` devueltos por `GET /api/v1/me/xp` (sin parámetros de curva fijos en la app) y soporte opcional de insignia `+N XP` para `P-09`; integrado en la tarjeta «Nivel y constancia» de `P-15` (`mobile/app/(tabs)/profile.tsx`) junto con los últimos 5 movimientos de XP traducidos al español (`mobile/src/i18n/es.json`) y estado de error recuperable con reintento.
 - Evidencia: PR en revisión (cierra issue #67); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde (`XpProgressBar.test.tsx`, `profile.test.ts`, `myProfile.test.tsx` y `profileSecurityFlow.test.tsx` verificando cero llamadas `/me/xp` tras cerrar sesión y limpieza de caché).
 - Siguiente paso: revisión de Ashley; Jorge reutiliza `XpProgressBar` en `P-09` al construir `CTZ-34`.
+
+## 2026-12-13 — Rowlis — CTZ-65 Pantallas P-14 muro de actividad y P-27 bandeja de notificaciones
+- Hecho: añadida la capa de API tipada en `mobile/src/api/feed.ts` (`fetchFeed`, `useFeedQuery` con paginación infinita por cursor de 20 elementos) y `mobile/src/api/notifications.ts` (`fetchNotifications`, `fetchUnreadNotificationsCount`, `markNotificationRead` con validación estricta UUID y `encodeURIComponent`, `markAllNotificationsRead`, hooks de consulta con `enabled: status === 'authenticated'` y mutaciones con actualización inmediata de caché e invalidación); componentes y formateadores en `mobile/src/feed/` (`FeedItemCard`, `NotificationCard`, etiquetas en español para los 5 tipos de evento del muro y los 13 tipos de `NotificationType`, aviso dinámico de recorte de privacidad desde `route.properties.trimM` sin valores fijos, y `resolveNotificationTarget` con validación estricta de UUID y de índice H3 de 15 hex normalizado a minúsculas para navegar a `/activity/{id}` o `/zone/{h3}` y bloquear redirecciones no confiables en `notification.data`); pantallas `P-14` (`mobile/app/(tabs)/feed.tsx`) y `P-27` (`mobile/app/notifications.tsx`) y textos en `mobile/src/i18n/es.json`.
+- Evidencia: PR #185 en revisión (cierra issue #77; ajustada la navegación de notificaciones de zona a `/zone/{h3}` tras revisión de Ashley); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde incluyendo las nuevas suites `feedNotifications.test.ts` y `feedAndNotifications.test.tsx` con router real (`renderRouter`: redirección de enlaces profundos sin sesión o con sesión vencida con cero llamadas, los 5 tipos del muro, paginación por cursor en muro y notificaciones, contador de no leídas, marcar individual y marcar todas como leídas, navegación verificada a `/activity/{id}` y `/zone/{h3}`, bloqueo de `activityId`/`h3` maliciosos, saneamiento de errores sin filtrar `detail` y purga de caché al cerrar sesión).
+- Siguiente paso: revisión final de Ashley sobre #185; cuando Jorge tenga el mapa listo, conectar la miniatura de ruta recortada en `feed-activity-route-slot-*` de `P-14`.
 
 ## 2026-12-07 — Jorge — CTZ-63 Ícono, splash y archivos de marca
 - Hecho:
