@@ -167,20 +167,15 @@ describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
   });
 
   it('reads only EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID and normalizes native responses and errors', () => {
-    expect(readGoogleClientConfig({}).isConfigured).toBe(false);
-    expect(readGoogleClientConfig({ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '   ' }).isConfigured).toBe(
-      false,
-    );
-    expect(
-      readGoogleClientConfig({
-        EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: 'android-only-not-used-in-code',
-      }).isConfigured,
-    ).toBe(false);
-    expect(
-      readGoogleClientConfig({
-        EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'web-id.apps.googleusercontent.com',
-      }),
-    ).toEqual({
+    delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID = 'android-only-not-used-in-code';
+    expect(readGoogleClientConfig().isConfigured).toBe(false);
+    delete process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
+
+    expect(readGoogleClientConfig('   ').isConfigured).toBe(false);
+
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
+    expect(readGoogleClientConfig()).toEqual({
       webClientId: 'web-id.apps.googleusercontent.com',
       isConfigured: true,
     });

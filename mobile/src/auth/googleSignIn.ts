@@ -33,11 +33,14 @@ function readTrimmedEnv(value: string | undefined): string | undefined {
  * Reads the public Google Web OAuth client ID (`CTZ-56`, `D-85`). Never embeds client IDs in source
  * control and never uses the Android OAuth client ID in code (Google matches Android builds by
  * package `com.terrun.app` + EAS keystore SHA-1).
+ *
+ * The default must stay the literal `process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: Expo inlines
+ * only that expression, so reading it through an alias of `process.env` is empty in release builds.
  */
 export function readGoogleClientConfig(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  rawWebClientId: string | undefined = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
 ): GoogleClientConfig {
-  const webClientId = readTrimmedEnv(env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+  const webClientId = readTrimmedEnv(rawWebClientId);
   return {
     webClientId,
     isConfigured: Boolean(webClientId),

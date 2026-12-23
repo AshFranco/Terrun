@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-23 — Ashley — CTZ-56 el APK `qa` no mostraba el botón de Google
+- Hecho: el build 3 ocultaba «Continuar con Google» porque `readGoogleClientConfig` leía el Client ID a través de un alias de `process.env`, y Expo solo incluye en el APK la expresión literal `process.env.EXPO_PUBLIC_*`. Corregido en `mobile/src/auth/googleSignIn.ts` con su prueba. Rama de #243 al día con `development` (conflicto solo en la bitácora).
+- Evidencia: build 3 instalada en emulador, sin el botón; `expo export` de Android sin el Client ID antes del cambio y con él después; `format:check`, `lint` y `typecheck` en verde; Jest 48 suites, 348/348.
+- Siguiente paso: APK `qa` build 5 desde esta rama; Rowlis prueba el inicio de sesión con Google en un teléfono.
+
 ## 2026-12-22 — Rowlis — Entrada «Rankings» en P-15 (`CTZ-45`, `D-81`)
 - Hecho: agregado el acceso directo «Rankings» (`my-profile-rankings-button`) en `mobile/app/(tabs)/profile.tsx` (`P-15`) navegando a `/leaderboards` (`P-23`, ya mergeado con `#240`), con su clave `myProfile.rankingsAction` en `mobile/src/i18n/es.json` y cobertura en `myProfile.test.tsx`, según lo aprobado por Diana en `#240`.
 - Evidencia: `format:check`, `lint`, `typecheck` y `myProfile.test.tsx` + `i18n/index.test.ts` en verde.
