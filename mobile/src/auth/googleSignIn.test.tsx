@@ -1,6 +1,7 @@
 import type { SignInResponse, User } from '@react-native-google-signin/google-signin';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as Location from 'expo-location';
 import React from 'react';
 import { TurboModuleRegistry } from 'react-native';
 
@@ -16,7 +17,6 @@ import {
   extractGoogleIdToken,
   isNativeGoogleSignInAvailable,
   mapNativeGoogleSignInError,
-  PERMISSIONS_ONBOARDING_COMPLETED_KEY,
   readGoogleClientConfig,
   resetGoogleSignInConfigCacheForTests,
 } from '@/auth';
@@ -24,6 +24,7 @@ import { es } from '@/i18n';
 import { sessionStore, type AuthResponse } from '@/state';
 
 import LoginScreen from '../../app/(auth)/login';
+import RegisterScreen from '../../app/(auth)/register';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
@@ -55,6 +56,16 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async (key: string) => {
     mockSecureStoreMemory.delete(key);
   }),
+}));
+
+jest.mock('expo-location', () => ({
+  PermissionStatus: {
+    GRANTED: 'granted',
+    DENIED: 'denied',
+    UNDETERMINED: 'undetermined',
+  },
+  getForegroundPermissionsAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(),
 }));
 
 jest.mock('@react-native-google-signin/google-signin', () => ({
@@ -116,18 +127,22 @@ function makeSuccessResponse(idToken: string | null): SignInResponse {
   return { type: 'success', data: user };
 }
 
-function renderLoginScreen() {
+function renderScreen(element: React.ReactElement) {
   const qc = createAppQueryClient();
   qc.setDefaultOptions({
     queries: { retry: false, gcTime: 0 },
     mutations: { retry: false, gcTime: 0 },
   });
   qc.setQueryData(legalDocumentsQueryKey, LEGAL_DOCS);
-  return render(
-    <QueryClientProvider client={qc}>
-      <LoginScreen />
-    </QueryClientProvider>,
-  );
+  return render(<QueryClientProvider client={qc}>{element}</QueryClientProvider>);
+}
+
+function renderLoginScreen() {
+  return renderScreen(<LoginScreen />);
+}
+
+function renderRegisterScreen() {
+  return renderScreen(<RegisterScreen />);
 }
 
 describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
@@ -152,6 +167,13 @@ describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
       .mockImplementation((name: string) =>
         name === 'RNGoogleSignin' ? {} : originalTurboGet(name),
       );
+    jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({
+      status: Location.PermissionStatus.UNDETERMINED,
+      canAskAgain: true,
+      granted: false,
+      expires: 'never',
+    });
+    jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
 
     await act(async () => {
       await sessionStore.getState().clearSession('none');
@@ -226,14 +248,14 @@ describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
     expect(screen.queryByTestId('login-google-button')).toBeNull();
   });
 
-  it('signs in a returning Google user directly to the map when P-06 was already completed', async () => {
+  it('signs in a returning Google user directly to the map when P-06 was completed or OS location is already granted', async () => {
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
-    mockSecureStoreMemory.set(PERMISSIONS_ONBOARDING_COMPLETED_KEY, '1');
+    mockSecureStoreMemory.set('terrun.permissions_onboarding_v1', '1');
 
     mockSignIn.mockResolvedValue(makeSuccessResponse('google-native-jwt-1'));
     const postSpy = jest.spyOn(apiModule.apiClient, 'post').mockResolvedValue(GOOGLE_SESSION);
 
-    renderLoginScreen();
+    const firstView = renderLoginScreen();
     fireEvent.press(screen.getByTestId('login-google-button'));
 
     await waitFor(() => {
@@ -242,12 +264,60 @@ describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
     expect(mockConfigure).toHaveBeenCalledWith({
       webClientId: 'web-id.apps.googleusercontent.com',
     });
+    // Clears cached native Google account before signIn so Android always shows the account picker
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut.mock.invocationCallOrder[0]!).toBeLessThan(
+      mockSignIn.mock.invocationCallOrder[0]!,
+    );
     expect(postSpy).toHaveBeenCalledWith(
       '/api/v1/auth/google',
       expect.objectContaining({ idToken: 'google-native-jwt-1' }),
       { auth: false },
     );
     expect(sessionStore.getState().status).toBe('authenticated');
+    firstView.unmount();
+
+    // Even if SecureStore flag is missing, an already-granted OS location permission skips P-06
+    mockSecureStoreMemory.clear();
+    mockReplace.mockClear();
+    jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({
+      status: Location.PermissionStatus.GRANTED,
+      canAskAgain: true,
+      granted: true,
+      expires: 'never',
+    });
+    jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
+
+    renderLoginScreen();
+    fireEvent.press(screen.getByTestId('login-google-button'));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/(tabs)/map');
+    });
+    expect(mockSecureStoreMemory.get('terrun.permissions_onboarding_v1')).toBe('1');
+  });
+
+  it('offers Google Sign-In on P-02 register screen and completes first-time consent flow', async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
+
+    mockSignIn.mockResolvedValue(makeSuccessResponse('google-register-jwt'));
+    const postSpy = jest
+      .spyOn(apiModule.apiClient, 'post')
+      .mockRejectedValueOnce(new ApiError({ status: 400, code: 'CONSENT_REQUIRED' }))
+      .mockResolvedValueOnce(GOOGLE_SESSION);
+
+    renderRegisterScreen();
+    fireEvent.press(screen.getByTestId('login-google-button'));
+
+    expect(await screen.findByTestId('google-consent-card')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('google-consent-terms-checkbox'));
+    fireEvent.press(screen.getByTestId('google-consent-privacy-checkbox'));
+    fireEvent.press(screen.getByTestId('google-consent-submit-button'));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/permissions');
+    });
+    expect(postSpy).toHaveBeenCalledTimes(2);
   });
 
   it('shows Law 172-13 unchecked consents on 400 CONSENT_REQUIRED and routes first-time Google users to P-06', async () => {
@@ -313,9 +383,10 @@ describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
 
     fireEvent.press(screen.getByTestId('login-google-button'));
     expect(await screen.findByTestId('google-consent-card')).toBeTruthy();
+    const signOutsBeforeCancel = mockSignOut.mock.calls.length;
     fireEvent.press(screen.getByTestId('google-consent-cancel-button'));
     await waitFor(() => {
-      expect(mockSignOut).toHaveBeenCalledTimes(1);
+      expect(mockSignOut).toHaveBeenCalledTimes(signOutsBeforeCancel + 1);
     });
 
     // Unverified existing account (403 EMAIL_NOT_VERIFIED)

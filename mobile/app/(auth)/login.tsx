@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,12 +8,12 @@ import {
   AuthBanner,
   EMAIL_MAX_LENGTH,
   GoogleSignInSection,
-  hasCompletedPermissionsOnboarding,
   isNativeGoogleSignInAvailable,
   mapAuthApiError,
   PASSWORD_MAX_LENGTH,
   PasswordField,
   readGoogleClientConfig,
+  resolvePostGoogleSignInRoute,
   sanitizeEmailParam,
   validateLoginForm,
   type LoginFieldErrors,
@@ -64,13 +64,7 @@ export default function LoginScreen(): React.JSX.Element {
   };
 
   const handleGoogleSignedIn = async (session: AuthResponse) => {
-    if (!session.user.isEmailVerified) {
-      router.replace('/(auth)/verify-email');
-      return;
-    }
-
-    const seenPermissions = await hasCompletedPermissionsOnboarding();
-    router.replace((seenPermissions ? '/(tabs)/map' : '/onboarding/permissions') as Href);
+    router.replace(await resolvePostGoogleSignInRoute(session));
   };
 
   const handleGoForgotPassword = () => {

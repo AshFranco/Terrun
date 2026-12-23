@@ -1,14 +1,14 @@
 import type { SignInResponse } from '@react-native-google-signin/google-signin';
-import * as SecureStore from 'expo-secure-store';
+import type { Href } from 'expo-router';
 import { Platform, TurboModuleRegistry } from 'react-native';
 
 import { t } from '@/i18n';
-
-/**
- * Shared SecureStore flag written by P-06 (`CTZ-46`, `#206`) once the runner completes or skips
- * the location permissions onboarding screen.
- */
-export const PERMISSIONS_ONBOARDING_COMPLETED_KEY = 'terrun.permissions_onboarding_v1';
+import {
+  hasCompletedPermissionsOnboarding,
+  markPermissionsOnboardingCompleted,
+  readLocationPermissionsSnapshot,
+} from '@/onboarding';
+import type { AuthResponse } from '@/state';
 
 export type GoogleClientConfig = Readonly<{
   webClientId?: string;
@@ -49,7 +49,7 @@ export function readGoogleClientConfig(
 
 /**
  * Checks whether the native `RNGoogleSignin` TurboModule is linked in the active binary.
- * Returns `false` in Expo Go and web so P-03 hides the button cleanly instead of throwing
+ * Returns `false` in Expo Go and web so auth screens hide the button cleanly instead of throwing
  * `TurboModuleRegistry.getEnforcing('RNGoogleSignin')` at import time.
  */
 export function isNativeGoogleSignInAvailable(platformOs: string = Platform.OS): boolean {
@@ -107,7 +107,8 @@ function loadGoogleSignInModule(): GoogleSignInModule {
 
 /**
  * Triggers native Google Sign-In on Android (or iOS when enabled) without browser redirects
- * (`CTZ-56`, `D-85`). Returns an OIDC `idToken` whose `aud` equals `webClientId`.
+ * (`CTZ-56`, `D-85`). Clears any cached native Google account before prompting so Android always
+ * displays the account picker instead of silently re-selecting the previous account.
  */
 export async function performNativeGoogleSignIn(webClientId: string): Promise<GooglePromptResult> {
   if (!isNativeGoogleSignInAvailable()) {
@@ -125,6 +126,12 @@ export async function performNativeGoogleSignIn(webClientId: string): Promise<Go
       await mod.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     }
 
+    try {
+      await mod.GoogleSignin.signOut();
+    } catch {
+      // Ignore when no previous native session exists
+    }
+
     const response = await mod.GoogleSignin.signIn();
     return extractGoogleIdToken(response);
   } catch (error) {
@@ -133,8 +140,8 @@ export async function performNativeGoogleSignIn(webClientId: string): Promise<Go
 }
 
 /**
- * Best-effort sign-out of the native Google SDK session (e.g. when the runner cancels the Law
- * 172-13 consent step) so the next attempt lets them pick another account cleanly.
+ * Best-effort sign-out of the native Google SDK session (on Terrun logout or consent cancellation)
+ * so the next sign-in always lets the runner choose an account cleanly.
  */
 export async function signOutNativeGoogleSession(): Promise<void> {
   if (!isNativeGoogleSignInAvailable()) {
@@ -150,14 +157,25 @@ export async function signOutNativeGoogleSession(): Promise<void> {
 }
 
 /**
- * Returns `true` when the runner has already seen P-06 (`/onboarding/permissions`) on this device.
+ * Chooses the destination after Google Sign-In: skips P-06 (`/onboarding/permissions`) when the
+ * runner already completed it or already granted OS foreground location permission + GPS.
  */
-export async function hasCompletedPermissionsOnboarding(): Promise<boolean> {
-  try {
-    return (await SecureStore.getItemAsync(PERMISSIONS_ONBOARDING_COMPLETED_KEY)) === '1';
-  } catch {
-    return false;
+export async function resolvePostGoogleSignInRoute(session: AuthResponse): Promise<Href> {
+  if (!session.user.isEmailVerified) {
+    return '/(auth)/verify-email';
   }
+
+  if (await hasCompletedPermissionsOnboarding()) {
+    return '/(tabs)/map';
+  }
+
+  const locationSnapshot = await readLocationPermissionsSnapshot();
+  if (locationSnapshot.level === 'granted') {
+    await markPermissionsOnboardingCompleted();
+    return '/(tabs)/map';
+  }
+
+  return '/onboarding/permissions' as Href;
 }
 
 /** Test-only helper to reset the cached `GoogleSignin.configure` state between specs. */

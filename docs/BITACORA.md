@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-23 — Rowlis — CTZ-56 ajustes tras prueba en teléfono (build 5)
+- Hecho: correcciones sobre `#243` tras probar Google Sign-In en el APK `qa` build 5: (1) `performNativeGoogleSignIn` limpia la sesión previa del SDK (`GoogleSignin.signOut()`) antes de `signIn()` y el botón de cierre de sesión en `P-15` también llama a `signOutNativeGoogleSession()`, para que Android siempre muestre el selector de cuentas de Google al volver a iniciar sesión; (2) `resolvePostGoogleSignInRoute` reutiliza `@/onboarding` (se elimina la copia duplicada de `hasCompletedPermissionsOnboarding` en `src/auth`) y omite `P-06` si el permiso de ubicación ya está concedido (`granted`) en el sistema; (3) agregado `<GoogleSignInSection>` también en `P-02` (`mobile/app/(auth)/register.tsx`) con los mismos textos ya aprobados por Diana.
+- Evidencia: `format:check`, `lint`, `typecheck`, `googleSignIn.test.tsx`, `authScreens.test.tsx`, `myProfile.test.tsx` y `permissionsScreen.test.tsx` en verde.
+- Siguiente paso: compilar APK `qa` actualizado y confirmar cuenta nueva (consentimiento), reingreso y cancelación del selector.
+
 ## 2026-12-23 — Ashley — CTZ-56 el APK `qa` no mostraba el botón de Google
 - Hecho: el build 3 ocultaba «Continuar con Google» porque `readGoogleClientConfig` leía el Client ID a través de un alias de `process.env`, y Expo solo incluye en el APK la expresión literal `process.env.EXPO_PUBLIC_*`. Corregido en `mobile/src/auth/googleSignIn.ts` con su prueba. Rama de #243 al día con `development` (conflicto solo en la bitácora).
 - Evidencia: build 3 instalada en emulador, sin el botón; `expo export` de Android sin el Client ID antes del cambio y con él después; `format:check`, `lint` y `typecheck` en verde; Jest 48 suites, 348/348.
