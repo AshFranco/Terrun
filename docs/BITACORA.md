@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-24 — Jorge — CTZ-33 al día con la revisión de Ashley de D-86
+- Hecho: traídos con `git pull --ff-only` los commits de Ashley en #247 (`5406175`, fusión de `development`, y `b9502d4`, dueño de la carrera y correcciones del tracker). Corrido `npm ci` en `mobile/` por la dependencia nueva de Google Sign-In; `package.json` y `package-lock.json` no cambiaron. Actualizadas la descripción de #247 («Qué falta», `userId`, las firmas nuevas de `create` y `findUnfinished` y el límite del reloj adelantado) y la línea de CTZ-33 en `ESTADO.md`. Sin cambios de código.
+- Evidencia: tsc y lint en verde; Jest 56 suites / 476 pruebas en `b9502d4`. [Comentario de Ashley en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8015921318).
+- Decisiones: ninguna nueva.
+- Siguiente paso: registrar la tarea en `mobile/index.ts` (PR propio) y P-08 con el usuario con sesión iniciada.
+
 ## 2026-12-23 — Ashley — CTZ-33 revisión de D-86 y correcciones del tracker en #247
 - Hecho: revisado el store de grabación contra lo que valida `POST /activities` y corregido en la rama de #247, al día con `development`:
   - **Carreras que el servidor habría rechazado enteras (400):** si la app moría en una auto-pausa, la hora de fin quedaba antes de los últimos puntos; y se guardaban ubicaciones en caché anteriores al inicio o a la reanudación. Ahora el fin nunca es anterior al último punto y esos puntos se descartan (`isOutdatedFix`). La velocidad o precisión negativa se guarda como `null`.
