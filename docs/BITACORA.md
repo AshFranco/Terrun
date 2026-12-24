@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-24 — Jorge — CTZ-45 D-81: v2 aplazada
+- Hecho: en `docs/DECISIONES.md`, solo la parte de la v2 de D-81: la condición (1) queda cumplida con el [comentario de Ashley en #246](https://github.com/AshFranco/Terrun/pull/246#issuecomment-7959320555) del 22/12/2026; las condiciones (2) y (3) ya no se aplican porque la v2 se aplaza hasta después del congelamiento del 6/1/2027 (confirmado por Diana en el grupo del equipo el 24/12/2026), y el ajuste de altura de «Tu puesto» queda en pausa con ella. La v2 visual sigue pendiente de aprobación de Diana; #246 sigue en borrador.
+- Evidencia: este commit.
+- Decisiones: ninguna nueva (D-81 actualizada).
+- Siguiente paso: retomar #246 después de la entrega.
+
 ## 2026-12-22 — Jorge — CTZ-45 D-81: condición (2) de la v2 al día
 - Hecho: en la fila D-81 de `DECISIONES.md`, la condición (2) de la división v1/v2 ahora dice que la v2 se fusiona antes de que Rangelis empiece Rankings el lunes 28/12, con el enlace al [comentario de Diana en #246](https://github.com/AshFranco/Terrun/pull/246#issuecomment-7925916455). El resto de la fila no cambia; la v2 visual sigue pendiente de aprobación de Diana.
 - Evidencia: este commit en #246 (borrador); tsc, lint y Jest en verde antes del push.
