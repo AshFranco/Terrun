@@ -168,3 +168,31 @@ export const opacity = { fillTerritory: 0.24, strokeTerritory: 0.9, disabled: 0.
 
 /** Tabler Icons: 24 grid, stroke 2. Icon-only buttons always carry an accessibilityLabel. */
 export const icon = { size: 24, stroke: 2 } as const;
+
+/**
+ * P-23 rankings v2 (proposal, D-81), measured on `P-23v2-rankings-*.svg`. The «Tu puesto» rank
+ * uses `typography.scale.heroNumber` and the card `radius.card`, shared with P-13.
+ */
+export const leaderboard = {
+  /** Selected segment (scope and period) and the «Tu puesto» card when the runner has no place. */
+  selectionBorderWidth: 1.2,
+  /** «Tu puesto» card when the runner has a place: the only cyan on the screen. */
+  meCardBorderWidth: 1.8,
+  /** Each segment of the compact Global | Barrio control next to the title. */
+  scopeSegmentWidth: 80,
+  /** Underline under the selected metric tab. */
+  tabIndicatorHeight: 3,
+  /** Pointy-top podium hexagons, radius by rank: the 1st is filled and the largest; ties share it. */
+  podiumHexRadius: { first: 27, second: 23, third: 20 },
+  /** Gap between the runner's own podium hexagon and the ring around it. */
+  podiumRingOffset: 6,
+  /** Podium rank numbers, Saira 800: 22 inside the 1st hexagon, 18 inside the others. */
+  podiumNumberFirst: textStyle('extrabold', 22, 26),
+  podiumNumber: textStyle('extrabold', 18, 22),
+  /**
+   * Faint hexagon texture on the right of the «Tu puesto» card: a flat-top lattice of
+   * `cellRadius`, each hexagon drawn at `hexScale`, fading to nothing over `columns` columns
+   * from `opacity` at the right edge.
+   */
+  texture: { cellRadius: 15, hexScale: 0.9, columns: 8, opacity: 0.3 },
+} as const;

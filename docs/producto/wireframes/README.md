@@ -5,4 +5,4 @@ Cada pantalla tiene tres archivos, escritos justo antes de construirla: la espec
 | Pantalla | Archivo | Historia | Estado |
 |---|---|---|---|
 | P-13 Detalle de zona | [`P-13-detalle-de-zona.md`](P-13-detalle-de-zona.md) | CTZ-44 | Borrador para revisión |
-| P-23 Rankings | [`P-23-alta-fidelidad.md`](P-23-alta-fidelidad.md); oscuro: [PNG](P-23-rankings-oscuro.png), [SVG](P-23-rankings-oscuro.svg); claro: [PNG](P-23-rankings-claro.png), [SVG](P-23-rankings-claro.svg) | CTZ-45 | Diana lo aprueba con 5 cambios (20/12, aplicados); falta su comentario escrito (D-81) |
+| P-23 Rankings | [`P-23-alta-fidelidad.md`](P-23-alta-fidelidad.md) (v2); oscuro: [PNG](P-23v2-rankings-oscuro.png), [SVG](P-23v2-rankings-oscuro.svg); claro: [PNG](P-23v2-rankings-claro.png), [SVG](P-23v2-rankings-claro.svg). v1: [oscuro](P-23-rankings-oscuro.png), [claro](P-23-rankings-claro.png) | CTZ-45 | v1 aprobada por Diana con 5 cambios (20/12, aplicados); v2 propuesta por Jorge, pendiente de aprobación de Diana (D-81) |

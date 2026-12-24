@@ -1,4 +1,4 @@
-import type { LeaderboardMetric, LeaderboardPeriod } from '@/api';
+import type { LeaderboardMetric, LeaderboardPeriod, PublicSettings } from '@/api';
 import { t, type TranslationKey } from '@/i18n';
 import { formatDistanceKm, formatWholeNumber } from '@/utils';
 
@@ -14,6 +14,13 @@ const METRIC_KEYS: Record<LeaderboardMetric, TranslationKey> = {
   zones_conquered: 'ranking.metric.zonesConquered',
   distance_m: 'ranking.metric.distance',
   xp: 'ranking.metric.xp',
+};
+
+const METRIC_TAB_KEYS: Record<LeaderboardMetric, TranslationKey> = {
+  zones_owned: 'ranking.tab.zonesOwned',
+  zones_conquered: 'ranking.tab.zonesConquered',
+  distance_m: 'ranking.tab.distance',
+  xp: 'ranking.tab.xp',
 };
 
 const PERIOD_KEYS: Record<LeaderboardPeriod, TranslationKey> = {
@@ -46,6 +53,36 @@ export function formatScopeLabel(scope: RankingScope): string {
 
 export function formatMetricLabel(metric: LeaderboardMetric): string {
   return t(METRIC_KEYS[metric]);
+}
+
+/** The short tab label (Dominadas); the «Tu puesto» card and screen readers use the full name. */
+export function formatMetricTabLabel(metric: LeaderboardMetric): string {
+  return t(METRIC_TAB_KEYS[metric]);
+}
+
+/**
+ * The help line under the rank in «Tu puesto». The zone texts quote game parameters (ownership
+ * window, conquest threshold), which come from `GET /settings/public` and are never hardcoded:
+ * until they arrive there is no line (`null`).
+ */
+export function formatMetricHelp(
+  metric: LeaderboardMetric,
+  territory: PublicSettings['territory'] | null,
+): string | null {
+  switch (metric) {
+    case 'zones_owned':
+      return territory
+        ? t('ranking.help.zonesOwned', { days: territory.ownershipWindowDays })
+        : null;
+    case 'zones_conquered':
+      return territory
+        ? t('ranking.help.zonesConquered', { threshold: territory.conquestThreshold })
+        : null;
+    case 'distance_m':
+      return t('ranking.help.distance');
+    case 'xp':
+      return t('ranking.help.xp');
+  }
 }
 
 export function formatPeriodLabel(period: LeaderboardPeriod): string {

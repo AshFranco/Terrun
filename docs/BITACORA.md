@@ -14,6 +14,28 @@ Formato:
 
 ---
 
+## 2026-12-24 — Jorge — CTZ-45 D-81: v2 aplazada
+- Hecho: en `docs/DECISIONES.md`, solo la parte de la v2 de D-81: la condición (1) queda cumplida con el [comentario de Ashley en #246](https://github.com/AshFranco/Terrun/pull/246#issuecomment-7959320555) del 22/12/2026; las condiciones (2) y (3) ya no se aplican porque la v2 se aplaza hasta después del congelamiento del 6/1/2027 (confirmado por Diana en el grupo del equipo el 24/12/2026), y el ajuste de altura de «Tu puesto» queda en pausa con ella. La v2 visual sigue pendiente de aprobación de Diana; #246 sigue en borrador.
+- Evidencia: este commit.
+- Decisiones: ninguna nueva (D-81 actualizada).
+- Siguiente paso: retomar #246 después de la entrega.
+
+## 2026-12-22 — Jorge — CTZ-45 D-81: condición (2) de la v2 al día
+- Hecho: en la fila D-81 de `DECISIONES.md`, la condición (2) de la división v1/v2 ahora dice que la v2 se fusiona antes de que Rangelis empiece Rankings el lunes 28/12, con el enlace al [comentario de Diana en #246](https://github.com/AshFranco/Terrun/pull/246#issuecomment-7925916455). El resto de la fila no cambia; la v2 visual sigue pendiente de aprobación de Diana.
+- Evidencia: este commit en #246 (borrador); tsc, lint y Jest en verde antes del push.
+- Decisiones: ninguna nueva; D-81 recoge el ajuste de Diana.
+- Siguiente paso: las condiciones (1) y (3) de D-81 y la aprobación visual de la v2 por Diana.
+
+## 2026-12-21 — Jorge — CTZ-45 P-23 v2 (#246) al día con `development`
+- Hecho: fusionado `development` (con #181 y #240 dentro) en #246.
+  - Conflictos de `mobile/src` resueltos uno por uno, con el visto bueno de Jorge: `api/index.ts` (bloque de zonas de #181), `leaderboards/index.ts` (`PodiumSize` y `RankingScope`), `leaderboardText.ts` (sin `LeaderboardScope`, con `PublicSettings`) y `LeaderboardSelectors.tsx` (`MetricTabsProps` con `scope: RankingScope`).
+  - Con la fusión llegaron el tipo `RankingScope` y las expectativas de distancia con un decimal de la v1, así que no hizo falta cambiar más código para eso.
+  - D-81: la fila de `development` (v1 aprobada por Diana el 21/12) con la nota de la v2 al final; la v2 visual sigue pendiente de aprobación de Diana, que no la ha escrito en #240 ni en #246.
+  - Textos de ayuda de zonas dominadas, zonas conquistadas y XP copiados del comentario de Diana en #240; el de distancia ya coincidía.
+- Evidencia: commits c1832f3 y 46c72a9. tsc y lint sin errores; Jest, 48 suites y 345 pruebas.
+- Decisiones: ninguna nueva.
+- Siguiente paso: que Diana apruebe la v2 visual y que Ashley revise la consulta a `/settings/public` (weekly del 23/12). La v2 debe estar fusionada antes de que Rangelis empiece Rankings el 28/12. Queda pendiente la altura variable de «Tu puesto».
+
 ## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
 - Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
 - Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.
@@ -155,6 +177,12 @@ Formato:
 - Hecho: aprobados y mergeados CTZ-69 clubes (#203 y #204; la entrada de clubes del LLD pasó a v1.45 porque development ya usaba la v1.44) y la capa de barrios de la app (#235, CTZ-95 1/2). Revisión de #234 (#211): la descarga directa del JWKS con espera de 5 minutos está bien; se pidió que las llaves descargadas directamente no se acepten para siempre. #237 alineado con `development`. `/neighborhoods` sin `bbox` y `/leaderboards?scope=neighborhood` probados en QA con una cuenta descartable. Rowlis agregado al buzón `soporte@` (miembro externo).
 - Evidencia: suite del backend 595/595 con #204 sobre `development`; los 4 checks en verde en #204, #235 y #237. La primera fusión de #203 la bloqueó la protección de `development` (rama atrasada) y su rama se borró antes de confirmar la fusión: se restauró desde el commit, se reabrió y quedó mergeada con #204.
 - Siguiente paso: alcance `club` en `/leaderboards`; revisar #236 (P-34) y #237; weekly del 23.
+
+## 2026-12-20 — Jorge — CTZ-45 P-23 v2 (rediseño visual)
+- Hecho: P-23 rehecha con la composición v2, con la misma API, los mismos estados, la paleta y Saira. Arriba van el título y Global | Barrio compacto, luego las pestañas de métrica con subrayado (solo 2 en Barrio) y el periodo. La tarjeta «Tu puesto» sustituye la barra fija: lleva «#14» en `heroNumber`, el valor, el rango, la ayuda y la textura de hexágonos, y el borde es cian solo si `me` existe. Sigue el podio de hexágonos (2-1-3; los empates comparten tamaño; anillo si el corredor está en él) y la lista desde el 4.º puesto, con la fila propia sobre `elevated`. Los estados vacío, error y cargando incluyen el podio. Los textos de ayuda toman el umbral y la ventana de `GET /settings/public` (nueva consulta `usePublicSettingsQuery` en `src/api`). Tokens nuevos: `radius.card`, `typography.scale.heroNumber` (los dos iguales a CTZ-44) y el grupo `leaderboard.*`. Wireframes v2 en `docs/producto/wireframes/`, con la v1 conservada con el sufijo `-v1`. Antes de empezar se fusionó `development` (sin rebase); #235 sigue abierta, así que `neighborhoods.ts` no se tocó.
+- Evidencia: commits 0ca7818 (merge), 5f9a940 (tokens), 337abe8 (settings), 1accc15 (textos), 2f13da4 (pantalla), e46013e (diseño), f1c6dcc (D-81) y eeff82a (ESTADO) en `feat/CTZ-45-leaderboards`, sin push. `tsc` sin errores, `eslint --max-warnings 0` en verde y Jest 36 suites, 231/231.
+- Decisiones: D-81 anota la v2 como propuesta de Jorge, pendiente de aprobación de Diana.
+- Siguiente paso: Diana aprueba la v2 y los 4 textos de ayuda; push y salida de borrador de #240 cuando Jorge lo pida; resolver el conflicto con #235 en `api/index.ts` cuando se fusione.
 
 ## 2026-12-20 — Jorge — CTZ-44 P-13 v2 (composición del progreso)
 - Hecho: sobre la fase 1 ya subida en #181, la pantalla `zone/[h3]` pasa a la composición v2. El título en `titleLg` lleva su icono y la píldora «Conquistada» a la derecha. La tarjeta de progreso tiene las 7 celdas a radio 17 y, al lado, «De ti», el número en Saira 800 a 40 pt y «de 7 celdas». Debajo quedan el mensaje, los conquistadores y el top. Las tarjetas van en `background.primary` con borde sobre la pantalla en `surface`. Mismos textos (ninguna clave de `es.json` cambia): el número sale de `zone.progress` partida en `{{visited}}` (`zoneProgressParts`). Tokens nuevos: `typography.scale.heroNumber` y `progressHero.cellRadius`. Dibujos v2 en `docs/producto/wireframes/` y los de la v1 renombrados con `-v1`.

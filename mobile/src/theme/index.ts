@@ -4,6 +4,7 @@ export {
   darkColors,
   icon,
   layout,
+  leaderboard,
   lightColors,
   motion,
   opacity,
