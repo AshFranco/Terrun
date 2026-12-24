@@ -71,7 +71,15 @@
       "forgotPassword": "¿Olvidaste tu contraseña?",
       "passwordResetSuccess": "Tu contraseña se actualizó y cerramos las demás sesiones. Inicia sesión con tu nueva contraseña.",
       "noAccountYet": "¿Aún no tienes cuenta? Crear cuenta",
-      "backToWelcome": "Volver al inicio"
+      "backToWelcome": "Volver al inicio",
+      "googleDivider": "o",
+      "googleButton": "Continuar con Google",
+      "googleFailed": "No pudimos completar el inicio de sesión con Google. Inténtalo de nuevo.",
+      "googleMissingToken": "No pudimos completar el inicio de sesión con Google. Inténtalo de nuevo.",
+      "googleConsentTitle": "Antes de crear tu cuenta con Google",
+      "googleConsentSubtitle": "Para terminar de crear tu cuenta, acepta los términos y la política de privacidad.",
+      "googleConsentSubmit": "Aceptar y crear cuenta",
+      "googleConsentCancel": "Cancelar"
     },
     "forgotPassword": {
       "title": "Recuperar contraseña",
@@ -251,6 +259,7 @@
     "deltaDistanceLine": "Diferencia de distancia: {{delta}}",
     "deltaActivitiesLine": "Diferencia de actividades: {{delta}}",
     "actionsTitle": "Accesos directos",
+    "rankingsAction": "Rankings",
     "achievementsAction": "Logros y racha",
     "challengesAction": "Retos deportivos",
     "historyAction": "Historial de actividades",

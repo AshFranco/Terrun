@@ -20,7 +20,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://terrun-api-qa.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://terrun-api-qa.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "131121348321-r970j4c1sosjcvji4v7lv7mkb2d2e909.apps.googleusercontent.com"
       }
     },
     "prod": {
