@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-24 — Jorge — CTZ-33 registro de la tarea de GPS
+- Hecho: en #247, `mobile/src/recording/recordingTaskEntry.ts` registra la tarea de GPS del tracker con el store SQLite real (se abre en el primer despertar) y un `onOutcome` vacío documentado; dónde se registran los resultados queda en «Pendiente» de #247. `mobile/index.ts` gana una sola línea, el import de ese módulo después del de `probeTask` y antes de `expo-router/entry`; la descripción de #247 lleva el aviso. Sin cambios en `app.json` ni `package.json`.
+- Evidencia: commit `66c7580`; `recordingTaskEntry.test.ts` comprueba que la entrada define la tarea sin montar pantallas y sin abrir la base. tsc y lint en verde; Jest 57 suites / 479 pruebas.
+- Decisiones: ninguna.
+- Siguiente paso: build `preview` de EAS con una pantalla temporal sin commitear y prueba en un teléfono Android real.
+
 ## 2026-12-24 — Jorge — CTZ-33 al día con la revisión de Ashley de D-86
 - Hecho: traídos con `git pull --ff-only` los commits de Ashley en #247 (`5406175`, fusión de `development`, y `b9502d4`, dueño de la carrera y correcciones del tracker). Corrido `npm ci` en `mobile/` por la dependencia nueva de Google Sign-In; `package.json` y `package-lock.json` no cambiaron. Actualizadas la descripción de #247 («Qué falta», `userId`, las firmas nuevas de `create` y `findUnfinished` y el límite del reloj adelantado) y la línea de CTZ-33 en `ESTADO.md`. Sin cambios de código.
 - Evidencia: tsc y lint en verde; Jest 56 suites / 476 pruebas en `b9502d4`. [Comentario de Ashley en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8015921318).
