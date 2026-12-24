@@ -15,6 +15,7 @@
     },
     "android": {
       "package": "com.terrun.app",
+      "allowBackup": false,
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-foreground.png",

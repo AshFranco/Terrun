@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import type { ExpoConfig } from 'expo/config';
-import { compileModsAsync, withPlugins } from 'expo/config-plugins';
+import { AndroidConfig, compileModsAsync, withPlugins } from 'expo/config-plugins';
 
 import appJson from '../../app.json';
 
@@ -90,6 +90,13 @@ describe('app.json permission minimization security checks (Law 172-13, D-53, D-
     );
     expect(removedManifestPermissions).toEqual(
       expect.arrayContaining(['android.permission.RECORD_AUDIO', 'android.permission.CAMERA']),
+    );
+  });
+
+  it('keeps app data out of Android backups: unsent runs hold the full GPS route', () => {
+    // Expo turns backups on when app.json says nothing
+    expect(AndroidConfig.AllowBackup.getAllowBackup(appJson.expo as unknown as ExpoConfig)).toBe(
+      false,
     );
   });
 });
