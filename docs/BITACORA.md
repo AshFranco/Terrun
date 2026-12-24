@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-24 — Jorge — CTZ-33 ESTADO al día con el registro de la tarea
+- Hecho: corregida la línea de CTZ-33 en `docs/ESTADO.md`, que todavía daba como pendiente registrar la tarea en `mobile/index.ts`; ya está en #247 (commit `66c7580`).
+- Evidencia: este commit; tsc y lint en verde.
+- Decisiones: ninguna.
+- Siguiente paso: build `preview` de EAS y prueba en un teléfono Android real.
+
 ## 2026-12-24 — Jorge — CTZ-33 registro de la tarea de GPS
 - Hecho: en #247, `mobile/src/recording/recordingTaskEntry.ts` registra la tarea de GPS del tracker con el store SQLite real (se abre en el primer despertar) y un `onOutcome` vacío documentado; dónde se registran los resultados queda en «Pendiente» de #247. `mobile/index.ts` gana una sola línea, el import de ese módulo después del de `probeTask` y antes de `expo-router/entry`; la descripción de #247 lleva el aviso. Sin cambios en `app.json` ni `package.json`.
 - Evidencia: commit `66c7580`; `recordingTaskEntry.test.ts` comprueba que la entrada define la tarea sin montar pantallas y sin abrir la base. tsc y lint en verde; Jest 57 suites / 479 pruebas.
