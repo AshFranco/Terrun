@@ -14,6 +14,16 @@ Formato:
 
 ---
 
+## 2026-12-23 — Ashley — CTZ-33 revisión de D-86 y correcciones del tracker en #247
+- Hecho: revisado el store de grabación contra lo que valida `POST /activities` y corregido en la rama de #247, al día con `development`:
+  - **Carreras que el servidor habría rechazado enteras (400):** si la app moría en una auto-pausa, la hora de fin quedaba antes de los últimos puntos; y se guardaban ubicaciones en caché anteriores al inicio o a la reanudación. Ahora el fin nunca es anterior al último punto y esos puntos se descartan (`isOutdatedFix`). La velocidad o precisión negativa se guarda como `null`.
+  - **Dueño de la carrera:** `user_id` en la v1 de la base; `create` lo recibe y `findUnfinished(userId)` filtra por cuenta (`null` solo para la tarea de GPS).
+  - **Auto-pausa con la pantalla bloqueada:** una parada sin puntos del GPS se cierra como pausa automática al volver a moverse; un hueco con avance real (señal perdida) sigue en la carrera.
+  - `RecordingDatabaseError` trae el `clientId`, y `busy_timeout` va antes de activar WAL.
+- Evidencia: cada caso con su prueba; los cuatro del tracker se reprodujeron antes de corregirlos. `format:check`, `lint` y `typecheck` en verde; Jest 56 suites, 476/476. Sin probar en un teléfono.
+- Decisiones: D-86 revisada, con la excepción escrita a la regla 4 para los umbrales de respaldo.
+- Siguiente paso: Jorge registra la tarea, hace P-08 pasando el usuario con sesión iniciada y graba una carrera real; Rowlis filtra por `user_id` en la cola de subida (CTZ-34). La copia de seguridad de Android se desactiva en un PR aparte (`app.json`).
+
 ## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
 - Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
 - Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.

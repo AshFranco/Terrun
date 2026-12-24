@@ -22,6 +22,8 @@ import type {
 export type StoredRecording = {
   /** UUID generated on the phone; the same id goes to `POST /activities` (rule 6: no duplicates). */
   clientId: string;
+  /** Who recorded it. The phone may change accounts; a run is only shown and uploaded as its owner. */
+  userId: string;
   /** The latest snapshot of the state machine. */
   session: RecordingSession;
   /**
@@ -51,11 +53,13 @@ export class RecordingStoreError extends Error {
 
 export type RecordingStore = {
   /**
-   * Stores a new session at version 0 with its auto-pause settings, which no later write changes.
+   * Stores a new session at version 0 with its owner and auto-pause settings, which no later write
+   * changes.
    * Fails with `already_exists` if the clientId is taken.
    */
   create(
     clientId: string,
+    userId: string,
     session: RecordingSession,
     autoPause: AutoPauseSettings,
     now: number,
@@ -93,9 +97,10 @@ export type RecordingStore = {
 
   /**
    * The session left recording or paused, if any: what a forced close leaves behind. With more
-   * than one (it should not happen), the most recently updated.
+   * than one (it should not happen), the most recently updated. Screens pass the signed-in user;
+   * only the location task passes null, for the run in progress whoever started it.
    */
-  findUnfinished(): StoredRecording | null;
+  findUnfinished(userId: string | null): StoredRecording | null;
 
   /** Deletes a session and its points (discarded run, or uploaded in CTZ-34). No version check. */
   remove(clientId: string): void;

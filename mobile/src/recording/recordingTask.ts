@@ -35,14 +35,19 @@ export function buildRecordingLocationOptions(): Location.LocationTaskOptions {
   };
 }
 
+/** Unknown accuracy and speed arrive as null or negative; the API rejects negatives (LLD §3.3). */
+function knownOrNull(value: number | null | undefined): number | null {
+  return typeof value === 'number' && value >= 0 ? value : null;
+}
+
 export function toLocationFix(location: Location.LocationObject): LocationFix {
   return {
     recordedAt: location.timestamp,
     lat: location.coords.latitude,
     lon: location.coords.longitude,
     altitudeM: location.coords.altitude ?? null,
-    accuracyM: location.coords.accuracy ?? null,
-    speedMps: location.coords.speed ?? null,
+    accuracyM: knownOrNull(location.coords.accuracy),
+    speedMps: knownOrNull(location.coords.speed),
   };
 }
 
@@ -81,7 +86,8 @@ export function createRecordingTaskHandler(
     let run;
     try {
       store ??= dependencies.openStore();
-      run = store.findUnfinished();
+      // Whoever started it: the run in progress keeps its own `userId`.
+      run = store.findUnfinished(null);
     } catch (storeError) {
       dependencies.onOutcome({ kind: 'store_unavailable', error: storeError });
       return;

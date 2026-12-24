@@ -23,6 +23,7 @@ function recordingColumns(driver: SqlDriver): string[] {
 
 const V1_RECORDING_COLUMNS = [
   'client_id 1',
+  'user_id 1',
   'state 1',
   'session_json 1',
   'auto_pause_json 1',
@@ -47,6 +48,14 @@ describe('recording database schema', () => {
     driver.close();
   });
 
+  it('waits for a busy database before switching to WAL', () => {
+    const executed: string[] = [];
+    configureRecordingConnection({ ...driver, exec: (sql) => executed.push(sql) });
+    const sql = executed.join(' ');
+    expect(sql.indexOf('busy_timeout')).toBeGreaterThanOrEqual(0);
+    expect(sql.indexOf('busy_timeout')).toBeLessThan(sql.indexOf('journal_mode'));
+  });
+
   it('creates the v1 tables on an empty database and records the schema version', () => {
     expect(migrateRecordingDatabase(driver)).toBe(RECORDING_MIGRATIONS.length);
     expect(tableNames(driver)).toEqual(['recording', 'recording_point']);
@@ -56,7 +65,7 @@ describe('recording database schema', () => {
 
   it('does nothing when the schema is already up to date', () => {
     migrateRecordingDatabase(driver);
-    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', '{}', 0, 1, 1)");
+    driver.run("INSERT INTO recording VALUES ('a', 'u', 'recording', '{}', '{}', 0, 1, 1)");
     expect(() => prepareRecordingDatabase(driver)).not.toThrow();
     expect(userVersion(driver)).toBe(1);
     expect(recordingColumns(driver)).toEqual(V1_RECORDING_COLUMNS);
@@ -65,7 +74,7 @@ describe('recording database schema', () => {
 
   it('refuses a database written by a newer app and leaves it untouched', () => {
     migrateRecordingDatabase(driver);
-    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', '{}', 0, 1, 1)");
+    driver.run("INSERT INTO recording VALUES ('a', 'u', 'recording', '{}', '{}', 0, 1, 1)");
     driver.exec('PRAGMA user_version = 9');
 
     let caught: unknown = null;
@@ -90,14 +99,17 @@ describe('recording database schema', () => {
   it('enforces the constraints: valid state, existing recording, unique seq', () => {
     migrateRecordingDatabase(driver);
     expect(() =>
-      driver.run("INSERT INTO recording VALUES ('a', 'flying', '{}', '{}', 0, 1, 1)"),
+      driver.run("INSERT INTO recording VALUES ('a', 'u', 'flying', '{}', '{}', 0, 1, 1)"),
+    ).toThrow();
+    expect(() =>
+      driver.run("INSERT INTO recording VALUES ('a', '', 'recording', '{}', '{}', 0, 1, 1)"),
     ).toThrow();
     expect(() =>
       driver.run(
         "INSERT INTO recording_point VALUES ('nobody', 0, 0, 1, 18.4, -69.9, NULL, NULL, NULL)",
       ),
     ).toThrow();
-    driver.run("INSERT INTO recording VALUES ('a', 'recording', '{}', '{}', 0, 1, 1)");
+    driver.run("INSERT INTO recording VALUES ('a', 'u', 'recording', '{}', '{}', 0, 1, 1)");
     const point =
       "INSERT INTO recording_point VALUES ('a', 0, 0, 1, 18.4, -69.9, NULL, NULL, NULL)";
     driver.run(point);

@@ -19,6 +19,7 @@ import { inTransaction, type SqlDriver } from './sqlDriver';
 
 type RecordingRow = {
   client_id: string;
+  user_id: string;
   state: string;
   session_json: string;
   auto_pause_json: string;
@@ -40,7 +41,7 @@ type PointRow = {
 };
 
 const SELECT_RECORDING = `
-SELECT r.client_id, r.state, r.session_json, r.auto_pause_json, r.version, r.updated_at,
+SELECT r.client_id, r.user_id, r.state, r.session_json, r.auto_pause_json, r.version, r.updated_at,
        (SELECT COALESCE(MAX(p.seq) + 1, 0) FROM recording_point p WHERE p.client_id = r.client_id)
          AS next_seq
 FROM recording r`;
@@ -56,16 +57,19 @@ function toStored(row: RecordingRow): StoredRecording {
     throw new RecordingDatabaseError(
       `The session of recording ${row.client_id} cannot be read`,
       'unreadable_session',
+      row.client_id,
     );
   }
   if (session.nextSeq !== row.next_seq) {
     throw new RecordingDatabaseError(
       `Recording ${row.client_id} expects seq ${session.nextSeq} next but its points end at ${row.next_seq}`,
       'inconsistent_points',
+      row.client_id,
     );
   }
   return {
     clientId: row.client_id,
+    userId: row.user_id,
     session,
     autoPause: toAutoPause(row),
     updatedAt: row.updated_at,
@@ -92,6 +96,7 @@ function toAutoPause(row: RecordingRow): AutoPauseSettings {
     throw new RecordingDatabaseError(
       `The auto-pause settings of recording ${row.client_id} cannot be read`,
       'unreadable_session',
+      row.client_id,
     );
   }
   return {
@@ -161,14 +166,22 @@ export function createSqliteRecordingStore(driver: SqlDriver): RecordingStore {
   }
 
   return {
-    create(clientId, session, autoPause, now) {
+    create(clientId, userId, session, autoPause, now) {
       inTransaction(driver, () => {
         if (driver.get('SELECT 1 AS found FROM recording WHERE client_id = ?', [clientId])) {
           throw new RecordingStoreError(`Recording ${clientId} already exists`, 'already_exists');
         }
         driver.run(
-          'INSERT INTO recording (client_id, state, session_json, auto_pause_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)',
-          [clientId, session.state, JSON.stringify(session), JSON.stringify(autoPause), now, now],
+          'INSERT INTO recording (client_id, user_id, state, session_json, auto_pause_json, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)',
+          [
+            clientId,
+            userId,
+            session.state,
+            JSON.stringify(session),
+            JSON.stringify(autoPause),
+            now,
+            now,
+          ],
         );
       });
     },
@@ -223,9 +236,10 @@ export function createSqliteRecordingStore(driver: SqlDriver): RecordingStore {
         .map(toPoint);
     },
 
-    findUnfinished() {
+    findUnfinished(userId) {
       const row = driver.get<RecordingRow>(
-        `${SELECT_RECORDING} WHERE r.state IN ('recording', 'paused') ORDER BY r.updated_at DESC LIMIT 1`,
+        `${SELECT_RECORDING} WHERE r.state IN ('recording', 'paused') AND r.user_id = COALESCE(?, r.user_id) ORDER BY r.updated_at DESC LIMIT 1`,
+        [userId],
       );
       return row ? toStored(row) : null;
     },

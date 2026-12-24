@@ -11,6 +11,7 @@ import {
   createRecordingSession,
   finishRecording,
   pauseRecording,
+  resumeRecording,
   startRecording,
   type AutoPauseSettings,
   type LocationFix,
@@ -19,6 +20,7 @@ import {
 const T0 = Date.UTC(2026, 11, 22, 6, 0, 0);
 const s = (seconds: number): number => T0 + seconds * 1000;
 const clock = () => s(1000);
+const userId = 'a7c0e5b2-0000-4000-8000-0000000000a1';
 const id = 'b3a1c1de-6f1e-4c55-9d1c-2a9b7f0e4a11';
 const settings: AutoPauseSettings = { isEnabled: true, ...AUTO_PAUSE_FALLBACK };
 
@@ -34,7 +36,7 @@ function fix(seconds: number, northSteps: number, speedMps = 3): LocationFix {
 }
 
 function startRun(store: RecordingStore, autoPause: AutoPauseSettings = settings): void {
-  store.create(id, startRecording(createRecordingSession(), s(0)), autoPause, s(0));
+  store.create(id, userId, startRecording(createRecordingSession(), s(0)), autoPause, s(0));
 }
 
 /**
@@ -93,7 +95,7 @@ describe.each(stores)('processLocationBatch on the %s store (CTZ-33)', (_name, c
   });
 
   it('ignores the fixes of a run that never started', () => {
-    store.create(id, createRecordingSession(), settings, s(0));
+    store.create(id, userId, createRecordingSession(), settings, s(0));
     expect(processLocationBatch(store, id, [fix(2, 1)], clock)).toMatchObject({
       kind: 'not_recording',
       state: 'idle',
@@ -139,6 +141,27 @@ describe.each(stores)('processLocationBatch on the %s store (CTZ-33)', (_name, c
       discarded: 2,
     });
     expect(store.listPoints(id)).toHaveLength(2);
+  });
+
+  it('discards cached fixes from before the start or the resume, so points never go back', () => {
+    startRun(store);
+    processLocationBatch(store, id, [fix(-5, 0), fix(2, 1), fix(4, 2)], clock);
+    let run = store.get(id)!;
+    store.saveSession(id, pauseRecording(run.session, s(6)), run.version, s(6));
+    run = store.get(id)!;
+    store.saveSession(id, resumeRecording(run.session, s(60)), run.version, s(60));
+
+    const late = [fix(3, 1), fix(4, 2), fix(30, 3), fix(62, 4)];
+    expect(processLocationBatch(store, id, late, clock)).toMatchObject({
+      kind: 'processed',
+      stored: 1,
+      discarded: 3,
+    });
+    expect(store.listPoints(id).map((point) => [point.segment, point.recordedAt])).toEqual([
+      [0, s(2)],
+      [0, s(4)],
+      [1, s(62)],
+    ]);
   });
 
   it('uses the auto-pause settings the run stored, not the fallback', () => {

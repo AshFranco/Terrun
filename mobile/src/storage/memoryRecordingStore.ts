@@ -62,13 +62,14 @@ export function createMemoryRecordingStore(): RecordingStore {
   }
 
   return {
-    create(clientId, session, autoPause, now) {
+    create(clientId, userId, session, autoPause, now) {
       if (entries.has(clientId)) {
         throw new RecordingStoreError(`Recording ${clientId} already exists`, 'already_exists');
       }
       entries.set(clientId, {
         stored: {
           clientId,
+          userId,
           session: copySession(session),
           autoPause: copyAutoPause(autoPause),
           updatedAt: now,
@@ -104,12 +105,13 @@ export function createMemoryRecordingStore(): RecordingStore {
       return (entries.get(clientId)?.points ?? []).map((point) => ({ ...point }));
     },
 
-    findUnfinished() {
+    findUnfinished(userId) {
       let latest: StoredRecording | null = null;
       for (const { stored } of entries.values()) {
         const { state } = stored.session;
         if (
           (state === 'recording' || state === 'paused') &&
+          (userId === null || stored.userId === userId) &&
           (!latest || stored.updatedAt > latest.updatedAt)
         ) {
           latest = stored;

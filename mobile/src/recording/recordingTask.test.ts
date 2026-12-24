@@ -48,6 +48,7 @@ function startedStore(): RecordingStore {
   const store = createMemoryRecordingStore();
   store.create(
     id,
+    'a7c0e5b2-0000-4000-8000-0000000000a1',
     startRecording(createRecordingSession(), s(0)),
     { isEnabled: true, ...AUTO_PAUSE_FALLBACK },
     s(0),
@@ -83,6 +84,15 @@ describe('recording location task (CTZ-33)', () => {
       accuracyM: null,
       speedMps: null,
     });
+  });
+
+  it('keeps a negative speed or accuracy as unknown, because the API rejects it', () => {
+    const negative = location(2, 1);
+    negative.coords = { ...negative.coords, accuracy: -1, speed: -1 };
+    expect(toLocationFix(negative)).toMatchObject({ accuracyM: null, speedMps: null });
+    expect(toLocationFix({ ...negative, coords: { ...negative.coords, speed: 0 } }).speedMps).toBe(
+      0,
+    );
   });
 
   it('stores a batch in the unfinished run and reports it', () => {

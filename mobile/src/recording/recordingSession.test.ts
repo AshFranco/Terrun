@@ -335,3 +335,41 @@ describe('auto-pause fallback', () => {
     expect(AUTO_PAUSE_FALLBACK).toEqual({ pauseSpeedMps: 0.5, pauseDelayS: 10, resumeSpeedMps: 1 });
   });
 });
+
+describe('what the server accepts and a locked screen (CTZ-33 review)', () => {
+  const started = () => startRecording(createRecordingSession(), s(0));
+
+  it('never ends before its last point when the app dies during an automatic pause', () => {
+    const slow = [fix(9, 3, 0.1), fix(13, 3, 0.1), fix(17, 3, 0.1)];
+    const run = feed(started(), [fix(2, 1), fix(4, 2), fix(6, 3), ...slow]);
+    expect(run.session).toMatchObject({ pauseReason: 'auto', pausedAt: s(6) });
+
+    const done = finishRecording(interruptRecording(run.session), s(600));
+    expect(done.endedAt).toBe(run.points.at(-1)!.recordedAt);
+    expect(liveMetrics(done, s(600)).movingTimeS).toBe(6);
+  });
+
+  it('ignores a cached fix from before the run started', () => {
+    const session = started();
+    expect(applyLocation(session, fix(-5, 0), settings)).toEqual({ session, point: null });
+  });
+
+  it('pauses a stop that only shows as a gap, and resumes in a new segment', () => {
+    const { session, points } = feed(started(), [fix(2, 1), fix(4, 2), fix(304, 3), fix(306, 4)]);
+    expect(points.map((point) => point.segment)).toEqual([0, 0, 1, 1]);
+    // 4 s before the stop and 2 s after it, not 306.
+    expect(liveMetrics(session, s(306)).movingTimeS).toBe(6);
+  });
+
+  it('keeps a gap with real progress in the run: the signal was lost, not the runner', () => {
+    const { session, points } = feed(started(), [fix(2, 1), fix(4, 2), fix(64, 17)]);
+    expect(points.map((point) => point.segment)).toEqual([0, 0, 0]);
+    expect(liveMetrics(session, s(64)).movingTimeS).toBe(64);
+  });
+
+  it('does not close a gap when the runner turned auto-pause off', () => {
+    const off = { ...settings, isEnabled: false };
+    const { points } = feed(started(), [fix(2, 1), fix(304, 2)], off);
+    expect(points.map((point) => point.segment)).toEqual([0, 0]);
+  });
+});

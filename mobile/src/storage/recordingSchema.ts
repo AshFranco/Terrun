@@ -12,6 +12,8 @@ export class RecordingDatabaseError extends Error {
   constructor(
     message: string,
     readonly code: 'newer_schema' | 'unreadable_session' | 'inconsistent_points',
+    /** The damaged run, so the screen can name it; null when the whole database is affected. */
+    readonly clientId: string | null = null,
   ) {
     super(message);
     this.name = 'RecordingDatabaseError';
@@ -19,12 +21,13 @@ export class RecordingDatabaseError extends Error {
 }
 
 /**
- * v1: the recording (state machine snapshot as JSON, plus the auto-pause settings copied when the
- * run starts) and its points, one row each.
+ * v1: the recording (its owner, the state machine snapshot as JSON and the auto-pause settings
+ * copied when the run starts) and its points, one row each.
  */
 const V1 = `
 CREATE TABLE recording (
   client_id    TEXT    NOT NULL PRIMARY KEY,
+  user_id      TEXT    NOT NULL CHECK (user_id <> ''),
   state        TEXT    NOT NULL CHECK (state IN ('idle', 'recording', 'paused', 'finished')),
   session_json TEXT    NOT NULL,
   auto_pause_json TEXT NOT NULL,
@@ -52,11 +55,12 @@ export const RECORDING_MIGRATIONS: readonly string[] = [V1];
 /**
  * Connection settings every driver applies on open. WAL lets a reader see committed data while a
  * write is in progress; `synchronous = FULL` syncs every commit to disk, so a point survives a
- * power cut too (one sync every ~2 s while recording).
+ * power cut too (one sync every ~2 s while recording). The busy timeout goes first: switching to
+ * WAL needs a lock, and without it a second connection would fail instead of waiting.
  */
 export function configureRecordingConnection(driver: SqlDriver): void {
   driver.exec(
-    'PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000;',
+    'PRAGMA busy_timeout = 2000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;',
   );
 }
 

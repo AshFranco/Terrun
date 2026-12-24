@@ -2,6 +2,7 @@ import { RecordingStoreError, type RecordingStore } from '@/storage/recordingSto
 
 import {
   applyLocation,
+  isOutdatedFix,
   type AutoPauseSettings,
   type LocationFix,
   type RecordingSession,
@@ -14,7 +15,7 @@ import {
  * - `processed`: every fix was stored, applied without a new point (pause) or discarded.
  * - `failed`: the store threw; the fixes before the error are already stored. The caller records
  *   `error`: a `RecordingDatabaseError` means the run on disk needs attention, not a retry.
- * `stored` counts points written and `discarded` fixes the run had already seen.
+ * `stored` counts points written and `discarded` outdated fixes.
  */
 export type LocationBatchResult =
   | { kind: 'no_recording'; stored: number; discarded: number }
@@ -23,14 +24,6 @@ export type LocationBatchResult =
   | { kind: 'failed'; error: unknown; stored: number; discarded: number };
 
 type Current = { session: RecordingSession; version: number };
-
-/** The newest moment the session has already seen a fix for. */
-function lastSeenAt(session: RecordingSession): number | null {
-  const times = [session.lastPoint?.recordedAt, session.lastFixWhilePaused?.recordedAt].filter(
-    (time): time is number => typeof time === 'number',
-  );
-  return times.length > 0 ? Math.max(...times) : null;
-}
 
 function isActive(session: RecordingSession): boolean {
   return session.state === 'recording' || session.state === 'paused';
@@ -45,8 +38,8 @@ function storeErrorCode(error: unknown): RecordingStoreError['code'] | null {
  * background location task does. The auto-pause settings are the ones the run stored when it
  * started. Each write names the version it was computed from; on `stale` (another writer, such as
  * the open screen, stored something in between) it reads the run again, applies the fix to the
- * fresh session and retries once. A fix the run has already seen (same or older time than its
- * last point) is discarded, so a batch delivered twice adds nothing.
+ * fresh session and retries once. A fix the run has already seen, or from before the current span
+ * started, is discarded (`isOutdatedFix`), so a batch delivered twice adds nothing.
  *
  * It never throws: errors come back in a `failed` result for the caller to record.
  */
@@ -81,8 +74,7 @@ export function processLocationBatch(
     fix: LocationFix,
     autoPause: AutoPauseSettings,
   ): Current | 'discarded' {
-    const seenAt = lastSeenAt(from.session);
-    if (seenAt !== null && fix.recordedAt <= seenAt) {
+    if (isOutdatedFix(from.session, fix)) {
       return 'discarded';
     }
     const result = applyLocation(from.session, fix, autoPause);

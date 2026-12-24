@@ -63,6 +63,11 @@ export type RecordingSession = {
   closedMovingMs: number;
   /** Last moment the runner was moving, used by auto-pause. */
   lastMovingAt: number | null;
+  /**
+   * When the last stored point was recorded, in any segment. Points never go back in time and the
+   * run never ends before it: the server rejects the whole upload otherwise (LLD §3.3).
+   */
+  lastPointAt: number | null;
   /** Last point stored in the current segment, to add distance and derive speed. */
   lastPoint: RecordedPoint | null;
   /**
@@ -91,6 +96,7 @@ export function createRecordingSession(): RecordingSession {
     pausedAt: null,
     closedMovingMs: 0,
     lastMovingAt: null,
+    lastPointAt: null,
     lastPoint: null,
     lastFixWhilePaused: null,
     distanceM: 0,
@@ -142,8 +148,10 @@ export function finishRecording(session: RecordingSession, now: number): Recordi
   }
   const closed = session.state === 'recording' ? closeSpan(session, now, null) : session;
   // After a forced close the run ended when the app died, not when the runner chose to finish.
-  const endedAt =
+  const stoppedAt =
     closed.pauseReason === 'interrupted' && closed.pausedAt !== null ? closed.pausedAt : now;
+  // An automatic pause closes when the runner stopped, before the last points were stored.
+  const endedAt = Math.max(stoppedAt, closed.lastPointAt ?? stoppedAt);
   return { ...closed, state: 'finished', pauseReason: null, pausedAt: null, endedAt };
 }
 
@@ -166,15 +174,33 @@ export function interruptRecording(session: RecordingSession): RecordingSession 
 }
 
 /**
+ * True for a fix the run must not use: the OS may deliver a cached location from before the run
+ * (or the resume) started, or the same batch twice.
+ */
+export function isOutdatedFix(session: RecordingSession, fix: LocationFix): boolean {
+  const { spanStartedAt, lastPointAt, lastFixWhilePaused } = session;
+  return (
+    (spanStartedAt !== null && fix.recordedAt < spanStartedAt) ||
+    (lastPointAt !== null && fix.recordedAt <= lastPointAt) ||
+    (lastFixWhilePaused !== null && fix.recordedAt <= lastFixWhilePaused.recordedAt)
+  );
+}
+
+/**
  * Applies a location fix. While recording the point is stored; while auto-paused a fast enough
- * fix resumes in a new segment and becomes its first point. Then auto-pause is checked.
+ * fix resumes in a new segment and becomes its first point. Then auto-pause is checked. An
+ * outdated fix (`isOutdatedFix`) changes nothing.
  */
 export function applyLocation(
   session: RecordingSession,
   fix: LocationFix,
   settings: AutoPauseSettings,
 ): LocationResult {
-  let current = session;
+  if (isOutdatedFix(session, fix)) {
+    return { session, point: null };
+  }
+
+  let current = pauseForSilentStop(session, fix, settings);
 
   if (current.state === 'paused' && current.pauseReason === 'auto') {
     const previous = current.lastFixWhilePaused ?? current.lastPoint;
@@ -195,6 +221,7 @@ export function applyLocation(
   const recorded: RecordingSession = {
     ...current,
     nextSeq: current.nextSeq + 1,
+    lastPointAt: fix.recordedAt,
     lastPoint: point,
     distanceM: current.distanceM + legM,
     lastMovingAt: isMoving ? fix.recordedAt : current.lastMovingAt,
@@ -233,6 +260,32 @@ export function liveMetrics(session: RecordingSession, now: number): LiveMetrics
     movingTimeS,
     avgPaceSPerKm: distanceKm > 0 ? movingTimeS / distanceKm : null,
   };
+}
+
+/**
+ * With the screen locked nothing calls `tickRecording`, and the OS sends no fixes while the runner
+ * stands still (5 m filter), so a stop only shows as a gap before a moving fix. If the run barely
+ * advanced over a gap longer than the pause delay, the stop is closed as an automatic pause. A gap
+ * with real progress (lost signal) stays in the run.
+ */
+function pauseForSilentStop(
+  session: RecordingSession,
+  fix: LocationFix,
+  settings: AutoPauseSettings,
+): RecordingSession {
+  const { lastPoint, lastMovingAt } = session;
+  if (!settings.isEnabled || session.state !== 'recording' || !lastPoint || lastMovingAt === null) {
+    return session;
+  }
+  const gapS = (fix.recordedAt - lastPoint.recordedAt) / 1000;
+  if (
+    gapS < settings.pauseDelayS ||
+    fixSpeedMps(fix, lastPoint) < settings.pauseSpeedMps ||
+    haversineDistanceM(lastPoint, fix) / gapS >= settings.pauseSpeedMps
+  ) {
+    return session;
+  }
+  return closeSpan(session, lastMovingAt, 'auto');
 }
 
 function checkAutoPause(

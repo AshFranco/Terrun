@@ -23,6 +23,7 @@ describeRecordingStoreContract('SQLite', () =>
 const T0 = Date.UTC(2026, 11, 21, 6, 0, 0);
 const s = (seconds: number): number => T0 + seconds * 1000;
 const settings = { isEnabled: true, ...AUTO_PAUSE_FALLBACK };
+const userId = 'a7c0e5b2-0000-4000-8000-0000000000a1';
 const id = 'b3a1c1de-6f1e-4c55-9d1c-2a9b7f0e4a11';
 
 function fix(seconds: number, northSteps: number) {
@@ -38,7 +39,7 @@ function fix(seconds: number, northSteps: number) {
 
 /** Starts a run and stores `count` points, the way the location task will. */
 function recordPoints(store: RecordingStore, count: number): void {
-  store.create(id, startRecording(createRecordingSession(), s(0)), settings, s(0));
+  store.create(id, userId, startRecording(createRecordingSession(), s(0)), settings, s(0));
   let { session, version } = store.get(id)!;
   for (let step = 1; step <= count; step += 1) {
     const result = applyLocation(session, fix(step * 2, step), settings);
@@ -92,7 +93,7 @@ describe('SQLite recording store on a database file', () => {
     const reopened = open();
     const store = createSqliteRecordingStore(reopened);
     expect(reopened.get('PRAGMA user_version')).toEqual({ user_version: 1 });
-    expect(store.findUnfinished()).toEqual(before);
+    expect(store.findUnfinished(userId)).toEqual(before);
     expect(store.get(id)!.version).toBe(3);
     expect(store.listPoints(id).map((point) => point.seq)).toEqual([0, 1, 2]);
   });
@@ -107,6 +108,7 @@ describe('SQLite recording store on a database file', () => {
     const first = open();
     createSqliteRecordingStore(first).create(
       id,
+      userId,
       startRecording(createRecordingSession(), s(0)),
       autoPause,
       s(0),
@@ -115,7 +117,7 @@ describe('SQLite recording store on a database file', () => {
 
     const store = createSqliteRecordingStore(open());
     expect(store.get(id)!.autoPause).toEqual(autoPause);
-    expect(store.findUnfinished()!.autoPause).toEqual(autoPause);
+    expect(store.findUnfinished(userId)!.autoPause).toEqual(autoPause);
   });
 
   it('rolls the point back when the write fails before the session is updated', () => {
@@ -187,10 +189,10 @@ describe('SQLite recording store on a database file', () => {
     recordPoints(store, 3);
     driver.run('DELETE FROM recording_point WHERE client_id = ? AND seq = 2', [id]);
 
-    for (const read of [() => store.get(id), () => store.findUnfinished()]) {
+    for (const read of [() => store.get(id), () => store.findUnfinished(userId)]) {
       const error = errorOf(read);
       expect(error).toBeInstanceOf(RecordingDatabaseError);
-      expect((error as RecordingDatabaseError).code).toBe('inconsistent_points');
+      expect(error).toMatchObject({ code: 'inconsistent_points', clientId: id });
     }
     expect(store.listPoints(id)).toHaveLength(2);
     expect(driver.get('SELECT COUNT(*) AS n FROM recording')).toEqual({ n: 1 });
@@ -202,9 +204,9 @@ describe('SQLite recording store on a database file', () => {
     recordPoints(store, 1);
     driver.run("UPDATE recording SET session_json = '{not json' WHERE client_id = ?", [id]);
 
-    const error = errorOf(() => store.findUnfinished());
+    const error = errorOf(() => store.findUnfinished(userId));
     expect(error).toBeInstanceOf(RecordingDatabaseError);
-    expect((error as RecordingDatabaseError).code).toBe('unreadable_session');
+    expect(error).toMatchObject({ code: 'unreadable_session', clientId: id });
     expect(store.listPoints(id)).toHaveLength(1);
   });
 
@@ -226,10 +228,10 @@ describe('SQLite recording store on a database file', () => {
     recordPoints(store, 1);
     driver.run('UPDATE recording SET auto_pause_json = ? WHERE client_id = ?', [autoPauseJson, id]);
 
-    for (const read of [() => store.get(id), () => store.findUnfinished()]) {
+    for (const read of [() => store.get(id), () => store.findUnfinished(userId)]) {
       const error = errorOf(read);
       expect(error).toBeInstanceOf(RecordingDatabaseError);
-      expect((error as RecordingDatabaseError).code).toBe('unreadable_session');
+      expect(error).toMatchObject({ code: 'unreadable_session', clientId: id });
     }
     expect(store.listPoints(id)).toHaveLength(1);
     expect(driver.get('SELECT COUNT(*) AS n FROM recording')).toEqual({ n: 1 });
