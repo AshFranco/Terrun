@@ -14,6 +14,21 @@ Formato:
 
 ---
 
+## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
+- Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
+- Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.
+- Siguiente paso: Rowlis deja en #243 lo que probó con el build 6; QA suma el registro con Google desde P-02 a la ronda de pruebas (lo pidió Diana); Jorge opina si conviene subir el botón de Google arriba del formulario (PR aparte); Ashley configura Google en producción. #246, #247 y #263 tienen conflictos de documentos tras este merge.
+
+## 2026-12-23 — Rowlis — CTZ-56 ajustes tras prueba en teléfono (build 5)
+- Hecho: correcciones sobre `#243` tras probar Google Sign-In en el APK `qa` build 5: (1) `performNativeGoogleSignIn` limpia la sesión previa del SDK (`GoogleSignin.signOut()`) antes de `signIn()` y el botón de cierre de sesión en `P-15` también llama a `signOutNativeGoogleSession()`, para que Android siempre muestre el selector de cuentas de Google al volver a iniciar sesión; (2) `resolvePostGoogleSignInRoute` reutiliza `@/onboarding` (se elimina la copia duplicada de `hasCompletedPermissionsOnboarding` en `src/auth`) y omite `P-06` si el permiso de ubicación ya está concedido (`granted`) en el sistema; (3) agregado `<GoogleSignInSection>` también en `P-02` (`mobile/app/(auth)/register.tsx`) con los mismos textos ya aprobados por Diana.
+- Evidencia: `format:check`, `lint`, `typecheck`, `googleSignIn.test.tsx`, `authScreens.test.tsx`, `myProfile.test.tsx` y `permissionsScreen.test.tsx` en verde.
+- Siguiente paso: compilar APK `qa` actualizado y confirmar cuenta nueva (consentimiento), reingreso y cancelación del selector.
+
+## 2026-12-23 — Ashley — CTZ-56 el APK `qa` no mostraba el botón de Google
+- Hecho: el build 3 ocultaba «Continuar con Google» porque `readGoogleClientConfig` leía el Client ID a través de un alias de `process.env`, y Expo solo incluye en el APK la expresión literal `process.env.EXPO_PUBLIC_*`. Corregido en `mobile/src/auth/googleSignIn.ts` con su prueba. Rama de #243 al día con `development` (conflicto solo en la bitácora).
+- Evidencia: build 3 instalada en emulador, sin el botón; `expo export` de Android sin el Client ID antes del cambio y con él después; `format:check`, `lint` y `typecheck` en verde; Jest 48 suites, 348/348.
+- Siguiente paso: APK `qa` build 5 desde esta rama; Rowlis prueba el inicio de sesión con Google en un teléfono.
+
 ## 2026-12-22 — Jorge — CTZ-33 paso 2: lógica de la tarea de GPS sin teléfono
 - Hecho: en #247, `processLocationBatch(store, clientId, fixes)` en `mobile/src/recording/locationBatch.ts`: lee la carrera y su `autoPause`, aplica `applyLocation` a cada punto en orden de hora y guarda con `appendPoint`/`saveSession` y la versión esperada. Ante `stale` relee, reaplica y reintenta una vez, y descarta el punto si la carrera ya lo vio. Sin carrera, con la carrera sin empezar o terminada no escribe; los errores del store, incluido `RecordingDatabaseError`, se devuelven en vez de lanzarse. En `recordingTask.ts`: `buildRecordingLocationOptions()` (BestForNavigation, 2 s / 5 m, `pausesUpdatesAutomatically: false`, Fitness, notificación de texto fijo, `killServiceOnDestroy: false`), `toLocationFix`, el manejador de la tarea y `registerRecordingTask`, que no se llama todavía: la tarea no está registrada en `mobile/index.ts`. Textos propuestos en es.json, pendientes de Diana: `recording.notification.title` «Grabando carrera» y `recording.notification.body` «Tu recorrido se está guardando.».
 - Evidencia: commits `48f6186` (lote; 13 casos contra el store en memoria y contra SQLite sobre `node:sqlite`, más uno con la base dañada) y `41ae378` (opciones con `expo-location` simulado, manejador y registro con `expo-task-manager` simulado). tsc y lint en verde; Jest 55 suites / 458 pruebas.
@@ -114,11 +129,16 @@ Formato:
 - Decisiones: D-81 aprobada (21/12).
 - Siguiente paso: revisión y fusión de #240 tras #181; luego #246 con su base cambiada a `development`.
 
-
 ## 2026-12-21 — Rowlis — Prueba determinista de revocación JWKS (`#234`)
 - Hecho: eliminada la condición de carrera en `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (y ajustado el conteo de sincronización en segundo plano en la prueba de throttle): `FakeOidcConfigurationRetriever.PublishKeyForNextFetchOnly` entrega la llave rotada únicamente en la descarga directa del paso 1, de modo que el `RequestRefresh()` en segundo plano de `ConfigurationManager` nunca cachea la llave ya retirada con el reloj real.
 - Evidencia: `GoogleIdTokenVerifierTests` 15/15 en 10 corridas consecutivas, `dotnet build -c Release` y `dotnet format whitespace` en verde.
 - Siguiente paso: PR a `development`.
+
+## 2026-12-21 — Rowlis — CTZ-56 Google Sign-In nativo en P-03 (`D-85`)
+- Hecho: migrado `#243` de `expo-auth-session` a `@react-native-google-signin/google-signin ^17.0.0` (eliminados `expo-auth-session`, `expo-web-browser` y `expo-crypto`, más `expo-web-browser` en `app.json`). Configurado únicamente con `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (`webClientId`), con comprobación de `TurboModuleRegistry.get('RNGoogleSignin')` para no romper Expo Go, redirigiendo cuentas nuevas o sin onboarding completado a `/onboarding/permissions` (`P-06`) antes del mapa, y manteniendo el consentimiento de Ley 172-13 (`400 CONSENT_REQUIRED`) con `idToken` solo en memoria y los textos aprobados por Diana.
+- Evidencia: PR #243; `format:check`, `lint`, `typecheck`, `googleSignIn.test.tsx`, `authScreens.test.tsx`, `appPermissions.security.test.ts` y `expo-doctor` en verde.
+- Decisiones: `D-85` (reemplaza `D-82`).
+- Siguiente paso: revisión de Ashley y Diana; compilar APK `qa` con `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` y probar con cuenta Gmail de prueba.
 
 ## 2026-12-21 — Ashley — LLD v1.47: ruta de `/internal/jobs/run`
 - Hecho: la tabla de §3.2 decía «Fuera de `/api/v1`», pero la ruta real es `/api/v1/internal/jobs/run` (`ApiConventions.RoutePrefix`), como ya decía §6. Corregida; el endpoint sigue fuera de Swagger (`IgnoreApi`). Lo detectó Rangelis con la colección de Bruno (CTZ-28).
@@ -219,6 +239,13 @@ Formato:
 - Evidencia: commits 09f53ad, f712832, 7e7a2e5 y 11cf76b en `feat/CTZ-44-zone-detail` (sin push); `jest src/map` 45/45 y la suite completa 250/250 tras el pull; #181 sigue en borrador.
 - Decisiones: D-69 (P-13 en alta fidelidad), propuesta y pendiente de aprobación de Diana.
 - Siguiente paso: Jorge decide las claves de `es.json` (commit propio); Diana aprueba o corrige D-69 y los 5 puntos pendientes del .md; Ashley responde en #232 sobre los barrios.
+
+## 2026-12-20 — Rowlis — CTZ-56 (2/2) Google Sign-In y consentimientos en P-03
+- Hecho: cliente `loginWithGoogle` / `useGoogleLoginMutation` (`POST /api/v1/auth/google`), módulo `mobile/src/auth/googleSignIn.ts` + `GoogleSignInSection.tsx` y botón «Continuar con Google» en `P-03` (`mobile/app/(auth)/login.tsx`, visible solo cuando los Client IDs públicos están configurados por variable de entorno). Ante el primer registro (`400 CONSENT_REQUIRED`), mantiene el `idToken` únicamente en memoria y muestra las dos casillas separadas de Ley 172-13 (`LegalConsentCheckbox`) antes de completar el alta. Cero `fontWeight` (`D-67`) y mensajes de error saneados.
+- Evidencia: `googleSignIn.test.tsx` y `authScreens.test.tsx` en verde, `format:check`, `typecheck` y `lint` sin errores (`Closes #66`).
+- Decisiones: aplica D-82 (PR 1/2 #242).
+- Siguiente paso: revisión de Ashley y Diana (textos); configurar `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` en EAS y `Google__ClientIds` en Render cuando se active Google Sign-In.
+
 
 ## 2026-12-20 — Rowlis — CTZ-56 (1/2) Dependencias de Google Sign-In en la app
 - Hecho: instaladas con `npx expo install` las versiones de SDK 54 `expo-auth-session ~7.0.11`, `expo-web-browser ~15.0.11` (plugin en `mobile/app.json` sin permisos sensibles) y `expo-crypto ~15.0.9` en un PR de archivos compartidos aparte; registrada decisión propuesta `D-82` en `docs/DECISIONES.md`.

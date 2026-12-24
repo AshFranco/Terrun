@@ -11,7 +11,7 @@ import {
   useMyXpQuery,
   type SummaryPeriod,
 } from '@/api';
-import { AuthBanner } from '@/auth';
+import { AuthBanner, signOutNativeGoogleSession } from '@/auth';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import {
@@ -335,7 +335,11 @@ export default function ProfileScreen(): React.JSX.Element {
             label={t('myProfile.logoutAction')}
             variant="ghost"
             loading={logoutMutation.isPending}
-            onPress={() => void logoutMutation.mutateAsync()}
+            onPress={() => {
+              void logoutMutation.mutateAsync().finally(() => {
+                void signOutNativeGoogleSession();
+              });
+            }}
             fullWidth
             testID="my-profile-logout-button"
           />

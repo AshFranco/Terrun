@@ -1,4 +1,17 @@
 export { AuthBanner, type AuthBannerProps } from './AuthBanner';
+export {
+  extractGoogleIdToken,
+  isNativeGoogleSignInAvailable,
+  mapNativeGoogleSignInError,
+  performNativeGoogleSignIn,
+  readGoogleClientConfig,
+  resetGoogleSignInConfigCacheForTests,
+  resolvePostGoogleSignInRoute,
+  signOutNativeGoogleSession,
+  type GoogleClientConfig,
+  type GooglePromptResult,
+} from './googleSignIn';
+export { GoogleSignInSection, type GoogleSignInSectionProps } from './GoogleSignInSection';
 export { LegalConsentCheckbox, type LegalConsentCheckboxProps } from './LegalConsentCheckbox';
 export { PasswordField, type PasswordFieldProps } from './PasswordField';
 export {
