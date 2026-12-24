@@ -3,7 +3,7 @@
 > **Sprint en curso: S6 — Barrios, logros, retos y rankings, y cierre del P0** · del sábado 19 al miércoles 23 de diciembre de 2026 (compromiso en `docs/sprints/S6.md`)
 > **Weekly:** miércoles 23 de diciembre (revisión de S5 y S6 y retrospectiva) · **Siguiente sprint:** S7 — Validación integral de P1 y preparación de pilotos, del 26 al 30 de diciembre
 > **Próximo hito de control:** Hito P0 completo (producción + instalador + aceptación de la Product Owner), **vencido el viernes 11 de diciembre**: producción liberada el 14/12 (D-60); faltan el tracker y la cola de subida (CTZ-33, CTZ-34 2/2), los permisos (CTZ-46), el mapa de zonas (CTZ-21, CTZ-43, CTZ-54), el instalador (CTZ-63) y la aceptación de Diana (CTZ-58) · **Congelamiento de código:** miércoles 6 de enero de 2027
-> **Última actualización:** 23/12/2026 — Ashley
+> **Última actualización:** 24/12/2026 — Ashley
 
 Tablero: [Terrun — Backlog y Sprints](https://github.com/users/AshFranco/projects/4) · columnas Pendiente / En curso / En revisión / Hecha.
 
@@ -50,19 +50,19 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ CTZ-25, CTZ-26, CTZ-27, CTZ-37 y las decisiones D-46, D-47, D-52 y D-53.
 
 ### Jorge — Front, experiencia de usuario y núcleo técnico
-- 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *`expo-sqlite` y D-68 mergeados (PR #191, 21/12). Estados, pausa, auto-pausa, métricas en vivo, recuperación y boceto de P-08 en el PR #247 (borrador, 21/12). Faltan guardar los puntos en SQLite, la tarea de GPS en segundo plano con notificación, que la app lea la auto-pausa de `/settings/public` (el backend ya la publica desde el PR #193) y la pantalla P-08 completa. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.*
-- ⬜ **CTZ-21** Mapa base MapLibre y **CTZ-43** (S3) capa de hexágonos en P-07 (`/zones?bbox=` listo).
+- 🔄 **CTZ-33** (S2, P0) Tracker P-08 con pausa, auto-pausa, SQLite y segundo plano. *`expo-sqlite` y D-68 mergeados (PR #191, 21/12). Estados, pausa, auto-pausa, métricas en vivo, recuperación, boceto de P-08 y el almacenamiento de los puntos en SQLite (con versión y `stale`) en el PR #247 (borrador, 21/12); el store SQLite pasó la comprobación manual en Expo Go el 21/12. La app ya resuelve los umbrales de auto-pausa desde `/settings/public`, con el fallback por valor (`resolveAutoPauseSettings` y `useAutoPauseSettings`, 22/12). Cada carrera guarda una copia de esos umbrales, y la lógica de la tarea de GPS (lote de puntos con un reintento ante `stale`, opciones de ubicación y notificación de texto fijo) está escrita y probada en Jest (22/12). Faltan registrar la tarea en `mobile/index.ts` (PR propio, archivo compartido), probarla en un APK, la aprobación de Diana de los textos de la notificación y la pantalla P-08 completa. **Es la ruta crítica del P0**: bloquea CTZ-34 2/2 (Rowlis), la voz de CTZ-78, la demo de Diana y todas las pruebas de campo.*
+- ⬜ **CTZ-43** (S3) Capa de hexágonos en P-07 (`/zones?bbox=` listo), después del tracker. *Espera el mapa base de Rowlis (CTZ-21, D-84).*
 - 👀 **CTZ-44** (S3) P-13 detalle de zona. *Wireframe y `react-native-svg` mergeados (PR #174 y #175); la pantalla se mergeó el 21/12 (PR #181), esperando QA; Diana aprobó la v2 el 21/12 (decisión de diseño D-69).*
-- 🔄 **CTZ-45** (S6, P1) P-23 rankings: v1 mergeada el 21/12 (#240); v2 en el borrador #246, ya contra `development` (D-81: entra solo si se fusiona antes de que QA llegue a Rankings el lunes 28/12).
+- ⏸️ **CTZ-45 v2** (#246): en borrador hasta después de la entrega (D-84). La entrega va con la v1.
 - ⬜ Registrar **D-83** en `DECISIONES.md` y la corrección en `docs/producto/marca/FE-DE-ERRATAS.md`, en un PR nuevo (#249 ya está mergeado).
 - ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62).
 - 👀 **CTZ-45** (S6, P1) P-23 rankings (`RF-27`), v1 mergeada el 21/12 (PR #240), esperando QA el 28/12. D-81 aprobada por Diana el 21/12. *Pantalla, API de rankings y lista de barrios (`/neighborhoods` sin bbox), con los 5 cambios de la revisión de Diana. La fila «Rankings» de P-15 (la entrada a la pantalla) entró el 22/12 (PR #264, Rowlis).*
-- ⬜ **CTZ-09** MapLibre en la app (con Rowlis); `expo-location` y `TaskManager` ya entraron con CTZ-20.
 - ⬜ Pendientes del front: enchufar el mapa de la ruta en P-11 (hueco `activity-route-map-slot` de CTZ-35), la voz por kilómetro de **CTZ-78** (`RF-15`, issue #75), **CTZ-55** token push en P-06, **CTZ-64** push en la app y **CTZ-71** pantallas de clubes (espera CTZ-69).
 - 👀 **CTZ-10** Sistema de diseño (D-52): tokens y componentes (PR #160) y fuente Saira (PR #190, D-67) mergeados.
 - ✅ **CTZ-20** GPS en segundo plano en Android: cumple RNF-02 (D-61), 65 min sin errores en un Samsung Galaxy A14 5G. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 
 ### Rowlis — Front y apoyo puntual en Backend
+- ⬜ **CTZ-09** y **CTZ-21** (P0, D-84) MapLibre y mapa base en P-07. *Verificación técnica hecha (issue #16), con 1 día hábil estimado; falta la fecha nueva de Rowlis. Bloquea CTZ-43, CTZ-54 y la capa de CTZ-95.*
 - 👀 **CTZ-46** (S3, P0) P-06 permisos y onboarding: mergeada el 21/12 (PR #206), aprobada por Ashley y Diana, en el APK `qa` build 4; esperando QA. *Solo pide el permiso de primer plano después del aviso (D-53).*
 - 🔄 **CTZ-34** (S2, P0) P-09 mergeado (PR #210, 17/12). *Falta el PR 2/2: cola de subida con reintentos (`RF-16`) sobre CTZ-33. Las 2 sugerencias de la revisión de #210 entraron con el PR #237 (21/12).*
 - ✅ **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204), con la rotación de `club.invite_code` al expulsar, el rol `admin` bloqueado en solicitudes `pending`, el escape de `%`/`_` en la búsqueda y el LLD v1.45. *Verificada en QA por Rangelis el 21/12 (6/6 casos en verde).*
@@ -91,8 +91,8 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 
 | Desde | Bloqueo | Afecta a | Responsable de resolverlo |
 |---|---|---|---|
-| 20/11 | Sin tracker ni cola de subida (CTZ-33 #247, CTZ-34 2/2) | CTZ-78 voz, demo de Diana (CTZ-47), aceptación del P0 (CTZ-58), todas las pruebas de campo de Jaime | Jorge, luego Rowlis |
-| 03/12 | Sin mapa de zonas (CTZ-21, CTZ-43, #181) | CTZ-54, CTZ-95, CTZ-49 | Jorge |
+| 20/11 | Sin tracker ni cola de subida (CTZ-33 #247, CTZ-34 2/2). Fechas de Jorge (24/12): APK el viernes 25, primera carrera real el sábado 26 (margen, el 27) y P-08 completa el miércoles 30 | CTZ-78 voz, demo de Diana (CTZ-47), aceptación del P0 (CTZ-58), todas las pruebas de campo de Jaime | Jorge, luego Rowlis |
+| 03/12 | Sin mapa de zonas (CTZ-21, CTZ-43) | CTZ-54, CTZ-95, CTZ-49 | Rowlis (mapa base), luego Jorge |
 | 30/11 | Sin instalador EAS (perfiles `qa` y `prod` de CTZ-63) | CTZ-58, CTZ-59, CTZ-60, CTZ-68 | Ashley |
 | 20/11 | Sin verificación de QA de lo mergeado | Que cualquier historia pase a ✅ | Rangelis |
 
