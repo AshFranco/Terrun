@@ -42,6 +42,8 @@ Este archivo define **cómo trabaja el equipo** y es la primera lectura obligato
 
 Cambio de asignaciones (D-16, 13/11): Rowlis toma CTZ-08 y CTZ-09, Jorge toma CTZ-10 y Rowlis se suma al backend en funciones puntuales.
 
+Cambio de asignaciones (D-84, 24/12): Rowlis toma el mapa base (CTZ-09 y CTZ-21), en `mobile/src/map` y P-07; Jorge sigue ahí después con la capa de zonas (CTZ-43 y CTZ-54).
+
 Archivos compartidos (`README.md`, `.gitignore`, `mobile/package.json`, `mobile/app/_layout.tsx`): se cambian en un PR propio y se avisa en el grupo.
 
 ## 4. Protocolo: "¿qué nos toca trabajar?" / "¿qué me toca?"

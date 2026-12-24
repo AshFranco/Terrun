@@ -884,7 +884,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | P-04 | Verificar correo (`(auth)/verify-email`) | `/auth/verify-email`, `/auth/resend-verification` | Rowlis | P0 |
 | P-05 | Recuperar contraseña (`(auth)/forgot-password`) | `/auth/forgot-password`, `/auth/reset-password` | Rowlis | P1 |
 | P-06 | Permisos: ubicación y notificaciones (`onboarding/permissions`) | `/me/devices` | Rowlis (CTZ-46, reparto del 16/12) | P0 |
-| P-07 | Mapa de territorio, inicio (`(tabs)/map`) | `/zones`, `/me/territory` | Jorge | P0 |
+| P-07 | Mapa de territorio, inicio (`(tabs)/map`) | `/zones`, `/me/territory` | Rowlis (mapa base, D-84) / Jorge (capa de zonas) | P0 |
 | P-08 | Trackear actividad (`(tabs)/record`) | `/settings/public`, `/me/shoes` | Jorge | P0 |
 | P-09 | Resumen al terminar (`activity/[id]/summary`) | `/activities/{id}` | Rowlis (CTZ-34, reparto del 16/12) | P0 |
 | P-10 | Historial (`profile/activities`) | `/me/activities`, `/me/summary` | Rowlis | P0 |
