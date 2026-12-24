@@ -885,5 +885,11 @@
         "openSettingsFailed": "No pudimos abrir los ajustes automáticamente. Ábrelos manualmente desde la configuración de tu teléfono."
       }
     }
+  },
+  "recording": {
+    "notification": {
+      "title": "Grabando carrera",
+      "body": "Tu recorrido se está guardando."
+    }
   }
 }

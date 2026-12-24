@@ -14,6 +14,34 @@ Formato:
 
 ---
 
+## 2026-12-24 — Jorge — CTZ-33 ESTADO al día con el registro de la tarea
+- Hecho: corregida la línea de CTZ-33 en `docs/ESTADO.md`, que todavía daba como pendiente registrar la tarea en `mobile/index.ts`; ya está en #247 (commit `66c7580`).
+- Evidencia: este commit; tsc y lint en verde.
+- Decisiones: ninguna.
+- Siguiente paso: build `preview` de EAS y prueba en un teléfono Android real.
+
+## 2026-12-24 — Jorge — CTZ-33 registro de la tarea de GPS
+- Hecho: en #247, `mobile/src/recording/recordingTaskEntry.ts` registra la tarea de GPS del tracker con el store SQLite real (se abre en el primer despertar) y un `onOutcome` vacío documentado; dónde se registran los resultados queda en «Pendiente» de #247. `mobile/index.ts` gana una sola línea, el import de ese módulo después del de `probeTask` y antes de `expo-router/entry`; la descripción de #247 lleva el aviso. Sin cambios en `app.json` ni `package.json`.
+- Evidencia: commit `66c7580`; `recordingTaskEntry.test.ts` comprueba que la entrada define la tarea sin montar pantallas y sin abrir la base. tsc y lint en verde; Jest 57 suites / 479 pruebas.
+- Decisiones: ninguna.
+- Siguiente paso: build `preview` de EAS con una pantalla temporal sin commitear y prueba en un teléfono Android real.
+
+## 2026-12-24 — Jorge — CTZ-33 al día con la revisión de Ashley de D-86
+- Hecho: traídos con `git pull --ff-only` los commits de Ashley en #247 (`5406175`, fusión de `development`, y `b9502d4`, dueño de la carrera y correcciones del tracker). Corrido `npm ci` en `mobile/` por la dependencia nueva de Google Sign-In; `package.json` y `package-lock.json` no cambiaron. Actualizadas la descripción de #247 («Qué falta», `userId`, las firmas nuevas de `create` y `findUnfinished` y el límite del reloj adelantado) y la línea de CTZ-33 en `ESTADO.md`. Sin cambios de código.
+- Evidencia: tsc y lint en verde; Jest 56 suites / 476 pruebas en `b9502d4`. [Comentario de Ashley en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8015921318).
+- Decisiones: ninguna nueva.
+- Siguiente paso: registrar la tarea en `mobile/index.ts` (PR propio) y P-08 con el usuario con sesión iniciada.
+
+## 2026-12-23 — Ashley — CTZ-33 revisión de D-86 y correcciones del tracker en #247
+- Hecho: revisado el store de grabación contra lo que valida `POST /activities` y corregido en la rama de #247, al día con `development`:
+  - **Carreras que el servidor habría rechazado enteras (400):** si la app moría en una auto-pausa, la hora de fin quedaba antes de los últimos puntos; y se guardaban ubicaciones en caché anteriores al inicio o a la reanudación. Ahora el fin nunca es anterior al último punto y esos puntos se descartan (`isOutdatedFix`). La velocidad o precisión negativa se guarda como `null`.
+  - **Dueño de la carrera:** `user_id` en la v1 de la base; `create` lo recibe y `findUnfinished(userId)` filtra por cuenta (`null` solo para la tarea de GPS).
+  - **Auto-pausa con la pantalla bloqueada:** una parada sin puntos del GPS se cierra como pausa automática al volver a moverse; un hueco con avance real (señal perdida) sigue en la carrera.
+  - `RecordingDatabaseError` trae el `clientId`, y `busy_timeout` va antes de activar WAL.
+- Evidencia: cada caso con su prueba; los cuatro del tracker se reprodujeron antes de corregirlos. `format:check`, `lint` y `typecheck` en verde; Jest 56 suites, 476/476. Sin probar en un teléfono.
+- Decisiones: D-86 revisada, con la excepción escrita a la regla 4 para los umbrales de respaldo.
+- Siguiente paso: Jorge registra la tarea, hace P-08 pasando el usuario con sesión iniciada y graba una carrera real; Rowlis filtra por `user_id` en la cola de subida (CTZ-34). La copia de seguridad de Android se desactiva en un PR aparte (`app.json`).
+
 ## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
 - Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
 - Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.
@@ -28,6 +56,48 @@ Formato:
 - Hecho: el build 3 ocultaba «Continuar con Google» porque `readGoogleClientConfig` leía el Client ID a través de un alias de `process.env`, y Expo solo incluye en el APK la expresión literal `process.env.EXPO_PUBLIC_*`. Corregido en `mobile/src/auth/googleSignIn.ts` con su prueba. Rama de #243 al día con `development` (conflicto solo en la bitácora).
 - Evidencia: build 3 instalada en emulador, sin el botón; `expo export` de Android sin el Client ID antes del cambio y con él después; `format:check`, `lint` y `typecheck` en verde; Jest 48 suites, 348/348.
 - Siguiente paso: APK `qa` build 5 desde esta rama; Rowlis prueba el inicio de sesión con Google en un teléfono.
+
+## 2026-12-22 — Jorge — CTZ-33 paso 2: lógica de la tarea de GPS sin teléfono
+- Hecho: en #247, `processLocationBatch(store, clientId, fixes)` en `mobile/src/recording/locationBatch.ts`: lee la carrera y su `autoPause`, aplica `applyLocation` a cada punto en orden de hora y guarda con `appendPoint`/`saveSession` y la versión esperada. Ante `stale` relee, reaplica y reintenta una vez, y descarta el punto si la carrera ya lo vio. Sin carrera, con la carrera sin empezar o terminada no escribe; los errores del store, incluido `RecordingDatabaseError`, se devuelven en vez de lanzarse. En `recordingTask.ts`: `buildRecordingLocationOptions()` (BestForNavigation, 2 s / 5 m, `pausesUpdatesAutomatically: false`, Fitness, notificación de texto fijo, `killServiceOnDestroy: false`), `toLocationFix`, el manejador de la tarea y `registerRecordingTask`, que no se llama todavía: la tarea no está registrada en `mobile/index.ts`. Textos propuestos en es.json, pendientes de Diana: `recording.notification.title` «Grabando carrera» y `recording.notification.body` «Tu recorrido se está guardando.».
+- Evidencia: commits `48f6186` (lote; 13 casos contra el store en memoria y contra SQLite sobre `node:sqlite`, más uno con la base dañada) y `41ae378` (opciones con `expo-location` simulado, manejador y registro con `expo-task-manager` simulado). tsc y lint en verde; Jest 55 suites / 458 pruebas.
+- Decisiones: notificación de texto fijo (opción (a), aceptada por Jorge el 22/12): con expo-location 19 el texto solo se puede cambiar con la app en primer plano.
+- Siguiente paso: PR propio para registrar la tarea en `mobile/index.ts`, con aviso al grupo; APK para probarla; textos de Diana en la weekly.
+
+## 2026-12-22 — Jorge — CTZ-33 copia de los umbrales de auto-pausa en cada carrera
+- Hecho: en #247, `create(clientId, session, autoPause, now)`: cada carrera guarda al crearse una copia de los umbrales de auto-pausa y de la preferencia del corredor, y `get` y `findUnfinished` la devuelven en `StoredRecording.autoPause`. `appendPoint` y `saveSession` no la cambian ni suben la versión por ella. El store en memoria guarda y devuelve copias. En SQLite va en la columna `auto_pause_json TEXT NOT NULL` de la migración v1 (editada, sin v2); un JSON ilegible o al que le falta un campo lanza `RecordingDatabaseError` con `unreadable_session` y no borra nada. D-86 lleva una frase con esto; sigue pendiente de Ashley. No se tocaron `recordingSession.ts`, la tarea de GPS ni `mobile/src/api`, y no hay `saveAutoPause`.
+- Evidencia: commits `a3aaa00` (interfaz, memoria, contrato y la columna en SQLite, que el contrato necesita para pasar), `e2f5c35` (validación en SQLite: reabrir conserva los umbrales, 5 casos de JSON malo, columna comprobada al migrar desde cero y al repetir) y el de este documento. tsc y lint en verde; Jest 53 suites / 424 pruebas.
+- Decisiones: D-86 ampliada (propuesta de Jorge, revisión técnica pendiente de Ashley).
+- Siguiente paso: paso 2 de CTZ-33, la tarea de GPS leyendo `autoPause` del store.
+
+## 2026-12-22 — Jorge — CTZ-33 umbrales de auto-pausa desde `/settings/public`
+- Hecho: en #247, `resolveAutoPauseSettings(settings, isEnabled)` en `mobile/src/recording/autoPauseSettings.ts` toma `autoPauseSpeedMps`, `autoPauseDelayS` y `autoResumeSpeedMps` de `/settings/public`. Sin settings usa `AUTO_PAUSE_FALLBACK` para los tres; si un valor no es un número finito mayor que cero, usa el fallback solo para ese valor. `isEnabled` es la preferencia del corredor. El hook `useAutoPauseSettings(isEnabled)` combina `usePublicSettingsQuery` con esa función. Actualizado el comentario de `autoPauseFallback.ts`, que decía que el fallback solo se usaba hasta tener los valores reales. No se tocaron la sesión, la tarea de GPS, el store ni `mobile/src/api`.
+- Evidencia: commits `9af479c` (función, 9 pruebas) y `fab9606` (hook, 3 pruebas con un QueryClient de prueba y `fetch` falso: fallback mientras carga, valores del servidor al cargar, fallback si falla, cambio de preferencia sin otra petición). tsc y lint en verde; Jest 53 suites / 414 pruebas.
+- Decisiones: ninguna.
+- Siguiente paso: decidir en el paso 2 cómo le llegan los umbrales a la tarea de GPS, que corre sin React Query.
+
+## 2026-12-22 — Jorge — CTZ-33 D-86 en DECISIONES.md
+- Hecho: escrita la fila **D-86** en `docs/DECISIONES.md` (rama de #247): `version` y `stale` en el store de grabación, esquema SQLite con WAL y `synchronous = FULL`, `RecordingDatabaseError` como clase aparte (`newer_schema`, `unreadable_session`, `inconsistent_points`) que nunca borra la carrera, `recording_upload` como tabla propia de Rowlis y `node:sqlite` en las pruebas mediante `SqlDriver`. Antes se comprobó que D-86 seguía libre en `development` y en las ramas remotas.
+- Evidencia: PR #247 (borrador); checks de `9af5729` en verde antes del cambio; tsc y lint en verde.
+- Decisiones: D-86, propuesta de Jorge con revisión técnica pendiente de Ashley.
+- Siguiente paso: Ashley revisa D-86.
+
+## 2026-12-21 — Jorge — CTZ-33 pasada del store SQLite en Expo Go
+- Hecho: pasada manual del store SQLite de #247 en Expo Go, en el emulador Android (Pixel 7, API 35), con una pantalla temporal que no se commiteó y una base aparte (`terrun-recording-check.db`).
+  - Las 6 comprobaciones salieron ✅: WAL y `user_version = 1`; crear, leer y 3 puntos en orden; `stale` con dos conexiones; `ROLLBACK` si la escritura falla a mitad; `nextSeq` incoherente con error tipado y sin borrar nada; reabrir el archivo conserva la carrera.
+  - Cierre forzado: con la grabación de prueba escribiendo un punto cada 200 ms, se cerró Expo Go con `adb shell am force-stop host.exp.exponent`. Al reabrir, «Verificar recuperación» mostró `kill-check` con 317 puntos, `nextSeq = 317`, `version = 317` y `state = recording`: coinciden.
+  - Se borró la base de prueba desde la misma pantalla («Base de prueba borrada») y luego el archivo temporal.
+- Evidencia: capturas de las comprobaciones, de la recuperación y del borrado.
+- Decisiones: ninguna nueva.
+- Siguiente paso: la tarea de GPS (paso 2). El cierre forzado por el sistema durante una carrera real y la escritura desde la tarea en segundo plano quedan para el APK.
+
+## 2026-12-21 — Jorge — CTZ-33 store SQLite del recorrido
+- Hecho: paso 1 de la parte SQLite en #247, en tres commits.
+  - `RecordingStore` suma `version` (0 al crear, +1 por escritura) y el código `stale`. `appendPoint` y `saveSession` reciben la versión esperada y devuelven la nueva. El contrato suma 2 pruebas y el store en memoria copia también `lastFixWhilePaused`.
+  - Esquema v1 (`recording` y `recording_point`) con migraciones por `PRAGMA user_version`, WAL y `synchronous = FULL`. Adaptador `SqlDriver` sobre `expo-sqlite` para la app y sobre `node:sqlite` solo para pruebas.
+  - `createSqliteRecordingStore`: cada escritura en una transacción. Si una sesión no coincide con sus puntos o no se puede leer, lanza un error tipado y no borra nada.
+- Evidencia: commits f8e9587, b743325 y c3d7053. Jest: 49 suites, 384 pruebas; de CTZ-33, 4 suites y 60 pruebas, con el contrato corrido también contra SQLite real. tsc y lint sin errores. `node:sqlite` en Jest comprobado antes de escribir (Node 24.16, SQLite 3.53).
+- Decisiones: versión y `stale`, y el adaptador de pruebas con `node:sqlite`. Número y texto propuestos a Ashley, sin registrar todavía.
+- Siguiente paso: pasada manual del contrato en Expo Go (Jorge, código temporal sin commit). La tabla `recording_upload` (migración v2) es de Rowlis, cuando confirme quién inserta en ella. Luego, la tarea de GPS (paso 2).
 
 ## 2026-12-22 — Rowlis — Entrada «Rankings» en P-15 (`CTZ-45`, `D-81`)
 - Hecho: agregado el acceso directo «Rankings» (`my-profile-rankings-button`) en `mobile/app/(tabs)/profile.tsx` (`P-15`) navegando a `/leaderboards` (`P-23`, ya mergeado con `#240`), con su clave `myProfile.rankingsAction` en `mobile/src/i18n/es.json` y cobertura en `myProfile.test.tsx`, según lo aprobado por Diana en `#240`.
@@ -473,6 +543,38 @@ Formato:
   - prueba de humo en Expo Go (emulador Android, código temporal que no está en el PR): abre la base, escribe y lee una fila, y el diario queda en modo WAL.
 - Decisiones: D-68 (propuesta; pendiente de revisión de Ashley; número asignado por Ashley).
 - Siguiente paso: después del merge, el almacenamiento de puntos y la recuperación de la sesión en `feat/CTZ-33-tracker`.
+
+## 2026-12-14 — Jorge — CTZ-33 Recuperación tras cierre forzado y almacenamiento del recorrido
+
+- Hecho:
+  - En `recordingSession.ts`, `interruptRecording`: una sesión restaurada después de un cierre forzado queda en pausa (`pauseReason: 'interrupted'`), y su tramo se cierra en el último punto guardado. Si el corredor termina sin reanudar, la hora de fin es la del cierre, no la de la recuperación.
+  - `mobile/src/storage/recordingStore.ts`, interfaz `RecordingStore`. Métodos: crear, `appendPoint` atómico (punto y sesión juntos; `seq` en orden), guardar sesión, leer, listar puntos, buscar la grabación sin terminar y borrar.
+  - Primera implementación en memoria (`memoryRecordingStore.ts`). Las pruebas de contrato (`recordingStore.contract.ts`) servirán también para la versión SQLite.
+  - Todavía no está acoplado a `expo-sqlite` (espera el PR #191).
+  - Sin claves nuevas en `es.json`: el módulo no muestra texto.
+  - Valores de respaldo de la auto-pausa en un solo archivo, `mobile/src/recording/autoPauseFallback.ts`, con referencia a LLD §5.1: por debajo de 0,5 m/s durante 10 s, pausa; por encima de 1 m/s, reanuda. Se comprobó que el LLD tiene los tres valores en §5.1. Solo el 0,5 tiene parámetro en `system_setting` (`activity.auto_pause_speed_mps`, servido por `/settings/public`); los 10 s y el 1 m/s no lo tienen, y Ashley decide si pasan a serlo. Las pruebas usan estos valores en vez de repetirlos.
+- Evidencia: commits `3d0336b`, `96aebd3` y `b3694ee` en `feat/CTZ-33-tracker` (sin subir). `npx jest` completo: 28 suites, 205 pruebas en verde. `typecheck` y `lint` sin errores.
+- Decisiones: ninguna.
+- Siguiente paso: implementación SQLite del contrato cuando entre #191; pantalla P-08 cuando entren #190 y #191. La rama no se sube hasta que entren las dependencias.
+
+## 2026-12-14 — Jorge — CTZ-33 Máquina de estados del tracker
+
+- Hecho: `mobile/src/recording/recordingSession.ts`, la sesión de grabación como máquina de estados pura (`idle → recording ↔ paused → finished`, LLD §5.1). Hace cinco cosas:
+  - numera los puntos (`seq`) y abre un segmento nuevo en cada pausa, con los mismos campos que `GpsPointRequest`;
+  - auto-pausa tras el tiempo de espera por debajo del umbral, evaluada al llegar cada punto y también con un `tick` periódico, porque con el filtro de 5 m un corredor detenido deja de recibir puntos;
+  - reanuda por encima de la velocidad de reanudación;
+  - no cuenta la espera previa a la auto-pausa como tiempo en movimiento;
+  - calcula distancia, tiempo en movimiento y ritmo medio en vivo (solo para mostrar).
+
+  Los umbrales entran como parámetros (`AutoPauseSettings`), sin valores fijos.
+- Evidencia: `recordingSession.test.ts`, 17 pruebas en verde; `npx jest src/recording` 41/41; `typecheck` y `lint` sin errores. Sin PR todavía.
+- También: boceto de baja fidelidad de P-08 en `docs/producto/wireframes/P-08-tracker.{md,svg,png}`. Jorge pasó el `.md` y el `.svg`; el `.png` se generó desde ese `.svg` con Chrome sin interfaz, porque no llegó el adjunto.
+- Decisiones: ninguna nueva. Respuestas de Jorge:
+  - los 10 s y el 1 m/s siguen como parámetros y decide Ashley;
+  - `expo-sqlite` va en un PR aparte con su decisión propuesta;
+  - el chip «Zona actual» queda fuera de CTZ-33 (falta el OK de Diana, pero no bloquea).
+- Siguiente paso: almacenamiento en SQLite cuando entre `expo-sqlite`; después, la tarea en segundo plano y la pantalla P-08. La rama no se sube todavía.
+
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
