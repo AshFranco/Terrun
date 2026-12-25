@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-24 — Rowlis — CTZ-09 configuración de MapLibre RN (`D-87`)
+- Hecho: instalado `@maplibre/maplibre-react-native ^11.5.2` (y `@types/geojson ^7946.0.0` en `devDependencies`), registrado el plugin `"@maplibre/maplibre-react-native"` en `mobile/app.json` y documentada la decisión técnica `D-87` (versiones, compatibilidad con SDK 54 / RN 0.81 / Nueva Arquitectura, permisos Android sin cámara/micrófono/ubicación en segundo plano, guarda de Expo Go vía `MLRNMapViewModule` y estilos OpenFreeMap sin API key).
+- Evidencia: `format:check`, `lint`, `typecheck`, `appPermissions.security.test.ts` y `expo-doctor` en verde.
+- Decisiones: `D-87` en `docs/DECISIONES.md`.
+- Siguiente paso: PR de `CTZ-21` con el mapa base en `P-07` apilado sobre esta rama y compilación de APK `qa` con MapLibre enlazado.
+
 ## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
 - Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
 - Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.
