@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-25 — Rowlis — CTZ-21 mapa base MapLibre en P-07 (`RF-19`, `D-87`)
+- Hecho: implementada la pantalla real de mapa base en `mobile/app/(tabs)/map.tsx` (`P-07`) mediante `mobile/src/map/base/` (`mapConfig.ts`, `useMapLocation.ts`, `BaseMap.tsx`). Carga los estilos vectoriales públicos de OpenFreeMap según el tema activo (`dark` / `positron`, sin API keys, con sobrescritura opcional por `EXPO_PUBLIC_MAP_STYLE_*`), centra automáticamente en la ubicación del corredor cuando tiene permiso (o en el centroide del Distrito Nacional si no lo tiene), nunca dispara diálogos nativos de permiso fuera de `P-06`, incluye botón flotante para recentrar, aviso de reintento si falla la carga del estilo, guarda segura de Expo Go (`TurboModuleRegistry.get('MLRNMapViewModule')`) y ranuras (`children`, `overlay`, `onViewportChange` con `bboxParam`) listas para que Jorge conecte las capas H3 (`CTZ-43`) y de barrios (`CTZ-95`).
+- Evidencia: `format:check`, `lint`, `typecheck` y Jest 49 suites, 366/366 en verde (incluye 16 pruebas nuevas en `mobile/src/map/base/baseMap.test.tsx`).
+- Decisiones: aplica `D-84` y `D-87`.
+- Siguiente paso: revisión de Ashley, Jorge y Diana (textos `map.*` en `es.json`); al fusionarse `#268` (`CTZ-09`), cambiar la base de este PR a `development` y compilar APK `qa` con MapLibre.
+
 ## 2026-12-24 — Rowlis — CTZ-09 configuración de MapLibre RN (`D-87`)
 - Hecho: instalado `@maplibre/maplibre-react-native ^11.5.2` (y `@types/geojson ^7946.0.0` en `devDependencies`), registrado el plugin `"@maplibre/maplibre-react-native"` en `mobile/app.json` y documentada la decisión técnica `D-87` (versiones, compatibilidad con SDK 54 / RN 0.81 / Nueva Arquitectura, permisos Android sin cámara/micrófono/ubicación en segundo plano, guarda de Expo Go vía `MLRNMapViewModule` y estilos OpenFreeMap sin API key).
 - Evidencia: `format:check`, `lint`, `typecheck`, `appPermissions.security.test.ts` y `expo-doctor` en verde.

@@ -885,5 +885,26 @@
         "openSettingsFailed": "No pudimos abrir los ajustes automáticamente. Ábrelos manualmente desde la configuración de tu teléfono."
       }
     }
+  },
+  "map": {
+    "recenterLabel": "Centrar mapa en mi ubicación",
+    "recentering": "Buscando tu ubicación…",
+    "locationBanner": {
+      "permissionTitle": "Ubicación desactivada",
+      "permissionBody": "Actívala para centrar el mapa donde estás.",
+      "servicesTitle": "GPS del teléfono apagado",
+      "servicesBody": "Enciéndelo en ajustes para ver tu posición.",
+      "action": "Activar ubicación"
+    },
+    "errors": {
+      "styleLoadFailed": "No pudimos cargar el mapa. Verifica tu conexión e inténtalo de nuevo.",
+      "locationUnavailable": "No pudimos obtener tu ubicación en este momento.",
+      "retry": "Reintentar",
+      "dismiss": "Cerrar aviso"
+    },
+    "unsupported": {
+      "title": "Mapa disponible en la app instalada",
+      "body": "El mapa usa MapLibre nativo y no se puede mostrar en Expo Go. Abre el instalador de pruebas (APK) para verlo."
+    }
   }
 }
