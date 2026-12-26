@@ -2,11 +2,11 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { isValidZoneH3 } from '@/api';
+import { isValidZoneH3, usePublicSettingsQuery } from '@/api';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { BaseMap, type MapViewport } from '@/map/base';
-import { ZonesLayer, useViewportZones } from '@/map/zones';
+import { ZonesLayer, useViewportZones, type ViewportBbox } from '@/map/zones';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 /**
@@ -20,7 +20,8 @@ export default function MapScreen(): React.JSX.Element {
 
   const [isFocused, setIsFocused] = useState(true);
   const [focusGeneration, setFocusGeneration] = useState(0);
-  const [bboxParam, setBboxParam] = useState<string | null>(null);
+  const [viewport, setViewport] = useState<ViewportBbox | null>(null);
+  const publicSettingsQuery = usePublicSettingsQuery();
 
   useFocusEffect(
     useCallback(() => {
@@ -32,11 +33,12 @@ export default function MapScreen(): React.JSX.Element {
     }, []),
   );
 
-  const handleViewportChange = useCallback((viewport: MapViewport) => {
-    setBboxParam(viewport.bboxParam);
+  const handleViewportChange = useCallback((nextViewport: MapViewport) => {
+    setViewport({ bboxParam: nextViewport.bboxParam, bounds: nextViewport.bounds });
   }, []);
 
-  const zones = useViewportZones(bboxParam, isFocused);
+  const zones = useViewportZones(viewport, isFocused);
+  const zoneResolution = publicSettingsQuery.data?.territory.zoneResolution;
 
   const handleSelectZone = useCallback(
     (h3: string) => {
@@ -78,7 +80,12 @@ export default function MapScreen(): React.JSX.Element {
       onViewportChange={handleViewportChange}
       overlay={overlay}
     >
-      <ZonesLayer collection={zones.collection} onSelectZone={handleSelectZone} />
+      <ZonesLayer
+        collection={zones.collection}
+        bounds={zones.bounds}
+        zoneResolution={zoneResolution}
+        onSelectZone={handleSelectZone}
+      />
     </BaseMap>
   );
 }

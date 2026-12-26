@@ -1,4 +1,4 @@
-import type { PressEventWithFeatures } from '@maplibre/maplibre-react-native';
+import type { LngLatBounds, PressEventWithFeatures } from '@maplibre/maplibre-react-native';
 import React, { useCallback, useMemo } from 'react';
 import type { ImageRequireSource, NativeSyntheticEvent } from 'react-native';
 
@@ -30,8 +30,24 @@ const PATTERN_DOTS_ID = 'terrun-zone-dots';
 const PATTERN_STRIPES_ID = 'terrun-zone-stripes';
 const ICON_CLOCK_ID = 'terrun-zone-clock';
 
+/** Line width (px) for `in_progress` dashed outlines (D-69). */
+const IN_PROGRESS_LINE_WIDTH = 2.6;
+
+/**
+ * MapLibre multiplies `line-dasharray` by `line-width`. Dividing the D-69 7 px dash / 5 px gap
+ * by `2.6` keeps the rendered dash pattern at the exact 7/5 px design proportions.
+ */
+const IN_PROGRESS_DASH_ARRAY: [number, number] = [
+  7 / IN_PROGRESS_LINE_WIDTH,
+  5 / IN_PROGRESS_LINE_WIDTH,
+];
+
 export type ZonesLayerProps = {
   collection: ZoneFeatureCollection | undefined;
+  /** Visible bounds for a `200 OK` response, used to fill missing untouched H3 cells as `free`. */
+  bounds?: LngLatBounds | null;
+  /** H3 zone resolution from `/settings/public` (defaults to `9`). */
+  zoneResolution?: number;
   /** Optional currently selected H3 zone to highlight with a high-contrast halo (`D-69`). */
   selectedH3?: string | null;
   /** Invoked with a validated lowercase 15-hex H3 index when the runner taps a zone polygon. */
@@ -51,13 +67,18 @@ export type ZonesLayerProps = {
  */
 export function ZonesLayer({
   collection,
+  bounds = null,
+  zoneResolution,
   selectedH3 = null,
   onSelectZone,
 }: ZonesLayerProps): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { GeoJSONSource, Images, Layer } = loadMapLibreModule();
 
-  const zonesGeoJson = useMemo(() => toZonesGeoJson(collection), [collection]);
+  const zonesGeoJson = useMemo(
+    () => toZonesGeoJson(collection, { bounds, resolution: zoneResolution }),
+    [bounds, collection, zoneResolution],
+  );
   const { innerBorders, clockPoints } = useMemo(
     () => buildOwnedZoneDecorations(collection),
     [collection],
@@ -180,8 +201,8 @@ export function ZonesLayer({
           filter={['==', ['get', 'status'], 'in_progress']}
           paint={{
             'line-color': colors.territory.progress,
-            'line-width': 2.6,
-            'line-dasharray': [7, 5],
+            'line-width': IN_PROGRESS_LINE_WIDTH,
+            'line-dasharray': IN_PROGRESS_DASH_ARRAY,
             'line-opacity': opacity.strokeTerritory,
           }}
         />

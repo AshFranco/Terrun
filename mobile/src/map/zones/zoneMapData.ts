@@ -1,9 +1,13 @@
+import type { LngLatBounds } from '@maplibre/maplibre-react-native';
+
 import {
   isValidZoneH3,
   type ZoneFeature,
   type ZoneFeatureCollection,
   type ZoneStatus,
 } from '@/api';
+
+import { getH3 } from './h3Client';
 
 export type MapZoneFeatureProperties = {
   h3: string;
@@ -35,6 +39,18 @@ export const EMPTY_CLOCK_POINTS_GEOJSON: OwnedClockPointsCollection = {
   type: 'FeatureCollection',
   features: [],
 };
+
+/** Fallback H3 zone resolution when `/settings/public` has not settled yet (`LLD §3.3`). */
+export const DEFAULT_ZONE_RESOLUTION = 9;
+
+/** Safety cap matching `RNF-05` (`2.000` zones) so oversized viewports never stall JS. */
+export const MAX_FREE_ZONES_CELLS = 2000;
+
+/** Maximum lat/lng span (degrees) for local free-cell synthesis before deferring to `422`. */
+export const MAX_FREE_ZONES_BBOX_SPAN_DEG = 0.25;
+
+/** Small padding (~200 m, ~1 res-9 H3 edge) so hexagons straddling viewport edges stay filled. */
+const VIEWPORT_PADDING_DEG = 0.002;
 
 /** Scale factor for the inner outline of `owned_by_me` hexagons (D-62 double border). */
 const OWNED_INNER_RING_SCALE = 0.82;
@@ -87,20 +103,133 @@ function scaleRingTowardCentroid(
   ]);
 }
 
+function closeRing(ring: number[][]): number[][] {
+  if (ring.length === 0) {
+    return ring;
+  }
+  const first = ring[0]!;
+  const last = ring[ring.length - 1]!;
+  if (first[0] === last[0] && first[1] === last[1]) {
+    return ring;
+  }
+  return [...ring, [first[0]!, first[1]!]];
+}
+
+/**
+ * Generates `free` GeoJSON hexagon features for every H3 cell covering `bounds` that was not
+ * already returned by `GET /api/v1/zones?bbox=` (`CTZ-43`, `LLD §3.3`, `D-89`).
+ */
+export function computeFreeZonesInBounds(
+  bounds: LngLatBounds,
+  existingH3: ReadonlySet<string>,
+  resolution = DEFAULT_ZONE_RESOLUTION,
+): GeoJSON.Feature<GeoJSON.Polygon, MapZoneFeatureProperties>[] {
+  const [west, south, east, north] = bounds;
+  if (
+    !Number.isFinite(west) ||
+    !Number.isFinite(south) ||
+    !Number.isFinite(east) ||
+    !Number.isFinite(north) ||
+    west >= east ||
+    south >= north
+  ) {
+    return [];
+  }
+
+  const lngSpan = east - west;
+  const latSpan = north - south;
+  if (lngSpan > MAX_FREE_ZONES_BBOX_SPAN_DEG || latSpan > MAX_FREE_ZONES_BBOX_SPAN_DEG) {
+    return [];
+  }
+
+  const safeResolution =
+    Number.isInteger(resolution) && resolution >= 0 && resolution <= 15
+      ? resolution
+      : DEFAULT_ZONE_RESOLUTION;
+
+  const minLng = Math.max(-180, west - VIEWPORT_PADDING_DEG);
+  const maxLng = Math.min(180, east + VIEWPORT_PADDING_DEG);
+  const minLat = Math.max(-90, south - VIEWPORT_PADDING_DEG);
+  const maxLat = Math.min(90, north + VIEWPORT_PADDING_DEG);
+
+  const viewportRing: [number, number][] = [
+    [minLng, minLat],
+    [maxLng, minLat],
+    [maxLng, maxLat],
+    [minLng, maxLat],
+    [minLng, minLat],
+  ];
+
+  const { cellToBoundary, polygonToCells } = getH3();
+
+  let cells: string[];
+  try {
+    cells = polygonToCells(viewportRing, safeResolution, true);
+  } catch {
+    return [];
+  }
+
+  if (cells.length === 0 || cells.length > MAX_FREE_ZONES_CELLS) {
+    return [];
+  }
+
+  const freeFeatures: GeoJSON.Feature<GeoJSON.Polygon, MapZoneFeatureProperties>[] = [];
+
+  for (const rawCell of cells) {
+    const h3 = rawCell.toLowerCase();
+    if (existingH3.has(h3) || !isValidZoneH3(h3)) {
+      continue;
+    }
+
+    const boundary = closeRing(cellToBoundary(h3, true));
+    if (boundary.length < 4) {
+      continue;
+    }
+
+    freeFeatures.push({
+      type: 'Feature',
+      id: h3,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [boundary],
+      },
+      properties: {
+        h3,
+        status: 'free',
+        myProgress: 0,
+        isConquered: false,
+      },
+    });
+  }
+
+  return freeFeatures;
+}
+
+export type ToZonesGeoJsonOptions = {
+  /** Visible viewport bounds for a `200 OK` response; omitted on `422 BBOX_TOO_LARGE`. */
+  bounds?: LngLatBounds | null;
+  /** H3 resolution from `/settings/public` (`territory.zoneResolution`, fallback `9`). */
+  resolution?: number;
+};
+
 /**
  * Converts `GET /api/v1/zones?bbox=` into a strictly validated GeoJSON FeatureCollection for
- * MapLibre `<GeoJSONSource>`. Malformed geometries or invalid H3 indexes are dropped safely.
+ * MapLibre `<GeoJSONSource>`, completing untouched visible H3 cells as `free` (`LLD §3.3`, `D-89`).
+ * When `collection` is `undefined` (not loaded yet or `422 BBOX_TOO_LARGE`), returns empty without
+ * computing local H3 cells.
  */
 export function toZonesGeoJson(
   collection: ZoneFeatureCollection | undefined,
+  options?: ToZonesGeoJsonOptions,
 ): ZonesGeoJsonCollection {
-  if (!collection?.features?.length) {
+  if (!collection) {
     return EMPTY_ZONES_GEOJSON;
   }
 
   const features: GeoJSON.Feature<GeoJSON.Polygon, MapZoneFeatureProperties>[] = [];
+  const existingH3 = new Set<string>();
 
-  for (const feature of collection.features) {
+  for (const feature of collection.features ?? []) {
     const rawH3 = feature.properties?.h3;
     if (!isValidZoneH3(rawH3)) {
       continue;
@@ -112,6 +241,7 @@ export function toZonesGeoJson(
     }
 
     const h3 = rawH3.toLowerCase();
+    existingH3.add(h3);
     features.push({
       type: 'Feature',
       id: h3,
@@ -126,6 +256,11 @@ export function toZonesGeoJson(
         isConquered: feature.properties.isConquered,
       },
     });
+  }
+
+  if (options?.bounds) {
+    const freeZones = computeFreeZonesInBounds(options.bounds, existingH3, options.resolution);
+    features.push(...freeZones);
   }
 
   return features.length > 0 ? { type: 'FeatureCollection', features } : EMPTY_ZONES_GEOJSON;

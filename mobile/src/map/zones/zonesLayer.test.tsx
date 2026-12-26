@@ -179,6 +179,38 @@ describe('zoneMapData pure GeoJSON helpers (CTZ-43, D-62)', () => {
     expect(geo.features[0]?.properties.h3).toBe(H3_OWNED);
   });
 
+  it('synthesizes free H3 cells for an empty API response and merges touched with untouched cells (D-89)', () => {
+    const santoDomingoBounds: [number, number, number, number] = [-69.944, 18.46, -69.936, 18.468];
+
+    // 1. Empty API response -> fills visible resolution-9 cells as `free`
+    const fromEmpty = toZonesGeoJson(
+      { type: 'FeatureCollection', features: [] },
+      { bounds: santoDomingoBounds, resolution: 9 },
+    );
+    expect(fromEmpty.features.length).toBeGreaterThan(5);
+    expect(fromEmpty.features.every((f) => f.properties.status === 'free')).toBe(true);
+
+    // 2. Mixed response -> touched cell keeps its API status and is NOT duplicated as `free`
+    const firstVisibleH3 = fromEmpty.features[0]!.properties.h3;
+    const fromMixed = toZonesGeoJson(
+      {
+        type: 'FeatureCollection',
+        features: [makeFeature(firstVisibleH3, 'owned_by_me')],
+      },
+      { bounds: santoDomingoBounds, resolution: 9 },
+    );
+    const matching = fromMixed.features.filter((f) => f.properties.h3 === firstVisibleH3);
+    expect(matching).toHaveLength(1);
+    expect(matching[0]?.properties.status).toBe('owned_by_me');
+    expect(fromMixed.features.filter((f) => f.properties.status === 'free').length).toBe(
+      fromEmpty.features.length - 1,
+    );
+
+    // 3. Undefined collection (422 BBOX_TOO_LARGE / not loaded) -> zero cells computed
+    const fromOversized = toZonesGeoJson(undefined, { bounds: santoDomingoBounds, resolution: 9 });
+    expect(fromOversized.features).toHaveLength(0);
+  });
+
   it('builds inner double-border rings and clock centroids only for owned_by_me zones', () => {
     const { innerBorders, clockPoints } = buildOwnedZoneDecorations(SAMPLE_COLLECTION);
 
@@ -248,7 +280,7 @@ describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
     expect(capturedLayers['terrun-zones-outline-progress']?.paint).toEqual(
       expect.objectContaining({
         'line-color': darkColors.territory.progress,
-        'line-dasharray': [7, 5],
+        'line-dasharray': [7 / 2.6, 5 / 2.6],
       }),
     );
     expect(capturedLayers['terrun-zones-pattern-conquered']?.paint).toEqual({
@@ -353,7 +385,12 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
   }
 
   it('loads zones for the visible bbox and opens P-13 when tapping a hexagon', async () => {
-    const getSpy = jest.spyOn(apiClient, 'get').mockResolvedValue(SAMPLE_COLLECTION);
+    const getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/settings/public') {
+        return { territory: { zoneResolution: 9 } };
+      }
+      return SAMPLE_COLLECTION;
+    });
     const { qc } = renderMapScreen();
 
     emitViewport([-69.95, 18.45, -69.93, 18.47]);
@@ -376,7 +413,46 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     qc.clear();
   });
 
-  it('shows the Spanish zoom-in banner without an error when GET /zones returns 422 BBOX_TOO_LARGE', async () => {
+  it('renders free H3 hexagons from an empty API response and opens P-13 when tapping one', async () => {
+    jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/settings/public') {
+        return {
+          territory: { zoneResolution: 9, conquestThreshold: 5, ownershipWindowDays: 30 },
+          activity: {
+            maxPoints: 20000,
+            maxDurationH: 6,
+            autoPauseSpeedMps: 0.5,
+            autoPauseDelayS: 10,
+            autoResumeSpeedMps: 1,
+          },
+          xp: { levelCurve: { base: 100, exponent: 1.5 } },
+          privacy: { routeTrimM: 200 },
+        };
+      }
+      return { type: 'FeatureCollection', features: [] };
+    });
+    const { qc } = renderMapScreen();
+
+    emitViewport([-69.944, 18.46, -69.936, 18.468]);
+
+    await waitFor(() => {
+      const data = capturedSources['terrun-zones-source']?.data as GeoJSON.FeatureCollection;
+      expect(data?.features?.length).toBeGreaterThan(5);
+    });
+
+    const data = capturedSources['terrun-zones-source']?.data as GeoJSON.FeatureCollection;
+    const freeH3 = (data.features[0]?.properties as { h3: string }).h3;
+    expect((data.features[0]?.properties as { status: string }).status).toBe('free');
+
+    const onPress = capturedSources['terrun-zones-source']?.onPress as (event: unknown) => void;
+    act(() => {
+      onPress({ nativeEvent: { features: [{ properties: { h3: freeH3 } }] } });
+    });
+    expect(mockPush).toHaveBeenCalledWith(`/zone/${freeH3}`);
+    qc.clear();
+  });
+
+  it('shows the Spanish zoom-in banner without computing free cells when GET /zones returns 422 BBOX_TOO_LARGE', async () => {
     jest
       .spyOn(apiClient, 'get')
       .mockRejectedValue(new ApiError({ status: 422, code: 'BBOX_TOO_LARGE' }));
@@ -387,14 +463,23 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     await waitFor(() => expect(screen.getByTestId('map-zones-zoom-in-banner')).toBeTruthy());
     expect(screen.getByText('Acerca el mapa para ver las zonas.')).toBeTruthy();
     expect(screen.queryByTestId('map-zones-error-banner')).toBeNull();
+    const data = capturedSources['terrun-zones-source']?.data as GeoJSON.FeatureCollection;
+    expect(data.features).toHaveLength(0);
     qc.clear();
   });
 
   it('shows a non-blocking retry banner when GET /zones fails with a network or server error', async () => {
-    const getSpy = jest
-      .spyOn(apiClient, 'get')
-      .mockRejectedValueOnce(new ApiError({ status: 500, code: 'INTERNAL_ERROR' }))
-      .mockResolvedValueOnce(SAMPLE_COLLECTION);
+    let zoneCalls = 0;
+    jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/settings/public') {
+        return { territory: { zoneResolution: 9 } };
+      }
+      zoneCalls += 1;
+      if (zoneCalls === 1) {
+        throw new ApiError({ status: 500, code: 'INTERNAL_ERROR' });
+      }
+      return SAMPLE_COLLECTION;
+    });
     const { qc } = renderMapScreen();
 
     emitViewport([-69.95, 18.45, -69.93, 18.47]);
@@ -403,7 +488,7 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
 
     fireEvent.press(screen.getByTestId('map-zones-retry-button'));
 
-    await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(zoneCalls).toBe(2));
     await waitFor(() => expect(screen.queryByTestId('map-zones-error-banner')).toBeNull());
     qc.clear();
   });

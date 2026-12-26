@@ -1,3 +1,4 @@
+import type { LngLatBounds } from '@maplibre/maplibre-react-native';
 import { useCallback, useEffect, useState } from 'react';
 
 import { isBboxTooLargeError, useZonesByBboxQuery, type ZoneFeatureCollection } from '@/api';
@@ -5,8 +6,15 @@ import { isBboxTooLargeError, useZonesByBboxQuery, type ZoneFeatureCollection } 
 /** Debounce interval (ms) after pan/zoom settles before querying `GET /zones?bbox=`. */
 export const ZONES_BBOX_DEBOUNCE_MS = 350;
 
+export type ViewportBbox = {
+  bboxParam: string;
+  bounds: LngLatBounds;
+};
+
 export type ViewportZonesState = {
   collection: ZoneFeatureCollection | undefined;
+  /** Bounds paired with the loaded `200 OK` response (`null` when `422 BBOX_TOO_LARGE` or idle). */
+  bounds: LngLatBounds | null;
   isBboxTooLarge: boolean;
   isError: boolean;
   isFetching: boolean;
@@ -17,42 +25,42 @@ export type ViewportZonesState = {
  * Manages debounced H3 zone loading for the visible `P-07` viewport (`CTZ-43`, `RF-19`, `RNF-05`).
  *
  * - Debounces rapid pan/zoom updates so the API is not flooded.
- * - Detects `422 BBOX_TOO_LARGE` cleanly and clears zoomed-out hexagons while asking the runner
- *   to zoom in, without showing a generic error banner.
+ * - Detects `422 BBOX_TOO_LARGE` cleanly and clears zoomed-out hexagons (and `bounds`) so `h3-js`
+ *   never synthesizes cells for an oversized area (`D-89`).
  */
 export function useViewportZones(
-  bboxParam: string | null,
+  viewport: ViewportBbox | null,
   enabled = true,
   debounceMs = ZONES_BBOX_DEBOUNCE_MS,
 ): ViewportZonesState {
-  const [debouncedBbox, setDebouncedBbox] = useState<string | null>(bboxParam);
+  const [debouncedViewport, setDebouncedViewport] = useState<ViewportBbox | null>(viewport);
 
   useEffect(() => {
-    if (!bboxParam) {
-      setDebouncedBbox(null);
+    if (!viewport) {
+      setDebouncedViewport(null);
       return undefined;
     }
 
     // Fire immediately on the very first viewport so the initial map load does not add delay.
-    if (debouncedBbox === null) {
-      setDebouncedBbox(bboxParam);
+    if (debouncedViewport === null) {
+      setDebouncedViewport(viewport);
       return undefined;
     }
 
-    if (bboxParam === debouncedBbox) {
+    if (viewport.bboxParam === debouncedViewport.bboxParam) {
       return undefined;
     }
 
     const timer = setTimeout(() => {
-      setDebouncedBbox(bboxParam);
+      setDebouncedViewport(viewport);
     }, debounceMs);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [bboxParam, debounceMs, debouncedBbox]);
+  }, [debounceMs, debouncedViewport, viewport]);
 
-  const query = useZonesByBboxQuery(debouncedBbox, enabled);
+  const query = useZonesByBboxQuery(debouncedViewport?.bboxParam ?? null, enabled);
   const isBboxTooLarge = query.isError && isBboxTooLargeError(query.error);
   const isGenericError = query.isError && !isBboxTooLarge;
 
@@ -60,8 +68,11 @@ export function useViewportZones(
     void query.refetch();
   }, [query]);
 
+  const hasValidData = !isBboxTooLarge && query.data !== undefined;
+
   return {
-    collection: isBboxTooLarge ? undefined : query.data,
+    collection: hasValidData ? query.data : undefined,
+    bounds: hasValidData ? (debouncedViewport?.bounds ?? null) : null,
     isBboxTooLarge,
     isError: isGenericError,
     isFetching: query.isFetching,
