@@ -15,8 +15,8 @@ Formato:
 ---
 
 ## 2026-12-24 — Rowlis — CTZ-09 configuración de MapLibre RN (`D-87`)
-- Hecho: instalado `@maplibre/maplibre-react-native ^11.5.2` (y `@types/geojson ^7946.0.0` en `devDependencies`), registrado el plugin `"@maplibre/maplibre-react-native"` en `mobile/app.json` y documentada la decisión técnica `D-87` (versiones, compatibilidad con SDK 54 / RN 0.81 / Nueva Arquitectura, permisos Android sin cámara/micrófono/ubicación en segundo plano, guarda de Expo Go vía `MLRNMapViewModule` y estilos OpenFreeMap sin API key).
-- Evidencia: `format:check`, `lint`, `typecheck`, `appPermissions.security.test.ts` y `expo-doctor` en verde.
+- Hecho: instalado `@maplibre/maplibre-react-native ^11.5.2` (y `@types/geojson ^7946.0.16` en `devDependencies`), registrado el plugin `"@maplibre/maplibre-react-native"` en `mobile/app.json` y documentada la decisión técnica `D-87` (versiones, compatibilidad con SDK 54 / RN 0.81 / Nueva Arquitectura, guarda de Expo Go vía `MLRNMapViewModule` y estilos OpenFreeMap sin API key).
+- Evidencia: `format:check`, `lint`, `typecheck`, `expo-doctor` (18/18) y `appPermissions.security.test.ts` en verde (esta prueba valida los plugins de `app.json`; el manifiesto propio de la librería en `node_modules/@maplibre/maplibre-react-native/android/src/main/AndroidManifest.xml` solo declara `INTERNET`, `ACCESS_COARSE_LOCATION` y `ACCESS_FINE_LOCATION`, pendiente de confirmación final en el manifiesto fusionado del APK).
 - Decisiones: `D-87` en `docs/DECISIONES.md`.
 - Siguiente paso: PR de `CTZ-21` con el mapa base en `P-07` apilado sobre esta rama y compilación de APK `qa` con MapLibre enlazado.
 
