@@ -357,6 +357,17 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     });
     await screen.findByTestId('map-destination');
     expect(untrustedView.getPathname()).toBe('/map');
+    untrustedView.unmount();
+
+    const fromMapView = renderRouter(routes, {
+      initialUrl: '/onboarding/permissions?from=map',
+    });
+    await screen.findByTestId('permissions-status-undetermined');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('permissions-skip-button'));
+    });
+    await screen.findByTestId('map-destination');
+    expect(fromMapView.getPathname()).toBe('/map');
   });
 
   it('routes a newly verified runner from P-04 to P-06 on first completion', async () => {

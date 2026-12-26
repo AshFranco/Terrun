@@ -95,6 +95,7 @@ export function useMapLocation(refreshTrigger = 0, enabled = true): MapLocationS
     setPermissionSnapshot(snapshot);
 
     if (snapshot.level !== 'granted') {
+      setUserCoordinate(null);
       return;
     }
 

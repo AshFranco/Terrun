@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { CameraRef, LngLat, MapRef } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import React from 'react';
 import { Text, TurboModuleRegistry, View } from 'react-native';
+
+import { lightColors } from '@/theme';
+import * as useThemeModule from '@/theme/useTheme';
 
 import { BaseMap, type MapViewport } from './BaseMap';
 import {
@@ -17,6 +21,7 @@ import {
 } from './mapConfig';
 
 const mockEaseTo = jest.fn();
+const mockGetViewState = jest.fn();
 const mockMapProps: { current: Record<string, unknown> | null } = { current: null };
 const mockCameraProps: { current: Record<string, unknown> | null } = { current: null };
 const mockUserLocationRendered = { current: false };
@@ -56,8 +61,11 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   const rn = jest.requireActual<typeof import('react-native')>('react-native');
 
   return {
-    Map: (props: Record<string, unknown> & { children?: React.ReactNode }) => {
+    Map: (
+      props: Record<string, unknown> & { children?: React.ReactNode; ref?: React.Ref<unknown> },
+    ) => {
       mockMapProps.current = props;
+      mockReact.useImperativeHandle(props.ref, () => ({ getViewState: mockGetViewState }));
       return mockReact.createElement(
         rn.View,
         { testID: 'fake-maplibre-map' },
@@ -178,6 +186,13 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     mockUserLocationRendered.current = false;
     mockedLocation.getLastKnownPositionAsync.mockResolvedValue(null);
     mockedLocation.getCurrentPositionAsync.mockRejectedValue(new Error('no fix'));
+    mockGetViewState.mockResolvedValue({
+      center: DEFAULT_MAP_CENTER,
+      zoom: DEFAULT_CITY_ZOOM,
+      bearing: 0,
+      pitch: 0,
+      bounds: [-69.952703, 18.446577, -69.923555, 18.483911],
+    });
     enableNativeMap(true);
   });
 
@@ -211,7 +226,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByTestId('map-enable-location-button'));
-    expect(mockPush).toHaveBeenCalledWith('/onboarding/permissions');
+    expect(mockPush).toHaveBeenCalledWith('/onboarding/permissions?from=map');
   });
 
   it('routes the recenter button to P-06 instead of prompting when permission is denied', async () => {
@@ -222,7 +237,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
 
     fireEvent.press(screen.getByTestId('map-recenter-button'));
 
-    expect(mockPush).toHaveBeenCalledWith('/onboarding/permissions');
+    expect(mockPush).toHaveBeenCalledWith('/onboarding/permissions?from=map');
     expect(mockEaseTo).not.toHaveBeenCalled();
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
@@ -336,11 +351,12 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     );
   });
 
-  it('shows a retry card when the style fails to load and recovers after retrying', async () => {
+  it('shows a retry card when the style fails to load and recenters on the runner after retrying', async () => {
     setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.94, 18.47));
 
     render(<BaseMap />);
-    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalled());
+    await waitFor(() => expect(mockEaseTo).toHaveBeenCalledTimes(1));
 
     const onFail = mockMapProps.current?.onDidFailLoadingMap as () => void;
     act(() => onFail());
@@ -349,6 +365,70 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
 
     fireEvent.press(screen.getByTestId('map-style-retry-button'));
     expect(screen.queryByTestId('map-style-error-banner')).toBeNull();
+
+    const onDidFinishLoadingStyle = mockMapProps.current?.onDidFinishLoadingStyle as () => void;
+    act(() => onDidFinishLoadingStyle());
+
+    await waitFor(() => expect(mockEaseTo).toHaveBeenCalledTimes(2));
+    expect(mockEaseTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ center: [-69.94, 18.47], zoom: USER_LOCATION_ZOOM }),
+    );
+  });
+
+  it('uses the light OpenFreeMap style when the active color scheme is light', async () => {
+    jest.spyOn(useThemeModule, 'useTheme').mockReturnValue({
+      scheme: 'light',
+      colors: lightColors,
+    });
+    setPermission(Location.PermissionStatus.UNDETERMINED);
+
+    render(<BaseMap />);
+    await waitFor(() => expect(screen.getByTestId('map-location-banner')).toBeTruthy());
+
+    expect(mockMapProps.current?.mapStyle).toBe(DEFAULT_LIGHT_MAP_STYLE_URL);
+  });
+
+  it('forwards onUserLocationChange, onMapPress, mapRef, cameraRef, and initial viewport on style load', async () => {
+    setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.935, 18.466));
+
+    const onUserLocationChange = jest.fn<void, [LngLat | null]>();
+    const onMapPress = jest.fn<void, [LngLat]>();
+    const onViewportChange = jest.fn<void, [MapViewport]>();
+    const mapRef = React.createRef<MapRef>();
+    const cameraRef = React.createRef<CameraRef>();
+
+    render(
+      <BaseMap
+        mapRef={mapRef}
+        cameraRef={cameraRef}
+        onUserLocationChange={onUserLocationChange}
+        onMapPress={onMapPress}
+        onViewportChange={onViewportChange}
+      />,
+    );
+
+    await waitFor(() => expect(onUserLocationChange).toHaveBeenLastCalledWith([-69.935, 18.466]));
+    expect(mapRef.current).toBeTruthy();
+    expect(cameraRef.current).toBeTruthy();
+
+    const onPress = mockMapProps.current?.onPress as (event: unknown) => void;
+    act(() => {
+      onPress({ nativeEvent: { lngLat: [-69.938, 18.465], point: [100, 200] } });
+    });
+    expect(onMapPress).toHaveBeenCalledWith([-69.938, 18.465]);
+
+    const onDidFinishLoadingStyle = mockMapProps.current?.onDidFinishLoadingStyle as () => void;
+    act(() => onDidFinishLoadingStyle());
+
+    await waitFor(() =>
+      expect(onViewportChange).toHaveBeenCalledWith(
+        expect.objectContaining({
+          zoom: DEFAULT_CITY_ZOOM,
+          bboxParam: '-69.952703,18.446577,-69.923555,18.483911',
+        }),
+      ),
+    );
   });
 
   it('retries initial auto-centering after the map style loads if camera is not ready yet', async () => {

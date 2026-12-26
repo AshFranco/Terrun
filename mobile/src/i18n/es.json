@@ -887,7 +887,7 @@
     }
   },
   "map": {
-    "recenterLabel": "Centrar mapa en mi ubicación",
+    "recenterLabel": "Centrar el mapa en mi ubicación",
     "recentering": "Buscando tu ubicación…",
     "locationBanner": {
       "permissionTitle": "Ubicación desactivada",
@@ -897,7 +897,7 @@
       "action": "Activar ubicación"
     },
     "errors": {
-      "styleLoadFailed": "No pudimos cargar el mapa. Verifica tu conexión e inténtalo de nuevo.",
+      "styleLoadFailed": "No pudimos cargar el mapa. Revisa tu conexión e inténtalo de nuevo.",
       "locationUnavailable": "No pudimos obtener tu ubicación en este momento.",
       "retry": "Reintentar",
       "dismiss": "Cerrar aviso"

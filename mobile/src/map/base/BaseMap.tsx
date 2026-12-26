@@ -21,7 +21,16 @@ import {
 
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
-import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import {
+  icon,
+  layout,
+  motion,
+  radius,
+  spacing,
+  typography,
+  useTheme,
+  type ColorPalette,
+} from '@/theme';
 
 import {
   DEFAULT_CITY_ZOOM,
@@ -54,18 +63,17 @@ export type BaseMapProps = {
   refreshTrigger?: number;
   /** Emitted whenever the visible map region finishes changing, with pre-formatted `bboxParam`. */
   onViewportChange?: (viewport: MapViewport) => void;
+  /** Emitted whenever the runner's current GPS coordinate changes (or clears to `null`). */
+  onUserLocationChange?: (coordinate: LngLat | null) => void;
   /** Emitted when the runner taps on the map canvas. */
   onMapPress?: (lngLat: LngLat) => void;
   /** Optional ref forwarding to MapLibre `<Map>` for feature queries (`CTZ-43`). */
   mapRef?: React.Ref<MapRef>;
   /** Optional ref forwarding to MapLibre `<Camera>` for programmatic framing (`CTZ-43`, `CTZ-95`). */
   cameraRef?: React.Ref<CameraRef>;
-  /** Optional override for navigating to `P-06`; defaults to `/onboarding/permissions`. */
+  /** Optional override for navigating to `P-06`; defaults to `/onboarding/permissions?from=map`. */
   onOpenLocationPermissions?: () => void;
 };
-
-const RECENTER_BUTTON_SIZE = 48;
-const CAMERA_EASE_DURATION_MS = 450;
 
 function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
   if (!ref) {
@@ -94,6 +102,7 @@ export function BaseMap({
   overlay,
   refreshTrigger = 0,
   onViewportChange,
+  onUserLocationChange,
   onMapPress,
   mapRef,
   cameraRef,
@@ -108,6 +117,15 @@ export function BaseMap({
   const internalMapRef = useRef<MapRef | null>(null);
   const internalCameraRef = useRef<CameraRef | null>(null);
   const hasAutoCenteredRef = useRef(false);
+  const hasEmittedInitialViewportRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const handleMapRef = useCallback(
     (node: MapRef | null) => {
@@ -151,7 +169,7 @@ export function BaseMap({
       camera.easeTo({
         center: coordinate,
         zoom: USER_LOCATION_ZOOM,
-        duration: CAMERA_EASE_DURATION_MS,
+        duration: motion.base,
       });
       return true;
     } catch {
@@ -165,8 +183,16 @@ export function BaseMap({
       return;
     }
 
-    router.push('/onboarding/permissions' as Href);
+    router.push('/onboarding/permissions?from=map' as Href);
   }, [onOpenLocationPermissions, router]);
+
+  useEffect(() => {
+    if (!onUserLocationChange) {
+      return;
+    }
+
+    onUserLocationChange(isLocationGranted ? userCoordinate : null);
+  }, [isLocationGranted, onUserLocationChange, userCoordinate]);
 
   useEffect(() => {
     if (!nativeAvailable || !isLocationGranted || !userCoordinate || hasAutoCenteredRef.current) {
@@ -205,6 +231,7 @@ export function BaseMap({
         return;
       }
 
+      hasEmittedInitialViewportRef.current = true;
       const { center, zoom, bearing, pitch, bounds } = event.nativeEvent;
       onViewportChange({
         center,
@@ -232,13 +259,44 @@ export function BaseMap({
   const handleStyleLoaded = useCallback(() => {
     setStyleLoadError(false);
     setIsMapReady(true);
-  }, []);
+
+    if (!onViewportChange || hasEmittedInitialViewportRef.current) {
+      return;
+    }
+
+    const map = internalMapRef.current;
+    if (!map || typeof map.getViewState !== 'function') {
+      return;
+    }
+
+    void map
+      .getViewState()
+      .then((viewState) => {
+        if (!mountedRef.current || hasEmittedInitialViewportRef.current) {
+          return;
+        }
+        hasEmittedInitialViewportRef.current = true;
+        onViewportChange({
+          center: viewState.center,
+          zoom: viewState.zoom,
+          bearing: viewState.bearing,
+          pitch: viewState.pitch,
+          bounds: viewState.bounds,
+          bboxParam: formatBboxParam(viewState.bounds),
+        });
+      })
+      .catch(() => {
+        // Ignore if native view is still attaching; subsequent onRegionDidChange will emit.
+      });
+  }, [onViewportChange]);
 
   const handleStyleFailed = useCallback(() => {
     setStyleLoadError(true);
   }, []);
 
   const handleRetryStyle = useCallback(() => {
+    hasAutoCenteredRef.current = false;
+    hasEmittedInitialViewportRef.current = false;
     setStyleLoadError(false);
     setIsMapReady(false);
     setStyleReloadKey((current) => current + 1);
@@ -248,7 +306,7 @@ export function BaseMap({
     return (
       <View style={styles.fallbackContainer} testID="map-unsupported-fallback">
         <Card style={styles.fallbackCard}>
-          <Ionicons name="map-outline" size={32} color={colors.brand.primary} />
+          <Ionicons name="map-outline" size={icon.size} color={colors.brand.primary} />
           <Text style={styles.fallbackTitle}>{t('map.unsupported.title')}</Text>
           <Text style={styles.fallbackBody}>{t('map.unsupported.body')}</Text>
         </Card>
@@ -351,7 +409,7 @@ export function BaseMap({
               style={styles.dismissButton}
               testID="map-location-error-dismiss"
             >
-              <Ionicons name="close" size={18} color={colors.text.secondary} />
+              <Ionicons name="close" size={icon.size} color={colors.text.secondary} />
             </Pressable>
           </Card>
         </View>
@@ -374,7 +432,7 @@ export function BaseMap({
         ) : (
           <Ionicons
             name={isLocationGranted ? 'locate' : 'locate-outline'}
-            size={22}
+            size={icon.size}
             color={isLocationGranted ? colors.brand.primary : colors.text.primary}
           />
         )}
@@ -432,10 +490,8 @@ function createStyles(colors: ColorPalette) {
       position: 'absolute',
       right: spacing.lg,
       bottom: spacing.lg,
-      width: RECENTER_BUTTON_SIZE,
-      height: RECENTER_BUTTON_SIZE,
-      minWidth: layout.minTouchTargetSize,
-      minHeight: layout.minTouchTargetSize,
+      width: layout.minTouchTargetSize,
+      height: layout.minTouchTargetSize,
       borderRadius: radius.full,
       backgroundColor: colors.background.surface,
       borderWidth: 1,
