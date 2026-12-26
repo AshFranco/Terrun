@@ -67,7 +67,10 @@ export type BaseMapProps = {
   locationTimeoutMs?: number;
   /** Emitted whenever the visible map region finishes changing, with pre-formatted `bboxParam`. */
   onViewportChange?: (viewport: MapViewport) => void;
-  /** Emitted whenever the runner's current GPS coordinate changes (or clears to `null`). */
+  /**
+   * Emitted only when the runner's passive/manual GPS coordinate changes by value (or clears to
+   * `null`). `BaseMap` does not run continuous live tracking during a run.
+   */
   onUserLocationChange?: (coordinate: LngLat | null) => void;
   /** Emitted when the runner taps on the map canvas. */
   onMapPress?: (lngLat: LngLat) => void;
@@ -125,6 +128,7 @@ export function BaseMap({
   const autoCenteredLevelRef = useRef<'none' | 'cached' | 'fresh'>('none');
   const hasUserInteractedRef = useRef(false);
   const hasEmittedInitialViewportRef = useRef(false);
+  const lastEmittedLocationRef = useRef<LngLat | null | undefined>(undefined);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -199,7 +203,22 @@ export function BaseMap({
       return;
     }
 
-    onUserLocationChange(isLocationGranted ? userCoordinate : null);
+    const nextCoordinate: LngLat | null = isLocationGranted ? userCoordinate : null;
+    const prevCoordinate = lastEmittedLocationRef.current;
+    const unchanged =
+      prevCoordinate !== undefined &&
+      ((prevCoordinate === null && nextCoordinate === null) ||
+        (prevCoordinate !== null &&
+          nextCoordinate !== null &&
+          prevCoordinate[0] === nextCoordinate[0] &&
+          prevCoordinate[1] === nextCoordinate[1]));
+
+    if (unchanged) {
+      return;
+    }
+
+    lastEmittedLocationRef.current = nextCoordinate;
+    onUserLocationChange(nextCoordinate);
   }, [isLocationGranted, onUserLocationChange, userCoordinate]);
 
   useEffect(() => {

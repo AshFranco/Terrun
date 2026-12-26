@@ -1,0 +1,410 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { TurboModuleRegistry, View } from 'react-native';
+
+import {
+  ApiError,
+  apiClient,
+  type ZoneFeature,
+  type ZoneFeatureCollection,
+  type ZoneStatus,
+} from '@/api';
+import { sessionStore } from '@/state';
+import { darkColors, opacity } from '@/theme';
+
+import MapScreen from '../../../app/(tabs)/map';
+import {
+  ZonesLayer,
+  buildOwnedZoneDecorations,
+  extractPressedZoneH3,
+  toZonesGeoJson,
+} from './index';
+
+const mockPush = jest.fn();
+const capturedLayers: Record<string, Record<string, unknown>> = {};
+const capturedSources: Record<string, Record<string, unknown>> = {};
+const capturedImages: { current: Record<string, unknown> | null } = { current: null };
+const capturedMapProps: { current: Record<string, unknown> | null } = { current: null };
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-location', () => ({
+  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
+  Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: jest.fn(async () => ({
+    status: 'undetermined',
+    canAskAgain: true,
+    granted: false,
+    expires: 'never',
+  })),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  getCurrentPositionAsync: jest.fn(async () => {
+    throw new Error('no fix');
+  }),
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  requestForegroundPermissionsAsync: jest.fn(),
+  requestBackgroundPermissionsAsync: jest.fn(),
+}));
+
+jest.mock('@expo/vector-icons', () => {
+  const mockReact = jest.requireActual<typeof import('react')>('react');
+  const rn = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    Ionicons: (props: Record<string, unknown>) => mockReact.createElement(rn.View, props),
+  };
+});
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const mockReact = jest.requireActual<typeof import('react')>('react');
+    mockReact.useEffect(() => effect(), [effect]);
+  },
+}));
+
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const mockReact = jest.requireActual<typeof import('react')>('react');
+  const rn = jest.requireActual<typeof import('react-native')>('react-native');
+
+  return {
+    Map: (props: Record<string, unknown> & { children?: React.ReactNode }) => {
+      capturedMapProps.current = props;
+      return mockReact.createElement(
+        rn.View,
+        { testID: 'fake-maplibre-map' },
+        props.children as React.ReactNode,
+      );
+    },
+    Camera: () => null,
+    UserLocation: () => null,
+    Images: (props: { images: Record<string, unknown> }) => {
+      capturedImages.current = props.images;
+      return null;
+    },
+    GeoJSONSource: (
+      props: Record<string, unknown> & { id: string; children?: React.ReactNode },
+    ) => {
+      capturedSources[props.id] = props;
+      return mockReact.createElement(
+        rn.View,
+        { testID: typeof props.testID === 'string' ? props.testID : props.id },
+        props.children as React.ReactNode,
+      );
+    },
+    Layer: (props: Record<string, unknown> & { id: string }) => {
+      capturedLayers[props.id] = props;
+      return mockReact.createElement(rn.View, { testID: props.id });
+    },
+  };
+});
+
+const originalTurboGet = TurboModuleRegistry.get.bind(TurboModuleRegistry);
+
+const H3_FREE = '894c6b2d1a0ffff';
+const H3_PROGRESS = '894c6b2d1a1ffff';
+const H3_CONQUERED = '894c6b2d1a2ffff';
+const H3_OWNED = '894c6b2d1a3ffff';
+const H3_OTHER = '894c6b2d1a4ffff';
+
+const SAMPLE_RING: number[][] = [
+  [-69.94, 18.46],
+  [-69.939, 18.46],
+  [-69.9385, 18.461],
+  [-69.939, 18.462],
+  [-69.94, 18.462],
+  [-69.9405, 18.461],
+  [-69.94, 18.46],
+];
+
+function makeFeature(h3: string, status: ZoneStatus): ZoneFeature {
+  return {
+    type: 'Feature',
+    geometry: {
+      type: 'Polygon',
+      coordinates: [SAMPLE_RING],
+    },
+    properties: {
+      h3,
+      status,
+      myProgress: status === 'free' ? 0 : status === 'in_progress' ? 3 : 6,
+      isConquered: status === 'conquered' || status === 'owned_by_me',
+      owner: null,
+      pointsExpireOn: null,
+    },
+  };
+}
+
+const SAMPLE_COLLECTION: ZoneFeatureCollection = {
+  type: 'FeatureCollection',
+  features: [
+    makeFeature(H3_FREE, 'free'),
+    makeFeature(H3_PROGRESS, 'in_progress'),
+    makeFeature(H3_CONQUERED, 'conquered'),
+    makeFeature(H3_OWNED, 'owned_by_me'),
+    makeFeature(H3_OTHER, 'owned_by_other'),
+  ],
+};
+
+function resetCaptures(): void {
+  for (const key of Object.keys(capturedLayers)) {
+    delete capturedLayers[key];
+  }
+  for (const key of Object.keys(capturedSources)) {
+    delete capturedSources[key];
+  }
+  capturedImages.current = null;
+  capturedMapProps.current = null;
+}
+
+describe('zoneMapData pure GeoJSON helpers (CTZ-43, D-62)', () => {
+  it('filters invalid H3 indexes and malformed geometries safely', () => {
+    const geo = toZonesGeoJson({
+      type: 'FeatureCollection',
+      features: [
+        makeFeature(H3_OWNED.toUpperCase(), 'owned_by_me'),
+        makeFeature('../bad', 'free'),
+        {
+          ...makeFeature(H3_FREE, 'free'),
+          geometry: { type: 'Polygon', coordinates: [[[-69.94, 18.46]]] },
+        },
+      ],
+    });
+
+    expect(geo.features).toHaveLength(1);
+    expect(geo.features[0]?.properties.h3).toBe(H3_OWNED);
+  });
+
+  it('builds inner double-border rings and clock centroids only for owned_by_me zones', () => {
+    const { innerBorders, clockPoints } = buildOwnedZoneDecorations(SAMPLE_COLLECTION);
+
+    expect(innerBorders.features).toHaveLength(1);
+    expect(innerBorders.features[0]?.properties.h3).toBe(H3_OWNED);
+    expect(clockPoints.features).toHaveLength(1);
+    expect(clockPoints.features[0]?.properties.h3).toBe(H3_OWNED);
+
+    const [cx, cy] = clockPoints.features[0]!.geometry.coordinates;
+    expect(cx).toBeGreaterThan(-69.941);
+    expect(cx).toBeLessThan(-69.938);
+    expect(cy).toBeGreaterThan(18.46);
+    expect(cy).toBeLessThan(18.462);
+  });
+
+  it('extracts only valid lowercase H3 indexes from pressed features', () => {
+    expect(
+      extractPressedZoneH3([
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [0, 0] },
+          properties: { h3: 'x' },
+        },
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [0, 0] },
+          properties: { h3: H3_CONQUERED.toUpperCase() },
+        },
+      ]),
+    ).toBe(H3_CONQUERED);
+    expect(extractPressedZoneH3(undefined)).toBeNull();
+  });
+});
+
+describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    resetCaptures();
+  });
+
+  it('registers D-62 pattern images and configures all 5 territory states using theme tokens only', () => {
+    const onSelectZone = jest.fn();
+
+    render(
+      <View>
+        <ZonesLayer
+          collection={SAMPLE_COLLECTION}
+          selectedH3={H3_OWNED}
+          onSelectZone={onSelectZone}
+        />
+      </View>,
+    );
+
+    expect(Object.keys(capturedImages.current ?? {})).toEqual(
+      expect.arrayContaining([
+        'terrun-zone-dots-dark',
+        'terrun-zone-stripes-dark',
+        'terrun-zone-clock-dark',
+      ]),
+    );
+
+    // D-62 & D-69 checks: no state relies on color alone
+    expect(capturedLayers['terrun-zones-fill-free']?.paint).toEqual({
+      'fill-color': darkColors.territory.free,
+      'fill-opacity': opacity.fillZoneFree,
+    });
+    expect(capturedLayers['terrun-zones-outline-progress']?.paint).toEqual(
+      expect.objectContaining({
+        'line-color': darkColors.territory.progress,
+        'line-dasharray': [7, 5],
+      }),
+    );
+    expect(capturedLayers['terrun-zones-pattern-conquered']?.paint).toEqual({
+      'fill-pattern': 'terrun-zone-dots-dark',
+    });
+    expect(capturedLayers['terrun-zones-pattern-other']?.paint).toEqual({
+      'fill-pattern': 'terrun-zone-stripes-dark',
+    });
+    expect(capturedLayers['terrun-zones-outline-owned']?.paint).toEqual(
+      expect.objectContaining({
+        'line-color': darkColors.territory.own,
+        'line-width': 3,
+        'line-opacity': opacity.strokeZoneOwned,
+      }),
+    );
+    expect(capturedLayers['terrun-zones-owned-inner-outline']?.paint).toEqual(
+      expect.objectContaining({
+        'line-color': darkColors.territory.own,
+        'line-width': 1.6,
+      }),
+    );
+    expect(capturedLayers['terrun-zones-owned-clock-symbol']?.layout).toEqual(
+      expect.objectContaining({
+        'icon-image': 'terrun-zone-clock-dark',
+      }),
+    );
+    expect(capturedLayers['terrun-zones-selected-halo']?.paint).toEqual(
+      expect.objectContaining({
+        'line-color': darkColors.text.primary,
+      }),
+    );
+
+    // Pressing a hexagon invokes onSelectZone with validated lowercase H3
+    const onPress = capturedSources['terrun-zones-source']?.onPress as (event: unknown) => void;
+    onPress({
+      nativeEvent: {
+        features: [{ properties: { h3: H3_OTHER.toUpperCase() } }],
+      },
+    });
+    expect(onSelectZone).toHaveBeenCalledWith(H3_OTHER);
+  });
+});
+
+describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
+  beforeEach(async () => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+    resetCaptures();
+    jest.spyOn(TurboModuleRegistry, 'get').mockImplementation((name: string) => {
+      if (name === 'MLRNMapViewModule') {
+        return {} as never;
+      }
+      return originalTurboGet(name);
+    });
+    await act(async () => {
+      await sessionStore.getState().setSession({
+        accessToken: 'jwt-map',
+        accessTokenExpiresAt: '2030-01-01T00:15:00Z',
+        refreshToken: 'refresh-map',
+        refreshTokenExpiresAt: '2030-01-31T00:00:00Z',
+        user: {
+          id: '01937c6a-5555-7000-8000-000000000043',
+          email: 'corredor@terrun.test',
+          displayName: 'Corredor',
+          handle: 'corredor',
+          isEmailVerified: true,
+          role: 'runner',
+        },
+      });
+    });
+  });
+
+  function renderMapScreen() {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const view = render(
+      <QueryClientProvider client={qc}>
+        <MapScreen />
+      </QueryClientProvider>,
+    );
+    return { ...view, qc };
+  }
+
+  function emitViewport(bounds: [number, number, number, number]): void {
+    const onRegionDidChange = capturedMapProps.current?.onRegionDidChange as (
+      event: unknown,
+    ) => void;
+    act(() => {
+      onRegionDidChange({
+        nativeEvent: {
+          center: [-69.94, 18.46],
+          zoom: 14,
+          bearing: 0,
+          pitch: 0,
+          bounds,
+          animated: false,
+          userInteraction: true,
+        },
+      });
+    });
+  }
+
+  it('loads zones for the visible bbox and opens P-13 when tapping a hexagon', async () => {
+    const getSpy = jest.spyOn(apiClient, 'get').mockResolvedValue(SAMPLE_COLLECTION);
+    const { qc } = renderMapScreen();
+
+    emitViewport([-69.95, 18.45, -69.93, 18.47]);
+
+    await waitFor(() =>
+      expect(getSpy).toHaveBeenCalledWith(
+        '/api/v1/zones',
+        expect.objectContaining({
+          query: { bbox: '-69.950000,18.450000,-69.930000,18.470000' },
+        }),
+      ),
+    );
+
+    const onPress = capturedSources['terrun-zones-source']?.onPress as (event: unknown) => void;
+    act(() => {
+      onPress({ nativeEvent: { features: [{ properties: { h3: H3_CONQUERED } }] } });
+    });
+
+    expect(mockPush).toHaveBeenCalledWith(`/zone/${H3_CONQUERED}`);
+    qc.clear();
+  });
+
+  it('shows the Spanish zoom-in banner without an error when GET /zones returns 422 BBOX_TOO_LARGE', async () => {
+    jest
+      .spyOn(apiClient, 'get')
+      .mockRejectedValue(new ApiError({ status: 422, code: 'BBOX_TOO_LARGE' }));
+    const { qc } = renderMapScreen();
+
+    emitViewport([-70.5, 18.0, -69.2, 19.0]);
+
+    await waitFor(() => expect(screen.getByTestId('map-zones-zoom-in-banner')).toBeTruthy());
+    expect(screen.getByText('Acerca el mapa para ver las zonas.')).toBeTruthy();
+    expect(screen.queryByTestId('map-zones-error-banner')).toBeNull();
+    qc.clear();
+  });
+
+  it('shows a non-blocking retry banner when GET /zones fails with a network or server error', async () => {
+    const getSpy = jest
+      .spyOn(apiClient, 'get')
+      .mockRejectedValueOnce(new ApiError({ status: 500, code: 'INTERNAL_ERROR' }))
+      .mockResolvedValueOnce(SAMPLE_COLLECTION);
+    const { qc } = renderMapScreen();
+
+    emitViewport([-69.95, 18.45, -69.93, 18.47]);
+
+    await waitFor(() => expect(screen.getByTestId('map-zones-error-banner')).toBeTruthy());
+
+    fireEvent.press(screen.getByTestId('map-zones-retry-button'));
+
+    await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByTestId('map-zones-error-banner')).toBeNull());
+    qc.clear();
+  });
+});
