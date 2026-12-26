@@ -70,6 +70,7 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ from?: string }>();
   const openedFromProfile = params.from === 'profile';
+  const openedFromMap = params.from === 'map';
   const sessionStatus = useSessionStore((state) => state.status);
   const publicSettingsQuery = usePublicSettingsQuery();
   const { colors } = useTheme();
@@ -127,17 +128,17 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
 
   const navigateAway = useCallback(async () => {
     await markPermissionsOnboardingCompleted();
-    if (openedFromProfile) {
+    if (openedFromProfile || openedFromMap) {
       if (router.canGoBack()) {
         router.back();
       } else {
-        router.replace('/(tabs)/profile');
+        router.replace(openedFromProfile ? '/(tabs)/profile' : '/(tabs)/map');
       }
       return;
     }
 
     router.replace('/(tabs)/map');
-  }, [openedFromProfile, router]);
+  }, [openedFromMap, openedFromProfile, router]);
 
   const handleRequestLocation = async () => {
     if (requestingRef.current) {
