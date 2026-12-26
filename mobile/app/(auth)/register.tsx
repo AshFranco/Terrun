@@ -15,16 +15,21 @@ import { useCurrentLegalDocumentsQuery, useRegisterMutation } from '@/api';
 import {
   AuthBanner,
   DISPLAY_NAME_MAX_LENGTH,
+  GoogleSignInSection,
+  isNativeGoogleSignInAvailable,
   LegalConsentCheckbox,
   mapAuthApiError,
   normalizeHandle,
   PASSWORD_MAX_LENGTH,
   PasswordField,
+  readGoogleClientConfig,
+  resolvePostGoogleSignInRoute,
   validateRegisterForm,
   type RegisterFieldErrors,
 } from '@/auth';
 import { Button, Card, TextField } from '@/components';
 import { t } from '@/i18n';
+import type { AuthResponse } from '@/state';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export default function RegisterScreen(): React.JSX.Element {
@@ -34,6 +39,8 @@ export default function RegisterScreen(): React.JSX.Element {
 
   const legalQuery = useCurrentLegalDocumentsQuery();
   const registerMutation = useRegisterMutation();
+  const googleConfig = useMemo(() => readGoogleClientConfig(), []);
+  const showGoogleSignIn = googleConfig.isConfigured && isNativeGoogleSignInAvailable();
 
   const [displayName, setDisplayName] = useState('');
   const [handle, setHandle] = useState('');
@@ -47,6 +54,10 @@ export default function RegisterScreen(): React.JSX.Element {
   const termsDoc = legalQuery.data?.find((doc) => doc.type === 'terms');
   const privacyDoc = legalQuery.data?.find((doc) => doc.type === 'privacy');
   const legalReady = Boolean(termsDoc && privacyDoc);
+
+  const handleGoogleSignedIn = async (session: AuthResponse) => {
+    router.replace(await resolvePostGoogleSignInRoute(session));
+  };
 
   const handleSubmit = async () => {
     setBannerError(null);
@@ -246,6 +257,15 @@ export default function RegisterScreen(): React.JSX.Element {
                 fullWidth
                 testID="register-submit-button"
               />
+              {showGoogleSignIn ? (
+                <GoogleSignInSection
+                  config={googleConfig}
+                  disabled={registerMutation.isPending}
+                  onSignedIn={handleGoogleSignedIn}
+                  onError={(message) => setBannerError(message)}
+                  onClearFeedback={() => setBannerError(null)}
+                />
+              ) : null}
               <Button
                 label={t('auth.register.alreadyHaveAccount')}
                 variant="ghost"
