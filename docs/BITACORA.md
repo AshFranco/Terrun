@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-26 — Jorge — CTZ-33 D-88 alta fidelidad de P-08 y criterio de la notificación
+- Hecho: registrada **D-88** en `DECISIONES.md`: Diana aprobó la alta fidelidad de P-08 (v3), con la pestaña «Grabar» y el aviso de carrera recuperada «La app se cerró mientras grababas…», y ajustó el criterio de CTZ-33: en el P0 queda la notificación persistente con texto fijo y el avance en la notificación pasa a P1, después del 6/1. `ESTADO.md` ya no da por pendiente su aprobación de los textos de la notificación.
+- Evidencia: [comentario de Diana en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8103176737); este PR, solo documentos.
+- Decisiones: D-88.
+- Siguiente paso: Diana ajusta el criterio de CTZ-33 en `docs/producto/criterios-S2-S3.md`; Jorge aplica en #247 la alta fidelidad y los textos aprobados.
+
 ## 2026-12-22 — Jorge — D-83 formato de números es-DO
 - Hecho: registrada **D-83** en `DECISIONES.md` (formato es-DO, kilómetros con un decimal), con los enlaces a la decisión de Diana en #240 y el alcance extra de #249 marcado como pendiente de su confirmación. Agregada la corrección 13 a `docs/producto/marca/FE-DE-ERRATAS.md` (pp. 21 y 29 del manual: «6,82 km» → «6.8 km» y la regla de coma decimal), con su estado propuesto y la fuente. `ESTADO.md` apunta las tres líneas de D-83 a este PR.
 - No se corrigió aquí: `docs/02-LLD.md:869` («3,2 km», de Ashley); `mobile/src/recording/probe/probeFormat.ts` (coma decimal) y `mobile/src/components/components.test.tsx` («12,4 km»), de Jorge; el boceto de P-08, que solo existe en #247 y se corrige allí.
