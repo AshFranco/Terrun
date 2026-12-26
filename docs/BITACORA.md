@@ -19,6 +19,18 @@ Formato:
 - Evidencia: `docs/qa/04-CASOS/APK-QA-build4-movil.md`; **10/10 bloques en verde**, **0 defectos** en `docs/qa/02-REGISTRO-DEFECTOS.md` (rama `docs/CTZ-28-mobile-apk-qa`).
 - Siguiente paso: abrir PR contra `development`; solicitar el enlace del APK `qa` build 6 para verificar `CTZ-65` (`P-14`/`P-27`), `CTZ-56` (Google Sign-In en `P-02`/`P-03`) y `CTZ-45` (`P-23` Rankings el lunes 28/12); y coordinar con Ashley los caminos felices `admin` (`CTZ-77a`, `#217`, `#219`, parámetros y catálogo, `CTZ-104`) y el repaso de cierre de `CTZ-48`.
 
+## 2026-12-25 — Rowlis — CTZ-21 mapa base MapLibre en P-07 (`RF-19`, `D-87`)
+- Hecho: implementada la pantalla real de mapa base en `mobile/app/(tabs)/map.tsx` (`P-07`) mediante `mobile/src/map/base/` (`mapConfig.ts`, `useMapLocation.ts`, `BaseMap.tsx`). Carga los estilos vectoriales públicos de OpenFreeMap según el tema activo (`dark` / `positron`, sin API keys, con sobrescritura opcional por `EXPO_PUBLIC_MAP_STYLE_*`), espera a `onDidFinishLoadingStyle` antes de ejecutar el centrado automático (`MLRNCamera.kt`), limita `getLastKnownPositionAsync` con `maxAge` (2 min) y actualiza a la posición fresca cuando llega salvo interacción manual del usuario, aplica límite de tiempo (10 s) en `getCurrentPositionAsync` para no dejar bloqueado el botón de recentrar, desactiva `<UserLocation>` cuando la pestaña del mapa pierde foco para ahorrar batería, navega a `P-06` con `?from=map` (`router.back()` al volver), re-centra tras reintentar el estilo, protege Expo Go (`MLRNMapViewModule`) y expone `children`, `overlay`, `onViewportChange` (con emisión inicial al cargar estilo), `onUserLocationChange`, `onMapPress`, `mapRef` y `cameraRef` para `CTZ-43` y `CTZ-95`. Aplicados todos los cambios de revisión de Jorge, Diana y Ashley; actualizado `docs/ESTADO.md`.
+- Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde.
+- Decisiones: aplica `D-84` y `D-87`.
+- Siguiente paso: nueva revisión de Ashley y Jorge sobre `#269` ya contra `development`, fusión y compilación del APK `qa` con MapLibre.
+
+## 2026-12-24 — Rowlis — CTZ-09 configuración de MapLibre RN (`D-87`)
+- Hecho: instalado `@maplibre/maplibre-react-native ^11.5.2` (y `@types/geojson ^7946.0.16` en `devDependencies`), registrado el plugin `"@maplibre/maplibre-react-native"` en `mobile/app.json` y documentada la decisión técnica `D-87` (versiones, compatibilidad con SDK 54 / RN 0.81 / Nueva Arquitectura, guarda de Expo Go vía `MLRNMapViewModule` y estilos OpenFreeMap sin API key).
+- Evidencia: `format:check`, `lint`, `typecheck`, `expo-doctor` (18/18) y `appPermissions.security.test.ts` en verde (esta prueba valida los plugins de `app.json`; el manifiesto propio de la librería en `node_modules/@maplibre/maplibre-react-native/android/src/main/AndroidManifest.xml` solo declara `INTERNET`, `ACCESS_COARSE_LOCATION` y `ACCESS_FINE_LOCATION`, pendiente de confirmación final en el manifiesto fusionado del APK).
+- Decisiones: `D-87` en `docs/DECISIONES.md`.
+- Siguiente paso: PR de `CTZ-21` con el mapa base en `P-07` apilado sobre esta rama y compilación de APK `qa` con MapLibre enlazado.
+
 ## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
 - Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
 - Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.
@@ -33,6 +45,13 @@ Formato:
 - Hecho: el build 3 ocultaba «Continuar con Google» porque `readGoogleClientConfig` leía el Client ID a través de un alias de `process.env`, y Expo solo incluye en el APK la expresión literal `process.env.EXPO_PUBLIC_*`. Corregido en `mobile/src/auth/googleSignIn.ts` con su prueba. Rama de #243 al día con `development` (conflicto solo en la bitácora).
 - Evidencia: build 3 instalada en emulador, sin el botón; `expo export` de Android sin el Client ID antes del cambio y con él después; `format:check`, `lint` y `typecheck` en verde; Jest 48 suites, 348/348.
 - Siguiente paso: APK `qa` build 5 desde esta rama; Rowlis prueba el inicio de sesión con Google en un teléfono.
+
+## 2026-12-22 — Jorge — D-83 formato de números es-DO
+- Hecho: registrada **D-83** en `DECISIONES.md` (formato es-DO, kilómetros con un decimal), con los enlaces a la decisión de Diana en #240 y el alcance extra de #249 marcado como pendiente de su confirmación. Agregada la corrección 13 a `docs/producto/marca/FE-DE-ERRATAS.md` (pp. 21 y 29 del manual: «6,82 km» → «6.8 km» y la regla de coma decimal), con su estado propuesto y la fuente. `ESTADO.md` apunta las tres líneas de D-83 a este PR.
+- No se corrigió aquí: `docs/02-LLD.md:869` («3,2 km», de Ashley); `mobile/src/recording/probe/probeFormat.ts` (coma decimal) y `mobile/src/components/components.test.tsx` («12,4 km»), de Jorge; el boceto de P-08, que solo existe en #247 y se corrige allí.
+- Evidencia: PR #263, solo documentos.
+- Decisiones: D-83, pendiente de la aprobación de Diana en el PR.
+- Siguiente paso: Diana aprueba (o ajusta) D-83, la corrección 13 y el alcance extra de #249.
 
 ## 2026-12-22 — Rowlis — Entrada «Rankings» en P-15 (`CTZ-45`, `D-81`)
 - Hecho: agregado el acceso directo «Rankings» (`my-profile-rankings-button`) en `mobile/app/(tabs)/profile.tsx` (`P-15`) navegando a `/leaderboards` (`P-23`, ya mergeado con `#240`), con su clave `myProfile.rankingsAction` en `mobile/src/i18n/es.json` y cobertura en `myProfile.test.tsx`, según lo aprobado por Diana en `#240`.
