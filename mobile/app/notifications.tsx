@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -12,7 +12,7 @@ import {
   type NotificationResponse,
 } from '@/api';
 import { AuthBanner } from '@/auth';
-import { Button, Card } from '@/components';
+import { Button, Card, SkeletonCardList, TopProgressBar } from '@/components';
 import { NotificationCard, resolveNotificationTarget } from '@/feed';
 import { t } from '@/i18n';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
@@ -106,10 +106,11 @@ export default function NotificationsScreen(): React.JSX.Element {
   const renderEmpty = () => {
     if (notificationsQuery.isPending) {
       return (
-        <View style={styles.centeredBox} testID="notifications-loading">
-          <ActivityIndicator size="large" color={colors.brand.primary} />
-          <Text style={styles.secondaryText}>{t('notifications.loading')}</Text>
-        </View>
+        <SkeletonCardList
+          count={4}
+          accessibilityLabel={t('notifications.loading')}
+          testID="notifications-loading"
+        />
       );
     }
 
@@ -160,6 +161,7 @@ export default function NotificationsScreen(): React.JSX.Element {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressBar visible={notificationsQuery.isFetching} testID="notifications-top-progress" />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

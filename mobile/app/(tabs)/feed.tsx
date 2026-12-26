@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import React, { useMemo } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -11,7 +11,7 @@ import {
   type FeedItem,
 } from '@/api';
 import { AuthBanner } from '@/auth';
-import { Button, Card } from '@/components';
+import { Button, Card, SkeletonCardList, TopProgressBar } from '@/components';
 import { FeedItemCard } from '@/feed';
 import { t } from '@/i18n';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
@@ -70,10 +70,12 @@ export default function FeedScreen(): React.JSX.Element {
   const renderEmpty = () => {
     if (feedQuery.isPending) {
       return (
-        <View style={styles.centeredBox} testID="feed-loading">
-          <ActivityIndicator size="large" color={colors.brand.primary} />
-          <Text style={styles.secondaryText}>{t('feed.loading')}</Text>
-        </View>
+        <SkeletonCardList
+          count={3}
+          showAvatar
+          accessibilityLabel={t('feed.loading')}
+          testID="feed-loading"
+        />
       );
     }
 
@@ -120,6 +122,7 @@ export default function FeedScreen(): React.JSX.Element {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressBar visible={feedQuery.isFetching} testID="feed-top-progress" />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

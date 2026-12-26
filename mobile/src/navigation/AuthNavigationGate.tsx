@@ -1,7 +1,8 @@
 import { useNavigationContainerRef, useRouter, useSegments } from 'expo-router';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { BrandLogoLoader } from '@/components';
 import { t } from '@/i18n';
 import { sessionStore, useSessionStore } from '@/state';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
@@ -49,11 +50,7 @@ export function AuthNavigationGate({ children }: AuthNavigationGateProps): React
     const styles = createStyles(colors);
     return (
       <View style={styles.loadingContainer} accessibilityRole="progressbar">
-        <ActivityIndicator
-          size="large"
-          color={colors.brand.primary}
-          testID="session-hydrating-indicator"
-        />
+        <BrandLogoLoader testID="session-hydrating-indicator" />
         <Text style={styles.loadingLabel}>{t('auth.loadingSession')}</Text>
       </View>
     );
