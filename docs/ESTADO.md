@@ -65,9 +65,11 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 
 ### Rowlis — Front y apoyo puntual en Backend
 - 👀 **CTZ-09** (P0, D-84) MapLibre en la app: mergeada el 26/12 (PR #268, D-87 aprobada), espera la prueba en un APK. *Falta confirmar los permisos en el manifiesto del primer APK con MapLibre.*
-- 👀 **CTZ-21** (P0, D-84) Mapa base en P-07: mergeada el 26/12 (PR #269), aprobada por Ashley y Jorge. *Falta probarla en un APK `qa` con MapLibre.*
+- 👀 **CTZ-21** (P0, D-84) Mapa base en P-07: mergeada el 26/12 (PR #269), aprobada por Ashley y Jorge. *Probada el 26/12 en emulador con el APK `qa` build 7: el mapa carga, pero DEF-002 (alta) impide cerrarla. Falta confirmar el centrado y el botón de centrar.*
 - ⬜ **CTZ-43** (S3, P0) Capa de hexágonos en P-07 (`/zones?bbox=` listo). *Pasa de Jorge a Rowlis (acordado el 26/12), con el diseño de P-07 de Jorge y los patrones de D-62; la revisa Jorge. Incluye que `onUserLocationChange` emita solo si la posición cambia y documentar que no sigue al corredor en vivo. Bloquea CTZ-54 y la capa de CTZ-95.*
 - ⬜ **DEF-001** (CTZ-08) La navegación de Android de 3 botones tapa la barra de pestañas (`docs/qa/02-REGISTRO-DEFECTOS.md`). *Lo verifica Jorge en su Galaxy A21s.*
+- ⬜ **DEF-002** (CTZ-21, **alta**) El diálogo de precisión de ubicación de Google reaparece al rechazarlo y no deja usar la app. *Va antes de CTZ-43.*
+- ⬜ **DEF-003** (CTZ-21, media) Sin internet y sin mapa guardado, el mapa queda en blanco y sin mensaje.
 - ✅ **CTZ-46** (S3, P0) P-06 permisos y onboarding: mergeada el 21/12 (PR #206), aprobada por Ashley y Diana, y verificada en Samsung Galaxy A14 5G (APK `qa` build 4) por Rangelis el 26/12 (`APK-QA-build4-movil.md`). *Solo pide el permiso de primer plano después del aviso (D-53).*
 - 🔄 **CTZ-34** (S2, P0) P-09 mergeado (PR #210, 17/12). *Falta el PR 2/2: cola de subida con reintentos (`RF-16`) sobre CTZ-33. Las 2 sugerencias de la revisión de #210 entraron con el PR #237 (21/12).*
 - ✅ **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204), con la rotación de `club.invite_code` al expulsar, el rol `admin` bloqueado en solicitudes `pending`, el escape de `%`/`_` en la búsqueda y el LLD v1.45. *Verificada en QA por Rangelis el 21/12 (6/6 casos en verde).*
@@ -99,7 +101,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 |---|---|---|---|
 | 20/11 | Sin tracker ni cola de subida (CTZ-33 #247, CTZ-34 2/2). El 26/12 la tarea de GPS grabó 11 min con la pantalla bloqueada (Galaxy A21s, Android 12); P-08 completa, el miércoles 30 | CTZ-78 voz, demo de Diana (CTZ-47), aceptación del P0 (CTZ-58), pruebas de campo de Jaime | Jorge, luego Rowlis |
 | 03/12 | Sin mapa de zonas: el mapa base está mergeado (CTZ-21, #269); faltan los hexágonos (CTZ-43) | CTZ-54, CTZ-95, CTZ-49 | Rowlis |
-| 30/11 | Hay APK `qa` (build 6), pero sin mapa ni tracker (CTZ-63) | CTZ-58, CTZ-59, CTZ-60, CTZ-68 | Ashley: compilar uno con el mapa, y otro al mergear P-08 |
+| 30/11 | El APK `qa` build 7 trae el mapa, pero no se reparte por DEF-002; el build 6 no trae mapa, y ninguno trae el tracker (CTZ-63) | CTZ-58, CTZ-59, CTZ-60, CTZ-68 | Rowlis: DEF-002; luego Ashley compila otro, y uno más al mergear P-08 |
 | 20/11 | Verificación pendiente de QA en el build 6 y caminos `admin` (backend + build 4 ya verificados el 21/12 y 26/12) | Cierre de `CTZ-65`, `CTZ-56`, `CTZ-45` (28/12), `P-13`/`P-34` y administración | Rangelis (con Ashley en `admin`) |
 
 Resueltos: llaves de Google (#211, 21/12), GPS en segundo plano (CTZ-20, 14/12), navegación y sesión (CTZ-22, 02/12) y límites de barrios (CTZ-93, 02/12).
@@ -112,7 +114,7 @@ Compromiso completo, decisiones pendientes y riesgos en `docs/sprints/S7.md`. El
 |---|---|---|
 | Ashley | CTZ-63, CTZ-48 (repaso con Rangelis), caminos `admin` de CTZ-28 | — |
 | Jorge | CTZ-33, CTZ-54, CTZ-44 (espera QA) | CTZ-95 (mapa), CTZ-45 (espera QA) |
-| Rowlis | CTZ-21 (espera APK), CTZ-43, CTZ-34 2/2, DEF-001 | — |
+| Rowlis | DEF-002, DEF-001, DEF-003, CTZ-21, CTZ-43, CTZ-34 2/2 | — |
 | Diana | CTZ-58 | CTZ-73, CTZ-80 |
 | Rangelis | CTZ-28, CTZ-48, CTZ-11, CTZ-59 | CTZ-74 |
 | Jaime | CTZ-12 (#220), CTZ-29 y las pruebas de campo que esperan el tracker | CTZ-74 |
