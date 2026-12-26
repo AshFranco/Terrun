@@ -1,7 +1,7 @@
 # 01 — Plan de pruebas v1
 
-**Historia:** CTZ-11 · **Responsable:** Rangelis (QA: plan, casos y API) · **Estado:** borrador v1 listo para revisión de Ashley y Diana · **Fecha:** 21/12/2026
-**Base documental:** `docs/01-HLD.md` (v2.0, §3.1 y §3.4), `docs/01-HLD-v1.2-post-MVP.md` (Anexo B), `docs/02-LLD.md` (§2.3, §3, §7 y §9), `docs/03-BACKLOG.md`, `docs/06-PRODUCCION.md` y `docs/DECISIONES.md` (hasta D-82).
+**Historia:** CTZ-11 · **Responsable:** Rangelis (QA: plan, casos y API) · **Estado:** v1.1 (ajustes de revisión de Ashley y Diana en #256 aplicados; listo para visto bueno final) · **Fecha:** 26/12/2026
+**Base documental:** `docs/01-HLD.md` (v2.0, §3.1 y §3.4), `docs/01-HLD-v1.2-post-MVP.md` (Anexo B), `docs/02-LLD.md` (v1.48, §2.3, §3, §7 y §9), `docs/03-BACKLOG.md`, `docs/06-PRODUCCION.md`, `docs/producto/legal/CUMPLIMIENTO.md` y `docs/DECISIONES.md` (hasta D-85).
 
 ---
 
@@ -15,22 +15,25 @@ El alcance de pruebas cubre únicamente los requisitos funcionales **P0** (núcl
 
 | Módulo (LLD §2.3) | RF / Historias cubiertas | Qué se verifica en QA | Prioridad |
 |---|---|---|---|
-| **M1 — Identidad y cuenta** | `RF-01`, `RF-02`, `RF-03`, `RF-04`, `RF-05`, `RF-12` (`CTZ-13`, `14`, `15`, `17`, `22`, `23`, `23b`, `52`, `56`, `#211`) | Registro, verificación de correo, login, rotación y revocación de familia de refresh tokens, logout, recuperar/restablecer contraseña (D-65), consentimientos legales Ley 172-13, inicio con Google y bienvenida | P0 / P1 |
+| **M1 — Identidad y cuenta** | `RF-01`, `RF-02`, `RF-03`, `RF-04`, `RF-05`, `RF-12` (`CTZ-13`, `14`, `15`, `17`, `22`, `23`, `23b`, `52`, `56`, `#211`) | Registro, verificación de correo, login, rotación y revocación de familia de refresh tokens, logout, recuperar/restablecer contraseña (D-65), consentimientos legales Ley 172-13, inicio y registro con Google nativo en `P-03` y `P-02` (**D-85**, reemplaza D-82; solo disponible en APK, oculto en Expo Go) y bienvenida | P0 / P1 |
 | **M2 — Perfil y preferencias** | `RF-07`, `RF-11` (`CTZ-16`, `24`, `36`, `78`, `105`) | Consulta y edición `PATCH` merge-patch de perfil, validaciones (18+, peso, estatura, `@handle` único), foto de perfil prefirmada en R2 (D-50), preferencias (`PUT /me/preferences` y `P-30`, D-64) y estadísticas en `P-15` | P0 / P1 |
-| **M3 — Actividades** | `RF-13` a `RF-18`, `RF-28` (`CTZ-20`, `30`, `31a`, `31b`, `32`, `33`, `34`, `35`, `104`) | Trackeo GPS en primer/segundo plano y SQLite, cola offline con reintentos, idempotencia por `clientId` (`MT-09`), límite de 30.000 puntos (`413`), superposición (`409`), limpieza GPS y antitrampas, métricas oficiales, *splits*, recorte de 200 m (`MT-21`, D-29), historial, detalle, edición y borrado | P0 |
-| **M5 — Territorio y barrios** | `RF-19` a `RF-23`, `RF-06`, `RF-08` (`CTZ-21`, `40`, `41`, `43`, `44`, `46`, `50`, `54`, `93`, `94`, `95`, `#217`, `#239`) | Densificación H3, regla de conquista permanente 5 de 7, mapa de zonas con `bbox` y límite `422 BBOX_TOO_LARGE`, detalle `P-13` (7 sub-celdas), dominio móvil de 30 días, robos, vencimiento nocturno, reversión al borrar (`MT-13`) y rey/reina de los 6 barrios del Distrito Nacional (D-72) | P0 / P1 |
+| **M3 — Actividades (y M11 P0)** | `RF-13` a `RF-18`, `RF-28` (`CTZ-20`, `30`, `31a`, `31b`, `32`, `33`, `34`, `35`) | Trackeo GPS en primer/segundo plano y SQLite, cola offline con reintentos, idempotencia por `clientId` (`MT-09`), límite de 30.000 puntos (`413`), superposición (`409`), limpieza GPS y antitrampas, métricas oficiales, *splits*, recorte de 200 m (`MT-21`, D-29), historial, resumen por periodo (`/me/summary`, parte P0 de M11), detalle, edición y borrado | P0 |
+| **M5 — Territorio y barrios** | `RF-19` a `RF-23`, `RF-06`, `RF-08` (`CTZ-21`, `40`, `41`, `43`, `44`, `46`, `50`, `54`, `93`, `94`, `95`, `#217`, `#239`) | Densificación H3, conquista permanente (`territory.conquest_threshold`, valor actual `5` de 7 en `/settings/public`), mapa de zonas con `bbox` y límite `422 BBOX_TOO_LARGE` (`map.max_zones_per_bbox`), detalle `P-13` (7 sub-celdas), dominio móvil (`territory.ownership_window_days`, valor actual `30` días en `/settings/public`), robos, vencimiento nocturno, reversión al borrar (`MT-13`) y rey/reina de los 6 barrios del Distrito Nacional (D-72) | P0 / P1 |
 | **M6 — Social (Muro básico)** | `RF-09` (`CTZ-61`, `65`) | Muro de comunidad (`GET /feed`, D-46) con paginación por cursor, visibilidad de perfiles privados y recorte obligatorio de 200 m en toda ruta mostrada a terceros | P1 |
 | **M7 — Clubes básicos** | `RF-29` (`CTZ-69`, `71`) | Crear club, buscar (escape de comodines), unirse por código o solicitud, roles (`admin`/`member`), expulsión con rotación de `invite_code`, restricción de al menos un admin activo y territorio grupal | P1 |
 | **M8 — Gamificación** | `RF-24`, `RF-25`, `RF-26` (`CTZ-37`, `51`, `57`, `70`, `72`, `73`) | Otorgamiento no duplicado de XP y curva de niveles (`MT-17`, D-44), evaluación automática de los 20 logros, racha semanal ISO (AST), inscripción/progreso/standings de retos recurrentes (D-47) | P1 |
 | **M9 — Rankings** | `RF-27` (`CTZ-42`, `45`) | Rankings en vivo e históricos (`/leaderboards`, `/leaderboards/history`) por métrica (`zones_owned`, `zones_conquered`, `distance_m`, `xp`), periodo (`week`, `month`, `all`) y alcance (`global`, `neighborhood`, `club`), empates y puesto propio (D-78) | P1 |
 | **M10 — Notificaciones** | `RF-10` (`CTZ-55`, `62`, `64`, `68`) | Registro/baja de token Expo, bandeja paginada, contador no leídos, marcar leídas, alertas de robo de zona, logros y coronas, silenciamiento de push sin ocultar bandeja (D-45) | P1 |
 | **M12 — Moderación mínima y privacidad** | `CTZ-77a`, `#219` (D-70, D-73) | Control de acceso por rol (`403` a corredores en `/admin/*`), cola de revisión `in_review`, aprobar (reprocesa y suma territorio) o rechazar, bloqueo/purga de cuenta a pedido (`POST /admin/account-deletions`) y trazabilidad en `audit_log` | P1 |
-| **M13 — Configuración y operación** | `CTZ-17`, `CTZ-104`, `CTZ-106`, `#217`, D-76, D-77 | `/health`, `/settings/public` (sin exponer `anticheat.*`), OpenAPI con `ApiProblem` (`D-33`), `/internal/jobs/run` con `X-Jobs-Key`, administración de parámetros (`/admin/settings`), retos/logros e importación de barrios | P0 / P1 |
+| **M13 — Configuración y operación** | `CTZ-17`, `CTZ-104`, `CTZ-106`, `#217`, D-76, D-77 | `/health`, `/settings/public` (sin exponer `anticheat.*`), OpenAPI con `ApiProblem` (`D-33`), `/api/v1/internal/jobs/run` con `X-Jobs-Key` (LLD v1.47), administración de parámetros (`/admin/settings`), retos/logros e importación de barrios | P0 / P1 |
+
+*Aclaración sobre M4 y M11 en el LLD:* el LLD §2.3 define tablas para `M1`–`M10`, `M12` y `M13` (`M4 — Equipamiento` queda en P2). En el LLD §3.2 («Actividades (M3, M4, M11)»), **M11** agrupa estadísticas y récords sin tabla propia (`personal_record` vive en M3): su parte **P0** (`/me/summary`) entra en el alcance de QA junto con M2/M3 (`CTZ-32`, `CTZ-36`, `CTZ-38`), mientras que su parte **P2** (récords personales `/me/personal-records`, `MT-16`, `CTZ-75`) queda fuera de alcance (§1.2).
 
 ### 1.2 Fuera de alcance (P2 y exclusiones aprobadas)
 
 - **Plataforma iOS (`CTZ-20b`):** cerrada como «No aplica» por falta de cuenta Apple Developer en la etapa académica (`D-63`, `RNF-09`). Toda la validación móvil se ejecuta en **Android 10+**.
-- **Módulos y funciones P2 (post-MVP):** equipamiento/zapatillas (`M4`), récords personales (`MT-16`), zonas de privacidad configurables (`P-31`) y exportación GPX (`CTZ-75`); Apple Sign-In, exportación ZIP y `DELETE /me` desde la app (`CTZ-76`, sujeto a `D-80`); seguidores, perfiles de terceros (`P-16`), kudos, comentarios, bloqueos y reportes (`CTZ-67`, `CTZ-79`); panel web y moderación extendida (`CTZ-77`, `CTZ-81`, `CTZ-103`); relojes inteligentes, Strava/Garmin, fotos en actividades, temporadas y Terrun Pro (`CTZ-96` a `CTZ-102`); publicación abierta en tiendas (`CTZ-66`, `CTZ-85`, `CTZ-91`, `CTZ-92`).
+- **Publicación en Google Play (`D-80`, condicional):** mientras no se decida publicar en Google Play, la publicación abierta en tiendas (`CTZ-66`, `CTZ-85`, `CTZ-91`, `CTZ-92`) y `DELETE /me` desde la app (`CTZ-76`) quedan fuera de alcance. **Si en `D-80` se aprueba publicar en Play**, `DELETE /me` desde la app deja de estar fuera de alcance (Google exige borrado de cuenta dentro de la app según `docs/producto/legal/CUMPLIMIENTO.md`) y se suma además al alcance de QA la verificación del aviso destacado de ubicación en `P-06` (`D-53` / política de Google Play).
+- **Módulos y funciones P2 (post-MVP):** equipamiento/zapatillas (`M4`), récords personales (`M11` P2: `/me/personal-records`, `MT-16`), zonas de privacidad configurables (`P-31`) y exportación GPX (`CTZ-75`); Apple Sign-In y exportación ZIP (`CTZ-76`); seguidores, perfiles de terceros (`P-16`), kudos, comentarios, bloqueos y reportes (`CTZ-67`, `CTZ-79`); panel web y moderación extendida (`CTZ-77`, `CTZ-81`, `CTZ-103`); relojes inteligentes, Strava/Garmin, fotos en actividades, temporadas y Terrun Pro (`CTZ-96` a `CTZ-102`).
 
 ---
 
@@ -60,14 +63,14 @@ Según `docs/06-PRODUCCION.md` §1 y §5:
 | **Base de datos** | PostgreSQL 16 + PostGIS 3.5 local | Neon proyecto `terrun`, rama `qa` | Neon proyecto `terrun-prod`, rama `main` |
 | **Almacenamiento fotos** | Simulado / desactivado | Cloudflare R2 `terrun-photos-qa` | Cloudflare R2 `terrun-photos` |
 | **Despliegue** | Manual | Automático en cada merge a `development` (D-27) | Automático solo tras PR `development` → `main` verificado en QA |
-| **App móvil** | Expo Go / emulador | APK interno EAS perfil `qa` (`com.terrun.app`, D-71) | APK interno EAS perfil `prod` (`com.terrun.app`, D-71) |
+| **App móvil** | Expo Go / emulador (requiere un APK nativo para probar Google Sign-In `D-85` y MapLibre `CTZ-09`/`CTZ-21`) | APK interno EAS perfil `qa` (`com.terrun.app`, D-71) | APK interno EAS perfil `prod` (`com.terrun.app`, D-71) |
 | **Uso por QA** | Depuración y pruebas `xUnit` del motor | **Ambiente principal de QA** (`CTZ-28`, `38`, `48`, `59`, `74`, `87`) | Solo verificación smoke de salud (`/health`, `/legal/current`) tras liberación; **nunca** crear cuentas ni carreras ficticias |
 
 ### Reglas de datos y cuentas de prueba
 
-- **Cuentas descartables en QA:** usar dominios reservados que no envían correo real (`qa-<proposito>-<sufijo>@example.test`) para pruebas de API. Para flujos que exigen leer un correo real (verificación de código `P-04`, recuperación de contraseña `CTZ-15`/`23b`), usar buzones de prueba controlados por el equipo y nunca publicar credenciales ni correos personales en el repositorio.
+- **Cuentas descartables en QA:** usar dominios reservados que no envían correo real (`qa-<proposito>-<sufijo>@example.test`) para pruebas de API, generando correo y contraseña en memoria en cada corrida (como `scripts/qa/smoke-s6.sh` y los `script:pre-request` de Bruno) o mediante variables secretas locales (`vars:secret`), **nunca** con contraseñas fijas en el repositorio. Para flujos que exigen leer un correo real (verificación de código `P-04`, recuperación de contraseña `CTZ-15`/`23b`), usar buzones de prueba controlados por el equipo y nunca publicar credenciales ni correos personales en el repositorio.
 - **Cuentas administrativas (`admin` / `moderator`):** no existen credenciales compartidas en el repo; las verificaciones de caminos felices en `/admin/*` (`CTZ-77a`, `#217`, `#219`, parámetros y catálogo) se ejecutan coordinando con Ashley mediante los scripts de `scripts/admin/` y `scripts/moderation/`. En QA de corredor se valida siempre el rechazo `401` (sin sesión) y `403` (rol `runner`).
-- **Coordenadas sintéticas:** todos los casos de API y del motor usan coordenadas sintéticas en el mar Caribe (origen `lat 10.0, lon -60.0`, como en `docs/qa/04-CASOS/`). **Prohibido** subir al repositorio trazas GPS reales de integrantes del equipo o coordenadas de domicilios (`docs/04-ESTANDARES-DESARROLLO.md` §6).
+- **Coordenadas sintéticas y privacidad en demos:** todos los casos de API y del motor usan coordenadas sintéticas en el mar Caribe (origen `lat 10.0, lon -60.0`, como en `docs/qa/04-CASOS/`). **Prohibido** subir al repositorio trazas GPS reales ni coordenadas de domicilios — tanto de integrantes del equipo como de **los corredores invitados en la demo (`CTZ-47`)**: toda evidencia de pruebas de campo o demo debe publicarse sin rutas reales ni domicilios (`docs/04-ESTANDARES-DESARROLLO.md` §6).
 - **Arranque en frío de Render:** en el plan gratuito la API de QA se duerme tras 15 min sin tráfico; toda sesión de QA comienza despertando `/health` (hasta ~60 s) antes de medir tiempos de respuesta (`RNF-04`).
 
 ---
@@ -93,7 +96,7 @@ Una historia pasa a `✅ hecha` (Definition of Done de `CONTRIBUTING.md`) y el s
 3. Todo defecto **Medio** o **Bajo** encontrado quedó registrado en `docs/qa/02-REGISTRO-DEFECTOS.md` con pasos reproducibles y responsable asignado.
 4. La colección de API (`docs/qa/coleccion-api/`) quedó actualizada con los endpoints verificados del sprint.
 5. `docs/ESTADO.md`, `docs/BITACORA.md` y la sección de resultados/métricas de `docs/sprints/SN.md` reflejan el estado verificado.
-6. Para liberar `development` → `main` (`docs/06-PRODUCCION.md` §2.1): todas las historias incluidas están `✅` en `ESTADO.md`, cero defectos altos abiertos y CI de `development` en verde.
+6. Para liberar `development` → `main` (`docs/06-PRODUCCION.md` §2, D-27): las historias incluidas están verificadas en QA, sin defectos altos abiertos y con la CI de `development` en verde.
 
 ---
 
@@ -113,7 +116,7 @@ Los defectos se registran en `docs/qa/02-REGISTRO-DEFECTOS.md` con identificador
 
 ## 7. Casos obligatorios del motor (`MT-01` a `MT-21`, LLD §9)
 
-Cada caso matemático cuenta con su cálculo paso a paso en `docs/qa/04-CASOS/MT-NN.md` y su prueba automatizada etiquetada con `[Trait("Case", "MT-NN")]`. **Regla:** si la prueba y el cálculo a mano discrepan, manda el cálculo y se abre un defecto o se corrige el código.
+Cada caso matemático cuenta con su cálculo paso a paso en `docs/qa/04-CASOS/MT-NN.md` y su prueba automatizada etiquetada con `[Trait("Case", "MT-NN")]`. **Regla:** si la prueba y el cálculo a mano discrepan, se revisan los dos; si el cálculo está bien, se abre un defecto.
 
 | Casos | Tema | Responsable de cálculo y pruebas | Verificación manual independiente | Estado en alcance |
 |---|---|---|---|---|
@@ -135,7 +138,7 @@ Cada caso matemático cuenta con su cálculo paso a paso en `docs/qa/04-CASOS/MT
 | **RNF-02** | Segundo plano (P0) | Captura GPS continua `≥ 1 h` con pantalla bloqueada sin cierre del servicio | Prueba de 1 h en teléfonos Android reales (`CTZ-20` ✅, `CTZ-29`, `CTZ-39`) | Rangelis (`CTZ-20`) y Jaime |
 | **RNF-03** | Batería (P1) | Meta `≤ 10 %` por hora de trackeo activo en gama media | Medición inicial/final registrada en `06-GPS-SEGUNDO-PLANO.md` y `03-PRUEBAS-CAMPO.md` | Jaime |
 | **RNF-04** | Tiempos de respuesta (P0) | Consultas mapa/perfil `< 500 ms` (p95) y procesamiento de carrera de 1 h `< 10 s` | Medición en QA con API despierta (Bruno / script) y pruebas de carga controlada (`CTZ-38`, `CTZ-59`) | Rangelis |
-| **RNF-05** | Fluidez del mapa (P0) | Carga de hasta 2.000 zonas en `bbox` en `< 1 s` (`422` si excede) | Prueba de API en QA (`/zones?bbox=`) y desplazamiento en Android gama media (`CTZ-43`, `CTZ-59`) | Rangelis y Jaime |
+| **RNF-05** | Fluidez del mapa (P0) | Carga de hasta `map.max_zones_per_bbox` zonas (valor actual en `system_setting`: `2.000`) en `bbox` en `< 1 s` (`422 BBOX_TOO_LARGE` si excede) | Prueba de API en QA (`/zones?bbox=`) y desplazamiento en Android gama media (`CTZ-43`, `CTZ-59`) | Rangelis y Jaime |
 | **RNF-06** | Seguridad (P0) | HTTPS, contraseñas hasheadas, JWT corto con rotación y revocación de familia, rate limiting `429`, `401`/`403` por rol | Casos negativos de M1 y `/admin/*` en Bruno (`CTZ-28`, `CTZ-59`) | Rangelis |
 | **RNF-07** | Privacidad Ley 172-13 (P0) | Consentimiento explícito registrado, sin ubicación en vivo, recorte de 200 m a terceros (`MT-21`), perfiles privados protegidos | Verificación en QA de `/auth/register`, `/me/consents`, `/activities/{id}/route` y `/feed` (`CTZ-28`, `CTZ-38`) | Rangelis |
 | **RNF-08** | Disponibilidad (P1) | Servidor operativo durante sesiones de campo y demo | Comprobación `/health` y `jobs.yml` antes de cada sesión y demo | Ashley y Rangelis |
@@ -148,13 +151,13 @@ Cada caso matemático cuenta con su cálculo paso a paso en `docs/qa/04-CASOS/MT
 
 ## 9. Calendario de pruebas
 
-Basado en `docs/03-BACKLOG.md` y el estado actualizado al 21/12/2026 (`docs/ESTADO.md`):
+Basado en `docs/03-BACKLOG.md` y el estado actualizado al 26/12/2026 (`docs/ESTADO.md`):
 
 | Fase / Sprint | Fechas | Foco de QA | Historias QA |
 |---|---|---|---|
 | **S0–S5 (recuperación en S6)** | 10 nov – 18 dic | Prueba GPS 1 h completada (`CTZ-20` ✅ el 13/12). Pendientes arrastrados a S6 por atraso de QA y del tracker móvil | `CTZ-11`, `CTZ-12`, `CTZ-28`, `CTZ-29`, `CTZ-38`, `CTZ-48` |
-| **S6 (en curso)** | 19 – 23 dic | Publicar Plan v1 (`CTZ-11`), colección Bruno y verificación de API QA (`CTZ-28`, `CTZ-38`), auditoría de casos `MT` (`CTZ-48`), inventario y rutas medidas (`CTZ-12`) | `CTZ-11`, `CTZ-28`, `CTZ-38`, `CTZ-48`, `CTZ-12` |
-| **S7** | 26 – 30 dic | Cierre y regresión del Hito P0 cuando entren tracker, mapa e instalador (`CTZ-59`, `CTZ-39`, `CTZ-49`, `CTZ-82`, `CTZ-60`), más validación integral de P1 (`CTZ-74`: Muro, Clubes, Barrios, Logros, Retos, Rankings) | `CTZ-59`, `CTZ-74` + campo Jaime |
+| **S6** | 19 – 23 dic | Plan v1 (`CTZ-11`, `#256`), colección Bruno y verificación de API QA (`CTZ-28` `#257`, `CTZ-38` `#258`), auditoría de casos `MT` (`CTZ-48` `#259`), inventario y rutas medidas (`CTZ-12`) | `CTZ-11`, `CTZ-28`, `CTZ-38`, `CTZ-48`, `CTZ-12` |
+| **S7 (en curso)** | 26 – 30 dic | Verificación móvil del APK `qa` (`CTZ-28`), cierre y regresión del Hito P0 cuando entren tracker y mapa (`CTZ-59`, `CTZ-39`, `CTZ-49`, `CTZ-82`, `CTZ-60`), y validación integral de P1 (`CTZ-74` del **26 al 28/12**: Muro, Clubes, Barrios, Logros, Retos y **Rankings `CTZ-45` v1 al final de la ronda, el lunes 28/12**, tras aplazarse la v2 `#246` por D-84) | `CTZ-28`, `CTZ-59`, `CTZ-74` + campo Jaime |
 | **S8 — Cierre y congelamiento** | 31 dic – 6 ene | Re-prueba de correcciones de defectos altos y medios (`CTZ-83`), validación de versión candidata `1.0.0-rc` (`CTZ-84`) y **congelamiento de código (6 de enero)** (`CTZ-86`) | Re-pruebas `DEF-*` y smoke RC |
 | **QA 1 y QA 2** | 7 – 19 ene | Ciclo completo funcional, API, campo y regresión E2E al 13/1 (`CTZ-87`); verificación de correcciones finales al 18/1 (`CTZ-88`, 0 defectos altos); informe final (`CTZ-89`) y apoyo al ensayo general del 18/1 (`CTZ-90`) | `CTZ-87`, `CTZ-89` |
 | **Entrega final** | **Miércoles 20 ene 2027** | Demostración y defensa final del proyecto | Evidencia completa en `docs/qa/` |
