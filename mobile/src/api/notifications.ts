@@ -95,12 +95,25 @@ export function useUnreadNotificationsCountQuery() {
   });
 }
 
+type NotificationsOptimisticContext = {
+  previousList?: InfiniteData<NotificationPage, string | undefined>;
+  previousUnread?: UnreadCountResponse;
+};
+
 export function useMarkNotificationReadMutation() {
   const qc = useQueryClient();
 
-  return useMutation({
+  return useMutation<void, Error, string, NotificationsOptimisticContext>({
     mutationFn: (id: string) => markNotificationRead(id),
-    onSuccess: async (_data, id) => {
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: notificationsQueryKey });
+
+      const previousList =
+        qc.getQueryData<InfiniteData<NotificationPage, string | undefined>>(
+          notificationsListQueryKey,
+        );
+      const previousUnread = qc.getQueryData<UnreadCountResponse>(unreadNotificationsCountQueryKey);
+
       const nowIso = new Date().toISOString();
       let wasUnread = false;
 
@@ -132,6 +145,17 @@ export function useMarkNotificationReadMutation() {
         );
       }
 
+      return { previousList, previousUnread };
+    },
+    onError: (_error, _id, context) => {
+      if (context?.previousList !== undefined) {
+        qc.setQueryData(notificationsListQueryKey, context.previousList);
+      }
+      if (context?.previousUnread !== undefined) {
+        qc.setQueryData(unreadNotificationsCountQueryKey, context.previousUnread);
+      }
+    },
+    onSettled: async () => {
       await qc.invalidateQueries({ queryKey: notificationsQueryKey });
     },
   });
@@ -140,9 +164,17 @@ export function useMarkNotificationReadMutation() {
 export function useMarkAllNotificationsReadMutation() {
   const qc = useQueryClient();
 
-  return useMutation({
+  return useMutation<void, Error, void, NotificationsOptimisticContext>({
     mutationFn: () => markAllNotificationsRead(),
-    onSuccess: async () => {
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: notificationsQueryKey });
+
+      const previousList =
+        qc.getQueryData<InfiniteData<NotificationPage, string | undefined>>(
+          notificationsListQueryKey,
+        );
+      const previousUnread = qc.getQueryData<UnreadCountResponse>(unreadNotificationsCountQueryKey);
+
       const nowIso = new Date().toISOString();
 
       qc.setQueryData<InfiniteData<NotificationPage, string | undefined>>(
@@ -164,6 +196,17 @@ export function useMarkAllNotificationsReadMutation() {
       );
 
       qc.setQueryData<UnreadCountResponse>(unreadNotificationsCountQueryKey, { count: 0 });
+      return { previousList, previousUnread };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousList !== undefined) {
+        qc.setQueryData(notificationsListQueryKey, context.previousList);
+      }
+      if (context?.previousUnread !== undefined) {
+        qc.setQueryData(unreadNotificationsCountQueryKey, context.previousUnread);
+      }
+    },
+    onSettled: async () => {
       await qc.invalidateQueries({ queryKey: notificationsQueryKey });
     },
   });

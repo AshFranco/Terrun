@@ -14,6 +14,15 @@ Formato:
 
 ---
 
+## 2026-12-26 — Rowlis — Mejoras visuales de carga y respuesta inmediata (skeletons, shimmer, isotipo SVG, barra superior y UI optimista)
+- Hecho: incorporados 4 componentes reutilizables en `mobile/src/components/` sin dependencias nuevas y respetando `D-52`, `D-67` (sin `fontWeight`) y `AccessibilityInfo.isReduceMotionEnabled()`:
+  1. `Skeleton.tsx` (`SkeletonBlock`, `SkeletonCardList`, `ProfileSkeleton`) con barrido *shimmer* cada 1,4 s, reemplazando los *spinners* de carga inicial en `P-15` (`profile.tsx`), `P-14` (`feed.tsx`) y `P-27` (`notifications.tsx`).
+  2. `BrandLogoLoader.tsx` con el trazado animado (`strokeDashoffset` en 1,2 s) del séptimo hexágono del isotipo oficial «Seis de siete» (`docs/producto/marca/svg/terrun_isotipo_oscuro.svg`) en `AuthNavigationGate.tsx` durante la hidratación de sesión.
+  3. `TopProgressBar.tsx` (barra superior de 3 px en cian de marca, movimiento interrumpible) integrada en `P-14`, `P-27` y `P-15` para dar retroalimentación inmediata en recargas y cambios de periodo.
+  4. Actualización optimista con reversión automática (`onMutate` / `onError` / `onSettled`) al marcar notificaciones como leídas en `mobile/src/api/notifications.ts`.
+- Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde (incluye `mobile/src/components/visualPolish.test.tsx`).
+- Siguiente paso: revisión de Jorge y Diana; extender skeletons al resto de pantallas conforme se cierre el P0.
+
 ## 2026-12-23 — Ashley — CTZ-56 Google Sign-In mergeado y APK `qa` build 6
 - Hecho: revisados los ajustes de Rowlis (`dca462c`), compilado el APK `qa` build 6 desde ese commit y mergeada #243. `ESTADO.md` al día con #243 y #264. Diana aceptó Google también en «Crear cuenta» (P-02) con las casillas legales propias de ese registro (Ley 172-13); LLD v1.48 con `/auth/google` en P-02.
 - Evidencia: en local `lint` y `typecheck` en verde y Jest 48 suites, 349/349; CI de `development` (`db09bee`) en verde. En emulador, el build 6 instala encima del 5 y «Continuar con Google» en «Crear cuenta» abre la pantalla de Google. Rowlis inició sesión con Google en su teléfono con el build 5. **Sin probar en el emulador** (no tiene cuenta de Google): inicio de sesión completo, selector y salto de P-06.

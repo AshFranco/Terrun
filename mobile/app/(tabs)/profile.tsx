@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -12,7 +12,7 @@ import {
   type SummaryPeriod,
 } from '@/api';
 import { AuthBanner, signOutNativeGoogleSession } from '@/auth';
-import { Button, Card } from '@/components';
+import { Button, Card, ProfileSkeleton, TopProgressBar } from '@/components';
 import { t } from '@/i18n';
 import {
   AvatarBadge,
@@ -41,9 +41,9 @@ export default function ProfileScreen(): React.JSX.Element {
 
   if (meQuery.isPending) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <ActivityIndicator size="large" color={colors.brand.primary} testID="my-profile-loading" />
-        <Text style={styles.secondaryText}>{t('myProfile.loading')}</Text>
+      <SafeAreaView style={styles.safeArea}>
+        <TopProgressBar visible testID="my-profile-top-progress" />
+        <ProfileSkeleton testID="my-profile-loading" accessibilityLabel={t('myProfile.loading')} />
       </SafeAreaView>
     );
   }
@@ -78,6 +78,10 @@ export default function ProfileScreen(): React.JSX.Element {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressBar
+        visible={summaryQuery.isFetching || territoryQuery.isFetching || xpQuery.isFetching}
+        testID="my-profile-top-progress"
+      />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.screenHeading}>{t('screens.profile.title')}</Text>
 
