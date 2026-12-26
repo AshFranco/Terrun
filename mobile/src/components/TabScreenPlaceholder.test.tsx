@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import ClubsScreen from '../../app/(tabs)/clubs';
-import MapScreen from '../../app/(tabs)/map';
 import RecordScreen from '../../app/(tabs)/record';
 import { TabScreenPlaceholder } from './TabScreenPlaceholder';
 
@@ -24,7 +23,6 @@ describe('TabScreenPlaceholder', () => {
 
   it('renders the remaining placeholder tab screens with their Spanish titles', () => {
     const screens = [
-      { component: <MapScreen />, expectedTitle: 'Mapa de territorio' },
       { component: <RecordScreen />, expectedTitle: 'Trackear actividad' },
       { component: <ClubsScreen />, expectedTitle: 'Clubes' },
     ];

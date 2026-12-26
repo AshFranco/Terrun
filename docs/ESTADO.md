@@ -62,7 +62,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ **CTZ-20** GPS en segundo plano en Android: cumple RNF-02 (D-61), 65 min sin errores en un Samsung Galaxy A14 5G. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 
 ### Rowlis — Front y apoyo puntual en Backend
-- ⬜ **CTZ-09** y **CTZ-21** (P0, D-84) MapLibre y mapa base en P-07. *Verificación técnica hecha (issue #16), con 1 día hábil estimado; falta la fecha nueva de Rowlis. Bloquea CTZ-43, CTZ-54 y la capa de CTZ-95.*
+- 👀 **CTZ-09** y 🔄 **CTZ-21** (P0, D-84) MapLibre y mapa base en P-07. *`CTZ-09` mergeada (PR #268, D-87 aprobada por Ashley). `CTZ-21` en PR #269 contra `development` con las ranuras listas para `CTZ-43` y `CTZ-95`.*
 - 👀 **CTZ-46** (S3, P0) P-06 permisos y onboarding: mergeada el 21/12 (PR #206), aprobada por Ashley y Diana, en el APK `qa` build 4; esperando QA. *Solo pide el permiso de primer plano después del aviso (D-53).*
 - 🔄 **CTZ-34** (S2, P0) P-09 mergeado (PR #210, 17/12). *Falta el PR 2/2: cola de subida con reintentos (`RF-16`) sobre CTZ-33. Las 2 sugerencias de la revisión de #210 entraron con el PR #237 (21/12).*
 - ✅ **CTZ-69** (S5, P1, backend) Clubes: modelo (#203) y endpoints M7 (#204), con la rotación de `club.invite_code` al expulsar, el rol `admin` bloqueado en solicitudes `pending`, el escape de `%`/`_` en la búsqueda y el LLD v1.45. *Verificada en QA por Rangelis el 21/12 (6/6 casos en verde).*

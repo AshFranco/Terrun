@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-25 — Rowlis — CTZ-21 mapa base MapLibre en P-07 (`RF-19`, `D-87`)
+- Hecho: implementada la pantalla real de mapa base en `mobile/app/(tabs)/map.tsx` (`P-07`) mediante `mobile/src/map/base/` (`mapConfig.ts`, `useMapLocation.ts`, `BaseMap.tsx`). Carga los estilos vectoriales públicos de OpenFreeMap según el tema activo (`dark` / `positron`, sin API keys, con sobrescritura opcional por `EXPO_PUBLIC_MAP_STYLE_*`), espera a `onDidFinishLoadingStyle` antes de ejecutar el centrado automático (`MLRNCamera.kt`), limita `getLastKnownPositionAsync` con `maxAge` (2 min) y actualiza a la posición fresca cuando llega salvo interacción manual del usuario, aplica límite de tiempo (10 s) en `getCurrentPositionAsync` para no dejar bloqueado el botón de recentrar, desactiva `<UserLocation>` cuando la pestaña del mapa pierde foco para ahorrar batería, navega a `P-06` con `?from=map` (`router.back()` al volver), re-centra tras reintentar el estilo, protege Expo Go (`MLRNMapViewModule`) y expone `children`, `overlay`, `onViewportChange` (con emisión inicial al cargar estilo), `onUserLocationChange`, `onMapPress`, `mapRef` y `cameraRef` para `CTZ-43` y `CTZ-95`. Aplicados todos los cambios de revisión de Jorge, Diana y Ashley; actualizado `docs/ESTADO.md`.
+- Evidencia: `format:check`, `lint`, `typecheck` y suite completa de Jest en verde.
+- Decisiones: aplica `D-84` y `D-87`.
+- Siguiente paso: nueva revisión de Ashley y Jorge sobre `#269` ya contra `development`, fusión y compilación del APK `qa` con MapLibre.
+
 ## 2026-12-24 — Rowlis — CTZ-09 configuración de MapLibre RN (`D-87`)
 - Hecho: instalado `@maplibre/maplibre-react-native ^11.5.2` (y `@types/geojson ^7946.0.16` en `devDependencies`), registrado el plugin `"@maplibre/maplibre-react-native"` en `mobile/app.json` y documentada la decisión técnica `D-87` (versiones, compatibilidad con SDK 54 / RN 0.81 / Nueva Arquitectura, guarda de Expo Go vía `MLRNMapViewModule` y estilos OpenFreeMap sin API key).
 - Evidencia: `format:check`, `lint`, `typecheck`, `expo-doctor` (18/18) y `appPermissions.security.test.ts` en verde (esta prueba valida los plugins de `app.json`; el manifiesto propio de la librería en `node_modules/@maplibre/maplibre-react-native/android/src/main/AndroidManifest.xml` solo declara `INTERNET`, `ACCESS_COARSE_LOCATION` y `ACCESS_FINE_LOCATION`, pendiente de confirmación final en el manifiesto fusionado del APK).

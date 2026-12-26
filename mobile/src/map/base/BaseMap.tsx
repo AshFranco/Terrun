@@ -1,0 +1,567 @@
+import { Ionicons } from '@expo/vector-icons';
+import type {
+  CameraRef,
+  LngLat,
+  LngLatBounds,
+  MapRef,
+  PressEvent,
+  PressEventWithFeatures,
+  ViewStateChangeEvent,
+} from '@maplibre/maplibre-react-native';
+import { useRouter, type Href } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type NativeSyntheticEvent,
+} from 'react-native';
+
+import { Button, Card } from '@/components';
+import { t } from '@/i18n';
+import {
+  icon,
+  layout,
+  motion,
+  radius,
+  spacing,
+  typography,
+  useTheme,
+  type ColorPalette,
+} from '@/theme';
+
+import {
+  DEFAULT_CITY_ZOOM,
+  DEFAULT_MAP_CENTER,
+  MAX_MAP_ZOOM,
+  MIN_MAP_ZOOM,
+  USER_LOCATION_ZOOM,
+  formatBboxParam,
+  isNativeMapLibreAvailable,
+  loadMapLibreModule,
+  resolveMapStyleUrl,
+} from './mapConfig';
+import { useMapLocation } from './useMapLocation';
+
+export type MapViewport = {
+  center: LngLat;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+  bounds: LngLatBounds;
+  bboxParam: string;
+};
+
+export type BaseMapProps = {
+  /** Native MapLibre children (e.g. `<GeoJSONSource>` + `<Layer>` for CTZ-43 and CTZ-95). */
+  children?: React.ReactNode;
+  /** React Native UI overlays rendered above the map canvas (e.g. bottom cards or filter chips). */
+  overlay?: React.ReactNode;
+  /** Whether the Map tab is currently focused; disables native GPS tracking on other tabs. */
+  isFocused?: boolean;
+  /** Bumped when the screen regains focus so passive GPS permissions refresh after P-06. */
+  refreshTrigger?: number;
+  /** Optional timeout (ms) for live GPS lookups; defaults to `CURRENT_POSITION_TIMEOUT_MS`. */
+  locationTimeoutMs?: number;
+  /** Emitted whenever the visible map region finishes changing, with pre-formatted `bboxParam`. */
+  onViewportChange?: (viewport: MapViewport) => void;
+  /** Emitted whenever the runner's current GPS coordinate changes (or clears to `null`). */
+  onUserLocationChange?: (coordinate: LngLat | null) => void;
+  /** Emitted when the runner taps on the map canvas. */
+  onMapPress?: (lngLat: LngLat) => void;
+  /** Optional ref forwarding to MapLibre `<Map>` for feature queries (`CTZ-43`). */
+  mapRef?: React.Ref<MapRef>;
+  /** Optional ref forwarding to MapLibre `<Camera>` for programmatic framing (`CTZ-43`, `CTZ-95`). */
+  cameraRef?: React.Ref<CameraRef>;
+  /** Optional override for navigating to `P-06`; defaults to `/onboarding/permissions?from=map`. */
+  onOpenLocationPermissions?: () => void;
+};
+
+function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
+  if (!ref) {
+    return;
+  }
+
+  if (typeof ref === 'function') {
+    ref(value);
+    return;
+  }
+
+  (ref as React.MutableRefObject<T | null>).current = value;
+}
+
+/**
+ * Base MapLibre map for `P-07` (`CTZ-21`, `RF-19`, `D-87`).
+ *
+ * - Renders OpenFreeMap vector tiles matching the active dark/light theme with zero API keys.
+ * - Centers automatically on the runner's GPS location when permission is granted, or falls back
+ *   to Distrito Nacional (Santo Domingo) without blocking exploration.
+ * - Never triggers native OS permission prompts directly: routes to `P-06` (`/onboarding/permissions`).
+ * - Guards native TurboModule loading so Expo Go displays a clean fallback instead of crashing.
+ */
+export function BaseMap({
+  children,
+  overlay,
+  isFocused = true,
+  refreshTrigger = 0,
+  locationTimeoutMs,
+  onViewportChange,
+  onUserLocationChange,
+  onMapPress,
+  mapRef,
+  cameraRef,
+  onOpenLocationPermissions,
+}: BaseMapProps): React.JSX.Element {
+  const router = useRouter();
+  const { colors, scheme } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const nativeAvailable = isNativeMapLibreAvailable();
+
+  const internalMapRef = useRef<MapRef | null>(null);
+  const internalCameraRef = useRef<CameraRef | null>(null);
+  const autoCenteredLevelRef = useRef<'none' | 'cached' | 'fresh'>('none');
+  const hasUserInteractedRef = useRef(false);
+  const hasEmittedInitialViewportRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const handleMapRef = useCallback(
+    (node: MapRef | null) => {
+      internalMapRef.current = node;
+      assignRef(mapRef, node);
+    },
+    [mapRef],
+  );
+
+  const handleCameraRef = useCallback(
+    (node: CameraRef | null) => {
+      internalCameraRef.current = node;
+      assignRef(cameraRef, node);
+    },
+    [cameraRef],
+  );
+
+  const [isMapReady, setIsMapReady] = useState(false);
+  const [styleLoadError, setStyleLoadError] = useState(false);
+  const [styleReloadKey, setStyleReloadKey] = useState(0);
+
+  const {
+    permissionSnapshot,
+    userCoordinate,
+    coordinateSource,
+    isLocating,
+    locationError,
+    clearLocationError,
+    resolveCurrentCoordinate,
+  } = useMapLocation(refreshTrigger, nativeAvailable && isFocused, locationTimeoutMs);
+
+  const styleUrl = useMemo(() => resolveMapStyleUrl(scheme), [scheme]);
+  const isLocationGranted = permissionSnapshot.level === 'granted';
+
+  const easeCameraToCoordinate = useCallback((coordinate: LngLat): boolean => {
+    const camera = internalCameraRef.current;
+    if (!camera) {
+      return false;
+    }
+
+    try {
+      camera.easeTo({
+        center: coordinate,
+        zoom: USER_LOCATION_ZOOM,
+        duration: motion.base,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const openLocationPermissions = useCallback(() => {
+    if (onOpenLocationPermissions) {
+      onOpenLocationPermissions();
+      return;
+    }
+
+    router.push('/onboarding/permissions?from=map' as Href);
+  }, [onOpenLocationPermissions, router]);
+
+  useEffect(() => {
+    if (!onUserLocationChange) {
+      return;
+    }
+
+    onUserLocationChange(isLocationGranted ? userCoordinate : null);
+  }, [isLocationGranted, onUserLocationChange, userCoordinate]);
+
+  useEffect(() => {
+    if (
+      !nativeAvailable ||
+      !isFocused ||
+      !isMapReady ||
+      !isLocationGranted ||
+      !userCoordinate ||
+      !coordinateSource
+    ) {
+      return;
+    }
+
+    if (hasUserInteractedRef.current) {
+      return;
+    }
+
+    const shouldCenter =
+      autoCenteredLevelRef.current === 'none' ||
+      (autoCenteredLevelRef.current === 'cached' && coordinateSource === 'fresh');
+
+    if (!shouldCenter) {
+      return;
+    }
+
+    if (easeCameraToCoordinate(userCoordinate)) {
+      autoCenteredLevelRef.current = coordinateSource;
+    }
+  }, [
+    coordinateSource,
+    easeCameraToCoordinate,
+    isFocused,
+    isLocationGranted,
+    isMapReady,
+    nativeAvailable,
+    userCoordinate,
+  ]);
+
+  const handleRecenterPress = useCallback(async () => {
+    if (!isLocationGranted) {
+      openLocationPermissions();
+      return;
+    }
+
+    const coordinate = await resolveCurrentCoordinate();
+    if (!coordinate) {
+      return;
+    }
+
+    hasUserInteractedRef.current = false;
+    if (easeCameraToCoordinate(coordinate)) {
+      autoCenteredLevelRef.current = 'fresh';
+    }
+  }, [
+    easeCameraToCoordinate,
+    isLocationGranted,
+    openLocationPermissions,
+    resolveCurrentCoordinate,
+  ]);
+
+  const handleRegionDidChange = useCallback(
+    (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+      if (event.nativeEvent.userInteraction) {
+        hasUserInteractedRef.current = true;
+      }
+
+      if (!onViewportChange) {
+        return;
+      }
+
+      hasEmittedInitialViewportRef.current = true;
+      const { center, zoom, bearing, pitch, bounds } = event.nativeEvent;
+      onViewportChange({
+        center,
+        zoom,
+        bearing,
+        pitch,
+        bounds,
+        bboxParam: formatBboxParam(bounds),
+      });
+    },
+    [onViewportChange],
+  );
+
+  const handleMapPress = useCallback(
+    (event: NativeSyntheticEvent<PressEvent> | NativeSyntheticEvent<PressEventWithFeatures>) => {
+      if (!onMapPress) {
+        return;
+      }
+
+      onMapPress(event.nativeEvent.lngLat);
+    },
+    [onMapPress],
+  );
+
+  const handleStyleLoaded = useCallback(() => {
+    setStyleLoadError(false);
+    setIsMapReady(true);
+
+    if (!onViewportChange || hasEmittedInitialViewportRef.current) {
+      return;
+    }
+
+    const map = internalMapRef.current;
+    if (!map || typeof map.getViewState !== 'function') {
+      return;
+    }
+
+    void map
+      .getViewState()
+      .then((viewState) => {
+        if (!mountedRef.current || hasEmittedInitialViewportRef.current) {
+          return;
+        }
+        hasEmittedInitialViewportRef.current = true;
+        onViewportChange({
+          center: viewState.center,
+          zoom: viewState.zoom,
+          bearing: viewState.bearing,
+          pitch: viewState.pitch,
+          bounds: viewState.bounds,
+          bboxParam: formatBboxParam(viewState.bounds),
+        });
+      })
+      .catch(() => {
+        // Ignore if native view is still attaching; subsequent onRegionDidChange will emit.
+      });
+  }, [onViewportChange]);
+
+  const handleStyleFailed = useCallback(() => {
+    setStyleLoadError(true);
+  }, []);
+
+  const handleRetryStyle = useCallback(() => {
+    autoCenteredLevelRef.current = 'none';
+    hasUserInteractedRef.current = false;
+    hasEmittedInitialViewportRef.current = false;
+    setStyleLoadError(false);
+    setIsMapReady(false);
+    setStyleReloadKey((current) => current + 1);
+  }, []);
+
+  if (!nativeAvailable) {
+    return (
+      <View style={styles.fallbackContainer} testID="map-unsupported-fallback">
+        <Card style={styles.fallbackCard}>
+          <Ionicons name="map-outline" size={icon.size} color={colors.brand.primary} />
+          <Text style={styles.fallbackTitle}>{t('map.unsupported.title')}</Text>
+          <Text style={styles.fallbackBody}>{t('map.unsupported.body')}</Text>
+        </Card>
+      </View>
+    );
+  }
+
+  const { Map, Camera, UserLocation } = loadMapLibreModule();
+
+  const showLocationBanner =
+    !styleLoadError &&
+    (permissionSnapshot.level === 'denied' ||
+      permissionSnapshot.level === 'undetermined' ||
+      permissionSnapshot.level === 'services_disabled');
+
+  const bannerTitle =
+    permissionSnapshot.level === 'services_disabled'
+      ? t('map.locationBanner.servicesTitle')
+      : t('map.locationBanner.permissionTitle');
+
+  const bannerBody =
+    permissionSnapshot.level === 'services_disabled'
+      ? t('map.locationBanner.servicesBody')
+      : t('map.locationBanner.permissionBody');
+
+  return (
+    <View style={styles.container} testID="map-screen-root">
+      <Map
+        key={styleReloadKey}
+        ref={handleMapRef}
+        testID="map-native-view"
+        style={styles.map}
+        mapStyle={styleUrl}
+        attribution
+        logo={false}
+        compass
+        compassHiddenFacingNorth
+        tintColor={colors.brand.primary}
+        onRegionDidChange={handleRegionDidChange}
+        onPress={handleMapPress}
+        onDidFinishLoadingStyle={handleStyleLoaded}
+        onDidFinishLoadingMap={handleStyleLoaded}
+        onDidFailLoadingMap={handleStyleFailed}
+      >
+        <Camera
+          ref={handleCameraRef}
+          testID="map-camera"
+          initialViewState={{
+            center: DEFAULT_MAP_CENTER,
+            zoom: DEFAULT_CITY_ZOOM,
+          }}
+          minZoom={MIN_MAP_ZOOM}
+          maxZoom={MAX_MAP_ZOOM}
+        />
+
+        {isLocationGranted && isFocused ? <UserLocation animated accuracy /> : null}
+
+        {children}
+      </Map>
+
+      {styleLoadError ? (
+        <View style={styles.topOverlay} pointerEvents="box-none">
+          <Card style={styles.bannerCard} testID="map-style-error-banner">
+            <Text style={styles.bannerBody}>{t('map.errors.styleLoadFailed')}</Text>
+            <Button
+              label={t('map.errors.retry')}
+              variant="secondary"
+              onPress={handleRetryStyle}
+              testID="map-style-retry-button"
+            />
+          </Card>
+        </View>
+      ) : null}
+
+      {showLocationBanner ? (
+        <View style={styles.topOverlay} pointerEvents="box-none">
+          <Card style={styles.bannerCard} testID="map-location-banner">
+            <View style={styles.bannerTextGroup}>
+              <Text style={styles.bannerTitle}>{bannerTitle}</Text>
+              <Text style={styles.bannerBody}>{bannerBody}</Text>
+            </View>
+            <Button
+              label={t('map.locationBanner.action')}
+              variant="secondary"
+              onPress={openLocationPermissions}
+              testID="map-enable-location-button"
+            />
+          </Card>
+        </View>
+      ) : null}
+
+      {!styleLoadError && !showLocationBanner && locationError ? (
+        <View style={styles.topOverlay} pointerEvents="box-none">
+          <Card style={styles.errorRowCard} testID="map-location-error-banner">
+            <Text style={styles.bannerBody}>{t('map.errors.locationUnavailable')}</Text>
+            <Pressable
+              onPress={clearLocationError}
+              accessibilityRole="button"
+              accessibilityLabel={t('map.errors.dismiss')}
+              style={styles.dismissButton}
+              testID="map-location-error-dismiss"
+            >
+              <Ionicons name="close" size={icon.size} color={colors.text.secondary} />
+            </Pressable>
+          </Card>
+        </View>
+      ) : null}
+
+      {overlay}
+
+      <Pressable
+        onPress={() => {
+          void handleRecenterPress();
+        }}
+        disabled={isLocating}
+        accessibilityRole="button"
+        accessibilityLabel={isLocating ? t('map.recentering') : t('map.recenterLabel')}
+        style={({ pressed }) => [styles.recenterButton, pressed && styles.recenterButtonPressed]}
+        testID="map-recenter-button"
+      >
+        {isLocating ? (
+          <ActivityIndicator size="small" color={colors.brand.primary} />
+        ) : (
+          <Ionicons
+            name={isLocationGranted ? 'locate' : 'locate-outline'}
+            size={icon.size}
+            color={isLocationGranted ? colors.brand.primary : colors.text.primary}
+          />
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+    map: {
+      flex: 1,
+    },
+    topOverlay: {
+      position: 'absolute',
+      top: spacing.md,
+      left: spacing.md,
+      right: spacing.md,
+    },
+    bannerCard: {
+      gap: spacing.sm,
+      borderColor: colors.border.strong,
+    },
+    bannerTextGroup: {
+      gap: spacing.xs,
+    },
+    bannerTitle: {
+      ...typography.scale.label,
+      color: colors.text.primary,
+      ...typography.font.bold,
+    },
+    bannerBody: {
+      ...typography.scale.body,
+      color: colors.text.secondary,
+      flexShrink: 1,
+    },
+    errorRowCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+      borderColor: colors.border.strong,
+    },
+    dismissButton: {
+      minWidth: layout.minTouchTargetSize,
+      minHeight: layout.minTouchTargetSize,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    recenterButton: {
+      position: 'absolute',
+      right: spacing.lg,
+      bottom: spacing.lg,
+      width: layout.minTouchTargetSize,
+      height: layout.minTouchTargetSize,
+      borderRadius: radius.full,
+      backgroundColor: colors.background.surface,
+      borderWidth: 1,
+      borderColor: colors.border.strong,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    recenterButtonPressed: {
+      backgroundColor: colors.background.elevated,
+    },
+    fallbackContainer: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+      justifyContent: 'center',
+      padding: spacing.lg,
+    },
+    fallbackCard: {
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    fallbackTitle: {
+      ...typography.scale.titleMd,
+      color: colors.text.primary,
+      textAlign: 'center',
+    },
+    fallbackBody: {
+      ...typography.scale.body,
+      color: colors.text.secondary,
+      textAlign: 'center',
+    },
+  });
+}
