@@ -9,11 +9,18 @@ import {
   type LocationPermissionSnapshot,
 } from '@/onboarding';
 
-import { isValidCoordinate } from './mapConfig';
+import {
+  CURRENT_POSITION_TIMEOUT_MS,
+  LAST_KNOWN_LOCATION_MAX_AGE_MS,
+  isValidCoordinate,
+} from './mapConfig';
+
+export type CoordinateSource = 'cached' | 'fresh';
 
 export type MapLocationState = {
   permissionSnapshot: LocationPermissionSnapshot;
   userCoordinate: LngLat | null;
+  coordinateSource: CoordinateSource | null;
   isLocating: boolean;
   locationError: boolean;
   clearLocationError: () => void;
@@ -29,21 +36,45 @@ function toLngLat(position: Location.LocationObject | null): LngLat | null {
   return isValidCoordinate(longitude, latitude) ? [longitude, latitude] : null;
 }
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('Location request timed out'));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+}
+
 /**
  * Passive location hook for `P-07` (`CTZ-21`, `D-53`): reads permission state and device
  * coordinates when foreground location is already granted, and NEVER invokes
  * `requestForegroundPermissionsAsync` directly (permission prompts live exclusively in `P-06`).
  */
-export function useMapLocation(refreshTrigger = 0, enabled = true): MapLocationState {
+export function useMapLocation(
+  refreshTrigger = 0,
+  enabled = true,
+  currentPositionTimeoutMs = CURRENT_POSITION_TIMEOUT_MS,
+): MapLocationState {
   const [permissionSnapshot, setPermissionSnapshot] = useState<LocationPermissionSnapshot>(
     CHECKING_PERMISSION_SNAPSHOT,
   );
   const [userCoordinate, setUserCoordinate] = useState<LngLat | null>(null);
+  const [coordinateSource, setCoordinateSource] = useState<CoordinateSource | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
 
   const mountedRef = useRef(true);
   const locatingRef = useRef(false);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -53,38 +84,45 @@ export function useMapLocation(refreshTrigger = 0, enabled = true): MapLocationS
   }, []);
 
   const readDeviceCoordinate = useCallback(async (): Promise<LngLat | null> => {
-    let resolved: LngLat | null = null;
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+
+    let cachedCoord: LngLat | null = null;
 
     try {
-      const lastKnown = await Location.getLastKnownPositionAsync();
-      const cachedCoord = toLngLat(lastKnown);
-      if (cachedCoord) {
-        resolved = cachedCoord;
-        if (mountedRef.current) {
-          setUserCoordinate(cachedCoord);
-        }
+      const lastKnown = await Location.getLastKnownPositionAsync({
+        maxAge: LAST_KNOWN_LOCATION_MAX_AGE_MS,
+      });
+      cachedCoord = toLngLat(lastKnown);
+      if (cachedCoord && mountedRef.current && requestIdRef.current === requestId) {
+        setUserCoordinate(cachedCoord);
+        setCoordinateSource('cached');
       }
     } catch {
       // Ignore cached-fix lookup errors and try a live balanced fix below.
     }
 
     try {
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const current = await withTimeout(
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        }),
+        currentPositionTimeoutMs,
+      );
       const freshCoord = toLngLat(current);
       if (freshCoord) {
-        resolved = freshCoord;
-        if (mountedRef.current) {
+        if (mountedRef.current && requestIdRef.current === requestId) {
           setUserCoordinate(freshCoord);
+          setCoordinateSource('fresh');
         }
+        return freshCoord;
       }
     } catch {
-      // Keep cachedCoord if available; otherwise resolved stays null.
+      // Live fix failed or timed out; fall back to recent cached fix if present.
     }
 
-    return resolved;
-  }, []);
+    return cachedCoord;
+  }, [currentPositionTimeoutMs]);
 
   const refreshPermissionAndPosition = useCallback(async () => {
     const snapshot = await readLocationPermissionsSnapshot();
@@ -96,6 +134,7 @@ export function useMapLocation(refreshTrigger = 0, enabled = true): MapLocationS
 
     if (snapshot.level !== 'granted') {
       setUserCoordinate(null);
+      setCoordinateSource(null);
       return;
     }
 
@@ -150,6 +189,8 @@ export function useMapLocation(refreshTrigger = 0, enabled = true): MapLocationS
 
       setPermissionSnapshot(snapshot);
       if (snapshot.level !== 'granted') {
+        setUserCoordinate(null);
+        setCoordinateSource(null);
         return null;
       }
 
@@ -169,6 +210,7 @@ export function useMapLocation(refreshTrigger = 0, enabled = true): MapLocationS
   return {
     permissionSnapshot,
     userCoordinate,
+    coordinateSource,
     isLocating,
     locationError,
     clearLocationError,

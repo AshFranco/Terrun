@@ -1,9 +1,9 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { Slot } from 'expo-router';
+import { Slot, useRouter, type Href } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
-import { Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { apiClient, publicSettingsQueryKey, queryClient, type PublicSettings } from '@/api';
 import { t } from '@/i18n';
@@ -358,16 +358,56 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     await screen.findByTestId('map-destination');
     expect(untrustedView.getPathname()).toBe('/map');
     untrustedView.unmount();
+  });
 
-    const fromMapView = renderRouter(routes, {
-      initialUrl: '/onboarding/permissions?from=map',
+  it('returns via router.back() when opened from the map tab with ?from=map without remounting tabs', async () => {
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(true));
     });
+
+    let mapMountCount = 0;
+
+    function MapLauncher(): React.JSX.Element {
+      const router = useRouter();
+      React.useEffect(() => {
+        mapMountCount += 1;
+      }, []);
+
+      return (
+        <Pressable
+          testID="map-open-permissions"
+          onPress={() => router.push('/onboarding/permissions?from=map' as Href)}
+        >
+          <Text testID="map-destination">Mapa</Text>
+        </Pressable>
+      );
+    }
+
+    const view = renderRouter(
+      {
+        ...routes,
+        '(tabs)/map': MapLauncher,
+      },
+      { initialUrl: '/(tabs)/map' },
+    );
+
+    const openBtn = await screen.findByTestId('map-open-permissions');
+    expect(mapMountCount).toBe(1);
+
+    await act(async () => {
+      fireEvent.press(openBtn);
+    });
+
     await screen.findByTestId('permissions-status-undetermined');
+
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-skip-button'));
     });
+
     await screen.findByTestId('map-destination');
-    expect(fromMapView.getPathname()).toBe('/map');
+    expect(view.getPathname()).toBe('/map');
+    // router.back() pops P-06 cleanly instead of stacking/remounting /(tabs)/map via router.replace.
+    expect(mapMountCount).toBe(1);
   });
 
   it('routes a newly verified runner from P-04 to P-06 on first completion', async () => {

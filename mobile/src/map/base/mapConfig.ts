@@ -21,6 +21,12 @@ export const USER_LOCATION_ZOOM = 15;
 export const MIN_MAP_ZOOM = 10;
 export const MAX_MAP_ZOOM = 19;
 
+/** Maximum age (ms) accepted for cached last-known GPS positions so stale cities are ignored. */
+export const LAST_KNOWN_LOCATION_MAX_AGE_MS = 2 * 60 * 1000;
+
+/** Maximum wait (ms) for a live GPS fix before falling back to recent cache or showing an error. */
+export const CURRENT_POSITION_TIMEOUT_MS = 10_000;
+
 /**
  * OpenFreeMap public vector styles (`D-87`): MIT-licensed style JSON + OpenStreetMap ODbL data
  * with zero API keys or secrets in the binary.

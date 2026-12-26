@@ -59,8 +59,12 @@ export type BaseMapProps = {
   children?: React.ReactNode;
   /** React Native UI overlays rendered above the map canvas (e.g. bottom cards or filter chips). */
   overlay?: React.ReactNode;
+  /** Whether the Map tab is currently focused; disables native GPS tracking on other tabs. */
+  isFocused?: boolean;
   /** Bumped when the screen regains focus so passive GPS permissions refresh after P-06. */
   refreshTrigger?: number;
+  /** Optional timeout (ms) for live GPS lookups; defaults to `CURRENT_POSITION_TIMEOUT_MS`. */
+  locationTimeoutMs?: number;
   /** Emitted whenever the visible map region finishes changing, with pre-formatted `bboxParam`. */
   onViewportChange?: (viewport: MapViewport) => void;
   /** Emitted whenever the runner's current GPS coordinate changes (or clears to `null`). */
@@ -100,7 +104,9 @@ function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
 export function BaseMap({
   children,
   overlay,
+  isFocused = true,
   refreshTrigger = 0,
+  locationTimeoutMs,
   onViewportChange,
   onUserLocationChange,
   onMapPress,
@@ -116,7 +122,8 @@ export function BaseMap({
 
   const internalMapRef = useRef<MapRef | null>(null);
   const internalCameraRef = useRef<CameraRef | null>(null);
-  const hasAutoCenteredRef = useRef(false);
+  const autoCenteredLevelRef = useRef<'none' | 'cached' | 'fresh'>('none');
+  const hasUserInteractedRef = useRef(false);
   const hasEmittedInitialViewportRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -150,11 +157,12 @@ export function BaseMap({
   const {
     permissionSnapshot,
     userCoordinate,
+    coordinateSource,
     isLocating,
     locationError,
     clearLocationError,
     resolveCurrentCoordinate,
-  } = useMapLocation(refreshTrigger, nativeAvailable);
+  } = useMapLocation(refreshTrigger, nativeAvailable && isFocused, locationTimeoutMs);
 
   const styleUrl = useMemo(() => resolveMapStyleUrl(scheme), [scheme]);
   const isLocationGranted = permissionSnapshot.level === 'granted';
@@ -195,14 +203,41 @@ export function BaseMap({
   }, [isLocationGranted, onUserLocationChange, userCoordinate]);
 
   useEffect(() => {
-    if (!nativeAvailable || !isLocationGranted || !userCoordinate || hasAutoCenteredRef.current) {
+    if (
+      !nativeAvailable ||
+      !isFocused ||
+      !isMapReady ||
+      !isLocationGranted ||
+      !userCoordinate ||
+      !coordinateSource
+    ) {
+      return;
+    }
+
+    if (hasUserInteractedRef.current) {
+      return;
+    }
+
+    const shouldCenter =
+      autoCenteredLevelRef.current === 'none' ||
+      (autoCenteredLevelRef.current === 'cached' && coordinateSource === 'fresh');
+
+    if (!shouldCenter) {
       return;
     }
 
     if (easeCameraToCoordinate(userCoordinate)) {
-      hasAutoCenteredRef.current = true;
+      autoCenteredLevelRef.current = coordinateSource;
     }
-  }, [easeCameraToCoordinate, isLocationGranted, isMapReady, nativeAvailable, userCoordinate]);
+  }, [
+    coordinateSource,
+    easeCameraToCoordinate,
+    isFocused,
+    isLocationGranted,
+    isMapReady,
+    nativeAvailable,
+    userCoordinate,
+  ]);
 
   const handleRecenterPress = useCallback(async () => {
     if (!isLocationGranted) {
@@ -215,8 +250,9 @@ export function BaseMap({
       return;
     }
 
+    hasUserInteractedRef.current = false;
     if (easeCameraToCoordinate(coordinate)) {
-      hasAutoCenteredRef.current = true;
+      autoCenteredLevelRef.current = 'fresh';
     }
   }, [
     easeCameraToCoordinate,
@@ -227,6 +263,10 @@ export function BaseMap({
 
   const handleRegionDidChange = useCallback(
     (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+      if (event.nativeEvent.userInteraction) {
+        hasUserInteractedRef.current = true;
+      }
+
       if (!onViewportChange) {
         return;
       }
@@ -295,7 +335,8 @@ export function BaseMap({
   }, []);
 
   const handleRetryStyle = useCallback(() => {
-    hasAutoCenteredRef.current = false;
+    autoCenteredLevelRef.current = 'none';
+    hasUserInteractedRef.current = false;
     hasEmittedInitialViewportRef.current = false;
     setStyleLoadError(false);
     setIsMapReady(false);
@@ -362,7 +403,7 @@ export function BaseMap({
           maxZoom={MAX_MAP_ZOOM}
         />
 
-        {isLocationGranted ? <UserLocation animated accuracy /> : null}
+        {isLocationGranted && isFocused ? <UserLocation animated accuracy /> : null}
 
         {children}
       </Map>
