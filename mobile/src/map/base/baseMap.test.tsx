@@ -29,7 +29,7 @@ const mockPush = jest.fn();
 
 jest.mock('expo-location', () => ({
   PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
   getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
@@ -391,6 +391,44 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     );
   });
 
+  it('falls back to Accuracy.High without Google dialog when Accuracy.Balanced fails (DEF-004)', async () => {
+    setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getCurrentPositionAsync.mockImplementation(async (options) => {
+      if (options?.accuracy === Location.Accuracy.Balanced) {
+        throw new Error('Google Location Accuracy disabled');
+      }
+      return makePosition(-69.939, 18.466);
+    });
+
+    render(<BaseMap />);
+    emitStyleLoaded();
+
+    await waitFor(() =>
+      expect(mockEaseTo).toHaveBeenCalledWith(
+        expect.objectContaining({ center: [-69.939, 18.466], zoom: USER_LOCATION_ZOOM }),
+      ),
+    );
+    expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accuracy: Location.Accuracy.High,
+        mayShowUserSettingsDialog: false,
+      }),
+    );
+  });
+
+  it('shows the offline retry banner if MapLibre never finishes loading the style and clears it on recovery (DEF-003)', async () => {
+    setPermission(Location.PermissionStatus.UNDETERMINED);
+
+    render(<BaseMap styleLoadTimeoutMs={30} />);
+
+    await waitFor(() => expect(screen.getByTestId('map-style-error-banner')).toBeTruthy());
+    expect(screen.getByTestId('map-style-retry-button')).toBeTruthy();
+
+    // If network returns and MapLibre finishes loading the style, the banner clears automatically.
+    emitStyleLoaded();
+    await waitFor(() => expect(screen.queryByTestId('map-style-error-banner')).toBeNull());
+  });
+
   it('re-enables the recenter button and shows an error when getCurrentPositionAsync times out', async () => {
     setPermission(Location.PermissionStatus.GRANTED);
     mockedLocation.getCurrentPositionAsync.mockImplementation(
@@ -398,7 +436,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     );
 
     render(<BaseMap locationTimeoutMs={25} />);
-    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledTimes(2));
 
     fireEvent.press(screen.getByTestId('map-recenter-button'));
 
