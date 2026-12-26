@@ -905,6 +905,11 @@
     "unsupported": {
       "title": "Mapa disponible en la app instalada",
       "body": "El mapa usa MapLibre nativo y no se puede mostrar en Expo Go. Abre el instalador de pruebas (APK) para verlo."
+    },
+    "zones": {
+      "zoomInPrompt": "Acerca el mapa para ver las zonas.",
+      "loadFailed": "No pudimos cargar las zonas. Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Reintentar"
     }
   }
 }
