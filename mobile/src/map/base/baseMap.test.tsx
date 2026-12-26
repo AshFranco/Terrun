@@ -365,6 +365,32 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
+  it('always disables Android Google Location Accuracy dialog on initial and manual lookups (DEF-002)', async () => {
+    setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.94, 18.47));
+
+    render(<BaseMap />);
+    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledTimes(1));
+    expect(mockedLocation.getCurrentPositionAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        accuracy: Location.Accuracy.Balanced,
+        mayShowUserSettingsDialog: false,
+      }),
+    );
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('map-recenter-button'));
+    });
+
+    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledTimes(2));
+    expect(mockedLocation.getCurrentPositionAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        accuracy: Location.Accuracy.Balanced,
+        mayShowUserSettingsDialog: false,
+      }),
+    );
+  });
+
   it('re-enables the recenter button and shows an error when getCurrentPositionAsync times out', async () => {
     setPermission(Location.PermissionStatus.GRANTED);
     mockedLocation.getCurrentPositionAsync.mockImplementation(

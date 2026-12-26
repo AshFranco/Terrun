@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n';
 import { layout, typography, useTheme } from '@/theme';
 
 export default function TabsLayout(): React.JSX.Element {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -25,7 +27,8 @@ export default function TabsLayout(): React.JSX.Element {
         tabBarStyle: {
           backgroundColor: colors.background.surface,
           borderTopColor: colors.border.subtle,
-          height: layout.tabBarHeight,
+          height: layout.tabBarHeight + insets.bottom,
+          paddingBottom: insets.bottom,
         },
         tabBarItemStyle: {
           minHeight: layout.minTouchTargetSize,
