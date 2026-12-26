@@ -588,4 +588,33 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
       ),
     );
   });
+
+  it('emits onUserLocationChange only when coordinates actually change by value', async () => {
+    setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getLastKnownPositionAsync.mockResolvedValue(makePosition(-69.94, 18.47));
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.94, 18.47));
+
+    const onUserLocationChange = jest.fn<void, [LngLat | null]>();
+
+    render(<BaseMap onUserLocationChange={onUserLocationChange} />);
+
+    await waitFor(() => expect(onUserLocationChange).toHaveBeenLastCalledWith([-69.94, 18.47]));
+    const callsAfterInitial = onUserLocationChange.mock.calls.length;
+
+    // Pressing recenter with the exact same coordinates must NOT emit a duplicate callback.
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('map-recenter-button'));
+    });
+    expect(onUserLocationChange).toHaveBeenCalledTimes(callsAfterInitial);
+
+    // Moving to a new coordinate emits exactly once more.
+    mockedLocation.getLastKnownPositionAsync.mockResolvedValue(null);
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.931, 18.462));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('map-recenter-button'));
+    });
+
+    await waitFor(() => expect(onUserLocationChange).toHaveBeenCalledTimes(callsAfterInitial + 1));
+    expect(onUserLocationChange).toHaveBeenLastCalledWith([-69.931, 18.462]);
+  });
 });

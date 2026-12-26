@@ -1,15 +1,27 @@
-import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { BaseMap } from '@/map/base';
+import { isValidZoneH3, usePublicSettingsQuery } from '@/api';
+import { Button, Card } from '@/components';
+import { t } from '@/i18n';
+import { BaseMap, type MapViewport } from '@/map/base';
+import { ZonesLayer, useViewportZones, type ViewportBbox } from '@/map/zones';
+import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 /**
- * P-07 (`CTZ-21`, `RF-19`, `D-87`): base territory map tab.
- * H3 zone layers (`CTZ-43`) and neighborhood overlays (`CTZ-95`) plug directly into `<BaseMap>`.
+ * P-07 (`CTZ-21`, `CTZ-43`, `RF-19`, `D-62`, `D-87`): base MapLibre map + interactive H3
+ * territory layer. Tapping any zone opens its `P-13` detail screen (`/zone/[h3]`).
  */
 export default function MapScreen(): React.JSX.Element {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const [isFocused, setIsFocused] = useState(true);
   const [focusGeneration, setFocusGeneration] = useState(0);
+  const [viewport, setViewport] = useState<ViewportBbox | null>(null);
+  const publicSettingsQuery = usePublicSettingsQuery();
 
   useFocusEffect(
     useCallback(() => {
@@ -21,5 +33,92 @@ export default function MapScreen(): React.JSX.Element {
     }, []),
   );
 
-  return <BaseMap isFocused={isFocused} refreshTrigger={focusGeneration} />;
+  const handleViewportChange = useCallback((nextViewport: MapViewport) => {
+    setViewport({ bboxParam: nextViewport.bboxParam, bounds: nextViewport.bounds });
+  }, []);
+
+  const zones = useViewportZones(viewport, isFocused);
+  const zoneResolution = publicSettingsQuery.data?.territory.zoneResolution;
+
+  const handleSelectZone = useCallback(
+    (h3: string) => {
+      if (!isValidZoneH3(h3)) {
+        return;
+      }
+
+      router.push(`/zone/${h3.toLowerCase()}` as Href);
+    },
+    [router],
+  );
+
+  const overlay = (
+    <View style={styles.bottomOverlay} pointerEvents="box-none">
+      {zones.isBboxTooLarge ? (
+        <View style={styles.zoomPill} testID="map-zones-zoom-in-banner">
+          <Text style={styles.zoomPillText}>{t('map.zones.zoomInPrompt')}</Text>
+        </View>
+      ) : null}
+
+      {zones.isError ? (
+        <Card style={styles.errorCard} testID="map-zones-error-banner">
+          <Text style={styles.errorText}>{t('map.zones.loadFailed')}</Text>
+          <Button
+            label={t('map.zones.retry')}
+            variant="secondary"
+            onPress={zones.refetch}
+            testID="map-zones-retry-button"
+          />
+        </Card>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <BaseMap
+      isFocused={isFocused}
+      refreshTrigger={focusGeneration}
+      onViewportChange={handleViewportChange}
+      overlay={overlay}
+    >
+      <ZonesLayer
+        collection={zones.collection}
+        bounds={zones.bounds}
+        zoneResolution={zoneResolution}
+        onSelectZone={handleSelectZone}
+      />
+    </BaseMap>
+  );
+}
+
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    bottomOverlay: {
+      position: 'absolute',
+      left: spacing.md,
+      right: spacing.xxl + spacing.xxl,
+      bottom: spacing.lg,
+      gap: spacing.sm,
+    },
+    zoomPill: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.background.surface,
+      borderColor: colors.border.strong,
+      borderWidth: 1,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    zoomPillText: {
+      ...typography.scale.label,
+      color: colors.text.primary,
+    },
+    errorCard: {
+      borderColor: colors.border.strong,
+      gap: spacing.sm,
+    },
+    errorText: {
+      ...typography.scale.body,
+      color: colors.text.secondary,
+    },
+  });
 }
