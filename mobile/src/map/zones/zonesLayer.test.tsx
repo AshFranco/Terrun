@@ -492,4 +492,73 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     await waitFor(() => expect(screen.queryByTestId('map-zones-error-banner')).toBeNull());
     qc.clear();
   });
+
+  it('keeps previous bounds while the next bbox request is pending so touched zones never flash as free', async () => {
+    const boundsA: [number, number, number, number] = [-69.944, 18.46, -69.936, 18.468];
+    const boundsB: [number, number, number, number] = [-69.924, 18.48, -69.916, 18.488];
+
+    const cellsInB = toZonesGeoJson(
+      { type: 'FeatureCollection', features: [] },
+      { bounds: boundsB, resolution: 9 },
+    ).features;
+    const ownedH3InB = cellsInB[0]!.properties.h3;
+
+    let resolveSecond!: (value: ZoneFeatureCollection) => void;
+    const secondResponse = new Promise<ZoneFeatureCollection>((resolve) => {
+      resolveSecond = resolve;
+    });
+
+    let zoneCallCount = 0;
+    jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/settings/public') {
+        return { territory: { zoneResolution: 9 } };
+      }
+      zoneCallCount += 1;
+      if (zoneCallCount === 1) {
+        return { type: 'FeatureCollection', features: [] };
+      }
+      return secondResponse;
+    });
+
+    const { qc } = renderMapScreen();
+
+    // 1. Load area A (200 OK)
+    emitViewport(boundsA);
+    await waitFor(() => expect(zoneCallCount).toBe(1));
+    await waitFor(() => {
+      const data = capturedSources['terrun-zones-source']?.data as GeoJSON.FeatureCollection;
+      expect(data?.features?.length).toBeGreaterThan(0);
+    });
+
+    // 2. Pan to area B and wait for the debounced second request to start (still pending!)
+    emitViewport(boundsB);
+    await waitFor(() => expect(zoneCallCount).toBe(2), { timeout: 2000 });
+
+    // While area B is pending (isPlaceholderData === true), ownedH3InB MUST NOT be synthesized as `free`.
+    const duringPending = capturedSources['terrun-zones-source']?.data as GeoJSON.FeatureCollection;
+    expect(
+      duringPending.features.find((f) => (f.properties as { h3: string }).h3 === ownedH3InB),
+    ).toBeUndefined();
+
+    // 3. Resolve area B with ownedH3InB as `owned_by_other` -> renders directly with its real status.
+    await act(async () => {
+      resolveSecond({
+        type: 'FeatureCollection',
+        features: [makeFeature(ownedH3InB, 'owned_by_other')],
+      });
+    });
+
+    await waitFor(() => {
+      const afterResolve = capturedSources['terrun-zones-source']
+        ?.data as GeoJSON.FeatureCollection;
+      const feature = afterResolve.features.find(
+        (f) => (f.properties as { h3: string }).h3 === ownedH3InB,
+      );
+      expect((feature?.properties as { status: string } | undefined)?.status).toBe(
+        'owned_by_other',
+      );
+    });
+
+    qc.clear();
+  });
 });

@@ -152,7 +152,7 @@ export function computeFreeZonesInBounds(
   const minLat = Math.max(-90, south - VIEWPORT_PADDING_DEG);
   const maxLat = Math.min(90, north + VIEWPORT_PADDING_DEG);
 
-  const viewportRing: [number, number][] = [
+  const paddedRing: [number, number][] = [
     [minLng, minLat],
     [maxLng, minLat],
     [maxLng, maxLat],
@@ -160,11 +160,24 @@ export function computeFreeZonesInBounds(
     [minLng, minLat],
   ];
 
+  const exactRing: [number, number][] = [
+    [west, south],
+    [east, south],
+    [east, north],
+    [west, north],
+    [west, south],
+  ];
+
   const { cellToBoundary, polygonToCells } = getH3();
 
   let cells: string[];
   try {
-    cells = polygonToCells(viewportRing, safeResolution, true);
+    cells = polygonToCells(paddedRing, safeResolution, true);
+    if (cells.length > MAX_FREE_ZONES_CELLS) {
+      // Near the API bbox ceiling (~zoom 11.8), drop the padding margin before capping so valid
+      // 200 OK viewports still render their free cells.
+      cells = polygonToCells(exactRing, safeResolution, true);
+    }
   } catch {
     return [];
   }
