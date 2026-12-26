@@ -35,6 +35,7 @@ import {
 import {
   DEFAULT_CITY_ZOOM,
   DEFAULT_MAP_CENTER,
+  MAP_STYLE_LOAD_TIMEOUT_MS,
   MAX_MAP_ZOOM,
   MIN_MAP_ZOOM,
   USER_LOCATION_ZOOM,
@@ -65,6 +66,8 @@ export type BaseMapProps = {
   refreshTrigger?: number;
   /** Optional timeout (ms) for live GPS lookups; defaults to `CURRENT_POSITION_TIMEOUT_MS`. */
   locationTimeoutMs?: number;
+  /** Optional watchdog timeout (ms) for initial map style loading (`DEF-003`). */
+  styleLoadTimeoutMs?: number;
   /** Emitted whenever the visible map region finishes changing, with pre-formatted `bboxParam`. */
   onViewportChange?: (viewport: MapViewport) => void;
   /**
@@ -110,6 +113,7 @@ export function BaseMap({
   isFocused = true,
   refreshTrigger = 0,
   locationTimeoutMs,
+  styleLoadTimeoutMs = MAP_STYLE_LOAD_TIMEOUT_MS,
   onViewportChange,
   onUserLocationChange,
   onMapPress,
@@ -157,6 +161,23 @@ export function BaseMap({
   const [isMapReady, setIsMapReady] = useState(false);
   const [styleLoadError, setStyleLoadError] = useState(false);
   const [styleReloadKey, setStyleReloadKey] = useState(0);
+
+  // DEF-003: in Airplane Mode with an empty tile cache, MapLibre Android can wait silently without
+  // firing `onDidFailLoadingMap`. Surface the offline retry banner after `styleLoadTimeoutMs`
+  // while still clearing it automatically if the style recovers once network returns.
+  useEffect(() => {
+    if (!nativeAvailable || !isFocused || isMapReady || styleLoadError) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setStyleLoadError(true);
+    }, styleLoadTimeoutMs);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isFocused, isMapReady, nativeAvailable, styleLoadError, styleLoadTimeoutMs, styleReloadKey]);
 
   const {
     permissionSnapshot,
