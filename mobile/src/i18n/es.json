@@ -912,5 +912,40 @@
       "title": "Mapa disponible en la app instalada",
       "body": "El mapa usa MapLibre nativo y no se puede mostrar en Expo Go. Abre el instalador de pruebas (APK) para verlo."
     }
+  },
+  "run": {
+    "title": "Grabar",
+    "ready": "Listo para grabar",
+    "searching": "Buscando señal…",
+    "noPermission": {
+      "title": "Sin permiso de ubicación",
+      "help": "Sin este permiso no podemos grabar tu carrera.",
+      "action": "Permitir ubicación"
+    },
+    "recording": "Grabando",
+    "paused": "En pausa",
+    "autoPaused": {
+      "title": "Pausa automática",
+      "help": "Se reanuda sola al moverte."
+    },
+    "distance": "Distancia",
+    "time": "Tiempo en movimiento",
+    "pace": "Ritmo",
+    "start": "Iniciar carrera",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "finish": {
+      "action": "Terminar",
+      "confirm": {
+        "title": "¿Terminar la carrera?",
+        "body": "Se guarda lo que llevas: {{distance}} en {{time}}.",
+        "ok": "Terminar y guardar",
+        "cancel": "Seguir grabando"
+      }
+    },
+    "recovered": {
+      "title": "Tu carrera quedó en pausa",
+      "body": "La app se cerró mientras grababas. Llevas {{distance}} en {{time}}."
+    }
   }
 }

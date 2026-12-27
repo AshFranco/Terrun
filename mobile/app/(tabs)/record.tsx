@@ -1,15 +1,53 @@
-import React from 'react';
+import { useNavigation, useRouter } from 'expo-router';
+import React, { useCallback, useLayoutEffect } from 'react';
 
-import { TabScreenPlaceholder } from '@/components/TabScreenPlaceholder';
-import { GpsProbeScreen } from '@/recording/probe/GpsProbeScreen';
-import { isGpsProbeEnabled } from '@/recording/probe/probeConfig';
+import { useMeQuery } from '@/api';
+import { t } from '@/i18n';
+import { readLocationPermissionsSnapshot } from '@/onboarding/locationPermissions';
+import { RecordScreen } from '@/recording/RecordScreen';
+import { recordingLocationService } from '@/recording/recordingLocation';
+import { useAutoPauseSettings } from '@/recording/useAutoPauseSettings';
+import type { RecordScreenDependencies } from '@/recording/useRecordingScreen';
+import { useSessionStore } from '@/state';
+import { getRecordingStore } from '@/storage/recordingStoreInstance';
+import { newClientId } from '@/utils/clientId';
 
-/** P-08. Until the CTZ-33 tracker exists, `preview` builds show the CTZ-20 GPS test screen here. */
-export default function RecordScreen(): React.JSX.Element {
-  if (isGpsProbeEnabled()) {
-    return <GpsProbeScreen />;
-  }
+/** The real store opens on first use, the first time P-08 reads it. */
+const appDependencies: RecordScreenDependencies = {
+  get store() {
+    return getRecordingStore();
+  },
+  location: recordingLocationService,
+  newClientId,
+  now: Date.now,
+  readPermission: readLocationPermissionsSnapshot,
+};
+
+/**
+ * P-08 Grabar (CTZ-33). The screen title comes from here so the tab label stays in the tabs
+ * layout. Auto-pause is on by default (LLD §5.1) until `/me` brings the runner's preference.
+ */
+export default function RecordRoute(): React.JSX.Element {
+  const navigation = useNavigation();
+  const router = useRouter();
+  const userId = useSessionStore((state) => state.user?.id ?? null);
+  const me = useMeQuery();
+  const autoPause = useAutoPauseSettings(me.data?.preferences.isAutoPauseEnabled ?? true);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerTitle: t('run.title') });
+  }, [navigation]);
+
+  const openPermissions = useCallback(() => {
+    router.push({ pathname: '/onboarding/permissions', params: { from: 'record' } });
+  }, [router]);
+
   return (
-    <TabScreenPlaceholder titleKey="screens.record.title" subtitleKey="screens.record.subtitle" />
+    <RecordScreen
+      userId={userId}
+      autoPause={autoPause}
+      dependencies={appDependencies}
+      onOpenPermissions={openPermissions}
+    />
   );
 }

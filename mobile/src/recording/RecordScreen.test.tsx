@@ -1,0 +1,278 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { StyleSheet } from 'react-native';
+
+import { t, type TranslationKey } from '@/i18n';
+import type { LocationPermissionSnapshot } from '@/onboarding/locationPermissions';
+import { createMemoryRecordingStore } from '@/storage/memoryRecordingStore';
+import type { RecordingStore } from '@/storage/recordingStore';
+import { colors, layout } from '@/theme';
+
+import { processLocationBatch } from './locationBatch';
+import { RecordScreen } from './RecordScreen';
+import { createRecordingSession, startRecording } from './recordingSession';
+import {
+  at,
+  autoPause,
+  createFakeLocationService,
+  fixAt,
+  permission,
+  runnerId,
+  type FakeLocationService,
+} from './testing/recordingFixtures';
+import type { RecordScreenDependencies } from './useRecordingScreen';
+
+const id = 'b3a1c1de-6f1e-4c55-9d1c-2a9b7f0e4a11';
+
+type Setup = {
+  store: RecordingStore;
+  location: FakeLocationService;
+  clock: { now: number };
+  onOpenPermissions: jest.Mock;
+};
+
+function renderScreen(
+  options: {
+    permission?: LocationPermissionSnapshot;
+    userId?: string | null;
+    prepare?: (setup: Setup) => void;
+  } = {},
+): Setup {
+  const setup: Setup = {
+    store: createMemoryRecordingStore(),
+    location: createFakeLocationService(),
+    clock: { now: at(0) },
+    onOpenPermissions: jest.fn(),
+  };
+  options.prepare?.(setup);
+  const dependencies: RecordScreenDependencies = {
+    store: setup.store,
+    location: setup.location,
+    newClientId: () => id,
+    now: () => setup.clock.now,
+    readPermission: async () => options.permission ?? permission('granted'),
+  };
+  render(
+    <RecordScreen
+      userId={options.userId === undefined ? runnerId : options.userId}
+      autoPause={autoPause}
+      dependencies={dependencies}
+      onOpenPermissions={setup.onOpenPermissions}
+    />,
+  );
+  return setup;
+}
+
+/** A run already recording with two points, the location task still running. */
+function withRecordingRun(setup: Setup): void {
+  setup.store.create(
+    id,
+    runnerId,
+    startRecording(createRecordingSession(), at(0)),
+    autoPause,
+    at(0),
+  );
+  processLocationBatch(setup.store, id, [fixAt(2, 0), fixAt(6, 1)], () => at(6));
+  setup.location.running = true;
+  setup.clock.now = at(7);
+}
+
+async function expectStatus(text: string): Promise<void> {
+  expect(await screen.findByText(text)).toBeTruthy();
+}
+
+function backgroundOf(testID: string): unknown {
+  return StyleSheet.flatten(screen.getByTestId(testID).props.style).backgroundColor;
+}
+
+describe('P-08 Grabar (CTZ-33)', () => {
+  it('1 · ready: empty figures and Start, the only accent', async () => {
+    renderScreen();
+
+    await expectStatus(t('run.ready'));
+    expect(screen.getByTestId('record-distance')).toHaveTextContent('0.0');
+    expect(screen.getByTestId('record-time')).toHaveTextContent('00:00');
+    expect(screen.getByTestId('record-pace')).toHaveTextContent('--:--');
+    await waitFor(() => expect(screen.getByRole('button', { name: t('run.start') })).toBeEnabled());
+    expect(backgroundOf('record-start')).toBe(colors.brand.primary);
+    expect(
+      screen.getByTestId('record-map-slot', { includeHiddenElements: true }).props
+        .importantForAccessibility,
+    ).toBe('no-hide-descendants');
+  });
+
+  it('5 · Start creates the run and searches for signal until the first point', async () => {
+    const { store, location } = renderScreen();
+    await waitFor(() => expect(screen.getByRole('button', { name: t('run.start') })).toBeEnabled());
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.start') }));
+
+    await expectStatus(t('run.searching'));
+    expect(store.findUnfinished(runnerId)).toMatchObject({ clientId: id, userId: runnerId });
+    expect(location.starts).toBe(1);
+    expect(screen.getByRole('button', { name: t('run.pause') })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('run.finish.action') })).toBeTruthy();
+  });
+
+  it('does not start without a signed-in runner', async () => {
+    const { store, location } = renderScreen({ userId: null });
+    await waitFor(() => expect(screen.getByRole('button', { name: t('run.start') })).toBeEnabled());
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.start') }));
+
+    await waitFor(() => expect(screen.getByTestId('record-start')).toBeEnabled());
+    expect(store.findUnfinished(null)).toBeNull();
+    expect(location.starts).toBe(0);
+  });
+
+  it('6 · no permission: explains it and opens P-06', async () => {
+    const { onOpenPermissions } = renderScreen({ permission: permission('denied') });
+
+    await expectStatus(t('run.noPermission.title'));
+    expect(screen.getByText(t('run.noPermission.help'))).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: t('run.noPermission.action') }));
+    expect(onOpenPermissions).toHaveBeenCalledTimes(1);
+  });
+
+  it('phone GPS off: reuses the base map texts and opens P-06', async () => {
+    const { onOpenPermissions } = renderScreen({ permission: permission('services_disabled') });
+
+    await expectStatus(t('map.locationBanner.servicesTitle'));
+    expect(screen.getByText(t('map.locationBanner.servicesBody'))).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: t('map.locationBanner.action') }));
+    expect(onOpenPermissions).toHaveBeenCalledTimes(1);
+  });
+
+  it('2 · recording: live figures, neutral buttons; Pause goes to state 3', async () => {
+    const { store } = renderScreen({ prepare: withRecordingRun });
+
+    await expectStatus(t('run.recording'));
+    expect(screen.getByTestId('record-time')).toHaveTextContent('00:07');
+    expect(screen.getByTestId('record-pace')).not.toHaveTextContent('--:--');
+    expect(backgroundOf('record-pause')).not.toBe(colors.brand.primary);
+    expect(backgroundOf('record-finish')).not.toBe(colors.brand.primary);
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.pause') }));
+
+    await expectStatus(t('run.paused'));
+    expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'manual' });
+    expect(screen.getByRole('button', { name: t('run.resume') })).toBeTruthy();
+    expect(screen.getByTestId('record-pace')).not.toHaveTextContent('--:--');
+  });
+
+  it('4 · automatic pause with its help; Resume opens a new segment', async () => {
+    const { store } = renderScreen({
+      prepare: (setup) => {
+        withRecordingRun(setup);
+        setup.clock.now = at(60);
+      },
+    });
+
+    await expectStatus(t('run.autoPaused.title'));
+    expect(screen.getByText(t('run.autoPaused.help'))).toBeTruthy();
+    expect(screen.getByTestId('record-time')).toHaveTextContent('00:06');
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.resume') }));
+
+    await expectStatus(t('run.recording'));
+    expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 1 });
+  });
+
+  it('7 · recovered after the app died: paused, with the notice and Resume', async () => {
+    const { store, location } = renderScreen({
+      prepare: (setup) => {
+        withRecordingRun(setup);
+        setup.location.running = false;
+        setup.clock.now = at(600);
+      },
+    });
+
+    expect(await screen.findByText(t('run.recovered.title'))).toBeTruthy();
+    expect(screen.getByText(t('run.paused'))).toBeTruthy();
+    expect(
+      screen.getByText(t('run.recovered.body', { distance: '0.0 km', time: '00:06' })),
+    ).toBeTruthy();
+    expect(store.get(id)!.session.pauseReason).toBe('interrupted');
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.resume') }));
+
+    // The run already has points, so it goes back to recording, not to "searching".
+    await expectStatus(t('run.recording'));
+    expect(location.starts).toBe(1);
+    expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 1 });
+  });
+
+  it('8 · Finish asks first; keep recording changes nothing, confirm saves the run', async () => {
+    const { store, location } = renderScreen({ prepare: withRecordingRun });
+    await expectStatus(t('run.recording'));
+    const versionBefore = store.get(id)!.version;
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.finish.action') }));
+    expect(await screen.findByText(t('run.finish.confirm.title'))).toBeTruthy();
+    expect(
+      screen.getByText(t('run.finish.confirm.body', { distance: '0.0 km', time: '00:07' })),
+    ).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.finish.confirm.cancel') }));
+    await waitFor(() => expect(screen.queryByText(t('run.finish.confirm.title'))).toBeNull());
+    expect(store.get(id)!.version).toBe(versionBefore);
+    expect(store.get(id)!.session.state).toBe('recording');
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.finish.action') }));
+    fireEvent.press(await screen.findByRole('button', { name: t('run.finish.confirm.ok') }));
+
+    await expectStatus(t('run.ready'));
+    expect(store.get(id)!.session.state).toBe('finished');
+    expect(location.running).toBe(false);
+  });
+
+  it('keeps every action at least 44 pt tall', async () => {
+    renderScreen({ prepare: withRecordingRun });
+    await expectStatus(t('run.recording'));
+
+    for (const button of screen.getAllByRole('button')) {
+      const style = StyleSheet.flatten(button.props.style);
+      expect(style.minHeight).toBeGreaterThanOrEqual(layout.minTouchTargetSize);
+    }
+  });
+});
+
+describe('P-08 texts in es.json', () => {
+  const keys: TranslationKey[] = [
+    'run.title',
+    'run.ready',
+    'run.searching',
+    'run.noPermission.title',
+    'run.noPermission.help',
+    'run.noPermission.action',
+    'run.recording',
+    'run.paused',
+    'run.autoPaused.title',
+    'run.autoPaused.help',
+    'run.distance',
+    'run.time',
+    'run.pace',
+    'run.start',
+    'run.pause',
+    'run.resume',
+    'run.finish.action',
+    'run.finish.confirm.title',
+    'run.finish.confirm.body',
+    'run.finish.confirm.ok',
+    'run.finish.confirm.cancel',
+    'run.recovered.title',
+    'run.recovered.body',
+  ];
+
+  it.each(keys)('%s exists', (key) => {
+    expect(t(key)).not.toBe(key);
+  });
+
+  it('uses the approved texts', () => {
+    expect(t('run.title')).toBe('Grabar');
+    expect(t('run.noPermission.help')).toBe('Sin este permiso no podemos grabar tu carrera.');
+    expect(t('run.recovered.body', { distance: '3.4 km', time: '24:18' })).toBe(
+      'La app se cerró mientras grababas. Llevas 3.4 km en 24:18.',
+    );
+  });
+});

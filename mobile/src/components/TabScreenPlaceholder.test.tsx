@@ -2,11 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import ClubsScreen from '../../app/(tabs)/clubs';
-import RecordScreen from '../../app/(tabs)/record';
 import { TabScreenPlaceholder } from './TabScreenPlaceholder';
-
-// The record tab imports the CTZ-20 GPS probe, which defines a native background task.
-jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
 
 describe('TabScreenPlaceholder', () => {
   it('renders the localized title and subtitle for the map tab', () => {
@@ -21,11 +17,9 @@ describe('TabScreenPlaceholder', () => {
     ).toBeTruthy();
   });
 
+  // P-08 (record) is no longer a placeholder: see `src/recording/RecordScreen.test.tsx`.
   it('renders the remaining placeholder tab screens with their Spanish titles', () => {
-    const screens = [
-      { component: <RecordScreen />, expectedTitle: 'Trackear actividad' },
-      { component: <ClubsScreen />, expectedTitle: 'Clubes' },
-    ];
+    const screens = [{ component: <ClubsScreen />, expectedTitle: 'Clubes' }];
 
     for (const item of screens) {
       const { unmount } = render(item.component);
