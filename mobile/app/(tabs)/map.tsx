@@ -21,6 +21,7 @@ export default function MapScreen(): React.JSX.Element {
   const [isFocused, setIsFocused] = useState(true);
   const [focusGeneration, setFocusGeneration] = useState(0);
   const [viewport, setViewport] = useState<ViewportBbox | null>(null);
+  const [hasMapStyleError, setHasMapStyleError] = useState(false);
   const publicSettingsQuery = usePublicSettingsQuery();
 
   useFocusEffect(
@@ -59,7 +60,7 @@ export default function MapScreen(): React.JSX.Element {
         </View>
       ) : null}
 
-      {zones.isError ? (
+      {zones.isError && !hasMapStyleError ? (
         <Card style={styles.errorCard} testID="map-zones-error-banner">
           <Text style={styles.errorText}>{t('map.zones.loadFailed')}</Text>
           <Button
@@ -78,6 +79,8 @@ export default function MapScreen(): React.JSX.Element {
       isFocused={isFocused}
       refreshTrigger={focusGeneration}
       onViewportChange={handleViewportChange}
+      onStyleErrorChange={setHasMapStyleError}
+      onRetryStyle={zones.refetch}
       overlay={overlay}
     >
       <ZonesLayer

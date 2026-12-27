@@ -23,7 +23,7 @@ describe('TabScreenPlaceholder', () => {
 
   it('renders the remaining placeholder tab screens with their Spanish titles', () => {
     const screens = [
-      { component: <RecordScreen />, expectedTitle: 'Trackear actividad' },
+      { component: <RecordScreen />, expectedTitle: 'Grabar' },
       { component: <ClubsScreen />, expectedTitle: 'Clubes' },
     ];
 
