@@ -14,6 +14,16 @@ Formato:
 
 ---
 
+## 2026-12-27 — Ashley — Barrios de prueba que se encimaban (prueba de rankings inestable)
+- Hecho: el check `backend` de #282 falló una vez en `Neighborhood_TieSharesTheRankAndSuspendedRunnersLeave` y pasó al repetirlo. Las pruebas ubicaban sus barrios y zonas al azar; si dos se encimaban, una zona iba al barrio de otra prueba. Ahora toman lugares de una cuadrícula y no se repiten. Solo cambian pruebas.
+- Evidencia: con dos barrios encimados a propósito, el ranking da 1 corredor en lugar de 2, igual que en la falla. Suite del backend 603/603 y formato en verde.
+- Siguiente paso: ninguno.
+
+## 2026-12-26 — Rangelis — CTZ-11 Ajustes de revisión de Ashley y Diana al plan de pruebas y colección Bruno
+- Hecho: aplicados todos los puntos pedidos por Ashley y Diana en los comentarios del PR #256 sobre `docs/qa/01-PLAN-PRUEBAS.md` y `docs/qa/coleccion-api/`: (1) eliminadas las contraseñas, correos y handles fijos de `QA.bru` y `Local.bru` (pasando contraseñas/tokens a `vars:secret` y generando cuentas descartables aleatorias en memoria en cada corrida mediante `script:pre-request` en `M1-identidad/01`, `03` y `05`, además de comprobar en vivo contra QA que `qa-bruno-a@example.test` y `qa-bruno-b@example.test` devolvieron `401 INVALID_CREDENTIALS`, por lo que nunca existieron cuentas reales con esas credenciales); (2) alineado §5.6 con `docs/06-PRODUCCION.md` §2 (D-27); (3) corregida la regla de discrepancia en §7 («se revisan los dos; si el cálculo está bien, se abre un defecto»); (4) actualizado M1 a D-85 (Google Sign-In nativo en `P-03`/`P-02`, solo en APK), movido `CTZ-104` solo a M13 (`/api/v1/internal/jobs/run`, LLD v1.47), aclarado que el ambiente local requiere APK para Google y MapLibre, y citados los parámetros configurables `map.max_zones_per_bbox`, `territory.conquest_threshold` y `territory.ownership_window_days`; (5) condicionado `DELETE /me` y el aviso destacado de `P-06` en §1.2 a `D-80` (Google Play, `CUMPLIMIENTO.md`); (6) documentado el alcance de `M11` (`/me/summary` P0 incluido en M3 y `/me/personal-records` P2 excluido); (7) extendida la prohibición de trazas reales y domicilios a los corredores invitados en `CTZ-47`; y (8) actualizado el calendario S7 con `CTZ-74` (26–28/12, dejando `CTZ-45` v1 para el lunes 28/12 tras D-84) y base documental hasta `D-85`.
+- Evidencia: `docs/qa/01-PLAN-PRUEBAS.md`, `docs/qa/coleccion-api/environments/QA.bru`, `Local.bru`, `M1-identidad/01`, `03`, `05` y `README.md` (rama `docs/CTZ-11-plan-review-fixes`); verificación en QA (`401 INVALID_CREDENTIALS` en ambos correos de ejemplo previos).
+- Siguiente paso: abrir PR de seguimiento contra `development` para visto bueno final de Ashley y Diana y cierre de `CTZ-11` a ✅.
+
 ## 2026-12-26 — Ashley — CTZ-28 guía de casos de administración para QA
 - Hecho: 28 casos para los caminos felices de `admin` y `moderator` (CTZ-77a, #217, #219, D-76 y D-77), con preparación de cuentas, datos de prueba, restauración y cierre. **Ningún caso se ha ejecutado en QA todavía.**
 - Evidencia: `docs/qa/04-CASOS/M12-M13-administracion.md`; resultados esperados tomados del LLD §3.3 y de las pruebas automáticas; la carrera de prueba da 146 s/km y 24,66 km/h, calculada con el radio de `MT-01`.

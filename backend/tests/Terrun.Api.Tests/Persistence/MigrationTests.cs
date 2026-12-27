@@ -73,7 +73,7 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
     }
 
     [Fact]
-    public async Task Migrate_EmptyDatabase_SeedsVersionOneOfTermsAndPrivacy()
+    public async Task Migrate_EmptyDatabase_SeedsTheLegalVersions()
     {
         await using var scope = database.CreateScope();
         var db = MigratedDatabaseFixture.Db(scope);
@@ -83,9 +83,10 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
             .Select(d => new { d.Type, d.Version })
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, documents.Count);
+        Assert.Equal(3, documents.Count);
         Assert.Contains(documents, d => d.Type == LegalDocumentType.Terms && d.Version == "1.0");
         Assert.Contains(documents, d => d.Type == LegalDocumentType.Privacy && d.Version == "1.0");
+        Assert.Contains(documents, d => d.Type == LegalDocumentType.Privacy && d.Version == "1.1");
     }
 
     // CTZ-27: the runner accepts the texts the seed points to, so each URL must match a file of the repository
@@ -103,7 +104,8 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
             Assert.StartsWith(_repositoryBlobUrl, d.Url, StringComparison.Ordinal);
             var relativePath = d.Url[_repositoryBlobUrl.Length..];
             Assert.True(File.Exists(Path.Combine(repositoryRoot, relativePath)), $"{d.Url} has no file at {relativePath}");
-            Assert.Equal(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero), d.EffectiveFrom);
+            var effectiveFrom = d.Version == "1.1" ? new DateTime(2026, 12, 28) : new DateTime(2026, 11, 17);
+            Assert.Equal(new DateTimeOffset(effectiveFrom, TimeSpan.Zero), d.EffectiveFrom);
         });
     }
 

@@ -14,6 +14,8 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
 {
     private static readonly Guid _seededTermsId = new("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e01");
     private static readonly Guid _seededPrivacyId = new("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e02");
+    private static readonly Guid _seededPrivacy11Id = new("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e03");
+    private static readonly DateTimeOffset _privacy11EffectiveFrom = new(2026, 12, 28, 0, 0, 0, TimeSpan.Zero);
 
     private AuthTestApp _app = null!;
 
@@ -28,6 +30,8 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
     [Fact]
     public async Task GetCurrent_SeededDatabase_ReturnsTermsAndPrivacyVersion1EffectiveNov17()
     {
+        MoveClockTo(_privacy11EffectiveFrom.AddSeconds(-1));
+
         var response = await _app.Client.GetAsync("/api/v1/legal/current", AuthTestApp.Ct);
         var documents = await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
 
@@ -46,6 +50,34 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
         Assert.Equal("privacy", privacy.GetProperty("type").GetString());
         Assert.Equal("1.0", privacy.GetProperty("version").GetString());
         Assert.EndsWith("privacidad-v1.0.md", privacy.GetProperty("url").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetCurrent_FromDecember28_ReturnsPrivacy11AndKeepsTerms10()
+    {
+        MoveClockTo(_privacy11EffectiveFrom);
+
+        var documents = await _app.Client.GetFromJsonAsync<JsonElement>("/api/v1/legal/current", AuthTestApp.Ct);
+
+        Assert.Equal(2, documents.GetArrayLength());
+        Assert.Equal(_seededTermsId, documents[0].GetProperty("id").GetGuid());
+        Assert.Equal(_seededPrivacy11Id, documents[1].GetProperty("id").GetGuid());
+        Assert.Equal("1.1", documents[1].GetProperty("version").GetString());
+        Assert.EndsWith("privacidad-v1.1.md", documents[1].GetProperty("url").GetString(), StringComparison.Ordinal);
+        Assert.Equal(_privacy11EffectiveFrom, documents[1].GetProperty("effectiveFrom").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Register_FromDecember28WithPrivacy10_Returns400ConsentRequired()
+    {
+        MoveClockTo(_privacy11EffectiveFrom);
+
+        var outdated = await _app.RegisterAsync(AuthTestApp.NewEmail(), legalIds: [_seededTermsId, _seededPrivacyId]);
+        var current = await _app.RegisterAsync(AuthTestApp.NewEmail(), legalIds: [_seededTermsId, _seededPrivacy11Id]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, outdated.StatusCode);
+        Assert.Equal("CONSENT_REQUIRED", await AuthTestApp.CodeOfAsync(outdated));
+        Assert.True(current.IsSuccessStatusCode);
     }
 
     [Fact]
@@ -234,6 +266,8 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
             await DeleteLegalDocumentAsync(newPrivacyId);
         }
     }
+
+    private void MoveClockTo(DateTimeOffset instant) => _app.Clock.Advance(instant - _app.Clock.GetUtcNow());
 
     private Task<HttpResponseMessage> PostConsentsAsync(string token, object body)
     {

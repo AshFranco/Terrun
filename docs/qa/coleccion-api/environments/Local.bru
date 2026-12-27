@@ -3,16 +3,10 @@ vars {
   apiUrl: http://localhost:5080/api/v1
   termsDocId:
   privacyDocId:
-  runnerEmailA: qa-local-a@example.test
-  runnerHandleA: qalocala01
-  runnerPasswordA: Terrun-QA-2026!
-  runnerEmailB: qa-local-b@example.test
-  runnerHandleB: qalocalb01
-  runnerPasswordB: Terrun-QB-2026!
-  accessToken:
-  refreshToken:
-  rotatedRefreshToken:
-  accessTokenB:
+  runnerEmailA:
+  runnerHandleA:
+  runnerEmailB:
+  runnerHandleB:
   userIdA:
   userIdB:
   neighborhoodId:
@@ -21,3 +15,12 @@ vars {
   activityClientId:
   activityId:
 }
+
+vars:secret [
+  runnerPasswordA,
+  runnerPasswordB,
+  accessToken,
+  refreshToken,
+  rotatedRefreshToken,
+  accessTokenB
+]
