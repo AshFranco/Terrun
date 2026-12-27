@@ -416,17 +416,21 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     );
   });
 
-  it('shows the offline retry banner if MapLibre never finishes loading the style and clears it on recovery (DEF-003)', async () => {
+  it('shows the dark loading backdrop and offline retry banner if MapLibre never finishes loading the style and clears both on recovery (DEF-003)', async () => {
     setPermission(Location.PermissionStatus.UNDETERMINED);
 
     render(<BaseMap styleLoadTimeoutMs={30} />);
 
+    // Dark-mode backdrop covers MapLibre's default beige OpenGL surface until the style loads.
+    expect(screen.getByTestId('map-loading-backdrop')).toBeTruthy();
+
     await waitFor(() => expect(screen.getByTestId('map-style-error-banner')).toBeTruthy());
     expect(screen.getByTestId('map-style-retry-button')).toBeTruthy();
 
-    // If network returns and MapLibre finishes loading the style, the banner clears automatically.
+    // If network returns and MapLibre finishes loading the style, both backdrop and banner clear.
     emitStyleLoaded();
     await waitFor(() => expect(screen.queryByTestId('map-style-error-banner')).toBeNull());
+    expect(screen.queryByTestId('map-loading-backdrop')).toBeNull();
   });
 
   it('re-enables the recenter button and shows an error when getCurrentPositionAsync times out', async () => {

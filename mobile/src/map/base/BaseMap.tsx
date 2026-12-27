@@ -83,6 +83,10 @@ export type BaseMapProps = {
   cameraRef?: React.Ref<CameraRef>;
   /** Optional override for navigating to `P-06`; defaults to `/onboarding/permissions?from=map`. */
   onOpenLocationPermissions?: () => void;
+  /** Emitted whenever the base map style error state toggles (e.g. offline with empty cache). */
+  onStyleErrorChange?: (hasError: boolean) => void;
+  /** Emitted when the runner taps «Reintentar» on the map style error banner. */
+  onRetryStyle?: () => void;
 };
 
 function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
@@ -120,6 +124,8 @@ export function BaseMap({
   mapRef,
   cameraRef,
   onOpenLocationPermissions,
+  onStyleErrorChange,
+  onRetryStyle,
 }: BaseMapProps): React.JSX.Element {
   const router = useRouter();
   const { colors, scheme } = useTheme();
@@ -161,6 +167,10 @@ export function BaseMap({
   const [isMapReady, setIsMapReady] = useState(false);
   const [styleLoadError, setStyleLoadError] = useState(false);
   const [styleReloadKey, setStyleReloadKey] = useState(0);
+
+  useEffect(() => {
+    onStyleErrorChange?.(styleLoadError);
+  }, [onStyleErrorChange, styleLoadError]);
 
   // DEF-003: in Airplane Mode with an empty tile cache, MapLibre Android can wait silently without
   // firing `onDidFailLoadingMap`. Surface the offline retry banner after `styleLoadTimeoutMs`
@@ -381,7 +391,8 @@ export function BaseMap({
     setStyleLoadError(false);
     setIsMapReady(false);
     setStyleReloadKey((current) => current + 1);
-  }, []);
+    onRetryStyle?.();
+  }, [onRetryStyle]);
 
   if (!nativeAvailable) {
     return (
@@ -447,6 +458,16 @@ export function BaseMap({
 
         {children}
       </Map>
+
+      {/* Covers MapLibre Android's default beige OpenGL surface until the vector style finishes
+          loading so dark mode offline never flashes a light/beige background. */}
+      {!isMapReady ? (
+        <View
+          pointerEvents="none"
+          style={styles.mapLoadingBackdrop}
+          testID="map-loading-backdrop"
+        />
+      ) : null}
 
       {styleLoadError ? (
         <View style={styles.topOverlay} pointerEvents="box-none">
@@ -530,6 +551,11 @@ function createStyles(colors: ColorPalette) {
     },
     map: {
       flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+    mapLoadingBackdrop: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: colors.background.primary,
     },
     topOverlay: {
       position: 'absolute',
