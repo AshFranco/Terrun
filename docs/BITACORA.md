@@ -17,7 +17,7 @@ Formato:
 ## 2026-12-27 — Ashley — Cierre de revisiones del 26/12 y puesta al día del S7
 - Hecho: revisión de la cola de subida (#281) en tres vueltas, con pruebas de fallo propias: carrera subida con otra cuenta, carrera dañada que frenaba los reintentos, espera sin límite y reintentos sin pausa. Revisión y conflicto de #272, LLD §5.1 y §5.2 de P-08 (#283), política de privacidad v1.1 (#282, D-91) y guía de 28 casos de administración para QA (#284).
 - Evidencia: #279, #280, #281, #282, #283 y #272 mergeadas con los 4 checks en verde; app 424/424 y backend 603/603. La v1.1 está desplegada en QA y entra en vigor el 28/12 a las 00:00 UTC (27/12, 8:00 p. m. en República Dominicana).
-- Decisiones: D-91. Diana confirmó el 26/12 los Términos v1.1 antes del 6/1 y retirar CTZ-35 de las verificadas, porque falta el mapa de P-11.
+- Decisiones: D-91 y D-92 (CTZ-12 pasa a Rangelis y CTZ-29 a Rowlis). Diana confirmó el 26/12 los Términos v1.1 antes del 6/1 y retirar CTZ-35 de las verificadas, porque falta el mapa de P-11.
 - Siguiente paso: Diana pasa los textos de los Términos v1.1; Rowlis conecta la cola con P-08 cuando entre #247; Rangelis ajusta #271 y ejecuta los casos de #284.
 
 ## 2026-12-26 — Ashley — Revisión del mapa (#268 y #269) y planificación del S7
