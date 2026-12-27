@@ -1,4 +1,5 @@
 import { createApiClient, type FetchLike } from './client';
+import { ApiError } from './errors';
 import {
   ACTIVITY_PAGE_SIZE,
   deleteActivity,
@@ -8,6 +9,8 @@ import {
   fetchMyActivities,
   isValidActivityId,
   updateActivity,
+  uploadActivity,
+  type CreateActivityRequest,
 } from './activities';
 import { createSessionStore, type TokenStorage } from '@/state';
 
@@ -129,5 +132,80 @@ describe('activities API helpers (CTZ-35)', () => {
     ]) {
       expect(isValidActivityId(bad)).toBe(false);
     }
+  });
+
+  it('uploads an activity to POST /api/v1/activities and accepts both 202 new and 200 idempotent retry responses (CTZ-34)', async () => {
+    const payload: CreateActivityRequest = {
+      clientId: ACTIVITY_ID,
+      type: 'run',
+      startedAt: '2026-12-26T10:00:00.000Z',
+      endedAt: '2026-12-26T10:15:00.000Z',
+      points: [
+        {
+          seq: 0,
+          segment: 0,
+          recordedAt: '2026-12-26T10:00:00.000Z',
+          lat: 18.47,
+          lon: -69.94,
+          altitudeM: 25,
+          accuracyM: 6,
+          speedMps: 3.1,
+        },
+        {
+          seq: 1,
+          segment: 0,
+          recordedAt: '2026-12-26T10:00:05.000Z',
+          lat: 18.4702,
+          lon: -69.9401,
+          altitudeM: 25,
+          accuracyM: 5,
+          speedMps: 3.2,
+        },
+      ],
+      device: 'android 35',
+      appVersion: '0.1.0',
+    };
+
+    const responses = [
+      new Response(JSON.stringify({ id: ACTIVITY_ID, status: 'pending' }), { status: 202 }),
+      new Response(JSON.stringify({ id: ACTIVITY_ID, status: 'processed' }), { status: 200 }),
+      new Response(
+        JSON.stringify({
+          status: 409,
+          code: 'ACTIVITY_OVERLAP',
+          detail: 'Overlap',
+        }),
+        { status: 409 },
+      ),
+    ];
+
+    const calls: Array<{ method: string; url: string; auth: string; body: string | null }> = [];
+    const client = await makeClient(async (input, init) => {
+      calls.push({
+        method: init?.method ?? 'GET',
+        url: String(input),
+        auth: new Headers(init?.headers).get('authorization') ?? '',
+        body: typeof init?.body === 'string' ? init.body : null,
+      });
+      return responses.shift()!;
+    });
+
+    const first = await uploadActivity(payload, client);
+    expect(first).toEqual({ id: ACTIVITY_ID, status: 'pending' });
+
+    const second = await uploadActivity(payload, client);
+    expect(second).toEqual({ id: ACTIVITY_ID, status: 'processed' });
+
+    await expect(uploadActivity(payload, client)).rejects.toMatchObject({
+      status: 409,
+      code: 'ACTIVITY_OVERLAP',
+    } satisfies Partial<ApiError>);
+
+    expect(calls[0]).toEqual({
+      method: 'POST',
+      url: 'https://api.terrun.test/api/v1/activities',
+      auth: 'Bearer jwt-access',
+      body: JSON.stringify(payload),
+    });
   });
 });
