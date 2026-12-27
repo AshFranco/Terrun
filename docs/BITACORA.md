@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-27 — Diana — CTZ-33 criterio de la notificación (D-88) y módulos de CTZ-11
+- Hecho: ajustada CTZ-33 en `docs/producto/criterios-S2-S3.md`: la notificación persistente lleva texto fijo en el P0, y el avance (distancia y tiempo) pasa a P1, después del 6/1. Corregido el alcance de CTZ-11 en `docs/03-BACKLOG.md`: `M1–M13` en lugar de `M1–M15`, porque el LLD §2.3 no define M14 ni M15.
+- Evidencia: D-88, LLD §5.1 y [comentario en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8103176737); solo documentos.
+- Decisiones: ninguna nueva; aplica D-88.
+- Siguiente paso: Rangelis usa el criterio nuevo para verificar CTZ-33.
+
 ## 2026-12-27 — Ashley — Barrios de prueba que se encimaban (prueba de rankings inestable)
 - Hecho: el check `backend` de #282 falló una vez en `Neighborhood_TieSharesTheRankAndSuspendedRunnersLeave` y pasó al repetirlo. Las pruebas ubicaban sus barrios y zonas al azar; si dos se encimaban, una zona iba al barrio de otra prueba. Ahora toman lugares de una cuadrícula y no se repiten. Solo cambian pruebas.
 - Evidencia: con dos barrios encimados a propósito, el ranking da 1 corredor en lugar de 2, igual que en la falla. Suite del backend 603/603 y formato en verde.

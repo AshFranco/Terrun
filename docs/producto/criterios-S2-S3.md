@@ -107,11 +107,11 @@
 
 - **Descripción:**
   - **Como:** corredor.
-  - **Quiero:** iniciar, pausar y reanudar mi carrera viendo mis métricas en vivo en la pantalla, mientras el GPS sigue grabando sin cortes cuando bloqueo el teléfono (con notificación persistente de progreso en Android).
+  - **Quiero:** iniciar, pausar y reanudar mi carrera viendo mis métricas en vivo en la pantalla, mientras el GPS sigue grabando sin cortes cuando bloqueo el teléfono (con notificación persistente en Android).
   - **Para:** entrenar con el teléfono guardado en el bolsillo o brazalete sin perder puntos ni métricas.
 - **Criterios de aceptación:**
   - [ ] Desde la pantalla principal se puede iniciar el trackeo en máximo `2 toques` (`RNF-10`), aplicando la máquina de estados `idle → recording ↔ paused → finished` (`LLD §5.1`).
-  - [ ] En pantalla abierta (`P-08`) se muestran en vivo tiempo en movimiento, distancia y ritmo; en Android con pantalla bloqueada se mantiene visible la notificación persistente con el avance (ej. distancia y tiempo).
+  - [ ] En pantalla abierta (`P-08`) se muestran en vivo tiempo en movimiento, distancia y ritmo; en Android, mientras se graba y también con la pantalla bloqueada, se mantiene la notificación persistente de texto fijo: «Grabando carrera» / «Tu recorrido se está guardando.» (`D-88`). Desde Android 13 solo se ve en el panel si se permiten las notificaciones; rechazarlas no impide grabar (`LLD §5.1`). El avance (distancia y tiempo) en la notificación es P1, después del 6/1.
   - [ ] La *auto-pausa* (activa por defecto) toma el umbral `activity.auto_pause_speed_mps` desde `GET /settings/public` (sin valores fijos en código), pausa durante `10 s` por debajo del umbral y reanuda al superar `1 m/s`, abriendo un nuevo segmento en cada pausa (manual o automática).
   - [ ] Cada punto GPS (`BestForNavigation`, `2 s` o `5 m`) se persiste inmediatamente en `SQLite` local.
   - [ ] Si el sistema operativo cierra la app forzosamente en plena carrera, al reabrirla se detecta la sesión pendiente en `SQLite` y se ofrece reanudar o finalizar sin perder los puntos guardados.
