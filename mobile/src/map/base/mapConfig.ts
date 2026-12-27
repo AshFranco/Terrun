@@ -24,8 +24,17 @@ export const MAX_MAP_ZOOM = 19;
 /** Maximum age (ms) accepted for cached last-known GPS positions so stale cities are ignored. */
 export const LAST_KNOWN_LOCATION_MAX_AGE_MS = 2 * 60 * 1000;
 
+/** Fast wait (ms) for `Accuracy.Balanced` before falling back to hardware GPS (`Accuracy.High`). */
+export const BALANCED_POSITION_TIMEOUT_MS = 3_500;
+
 /** Maximum wait (ms) for a live GPS fix before falling back to recent cache or showing an error. */
 export const CURRENT_POSITION_TIMEOUT_MS = 10_000;
+
+/**
+ * Maximum wait (ms) for MapLibre to finish loading its initial vector style before showing the
+ * offline retry banner (`DEF-003`).
+ */
+export const MAP_STYLE_LOAD_TIMEOUT_MS = 8_000;
 
 /**
  * OpenFreeMap public vector styles (`D-87`): MIT-licensed style JSON + OpenStreetMap ODbL data

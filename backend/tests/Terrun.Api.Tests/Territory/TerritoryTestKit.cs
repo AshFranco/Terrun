@@ -19,8 +19,14 @@ internal sealed record TestZone(long H3, string Hex, (double Lat, double Lon)[] 
     // Every sub-cell, going out from and back to the center: 7 visits (7 points) per activity
     public static readonly int[] AllSubCells = [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6];
 
-    // Somewhere in the Atlantic, far from the fixed zones of the other tests
-    public static TestZone Fresh() => At(12 + (Random.Shared.NextDouble() * 2), -50 - (Random.Shared.NextDouble() * 5));
+    // Somewhere in the Atlantic, far from the fixed zones of the other tests. About 2 km apart, wider than a zone
+    private static readonly TestPlaces _places = new(South: 12, West: -55, Step: 0.02, Columns: 250);
+
+    public static TestZone Fresh()
+    {
+        var (lat, lon) = _places.Next();
+        return At(lat, lon);
+    }
 
     // The zone that contains the point (the neighborhoods of CTZ-94 group several of them)
     public static TestZone At(double lat, double lon)
@@ -32,6 +38,19 @@ internal sealed record TestZone(long H3, string Hex, (double Lat, double Lon)[] 
             .ToArray();
         var h3 = (long)(ulong)zone;
         return new TestZone(h3, h3.ToString("x", System.Globalization.CultureInfo.InvariantCulture), centers);
+    }
+}
+
+// Hands out places on a grid, each one once per run: at random, two tests sometimes landed on top of each other and a
+// zone went to the neighborhood of the other test
+internal sealed record TestPlaces(double South, double West, double Step, int Columns)
+{
+    private int _taken = -1;
+
+    public (double Lat, double Lon) Next()
+    {
+        var (row, column) = Math.DivRem(Interlocked.Increment(ref _taken), Columns);
+        return (South + (row * Step), West + (column * Step));
     }
 }
 

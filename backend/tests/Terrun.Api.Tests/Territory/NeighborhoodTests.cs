@@ -312,10 +312,12 @@ internal sealed record TestNeighborhood(Guid Id, string Bbox, IReadOnlyList<Test
     private const double _half = 0.02;
     private const double _step = 0.006;
 
+    // Farther apart than the side of a neighborhood (0.04), so they never overlap
+    private static readonly TestPlaces _places = new(South: 15, West: -45, Step: 0.1, Columns: 50);
+
     public static async Task<TestNeighborhood> CreateAsync(AuthTestApp app)
     {
-        var lat = 15 + (Random.Shared.NextDouble() * 2);
-        var lon = -45 + (Random.Shared.NextDouble() * 5);
+        var (lat, lon) = _places.Next();
         var id = Guid.NewGuid();
         var slug = $"test-{id:N}";
         var (minLon, minLat, maxLon, maxLat) = (lon - _half, lat - _half, lon + _half, lat + _half);

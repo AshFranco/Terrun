@@ -321,4 +321,49 @@ describe('createApiClient', () => {
     expect(store.getState().status).toBe('authenticated');
     expect(store.getState().refreshToken).toBe('refresh-new-login');
   });
+
+  it('never retries a 401 INVALID_TOKEN request with another account token when the user changed in flight (D-86)', async () => {
+    const store = createSessionStore(createMemoryStorage());
+    const userASession: AuthResponse = {
+      ...makeAuthResponse('user-a'),
+      user: {
+        ...makeAuthResponse('user-a').user,
+        id: '01937c6a-aaaa-7000-8000-000000000001',
+      },
+    };
+    const userBSession: AuthResponse = {
+      ...makeAuthResponse('user-b'),
+      user: {
+        ...makeAuthResponse('user-b').user,
+        id: '01937c6a-bbbb-7000-8000-000000000002',
+      },
+    };
+    await store.getState().setSession(userASession);
+
+    const fetchImpl: FetchLike = jest.fn(async () => {
+      // While User A's request is in flight, User B signs in on the same phone and A's token gets 401.
+      await store.getState().setSession(userBSession);
+      return jsonResponse(401, {
+        status: 401,
+        code: 'INVALID_TOKEN',
+        traceId: 'trace-account-switch',
+      });
+    });
+
+    const client = createApiClient({
+      baseUrl: 'https://api.terrun.test',
+      fetchImpl,
+      store,
+    });
+
+    await expect(client.post('/api/v1/activities', { clientId: 'run-a' })).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_TOKEN',
+    });
+
+    // Must NOT retry the POST with User B's token or touch User B's session.
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(store.getState().user?.id).toBe(userBSession.user.id);
+    expect(store.getState().accessToken).toBe('access-user-b');
+  });
 });

@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Terrun.Api.Modules.Identity.Services;
 using Terrun.Api.Modules.Notifications.Push;
 using Terrun.Api.Tests.Infrastructure;
 using Terrun.Api.Tests.Persistence;
@@ -64,7 +65,8 @@ public sealed partial class AuthTestApp : IAsyncDisposable
     public async Task<Guid[]> CurrentLegalDocumentIdsAsync()
     {
         await using var scope = _factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<TerrunDbContext>().LegalDocuments.Select(d => d.Id).ToArrayAsync(Ct);
+        var current = await scope.ServiceProvider.GetRequiredService<LegalConsentService>().GetCurrentAsync(Ct);
+        return [.. current.Select(d => d.Id)];
     }
 
     public async Task<HttpResponseMessage> RegisterAsync(string email, string? handle = null, string password = StrongPassword, Guid[]? legalIds = null) =>

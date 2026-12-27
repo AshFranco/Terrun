@@ -80,6 +80,7 @@ export {
   myActivitiesListQueryKey,
   myActivitiesQueryKey,
   updateActivity,
+  uploadActivity,
   useActivityQuery,
   useActivityRouteQuery,
   useActivitySplitsQuery,
@@ -94,7 +95,10 @@ export {
   type ActivitySplit,
   type ActivityStatus,
   type ActivityType,
+  type ActivityUploadResponse,
   type ActivityVisibility,
+  type CreateActivityRequest,
+  type GpsPointRequest,
   type UpdateActivityRequest,
 } from './activities';
 
@@ -249,11 +253,19 @@ export {
 
 export {
   fetchZoneDetail,
+  fetchZonesByBbox,
+  isBboxTooLargeError,
   isValidZoneH3,
   useZoneDetailQuery,
+  useZonesByBboxQuery,
+  ZONES_BBOX_STALE_MS,
   zoneDetailQueryKey,
+  zonesByBboxQueryKey,
   type ZoneDetail,
+  type ZoneFeature,
+  type ZoneFeatureCollection,
   type ZoneGeometry,
+  type ZoneProperties,
   type ZoneRunner,
   type ZoneStatus,
   type ZoneSubCell,

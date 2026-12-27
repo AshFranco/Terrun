@@ -10,6 +10,7 @@ import {
 } from '@/onboarding';
 
 import {
+  BALANCED_POSITION_TIMEOUT_MS,
   CURRENT_POSITION_TIMEOUT_MS,
   LAST_KNOWN_LOCATION_MAX_AGE_MS,
   isValidCoordinate,
@@ -74,6 +75,7 @@ export function useMapLocation(
 
   const mountedRef = useRef(true);
   const locatingRef = useRef(false);
+  const readingRef = useRef(false);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -89,39 +91,69 @@ export function useMapLocation(
 
     let cachedCoord: LngLat | null = null;
 
+    readingRef.current = true;
     try {
-      const lastKnown = await Location.getLastKnownPositionAsync({
-        maxAge: LAST_KNOWN_LOCATION_MAX_AGE_MS,
-      });
-      cachedCoord = toLngLat(lastKnown);
-      if (cachedCoord && mountedRef.current && requestIdRef.current === requestId) {
-        setUserCoordinate(cachedCoord);
-        setCoordinateSource('cached');
-      }
-    } catch {
-      // Ignore cached-fix lookup errors and try a live balanced fix below.
-    }
-
-    try {
-      const current = await withTimeout(
-        Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        }),
-        currentPositionTimeoutMs,
-      );
-      const freshCoord = toLngLat(current);
-      if (freshCoord) {
-        if (mountedRef.current && requestIdRef.current === requestId) {
-          setUserCoordinate(freshCoord);
-          setCoordinateSource('fresh');
+      try {
+        const lastKnown = await Location.getLastKnownPositionAsync({
+          maxAge: LAST_KNOWN_LOCATION_MAX_AGE_MS,
+        });
+        cachedCoord = toLngLat(lastKnown);
+        if (cachedCoord && mountedRef.current && requestIdRef.current === requestId) {
+          setUserCoordinate(cachedCoord);
+          setCoordinateSource('cached');
         }
-        return freshCoord;
+      } catch {
+        // Ignore cached-fix lookup errors and try a live balanced fix below.
       }
-    } catch {
-      // Live fix failed or timed out; fall back to recent cached fix if present.
-    }
 
-    return cachedCoord;
+      // `mayShowUserSettingsDialog: false` (DEF-002): never open Android's Google Location
+      // Accuracy modal, which forces data-sharing consent and triggers an AppState focus loop
+      // when dismissed.
+      // Try `Accuracy.Balanced` first for low-power speed; if Google Location Accuracy is off on
+      // Android, `Balanced` never wakes the hardware GPS receiver (DEF-004), so fall back to
+      // `Accuracy.High` with `mayShowUserSettingsDialog: false`.
+      const attempts: readonly { accuracy: Location.LocationAccuracy; timeoutMs: number }[] = [
+        {
+          accuracy: Location.Accuracy.Balanced,
+          timeoutMs: Math.min(currentPositionTimeoutMs, BALANCED_POSITION_TIMEOUT_MS),
+        },
+        {
+          accuracy: Location.Accuracy.High,
+          timeoutMs: currentPositionTimeoutMs,
+        },
+      ];
+
+      for (const attempt of attempts) {
+        if (!mountedRef.current || requestIdRef.current !== requestId) {
+          return null;
+        }
+        try {
+          const current = await withTimeout(
+            Location.getCurrentPositionAsync({
+              accuracy: attempt.accuracy,
+              mayShowUserSettingsDialog: false,
+            }),
+            attempt.timeoutMs,
+          );
+          const freshCoord = toLngLat(current);
+          if (freshCoord) {
+            if (mountedRef.current && requestIdRef.current === requestId) {
+              setUserCoordinate(freshCoord);
+              setCoordinateSource('fresh');
+            }
+            return freshCoord;
+          }
+        } catch {
+          // Try next accuracy level or fall back to recent cached fix if present.
+        }
+      }
+
+      return cachedCoord;
+    } finally {
+      if (requestIdRef.current === requestId) {
+        readingRef.current = false;
+      }
+    }
   }, [currentPositionTimeoutMs]);
 
   const refreshPermissionAndPosition = useCallback(async () => {
@@ -158,7 +190,7 @@ export function useMapLocation(
     }
 
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      if (nextState === 'active') {
+      if (nextState === 'active' && !readingRef.current) {
         void refreshPermissionAndPosition();
       }
     });

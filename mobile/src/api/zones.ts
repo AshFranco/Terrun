@@ -1,11 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { useSessionStore } from '@/state';
 
 import { apiClient, type ApiClient } from './client';
+import { ApiError } from './errors';
 import type { components } from './schema';
 
 export type ZoneDetail = components['schemas']['ZoneDetailResponse'];
+export type ZoneFeature = components['schemas']['ZoneFeature'];
+export type ZoneFeatureCollection = components['schemas']['ZoneFeatureCollection'];
+export type ZoneProperties = components['schemas']['ZoneProperties'];
 export type ZoneStatus = components['schemas']['ZoneStatus'];
 export type ZoneRunner = components['schemas']['ZoneRunnerResponse'];
 export type ZoneSubCell = components['schemas']['SubCellResponse'];
@@ -13,6 +17,9 @@ export type ZoneGeometry = components['schemas']['ZoneGeometry'];
 
 /** A zone travels as its H3 index in lowercase hexadecimal (LLD §3.3), 15 characters. */
 const ZONE_H3_PATTERN = /^[0-9a-f]{15}$/i;
+
+/** Keep bbox responses fresh for 30 s to avoid redundant fetches while panning back and forth. */
+export const ZONES_BBOX_STALE_MS = 30_000;
 
 /**
  * Route params can come from a deep link, so only well-formed H3 indexes reach the API path.
@@ -26,12 +33,33 @@ export function zoneDetailQueryKey(h3: string) {
   return ['zones', h3] as const;
 }
 
+export function zonesByBboxQueryKey(bbox: string) {
+  return ['zones', 'bbox', bbox] as const;
+}
+
+/** Returns true when `GET /zones?bbox=` rejected the area because the runner zoomed out too far. */
+export function isBboxTooLargeError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'BBOX_TOO_LARGE';
+}
+
 export function fetchZoneDetail(
   h3: string,
   client: ApiClient = apiClient,
   signal?: AbortSignal,
 ): Promise<ZoneDetail> {
   return client.get<ZoneDetail>(`/api/v1/zones/${encodeURIComponent(h3.toLowerCase())}`, {
+    signal,
+  });
+}
+
+/** P-07 (CTZ-43, RF-19): GeoJSON FeatureCollection of H3 zones intersecting the visible bbox. */
+export function fetchZonesByBbox(
+  bbox: string,
+  client: ApiClient = apiClient,
+  signal?: AbortSignal,
+): Promise<ZoneFeatureCollection> {
+  return client.get<ZoneFeatureCollection>('/api/v1/zones', {
+    query: { bbox },
     signal,
   });
 }
@@ -44,5 +72,19 @@ export function useZoneDetailQuery(h3: string | undefined) {
     queryKey: zoneDetailQueryKey(safeH3 ?? 'invalid'),
     queryFn: ({ signal }) => fetchZoneDetail(safeH3!, apiClient, signal),
     enabled: isAuthenticated && safeH3 !== undefined,
+  });
+}
+
+/** P-07 (CTZ-43): loads H3 zones for the active debounced viewport bbox without flashing empty. */
+export function useZonesByBboxQuery(bbox: string | null, enabled = true) {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+  const hasBbox = typeof bbox === 'string' && bbox.length > 0;
+
+  return useQuery({
+    queryKey: zonesByBboxQueryKey(hasBbox ? bbox : 'none'),
+    queryFn: ({ signal }) => fetchZonesByBbox(bbox!, apiClient, signal),
+    enabled: isAuthenticated && enabled && hasBbox,
+    staleTime: ZONES_BBOX_STALE_MS,
+    placeholderData: keepPreviousData,
   });
 }
