@@ -68,7 +68,7 @@ public sealed class NeighborhoodImportTests(MigratedDatabaseFixture database) : 
     [Fact]
     public async Task Import_NewNeighborhoodOverExistingZones_ReassignsThemAndGivesTheCrown()
     {
-        var square = Square.Random();
+        var square = Square.Next();
         for (var i = 0; i < 3; i++)
         {
             await RunAsync(square.Zones[i]);
@@ -99,7 +99,7 @@ public sealed class NeighborhoodImportTests(MigratedDatabaseFixture database) : 
     [Fact]
     public async Task Import_BoundaryShrinks_ZonesLeaveAndTheCrownIsLost()
     {
-        var square = Square.Random();
+        var square = Square.Next();
         await ImportOkAsync(Feature(square.Slug, "Barrio Grande", square.Envelope()));
         for (var i = 0; i < 3; i++)
         {
@@ -132,9 +132,9 @@ public sealed class NeighborhoodImportTests(MigratedDatabaseFixture database) : 
     [Fact]
     public async Task Import_OverlappingBoundary_Returns400AndSavesNothing()
     {
-        var square = Square.Random();
+        var square = Square.Next();
         await ImportOkAsync(Feature(square.Slug, "Barrio Existente", square.Envelope()));
-        var other = Square.Random();
+        var other = Square.Next();
         var overlapping = square.EnvelopeAround(square.Zones[4], _half);
 
         var response = await PostAsync(_adminToken, Collection(
@@ -158,7 +158,7 @@ public sealed class NeighborhoodImportTests(MigratedDatabaseFixture database) : 
     [InlineData("repeated", "Feature 1: the slug is repeated in the file for the same country.")]
     public async Task Import_InvalidFile_Returns400(string problem, string message)
     {
-        var square = Square.Random();
+        var square = Square.Next();
         var feature = Feature(square.Slug, "Barrio", square.Envelope());
         var features = new List<JsonObject> { feature };
         var ring = feature["geometry"]!["coordinates"]![0]![0]!.AsArray();
@@ -174,7 +174,7 @@ public sealed class NeighborhoodImportTests(MigratedDatabaseFixture database) : 
                 // Corners 2 and 3 swapped: the ring crosses itself
                 (ring[1], ring[2]) = (ring[2]!.DeepClone(), ring[1]!.DeepClone());
                 break;
-            case "repeated": features.Add(Feature(square.Slug, "Otro", Square.Random().Envelope())); break;
+            case "repeated": features.Add(Feature(square.Slug, "Otro", Square.Next().Envelope())); break;
         }
 
         var response = await PostAsync(_adminToken, Collection([.. features]));
@@ -186,7 +186,7 @@ public sealed class NeighborhoodImportTests(MigratedDatabaseFixture database) : 
     [Fact]
     public async Task Import_ARunnerOrNoSession_IsRefused()
     {
-        var file = Collection(Feature(Square.Random().Slug, "Barrio", Square.Random().Envelope()));
+        var file = Collection(Feature(Square.Next().Slug, "Barrio", Square.Next().Envelope()));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(_runner.Token, file)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await PostAsync(null, file)).StatusCode);
@@ -267,10 +267,12 @@ public sealed class NeighborhoodImportTests(MigratedDatabaseFixture database) : 
     // A square of about 4 km in the South Atlantic and the 9 zones of a 3 x 3 grid inside it
     private sealed record Square(string Slug, double Lat, double Lon, IReadOnlyList<TestZone> Zones)
     {
-        public static Square Random()
+        // Farther apart than the side of a square (0.04), so only the overlaps a test draws on purpose exist
+        private static readonly TestPlaces _places = new(South: -25, West: -20, Step: 0.1, Columns: 100);
+
+        public static Square Next()
         {
-            var lat = -25 + (System.Random.Shared.NextDouble() * 5);
-            var lon = -20 + (System.Random.Shared.NextDouble() * 10);
+            var (lat, lon) = _places.Next();
             var zones = new List<TestZone>();
             for (var row = -1; row <= 1; row++)
             {
