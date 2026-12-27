@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { Alert, AppState, type AlertButton, type AppStateStatus } from 'react-native';
 
 import { ApiError, NetworkError, type ActivityUploadResponse } from '@/api';
 import { sessionStore, type AuthResponse } from '@/state';
@@ -33,6 +33,7 @@ jest.mock('expo-secure-store', () => ({
 
 const USER_A = '01937c6a-1111-7000-8000-000000000001';
 const RUN_1 = '01937c6a-3421-7000-8000-000000000001';
+const RUN_2 = '01937c6a-3422-7000-8000-000000000002';
 const SERVER_ID = '01937c6a-bbbb-7000-8000-000000000001';
 const T0 = Date.UTC(2026, 11, 26, 10, 0, 0);
 
@@ -53,7 +54,36 @@ function makeSession(userId: string): AuthResponse {
   };
 }
 
-function makeRecordingSource(clientId: string, userId: string): UploadRecordingSource {
+function makeSamplePoints(): UploadRecordedPoint[] {
+  return [
+    {
+      seq: 0,
+      segment: 0,
+      recordedAt: T0,
+      lat: 18.47,
+      lon: -69.94,
+      altitudeM: 20,
+      accuracyM: 5,
+      speedMps: 3,
+    },
+    {
+      seq: 1,
+      segment: 0,
+      recordedAt: T0 + 20_000,
+      lat: 18.471,
+      lon: -69.941,
+      altitudeM: 20,
+      accuracyM: 5,
+      speedMps: 3,
+    },
+  ];
+}
+
+function makeRecordingSource(
+  clientId: string,
+  userId: string,
+  customPoints: UploadRecordedPoint[] = makeSamplePoints(),
+): UploadRecordingSource {
   const recordings = new Map<string, UploadStoredRecording>([
     [
       clientId,
@@ -64,33 +94,7 @@ function makeRecordingSource(clientId: string, userId: string): UploadRecordingS
       },
     ],
   ]);
-  const points = new Map<string, UploadRecordedPoint[]>([
-    [
-      clientId,
-      [
-        {
-          seq: 0,
-          segment: 0,
-          recordedAt: T0,
-          lat: 18.47,
-          lon: -69.94,
-          altitudeM: 20,
-          accuracyM: 5,
-          speedMps: 3,
-        },
-        {
-          seq: 1,
-          segment: 0,
-          recordedAt: T0 + 20_000,
-          lat: 18.471,
-          lon: -69.941,
-          altitudeM: 20,
-          accuracyM: 5,
-          speedMps: 3,
-        },
-      ],
-    ],
-  ]);
+  const points = new Map<string, UploadRecordedPoint[]>([[clientId, customPoints]]);
 
   return {
     get: (id) => recordings.get(id) ?? null,
@@ -109,6 +113,10 @@ describe('useUploadQueueLifecycle & PendingUploadsCard (CTZ-34 2/2)', () => {
     await act(async () => {
       await sessionStore.getState().clearSession('none');
     });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('does not flush while unauthenticated, flushes on login and AppState foreground, and renders PendingUploadsCard', async () => {
@@ -169,7 +177,6 @@ describe('useUploadQueueLifecycle & PendingUploadsCard (CTZ-34 2/2)', () => {
     await act(async () => {
       appStateHandler?.('active');
     });
-    // Backoff has not elapsed yet at clock=2000; tapping Reintentar ahora forces immediate upload
     await act(async () => {
       fireEvent.press(screen.getByTestId('pending-uploads-retry-button'));
     });
@@ -178,7 +185,152 @@ describe('useUploadQueueLifecycle & PendingUploadsCard (CTZ-34 2/2)', () => {
     await waitFor(() => expect(screen.queryByTestId('pending-uploads-card')).toBeNull());
   });
 
-  it('shows permanent failure reason and allows discarding via PendingUploadsCard', async () => {
+  it('keeps retrying a healthy offline run on all 4 backoff steps even when a damaged run is queued ahead of it', async () => {
+    jest.useFakeTimers();
+    const baseTime = 1_000_000;
+    jest.setSystemTime(baseTime);
+
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(USER_A));
+    });
+
+    const uploadStore = createMemoryUploadQueueStore();
+    uploadStore.enqueue({ clientId: RUN_1, userId: USER_A, activityType: 'run' }, baseTime - 5_000);
+    uploadStore.enqueue({ clientId: RUN_2, userId: USER_A, activityType: 'run' }, baseTime - 1_000);
+
+    const recordingStore: UploadRecordingSource = {
+      get: (clientId) => {
+        if (clientId === RUN_1) {
+          const err = new Error('unreadable') as Error & { code: string };
+          err.name = 'RecordingDatabaseError';
+          err.code = 'unreadable_session';
+          throw err;
+        }
+        return {
+          clientId,
+          userId: USER_A,
+          session: { state: 'finished', startedAt: T0, endedAt: T0 + 45_000, distanceM: 200 },
+        };
+      },
+      listPoints: () => makeSamplePoints(),
+      remove: jest.fn(),
+    };
+
+    const uploadFn = jest.fn(async () => {
+      throw new NetworkError();
+    });
+
+    const queue = createActivityUploadQueue({
+      uploadStore,
+      recordingStore,
+      uploadFn,
+      now: () => Date.now(),
+    });
+
+    function Harness(): React.JSX.Element {
+      useUploadQueueLifecycle(queue, { now: () => Date.now() });
+      return <></>;
+    }
+
+    const view = render(<Harness />);
+
+    // Attempt 1 (t = 0)
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(uploadFn).toHaveBeenCalledTimes(1);
+
+    // Attempt 2 (t = +5 s)
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(5_000);
+    });
+    expect(uploadFn).toHaveBeenCalledTimes(2);
+
+    // Attempt 3 (t = +30 s)
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+    expect(uploadFn).toHaveBeenCalledTimes(3);
+
+    // Attempt 4 (t = +2 min) -> 4 total attempts within 10 minutes despite damaged RUN_1
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(120_000);
+    });
+    expect(uploadFn).toHaveBeenCalledTimes(4);
+
+    // Damaged RUN_1 was never deleted
+    expect(recordingStore.remove).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it('always displays localized Spanish copy from es.json (never English local validation messages) and confirms before discarding', async () => {
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(USER_A));
+    });
+
+    let capturedButtons: AlertButton[] | undefined;
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      capturedButtons = buttons;
+    });
+
+    const uploadStore = createMemoryUploadQueueStore();
+    // Only 1 GPS point -> triggers LocalPayloadValidationError('An activity needs at least 2 GPS points.', 'LOCAL_TOO_FEW_POINTS')
+    const recordingStore = makeRecordingSource(RUN_1, USER_A, [makeSamplePoints()[0]!]);
+    const queue = createActivityUploadQueue({
+      uploadStore,
+      recordingStore,
+      uploadFn: async () => ({ id: SERVER_ID, status: 'pending' }),
+      now: () => 5_000,
+    });
+
+    await queue.enqueueFinishedRecording({ clientId: RUN_1, userId: USER_A, activityType: 'run' });
+
+    function Harness(): React.JSX.Element {
+      const { entries, retryNow, discardFailed } = usePendingUploads(queue);
+      return (
+        <PendingUploadsCard
+          entries={entries}
+          onRetryNow={retryNow}
+          onDiscardFailed={discardFailed}
+        />
+      );
+    }
+
+    render(<Harness />);
+
+    expect(screen.getByTestId(`pending-upload-failed-${RUN_1}`)).toBeTruthy();
+    expect(
+      screen.getByText('La actividad no tiene suficientes puntos GPS para guardarse.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/GPS points/i)).toBeNull();
+
+    // Tapping Descartar asks for confirmation first (does NOT delete on a single tap)
+    fireEvent.press(screen.getByTestId(`pending-upload-discard-${RUN_1}`));
+    expect(alertSpy).toHaveBeenCalledWith(
+      '¿Descartar esta actividad?',
+      'Se eliminará de este teléfono de forma permanente y no se subirá a tu perfil.',
+      expect.any(Array),
+      { cancelable: true },
+    );
+    expect(screen.getByTestId(`pending-upload-failed-${RUN_1}`)).toBeTruthy();
+
+    // Pressing Cancel keeps the failed run untouched
+    const cancelBtn = capturedButtons?.find((b) => b.style === 'cancel');
+    await act(async () => {
+      cancelBtn?.onPress?.();
+    });
+    expect(screen.getByTestId(`pending-upload-failed-${RUN_1}`)).toBeTruthy();
+
+    // Confirming destructive Discard deletes the failed run and hides the card
+    const confirmBtn = capturedButtons?.find((b) => b.style === 'destructive');
+    await act(async () => {
+      confirmBtn?.onPress?.();
+    });
+    await waitFor(() => expect(screen.queryByTestId('pending-uploads-card')).toBeNull());
+  });
+
+  it('shows Spanish server error message for 409 ACTIVITY_OVERLAP', async () => {
     await act(async () => {
       await sessionStore.getState().setSession(makeSession(USER_A));
     });
@@ -209,14 +361,9 @@ describe('useUploadQueueLifecycle & PendingUploadsCard (CTZ-34 2/2)', () => {
 
     render(<Harness />);
 
-    expect(screen.getByTestId(`pending-upload-failed-${RUN_1}`)).toBeTruthy();
     expect(
       screen.getByText('Esta actividad se superpone en horario con otra carrera tuya.'),
     ).toBeTruthy();
-
-    fireEvent.press(screen.getByTestId(`pending-upload-discard-${RUN_1}`));
-
-    await waitFor(() => expect(screen.queryByTestId('pending-uploads-card')).toBeNull());
   });
 
   it('invalidates activities, profile, zones, and feed caches after an upload succeeds', async () => {

@@ -98,6 +98,7 @@ export function useUploadQueueLifecycle(
     }
 
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
 
     const clearScheduledTimer = () => {
       if (timer !== null) {
@@ -108,6 +109,9 @@ export function useUploadQueueLifecycle(
 
     const scheduleNextRetry = () => {
       clearScheduledTimer();
+      if (disposed) {
+        return;
+      }
       const nextAttemptAt = queue.getNextAttemptAtForUser(activeUserId);
       if (nextAttemptAt === null) {
         return;
@@ -116,9 +120,16 @@ export function useUploadQueueLifecycle(
       const delayMs = Math.max(0, nextAttemptAt - nowRef.current());
       timer = setTimeout(() => {
         timer = null;
-        void queue.flushForUser(activeUserId);
+        void runFlush();
       }, delayMs);
     };
+
+    const runFlush = () =>
+      queue.flushForUser(activeUserId).finally(() => {
+        if (!disposed) {
+          scheduleNextRetry();
+        }
+      });
 
     const unsubscribe = queue.subscribe(scheduleNextRetry);
 
@@ -126,15 +137,15 @@ export function useUploadQueueLifecycle(
       'change',
       (nextState: AppStateStatus) => {
         if (nextState === 'active') {
-          void queue.flushForUser(activeUserId);
+          void runFlush();
         }
       },
     );
 
-    scheduleNextRetry();
-    void queue.flushForUser(activeUserId);
+    void runFlush();
 
     return () => {
+      disposed = true;
       clearScheduledTimer();
       unsubscribe();
       appStateSubscription.remove();

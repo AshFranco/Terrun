@@ -5,8 +5,11 @@ import {
   type ActivityUploadResponse,
   type CreateActivityRequest,
 } from '@/api';
+import { sessionStore } from '@/state';
 
 import {
+  UPLOAD_REQUEST_TIMEOUT_MS,
+  UploadTimeoutError,
   buildCreateActivityRequest,
   classifyUploadError,
   computeNextRetryAt,
@@ -24,7 +27,18 @@ import {
 export type ActivityUploadQueueDeps = {
   uploadStore: UploadQueueStore;
   recordingStore: UploadRecordingSource;
-  uploadFn?: (payload: CreateActivityRequest) => Promise<ActivityUploadResponse>;
+  uploadFn?: (
+    payload: CreateActivityRequest,
+    signal?: AbortSignal,
+  ) => Promise<ActivityUploadResponse>;
+  /**
+   * Returns the currently authenticated user id, checked synchronously right before every network
+   * POST (`D-86`) so an account switch mid-queue can never upload User A's run under User B's JWT.
+   * Defaults to `sessionStore.getState()`.
+   */
+  getActiveUserId?: () => string | null;
+  /** Per-request timeout (ms) before aborting a hung upload; defaults to 90 s. */
+  requestTimeoutMs?: number;
   now?: () => number;
   defaultDevice?: () => string;
   defaultAppVersion?: () => string;
@@ -35,7 +49,7 @@ export type ActivityUploadQueue = {
   /**
    * Entry point called by `CTZ-33` (`P-08`) right after saving a session as `finished`.
    * Persists the row in `recording_upload` first (safe offline / crash), then tries an immediate
-   * upload so online runs can navigate directly to `P-09` (`/activity/[id]/summary`).
+   * upload if the same account is still signed in so online runs can navigate directly to `P-09`.
    */
   enqueueFinishedRecording(input: EnqueueRecordingInput): Promise<UploadAttemptOutcome>;
 
@@ -51,12 +65,53 @@ export type ActivityUploadQueue = {
   /** Lists pending/uploading/failed entries belonging strictly to `userId`. */
   listForUser(userId: string): UploadQueueEntry[];
 
-  /** Earliest `nextAttemptAt` among `'queued'` runs for `userId`, or `null`. */
+  /**
+   * Earliest `nextAttemptAt` among healthy `'queued'` runs for `userId`, excluding runs flagged as
+   * `unreadable` in this session so a damaged recording never starves retries for healthy runs.
+   */
   getNextAttemptAtForUser(userId: string): number | null;
 
   /** Subscribes to any queue state change (enqueue, attempt, retry, upload, discard). */
   subscribe(listener: () => void): () => void;
 };
+
+function readActiveSessionUserId(): string | null {
+  const state = sessionStore.getState();
+  return state.status === 'authenticated' ? (state.user?.id ?? null) : null;
+}
+
+async function uploadWithTimeout(
+  payload: CreateActivityRequest,
+  uploadFn: (
+    payload: CreateActivityRequest,
+    signal?: AbortSignal,
+  ) => Promise<ActivityUploadResponse>,
+  timeoutMs: number,
+): Promise<ActivityUploadResponse> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      timer = null;
+      controller.abort();
+      reject(new UploadTimeoutError(timeoutMs));
+    }, timeoutMs);
+  });
+
+  const requestPromise = Promise.resolve().then(() => uploadFn(payload, controller.signal));
+  // Avoid unhandled rejection if the underlying request rejects after timeout already settled.
+  requestPromise.catch(() => undefined);
+
+  try {
+    return await Promise.race([requestPromise, timeoutPromise]);
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+}
 
 /**
  * Serial, crash-resilient, user-scoped activity upload queue (`CTZ-34 2/2`, `RF-16`, `LLD §5.1`,
@@ -66,7 +121,9 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
   const {
     uploadStore,
     recordingStore,
-    uploadFn = (payload) => uploadActivity(payload),
+    uploadFn = (payload, signal) => uploadActivity(payload, undefined, signal),
+    getActiveUserId = readActiveSessionUserId,
+    requestTimeoutMs = UPLOAD_REQUEST_TIMEOUT_MS,
     now = () => Date.now(),
     defaultDevice = getDefaultDeviceLabel,
     defaultAppVersion = getAppVersion,
@@ -74,6 +131,9 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
   } = deps;
 
   const listeners = new Set<() => void>();
+  // Tracks clientIds whose local recording threw `RecordingDatabaseError` during this app session
+  // so `getNextAttemptAtForUser` and automatic flushes skip them without mutating SQLite (D-86).
+  const unreadableClientIds = new Set<string>();
   let recoveredInterrupted = false;
   let activeWork: Promise<void> = Promise.resolve();
 
@@ -81,6 +141,10 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
     for (const listener of listeners) {
       listener();
     }
+  }
+
+  function isSessionActiveFor(userId: string): boolean {
+    return Boolean(userId) && getActiveUserId() === userId;
   }
 
   function ensureRecovered(): void {
@@ -116,8 +180,8 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
     entry: UploadQueueEntry,
     activeUserId: string,
   ): Promise<UploadAttemptOutcome> {
-    // Defense in depth (D-86): never upload another account's run under the active token.
-    if (!activeUserId || entry.userId !== activeUserId) {
+    // Defense in depth (D-86): verify live session ownership before touching disk or network.
+    if (!isSessionActiveFor(activeUserId) || entry.userId !== activeUserId) {
       return { outcome: 'skipped', clientId: entry.clientId };
     }
 
@@ -128,6 +192,7 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
       if (!recording) {
         // Orphan queue row whose recording was already deleted: clean up queue row only.
         uploadStore.remove(entry.clientId);
+        unreadableClientIds.delete(entry.clientId);
         notify();
         return { outcome: 'skipped', clientId: entry.clientId };
       }
@@ -137,10 +202,18 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
       points = recordingStore.listPoints(entry.clientId);
     } catch (error) {
       if (isRecordingDatabaseError(error)) {
-        // D-86: never touch or delete a damaged recording so the runner does not lose data.
+        // D-86: never touch or delete a damaged recording; exclude it from future auto-timers
+        // so healthy queued runs keep retrying on schedule.
+        unreadableClientIds.add(entry.clientId);
+        notify();
         return { outcome: 'unreadable', clientId: entry.clientId };
       }
       throw error;
+    }
+
+    // Re-check live session synchronously right before claiming and building payload.
+    if (!isSessionActiveFor(activeUserId)) {
+      return { outcome: 'skipped', clientId: entry.clientId };
     }
 
     const claimed = uploadStore.markUploading(entry.clientId, now());
@@ -175,11 +248,31 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
       };
     }
 
+    // Final synchronous guard right before issuing the HTTP request: guarantees `apiClient`
+    // cannot read another account's access token if a listener switched sessions during `notify()`.
+    if (!isSessionActiveFor(activeUserId)) {
+      const attemptTime = now();
+      uploadStore.markAuthPaused(entry.clientId, {
+        nextAttemptAt: entry.nextAttemptAt,
+        errorCode: 'INVALID_TOKEN',
+        errorMessage: '',
+        now: attemptTime,
+      });
+      notify();
+      return {
+        outcome: 'queued',
+        clientId: entry.clientId,
+        nextAttemptAt: entry.nextAttemptAt,
+        pausedForAuth: true,
+      };
+    }
+
     try {
-      const response = await uploadFn(payload);
+      const response = await uploadWithTimeout(payload, uploadFn, requestTimeoutMs);
       // Remove recording (cascades points + upload row in SQLite) and ensure upload row is gone.
       recordingStore.remove(entry.clientId);
       uploadStore.remove(entry.clientId);
+      unreadableClientIds.delete(entry.clientId);
       notify();
 
       const event: UploadedActivityEvent = {
@@ -187,7 +280,10 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
         activityId: response.id,
         activityStatus: response.status,
       };
-      onUploaded?.(event);
+      // Only emit foreground cache invalidation if the same account is still signed in.
+      if (isSessionActiveFor(activeUserId)) {
+        onUploaded?.(event);
+      }
 
       return {
         outcome: 'uploaded',
@@ -256,7 +352,7 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
 
   async function drainDueEntries(userId: string): Promise<UploadAttemptOutcome[]> {
     ensureRecovered();
-    if (!userId) {
+    if (!isSessionActiveFor(userId)) {
       return [];
     }
 
@@ -264,6 +360,11 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
     const processedInPass = new Set<string>();
 
     for (;;) {
+      // Stop immediately if the user signed out or switched accounts while the previous run uploaded.
+      if (!isSessionActiveFor(userId)) {
+        break;
+      }
+
       let dueEntries: UploadQueueEntry[];
       try {
         const currentTime = now();
@@ -273,7 +374,8 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
             (entry) =>
               entry.status === 'queued' &&
               entry.nextAttemptAt <= currentTime &&
-              !processedInPass.has(entry.clientId),
+              !processedInPass.has(entry.clientId) &&
+              !unreadableClientIds.has(entry.clientId),
           )
           .sort(
             (a, b) =>
@@ -297,8 +399,8 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
       const outcome = await processSingleEntry(nextEntry, userId);
       outcomes.push(outcome);
 
-      if (outcome.outcome === 'queued') {
-        // Offline, rate-limited, server down, or auth expired: stop hammering other queued runs.
+      if (outcome.outcome === 'queued' || !isSessionActiveFor(userId)) {
+        // Offline, rate-limited, server down, auth expired, or account switched: stop this pass.
         break;
       }
     }
@@ -310,7 +412,7 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
     enqueueFinishedRecording(input) {
       ensureRecovered();
       const timestamp = now();
-      uploadStore.enqueue(
+      const enqueued = uploadStore.enqueue(
         {
           clientId: input.clientId,
           userId: input.userId,
@@ -321,9 +423,20 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
         },
         timestamp,
       );
+      unreadableClientIds.delete(input.clientId);
       notify();
 
       return runSerialized(async () => {
+        // Check active account right before uploading: if another account signed in meanwhile,
+        // keep the row safely queued for `input.userId` without touching the network (D-86).
+        if (!isSessionActiveFor(input.userId)) {
+          return {
+            outcome: 'queued',
+            clientId: input.clientId,
+            nextAttemptAt: enqueued.nextAttemptAt,
+            pausedForAuth: true,
+          };
+        }
         const current = uploadStore.get(input.clientId);
         if (!current) {
           return { outcome: 'skipped', clientId: input.clientId };
@@ -338,9 +451,11 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
 
     retryNowForUser(userId) {
       ensureRecovered();
-      if (!userId) {
+      if (!isSessionActiveFor(userId)) {
         return Promise.resolve([]);
       }
+      // Manual retry gives unreadable runs a fresh check while still leaving them untouched if damaged.
+      unreadableClientIds.clear();
       const updated = uploadStore.requeueAllForUserNow(userId, now());
       if (updated > 0) {
         notify();
@@ -349,7 +464,7 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
     },
 
     discardFailedForUser(clientId, userId) {
-      if (!userId) {
+      if (!isSessionActiveFor(userId)) {
         return false;
       }
       const entry = uploadStore.get(clientId);
@@ -358,6 +473,7 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
       }
       recordingStore.remove(clientId);
       uploadStore.remove(clientId);
+      unreadableClientIds.delete(clientId);
       notify();
       return true;
     },
@@ -381,7 +497,16 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
         return null;
       }
       try {
-        return uploadStore.findNextAttemptAtForUser(userId);
+        let earliest: number | null = null;
+        for (const entry of uploadStore.listForUser(userId)) {
+          if (entry.status !== 'queued' || unreadableClientIds.has(entry.clientId)) {
+            continue;
+          }
+          if (earliest === null || entry.nextAttemptAt < earliest) {
+            earliest = entry.nextAttemptAt;
+          }
+        }
+        return earliest;
       } catch (error) {
         if (isRecordingDatabaseError(error)) {
           return null;

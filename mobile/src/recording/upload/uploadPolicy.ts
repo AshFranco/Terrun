@@ -1,12 +1,15 @@
 import {
   ApiError,
   NetworkError,
+  formatErrorCodeMessage,
   getUserErrorMessage,
+  isKnownErrorCode,
   isValidActivityId,
   type ActivityType,
   type CreateActivityRequest,
   type GpsPointRequest,
 } from '@/api';
+import { t } from '@/i18n';
 
 import type { UploadRecordedPoint, UploadStoredRecording } from './uploadTypes';
 
@@ -16,6 +19,13 @@ import type { UploadRecordedPoint, UploadStoredRecording } from './uploadTypes';
  */
 export const UPLOAD_BACKOFF_MS: readonly number[] = [5_000, 30_000, 120_000, 600_000];
 
+/**
+ * Per-request timeout for `POST /api/v1/activities` (ms). Android React Native defaults to no
+ * timeout (`0`), so without an explicit abort a hung socket would wedge the serial queue and P-08.
+ * 90 s leaves headroom for a Render cold start (~60 s) plus large GPS payloads.
+ */
+export const UPLOAD_REQUEST_TIMEOUT_MS = 90_000;
+
 const MIN_ACTIVITY_POINTS = 2;
 const MAX_LATITUDE = 90;
 const MAX_LONGITUDE = 180;
@@ -24,6 +34,8 @@ const MAX_APP_VERSION_LENGTH = 32;
 
 const ALLOWED_ACTIVITY_TYPES: ReadonlySet<ActivityType> = new Set(['run', 'jog', 'walk']);
 
+export type LocalPayloadValidationCode = 'LOCAL_TOO_FEW_POINTS' | 'LOCAL_INVALID_DATA';
+
 export type UploadErrorClassification = {
   kind: 'retryable' | 'auth_required' | 'permanent';
   code: string;
@@ -31,13 +43,50 @@ export type UploadErrorClassification = {
   retryAfterSeconds: number | null;
 };
 
+/**
+ * Thrown when a local recording fails client-side `ActivityValidators` invariants before upload.
+ * `message` holds the English diagnostic for logs; user-facing text always comes from `es.json`
+ * via `resolveUploadErrorMessage(error.code)`.
+ */
 export class LocalPayloadValidationError extends Error {
-  readonly code = 'VALIDATION_ERROR';
+  readonly code: LocalPayloadValidationCode;
 
-  constructor(message: string) {
+  constructor(message: string, code: LocalPayloadValidationCode = 'LOCAL_INVALID_DATA') {
     super(message);
     this.name = 'LocalPayloadValidationError';
+    this.code = code;
   }
+}
+
+/** Thrown when `POST /api/v1/activities` exceeds `UPLOAD_REQUEST_TIMEOUT_MS`. */
+export class UploadTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(`Activity upload timed out after ${timeoutMs} ms.`);
+    this.name = 'UploadTimeoutError';
+  }
+}
+
+/**
+ * Resolves a localized Spanish message from `es.json` for any upload error code so raw English
+ * technical details or backend strings never appear in the UI.
+ */
+export function resolveUploadErrorMessage(code: string | null | undefined): string {
+  if (!code) {
+    return t('uploadQueue.failedDefaultReason');
+  }
+  if (code === 'LOCAL_TOO_FEW_POINTS') {
+    return t('uploadQueue.errors.tooFewPoints');
+  }
+  if (code === 'LOCAL_INVALID_DATA') {
+    return t('uploadQueue.errors.invalidData');
+  }
+  if (code === 'NETWORK_ERROR' || code === 'UPLOAD_TIMEOUT') {
+    return t('errors.NETWORK_ERROR');
+  }
+  if (isKnownErrorCode(code)) {
+    return formatErrorCodeMessage(code);
+  }
+  return t('uploadQueue.failedDefaultReason');
 }
 
 /** Returns the backoff delay (ms) for a 1-based failed attempt number. */
@@ -66,16 +115,29 @@ export function computeNextRetryAt(
   return now + Math.max(backoffMs, serverWaitMs);
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError';
+}
+
 /**
- * Classifies an upload failure so transient outages retry with backoff, auth errors pause safely
- * without losing the run, and permanent server rejections stop retrying automatically.
+ * Classifies an upload failure so transient outages and timeouts retry with backoff, auth errors
+ * pause safely without losing the run, and permanent server rejections stop retrying automatically.
  */
 export function classifyUploadError(error: unknown): UploadErrorClassification {
   if (error instanceof LocalPayloadValidationError) {
     return {
       kind: 'permanent',
       code: error.code,
-      message: error.message,
+      message: resolveUploadErrorMessage(error.code),
+      retryAfterSeconds: null,
+    };
+  }
+
+  if (error instanceof UploadTimeoutError || isAbortError(error)) {
+    return {
+      kind: 'retryable',
+      code: 'UPLOAD_TIMEOUT',
+      message: resolveUploadErrorMessage('UPLOAD_TIMEOUT'),
       retryAfterSeconds: null,
     };
   }
@@ -164,15 +226,21 @@ export function buildCreateActivityRequest(input: BuildUploadPayloadInput): Crea
   const { recording, points, activityType } = input;
 
   if (!isValidActivityId(recording.clientId)) {
-    throw new LocalPayloadValidationError('clientId must be a valid UUID.');
+    throw new LocalPayloadValidationError('clientId must be a valid UUID.', 'LOCAL_INVALID_DATA');
   }
 
   if (!ALLOWED_ACTIVITY_TYPES.has(activityType)) {
-    throw new LocalPayloadValidationError('activityType must be run, jog, or walk.');
+    throw new LocalPayloadValidationError(
+      'activityType must be run, jog, or walk.',
+      'LOCAL_INVALID_DATA',
+    );
   }
 
   if (recording.session.state !== 'finished') {
-    throw new LocalPayloadValidationError('Only finished recordings can be uploaded.');
+    throw new LocalPayloadValidationError(
+      'Only finished recordings can be uploaded.',
+      'LOCAL_INVALID_DATA',
+    );
   }
 
   const { startedAt, endedAt } = recording.session;
@@ -183,12 +251,16 @@ export function buildCreateActivityRequest(input: BuildUploadPayloadInput): Crea
     !Number.isFinite(endedAt) ||
     endedAt <= startedAt
   ) {
-    throw new LocalPayloadValidationError('The activity must end after it starts.');
+    throw new LocalPayloadValidationError(
+      'The activity must end after it starts.',
+      'LOCAL_INVALID_DATA',
+    );
   }
 
   if (points.length < MIN_ACTIVITY_POINTS) {
     throw new LocalPayloadValidationError(
       `An activity needs at least ${MIN_ACTIVITY_POINTS} GPS points.`,
+      'LOCAL_TOO_FEW_POINTS',
     );
   }
 
@@ -199,14 +271,20 @@ export function buildCreateActivityRequest(input: BuildUploadPayloadInput): Crea
   for (let i = 0; i < points.length; i += 1) {
     const point = points[i]!;
     if (!Number.isInteger(point.seq) || point.seq < 0 || point.seq <= previousSeq) {
-      throw new LocalPayloadValidationError(`Point ${i} has an invalid or non-increasing seq.`);
+      throw new LocalPayloadValidationError(
+        `Point ${i} has an invalid or non-increasing seq.`,
+        'LOCAL_INVALID_DATA',
+      );
     }
     if (
       !Number.isInteger(point.segment) ||
       point.segment < 0 ||
       (i > 0 && point.segment < previousSegment)
     ) {
-      throw new LocalPayloadValidationError(`Point ${i} has an invalid or decreasing segment.`);
+      throw new LocalPayloadValidationError(
+        `Point ${i} has an invalid or decreasing segment.`,
+        'LOCAL_INVALID_DATA',
+      );
     }
     if (
       !Number.isFinite(point.lat) ||
@@ -216,14 +294,20 @@ export function buildCreateActivityRequest(input: BuildUploadPayloadInput): Crea
       point.lon < -MAX_LONGITUDE ||
       point.lon > MAX_LONGITUDE
     ) {
-      throw new LocalPayloadValidationError(`Point ${i} has out-of-range coordinates.`);
+      throw new LocalPayloadValidationError(
+        `Point ${i} has out-of-range coordinates.`,
+        'LOCAL_INVALID_DATA',
+      );
     }
     if (
       !Number.isFinite(point.recordedAt) ||
       point.recordedAt < startedAt ||
       point.recordedAt > endedAt
     ) {
-      throw new LocalPayloadValidationError(`Point ${i} timestamp falls outside the activity.`);
+      throw new LocalPayloadValidationError(
+        `Point ${i} timestamp falls outside the activity.`,
+        'LOCAL_INVALID_DATA',
+      );
     }
 
     previousSeq = point.seq;

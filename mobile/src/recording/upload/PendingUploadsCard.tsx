@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
+import { resolveUploadErrorMessage } from './uploadPolicy';
 import type { UploadQueueEntry } from './uploadTypes';
 
 export type PendingUploadsCardProps = {
@@ -43,6 +44,22 @@ export function PendingUploadsCard({
         ? t('uploadQueue.pendingTitleMany', { count: activeEntries.length })
         : t('uploadQueue.failedTitle');
 
+  const handleDiscardPress = (clientId: string) => {
+    Alert.alert(
+      t('uploadQueue.discardConfirmTitle'),
+      t('uploadQueue.discardConfirmMessage'),
+      [
+        { text: t('uploadQueue.discardCancelAction'), style: 'cancel' },
+        {
+          text: t('uploadQueue.discardConfirmAction'),
+          style: 'destructive',
+          onPress: () => onDiscardFailed(clientId),
+        },
+      ],
+      { cancelable: true },
+    );
+  };
+
   return (
     <Card style={styles.card} testID="pending-uploads-card">
       <View style={styles.headerBlock}>
@@ -71,14 +88,12 @@ export function PendingUploadsCard({
           style={styles.failedRow}
           testID={`pending-upload-failed-${entry.clientId}`}
         >
-          <Text style={styles.failedMessage}>
-            {entry.lastErrorMessage ?? t('uploadQueue.failedDefaultReason')}
-          </Text>
+          <Text style={styles.failedMessage}>{resolveUploadErrorMessage(entry.lastErrorCode)}</Text>
           <Button
             label={t('uploadQueue.discard')}
             variant="ghost"
             tone="neutral"
-            onPress={() => onDiscardFailed(entry.clientId)}
+            onPress={() => handleDiscardPress(entry.clientId)}
             testID={`pending-upload-discard-${entry.clientId}`}
           />
         </View>

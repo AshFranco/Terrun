@@ -5,8 +5,12 @@ export {
   computeBackoffMs,
   computeNextRetryAt,
   LocalPayloadValidationError,
+  resolveUploadErrorMessage,
   UPLOAD_BACKOFF_MS,
+  UPLOAD_REQUEST_TIMEOUT_MS,
+  UploadTimeoutError,
   type BuildUploadPayloadInput,
+  type LocalPayloadValidationCode,
   type UploadErrorClassification,
 } from './uploadPolicy';
 export {

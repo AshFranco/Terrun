@@ -107,6 +107,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
       uploadStore,
       recordingStore: rec.source,
       uploadFn,
+      getActiveUserId: () => USER_A,
       now: () => clock,
       defaultDevice: () => 'android 35',
       defaultAppVersion: () => '0.1.0',
@@ -179,6 +180,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
       uploadStore,
       recordingStore: rec.source,
       uploadFn,
+      getActiveUserId: () => USER_A,
       now: () => clock,
     });
 
@@ -196,6 +198,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
   });
 
   it('enforces multi-account isolation: User B never sees, uploads, or discards User A runs (D-86)', async () => {
+    let activeUser: string | null = USER_B;
     const uploadStore = createMemoryUploadQueueStore();
     const rec = createFakeRecordingSource();
     rec.seed(RUN_1, USER_A);
@@ -211,6 +214,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
       uploadStore,
       recordingStore: rec.source,
       uploadFn,
+      getActiveUserId: () => activeUser,
       now: () => 2_000,
     });
 
@@ -222,9 +226,84 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
     expect(uploadFn).not.toHaveBeenCalled();
 
     // User A signs back in -> User A's run uploads cleanly
+    activeUser = USER_A;
     const outcomes = await queue.flushForUser(USER_A);
     expect(outcomes[0]).toMatchObject({ outcome: 'uploaded', clientId: RUN_1 });
     expect(uploadFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('cuts the upload loop immediately if the active account changes mid-queue so RUN_2 never uploads under User B token (D-86)', async () => {
+    let activeUser: string | null = USER_A;
+    const uploadStore = createMemoryUploadQueueStore();
+    const rec = createFakeRecordingSource();
+    rec.seed(RUN_1, USER_A);
+    rec.seed(RUN_2, USER_A);
+
+    uploadStore.enqueue({ clientId: RUN_1, userId: USER_A, activityType: 'run' }, 1_000);
+    uploadStore.enqueue({ clientId: RUN_2, userId: USER_A, activityType: 'run' }, 1_500);
+
+    const uploadedByAccount: Array<{ clientId: string; tokenOwner: string | null }> = [];
+    const onUploaded = jest.fn();
+
+    const uploadFn = jest.fn(
+      async (payload: CreateActivityRequest): Promise<ActivityUploadResponse> => {
+        uploadedByAccount.push({ clientId: payload.clientId, tokenOwner: activeUser });
+        // Simulate runner switching from Account A to Account B while RUN_1 is in flight!
+        activeUser = USER_B;
+        return { id: SERVER_ACTIVITY_1, status: 'pending' };
+      },
+    );
+
+    const queue = createActivityUploadQueue({
+      uploadStore,
+      recordingStore: rec.source,
+      uploadFn,
+      getActiveUserId: () => activeUser,
+      now: () => 2_000,
+      onUploaded,
+    });
+
+    const outcomes = await queue.flushForUser(USER_A);
+
+    expect(outcomes).toHaveLength(1);
+    expect(uploadedByAccount).toEqual([{ clientId: RUN_1, tokenOwner: USER_A }]);
+    // RUN_2 of User A was NEVER uploaded under User B's token and remains intact on disk
+    expect(uploadFn).toHaveBeenCalledTimes(1);
+    expect(rec.removedIds).toEqual([RUN_1]);
+    expect(uploadStore.get(RUN_2)).toMatchObject({ userId: USER_A, status: 'queued' });
+    // onUploaded is suppressed for User B since the account changed before completion
+    expect(onUploaded).not.toHaveBeenCalled();
+  });
+
+  it('does not upload in enqueueFinishedRecording if the signed-in account does not match input.userId (D-86)', async () => {
+    const activeUser: string | null = USER_B;
+    const uploadStore = createMemoryUploadQueueStore();
+    const rec = createFakeRecordingSource();
+    rec.seed(RUN_1, USER_A);
+
+    const uploadFn = jest.fn(async (): Promise<ActivityUploadResponse> => ({
+      id: SERVER_ACTIVITY_1,
+      status: 'pending',
+    }));
+
+    const queue = createActivityUploadQueue({
+      uploadStore,
+      recordingStore: rec.source,
+      uploadFn,
+      getActiveUserId: () => activeUser,
+      now: () => 2_000,
+    });
+
+    const outcome = await queue.enqueueFinishedRecording({
+      clientId: RUN_1,
+      userId: USER_A,
+      activityType: 'run',
+    });
+
+    expect(outcome).toMatchObject({ outcome: 'queued', clientId: RUN_1, pausedForAuth: true });
+    expect(uploadFn).not.toHaveBeenCalled();
+    expect(rec.removedIds).toEqual([]);
+    expect(uploadStore.get(RUN_1)).toMatchObject({ userId: USER_A, status: 'queued' });
   });
 
   it('preserves local recordings untouched on 401/403 auth errors without inflating retry attempts', async () => {
@@ -233,7 +312,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
     rec.seed(RUN_1, USER_A);
 
     const uploadFn = jest
-      .fn<Promise<ActivityUploadResponse>, [CreateActivityRequest]>()
+      .fn<Promise<ActivityUploadResponse>, [CreateActivityRequest, AbortSignal | undefined]>()
       .mockRejectedValueOnce(new ApiError({ status: 401, code: 'INVALID_TOKEN' }))
       .mockResolvedValueOnce({ id: SERVER_ACTIVITY_1, status: 'pending' });
 
@@ -241,6 +320,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
       uploadStore,
       recordingStore: rec.source,
       uploadFn,
+      getActiveUserId: () => USER_A,
       now: () => 10_000,
     });
 
@@ -266,7 +346,8 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
     ]);
   });
 
-  it('never deletes or mutates a damaged recording when RecordingDatabaseError is thrown (D-86)', async () => {
+  it('never deletes a damaged recording (RecordingDatabaseError) and excludes it from getNextAttemptAtForUser so healthy runs keep retrying (D-86)', async () => {
+    const clock = 3_000;
     const uploadStore = createMemoryUploadQueueStore();
     const removeSpy = jest.fn();
     const recordingStore: UploadRecordingSource = {
@@ -286,36 +367,93 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
     uploadStore.enqueue({ clientId: RUN_1, userId: USER_A, activityType: 'run' }, 1_000);
     uploadStore.enqueue({ clientId: RUN_2, userId: USER_A, activityType: 'run' }, 2_000);
 
-    const uploadFn = jest.fn(async (): Promise<ActivityUploadResponse> => ({
-      id: SERVER_ACTIVITY_2,
-      status: 'pending',
-    }));
+    const uploadFn = jest.fn(async () => {
+      throw new NetworkError();
+    });
 
     const queue = createActivityUploadQueue({
       uploadStore,
       recordingStore,
       uploadFn,
-      now: () => 3_000,
+      getActiveUserId: () => USER_A,
+      now: () => clock,
     });
 
     const outcomes = await queue.flushForUser(USER_A);
 
-    // RUN_1 is left completely untouched on disk; RUN_2 behind it still uploads!
+    // RUN_1 stays untouched on disk; RUN_2 attempted and backed off to clock + 5 s (8_000)
     expect(outcomes).toEqual([
       { outcome: 'unreadable', clientId: RUN_1 },
-      {
-        outcome: 'uploaded',
-        clientId: RUN_2,
-        activityId: SERVER_ACTIVITY_2,
-        activityStatus: 'pending',
-      },
+      { outcome: 'queued', clientId: RUN_2, nextAttemptAt: 8_000 },
     ]);
     expect(removeSpy).not.toHaveBeenCalledWith(RUN_1);
     expect(uploadStore.get(RUN_1)?.status).toBe('queued');
-    expect(removeSpy).toHaveBeenCalledWith(RUN_2);
+
+    // Crucial: getNextAttemptAtForUser returns RUN_2's 8_000, NOT damaged RUN_1's expired 1_000!
+    expect(queue.getNextAttemptAtForUser(USER_A)).toBe(8_000);
+  });
+
+  it('aborts hung uploads after requestTimeoutMs, requeues with backoff, and unblocks the queue', async () => {
+    let clock = 10_000;
+    const uploadStore = createMemoryUploadQueueStore();
+    const rec = createFakeRecordingSource();
+    rec.seed(RUN_1, USER_A);
+    rec.seed(RUN_2, USER_A);
+
+    let capturedSignal: AbortSignal | undefined;
+    let callCount = 0;
+    const uploadFn = jest.fn(
+      (_payload: CreateActivityRequest, signal?: AbortSignal): Promise<ActivityUploadResponse> => {
+        callCount += 1;
+        if (callCount === 1) {
+          capturedSignal = signal;
+          // Simulate hung socket that never resolves on Android
+          return new Promise<ActivityUploadResponse>(() => undefined);
+        }
+        return Promise.resolve({ id: SERVER_ACTIVITY_2, status: 'pending' });
+      },
+    );
+
+    const queue = createActivityUploadQueue({
+      uploadStore,
+      recordingStore: rec.source,
+      uploadFn,
+      getActiveUserId: () => USER_A,
+      requestTimeoutMs: 40,
+      now: () => clock,
+    });
+
+    const first = await queue.enqueueFinishedRecording({
+      clientId: RUN_1,
+      userId: USER_A,
+      activityType: 'run',
+    });
+
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(first).toEqual({ outcome: 'queued', clientId: RUN_1, nextAttemptAt: 15_000 });
+    expect(uploadStore.get(RUN_1)).toMatchObject({
+      status: 'queued',
+      attempts: 1,
+      lastErrorCode: 'UPLOAD_TIMEOUT',
+    });
+
+    // Queue is NOT wedged: a second finished run from P-08 uploads immediately!
+    clock = 11_000;
+    const second = await queue.enqueueFinishedRecording({
+      clientId: RUN_2,
+      userId: USER_A,
+      activityType: 'run',
+    });
+    expect(second).toEqual({
+      outcome: 'uploaded',
+      clientId: RUN_2,
+      activityId: SERVER_ACTIVITY_2,
+      activityStatus: 'pending',
+    });
   });
 
   it('marks 409 ACTIVITY_OVERLAP as permanently failed and lets only the owner discard it', async () => {
+    let activeUser: string | null = USER_A;
     const uploadStore = createMemoryUploadQueueStore();
     const rec = createFakeRecordingSource();
     rec.seed(RUN_1, USER_A);
@@ -328,6 +466,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
       uploadStore,
       recordingStore: rec.source,
       uploadFn,
+      getActiveUserId: () => activeUser,
       now: () => 10_000,
     });
 
@@ -342,7 +481,9 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
     expect(await queue.flushForUser(USER_A)).toEqual([]);
     expect(uploadFn).toHaveBeenCalledTimes(1);
 
+    activeUser = USER_B;
     expect(queue.discardFailedForUser(RUN_1, USER_B)).toBe(false);
+    activeUser = USER_A;
     expect(queue.discardFailedForUser(RUN_1, USER_A)).toBe(true);
     expect(rec.removedIds).toEqual([RUN_1]);
     expect(queue.listForUser(USER_A)).toEqual([]);
@@ -366,6 +507,7 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
       uploadStore,
       recordingStore: rec.source,
       uploadFn,
+      getActiveUserId: () => USER_A,
       now: () => 2_000,
     });
 

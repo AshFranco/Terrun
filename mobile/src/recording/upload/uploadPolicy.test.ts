@@ -6,7 +6,10 @@ import {
   computeBackoffMs,
   computeNextRetryAt,
   LocalPayloadValidationError,
+  resolveUploadErrorMessage,
   UPLOAD_BACKOFF_MS,
+  UPLOAD_REQUEST_TIMEOUT_MS,
+  UploadTimeoutError,
 } from './uploadPolicy';
 import type { UploadRecordedPoint, UploadStoredRecording } from './uploadTypes';
 
@@ -103,8 +106,53 @@ describe('uploadPolicy (CTZ-34, LLD §5.1, D-34)', () => {
     expect(classifyUploadError(new ApiError({ status: 400, code: 'VALIDATION_ERROR' })).kind).toBe(
       'permanent',
     );
-    expect(classifyUploadError(new LocalPayloadValidationError('bad points')).kind).toBe(
-      'permanent',
+
+    // LocalPayloadValidationError keeps English in .message for logs, but classifies to Spanish from es.json
+    const localTooFew = classifyUploadError(
+      new LocalPayloadValidationError(
+        'An activity needs at least 2 GPS points.',
+        'LOCAL_TOO_FEW_POINTS',
+      ),
+    );
+    expect(localTooFew).toEqual({
+      kind: 'permanent',
+      code: 'LOCAL_TOO_FEW_POINTS',
+      message: 'La actividad no tiene suficientes puntos GPS para guardarse.',
+      retryAfterSeconds: null,
+    });
+
+    const localInvalid = classifyUploadError(
+      new LocalPayloadValidationError(
+        'Point 0 has out-of-range coordinates.',
+        'LOCAL_INVALID_DATA',
+      ),
+    );
+    expect(localInvalid).toEqual({
+      kind: 'permanent',
+      code: 'LOCAL_INVALID_DATA',
+      message: 'Los datos de esta actividad no son válidos y no se pueden subir.',
+      retryAfterSeconds: null,
+    });
+
+    // Timeout and AbortError are treated as retryable network failures (90 s default)
+    expect(UPLOAD_REQUEST_TIMEOUT_MS).toBe(90_000);
+    expect(classifyUploadError(new UploadTimeoutError(90_000))).toMatchObject({
+      kind: 'retryable',
+      code: 'UPLOAD_TIMEOUT',
+      message: 'No pudimos conectar con el servidor. Revisa tu conexión a internet.',
+    });
+    const abortErr = new Error('aborted');
+    abortErr.name = 'AbortError';
+    expect(classifyUploadError(abortErr)).toMatchObject({
+      kind: 'retryable',
+      code: 'UPLOAD_TIMEOUT',
+    });
+
+    expect(resolveUploadErrorMessage('ACTIVITY_OVERLAP')).toBe(
+      'Esta actividad se superpone en horario con otra carrera tuya.',
+    );
+    expect(resolveUploadErrorMessage(null)).toBe(
+      'El servidor rechazó esta actividad y no se puede reintentar automáticamente.',
     );
   });
 

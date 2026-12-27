@@ -920,6 +920,14 @@
     "retryNow": "Reintentar ahora",
     "failedTitle": "No pudimos subir una actividad",
     "failedDefaultReason": "El servidor rechazó esta actividad y no se puede reintentar automáticamente.",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "discardConfirmTitle": "¿Descartar esta actividad?",
+    "discardConfirmMessage": "Se eliminará de este teléfono de forma permanente y no se subirá a tu perfil.",
+    "discardCancelAction": "Cancelar",
+    "discardConfirmAction": "Descartar",
+    "errors": {
+      "tooFewPoints": "La actividad no tiene suficientes puntos GPS para guardarse.",
+      "invalidData": "Los datos de esta actividad no son válidos y no se pueden subir."
+    }
   }
 }
