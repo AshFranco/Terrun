@@ -26,3 +26,10 @@ assert {
   res.status: eq 400
   res.body.code: eq CONSENT_REQUIRED
 }
+
+script:pre-request {
+  if (!bru.getVar("runnerPasswordA") && !bru.getEnvVar("runnerPasswordA")) {
+    const sfx = Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 8);
+    bru.setVar("runnerPasswordA", `Trn-${sfx}!`);
+  }
+}

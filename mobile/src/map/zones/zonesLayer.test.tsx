@@ -493,6 +493,43 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     qc.clear();
   });
 
+  it('shows a single retry button when both map style and zones fail offline and retries both on tap', async () => {
+    let zoneCalls = 0;
+    jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/settings/public') {
+        return { territory: { zoneResolution: 9 } };
+      }
+      zoneCalls += 1;
+      if (zoneCalls === 1) {
+        throw new TypeError('Network request failed');
+      }
+      return SAMPLE_COLLECTION;
+    });
+    const { qc } = renderMapScreen();
+
+    emitViewport([-69.95, 18.45, -69.93, 18.47]);
+    await waitFor(() => expect(screen.getByTestId('map-zones-error-banner')).toBeTruthy());
+
+    // Simulate MapLibre style load failing offline: only the map style retry banner stays visible.
+    const onDidFailLoadingMap = capturedMapProps.current?.onDidFailLoadingMap as
+      (() => void) | undefined;
+    act(() => {
+      onDidFailLoadingMap?.();
+    });
+
+    await waitFor(() => expect(screen.getByTestId('map-style-error-banner')).toBeTruthy());
+    expect(screen.queryByTestId('map-zones-error-banner')).toBeNull();
+    expect(screen.getAllByText('Reintentar')).toHaveLength(1);
+
+    // Tapping the single «Reintentar» button retries both the map style and zones.
+    fireEvent.press(screen.getByTestId('map-style-retry-button'));
+
+    await waitFor(() => expect(zoneCalls).toBe(2));
+    expect(screen.queryByTestId('map-style-error-banner')).toBeNull();
+    expect(screen.queryByTestId('map-zones-error-banner')).toBeNull();
+    qc.clear();
+  });
+
   it('keeps previous bounds while the next bbox request is pending so touched zones never flash as free', async () => {
     const boundsA: [number, number, number, number] = [-69.944, 18.46, -69.936, 18.468];
     const boundsB: [number, number, number, number] = [-69.924, 18.48, -69.916, 18.488];

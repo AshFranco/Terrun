@@ -5,14 +5,14 @@
   },
   "tabs": {
     "map": "Mapa",
-    "feed": "Feed",
-    "record": "Trackear",
+    "feed": "Muro",
+    "record": "Grabar",
     "clubs": "Clubes",
     "profile": "Perfil",
     "accessibility": {
       "map": "Pestaña de mapa de territorio",
       "feed": "Pestaña del muro de actividad",
-      "record": "Pestaña para trackear actividad",
+      "record": "Pestaña para grabar actividad",
       "clubs": "Pestaña de clubes",
       "profile": "Pestaña de mi perfil"
     }
@@ -680,7 +680,7 @@
       "subtitle": "Carreras, conquistas y dominios recientes de la comunidad."
     },
     "record": {
-      "title": "Trackear actividad",
+      "title": "Grabar",
       "subtitle": "Registra tu recorrido con GPS y conquista nuevas zonas."
     },
     "clubs": {
@@ -851,11 +851,11 @@
       "title": "Activa tu ubicación para conquistar zonas",
       "subtitle": "Antes de que tu teléfono te lo pida, te explicamos para qué usamos el GPS.",
       "disclosureTitle": "Aviso sobre tu ubicación GPS",
-      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
-      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
+      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
+      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
       "highlights": {
-        "activeOnlyTitle": "Solo durante tu actividad",
-        "activeOnlyBody": "El GPS se enciende únicamente al iniciar una actividad y se apaga en cuanto la terminas.",
+        "activeOnlyTitle": "Fuera de la app, solo al grabar",
+        "activeOnlyBody": "Con la app abierta usamos tu ubicación para centrar el mapa. Minimizada o con la pantalla bloqueada, solo mientras grabas una actividad.",
         "backgroundTitle": "Funciona con pantalla bloqueada",
         "backgroundBody": "Mientras grabas verás una notificación fija de Terrun; así el GPS sigue funcionando con la pantalla bloqueada.",
         "privacyTitle": "Tu privacidad primero",
@@ -910,6 +910,24 @@
       "zoomInPrompt": "Acerca el mapa para ver las zonas.",
       "loadFailed": "No pudimos cargar las zonas. Revisa tu conexión e inténtalo de nuevo.",
       "retry": "Reintentar"
+    }
+  },
+  "uploadQueue": {
+    "pendingTitleOne": "1 actividad pendiente de subida",
+    "pendingTitleMany": "{{count}} actividades pendientes de subida",
+    "waitingConnectionBody": "Guardada en este teléfono. Se subirá automáticamente al volver la conexión.",
+    "uploadingBody": "Subiendo tu actividad al servidor…",
+    "retryNow": "Reintentar ahora",
+    "failedTitle": "No pudimos subir una actividad",
+    "failedDefaultReason": "El servidor rechazó esta actividad y no se puede reintentar automáticamente.",
+    "discard": "Descartar",
+    "discardConfirmTitle": "¿Descartar esta actividad?",
+    "discardConfirmMessage": "Se eliminará de este teléfono de forma permanente y no se subirá a tu perfil.",
+    "discardCancelAction": "Cancelar",
+    "discardConfirmAction": "Descartar",
+    "errors": {
+      "tooFewPoints": "La actividad no tiene suficientes puntos GPS para guardarse.",
+      "invalidData": "Los datos de esta actividad no son válidos y no se pueden subir."
     }
   }
 }
