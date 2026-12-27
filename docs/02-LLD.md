@@ -2,8 +2,8 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.49
-fecha: 23 de diciembre de 2026
+version: 1.50
+fecha: 26 de diciembre de 2026
 ---
 
 # Control del documento
@@ -25,6 +25,7 @@ fecha: 23 de diciembre de 2026
 | 1.47 | 21/12/2026 | Corrección en §3.2: `/internal/jobs/run` va bajo `/api/v1` (ruta completa `/api/v1/internal/jobs/run`), como ya decía §6; solo queda fuera de Swagger y de los tipos de la app. Lo detectó Rangelis en CTZ-28 | Ashley |
 | 1.48 | 23/12/2026 | §5.2: P-02 suma `/auth/google` («Continuar con Google» también en «Crear cuenta», CTZ-56, aceptado por Diana el 23/12). En la matriz de tablas, P-02 en `external_login` y `/auth/google` en `consent` | Ashley |
 | 1.49 | 23/12/2026 | §7.1: la app desactiva la copia de seguridad de Android (`allowBackup: false`), porque las carreras sin subir guardan la ruta completa en el teléfono (CTZ-33) | Ashley |
+| 1.50 | 26/12/2026 | §5.1: la notificación de Android lleva texto fijo («Grabando carrera»), sin avance, y necesita `POST_NOTIFICATIONS` desde Android 13 (CTZ-33, D-88). §5.2: P-08 se llama «Grabar», P-14 «Muro» y la pestaña de P-20 queda oculta hasta después del 6/1 (decisión de Diana del 26/12, PR #279) | Ashley |
 | 1.45 | 20/12/2026 | Clubes básicos (CTZ-69): columna única `club.invite_code` (§2.3, visible solo para miembros activos y rotada al expulsar a un miembro), endpoint `POST /clubs/join` (§3.2; total de 121 operaciones), rol `admin` restringido a miembros `active` y nota en `zone_ownership.owner_club_id` (§2.2, diferido a CTZ-100 en P2 porque un corredor puede pertenecer a varios clubes y el territorio del club se calcula sobre `zone_ownership` de sus miembros activos) | Rowlis |
 | 1.44 | 20/12/2026 | `bbox` opcional en `GET /neighborhoods`: sin él vuelven todos los barrios, para el selector de barrio de P-23 (CTZ-45, pedido de Jorge en #232) | Ashley |
 | 1.43 | 19/12/2026 | Rankings (CTZ-42, D-78): contrato de `/leaderboards` y `/leaderboards/history` (métricas `zones_owned`, `zones_conquered`, `distance_m` y `xp`; periodos `week`, `month` y `all`; alcances `global` y `neighborhood`, este último solo con las métricas de territorio; empates con el mismo puesto; solo corredores activos), `leaderboard_snapshot` con `scope_ref uuid` y clave única que trata los nulos como iguales, `LeaderboardSnapshotJob` diario a las 00:05; el alcance de club llega con CTZ-69, y ciudad y amigos pasan a P2; P-23 con backend de Ashley | Ashley |
@@ -868,7 +869,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 
 - **Auto-pausa:** velocidad por debajo de `activity.auto_pause_speed_mps` (0,5 m/s) durante `activity.auto_pause_delay_s` (10 s) → pausa; por encima de `activity.auto_resume_speed_mps` (1 m/s) → reanuda. La app lee los tres de `/settings/public`. Cada pausa abre un `segment` nuevo.
 - **Frecuencia del GPS:** precisión `BestForNavigation`, intervalo de 2 s o distancia de 5 m.
-- **Android:** servicio en primer plano con la notificación "Trackeando carrera · 3,2 km · 18:45" y permiso de ubicación *mientras se usa*.
+- **Android:** servicio en primer plano con permiso de ubicación *mientras se usa* y una notificación persistente de texto fijo: «Grabando carrera» / «Tu recorrido se está guardando.» (D-88). El avance (distancia y tiempo) en la notificación es P1, después del 6/1: `expo-location` no permite actualizar el texto en vivo con la pantalla bloqueada. Desde Android 13, la app declara `POST_NOTIFICATIONS` y lo pide en P-06 con un aviso previo; rechazarlo no impide grabar.
 - **iOS:** `UIBackgroundModes: location`, indicador azul de ubicación y `pausesUpdatesAutomatically = false` durante el trackeo.
 - **Persistencia:** cada punto se escribe en SQLite en cuanto llega. Si el sistema mata la app, al reabrirla se ofrece reanudar o finalizar la actividad.
 - **Métricas en vivo:** la app las calcula solo para mostrarlas; las oficiales son las del servidor.
@@ -885,19 +886,19 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | P-05 | Recuperar contraseña (`(auth)/forgot-password`) | `/auth/forgot-password`, `/auth/reset-password` | Rowlis | P1 |
 | P-06 | Permisos: ubicación y notificaciones (`onboarding/permissions`) | `/me/devices` | Rowlis (CTZ-46, reparto del 16/12) | P0 |
 | P-07 | Mapa de territorio, inicio (`(tabs)/map`) | `/zones`, `/me/territory` | Rowlis (mapa base, D-84) / Jorge (capa de zonas) | P0 |
-| P-08 | Trackear actividad (`(tabs)/record`) | `/settings/public`, `/me/shoes` | Jorge | P0 |
+| P-08 | Grabar (`(tabs)/record`) | `/settings/public`, `/me/shoes` | Jorge | P0 |
 | P-09 | Resumen al terminar (`activity/[id]/summary`) | `/activities/{id}` | Rowlis (CTZ-34, reparto del 16/12) | P0 |
 | P-10 | Historial (`profile/activities`) | `/me/activities`, `/me/summary` | Rowlis | P0 |
 | P-11 | Detalle de actividad (`activity/[id]`) | `/activities/{id}`, `/route`, `/splits`, `/kudos`, `/comments` | Jorge (mapa y splits) / Rowlis (social) | P0 |
 | P-12 | Editar actividad (`activity/[id]/edit`) | `PATCH`/`DELETE /activities/{id}`, `/gpx` | Rowlis | P0 |
 | P-13 | Detalle de zona (`zone/[h3]`) | `/zones/{h3}`, `/zones/{h3}/events` | Jorge | P0 |
-| P-14 | Feed (`(tabs)/feed`) | `/feed` | Rowlis | P1 |
+| P-14 | Muro (`(tabs)/feed`) | `/feed` | Rowlis | P1 |
 | P-15 | Mi perfil (`(tabs)/profile`) | `/me`, `/me/personal-records`, `/me/owned-zones` | Rowlis | P0 |
 | P-16 | Perfil de otro usuario (`user/[id]`) | `/users/{id}`, `/activities`, `/territory`, `/achievements`, `/follow`, `/block` | Rowlis | P2 |
 | P-17 | Editar perfil (`settings/profile`) | `PATCH /me/profile`, `/me/photo/upload-url` | Rowlis | P0 |
 | P-18 | Seguidores, seguidos y solicitudes (`user/[id]/followers`) | `/followers`, `/following`, `/me/follow-requests` | Rowlis | P2 |
 | P-19 | Buscar (`search`) | `/users?search=`, `/clubs?search=` | Rowlis | P2 |
-| P-20 | Clubes (`(tabs)/clubs`) | `/clubs`, `/me/clubs` | Jorge (CTZ-71) | P1 |
+| P-20 | Clubes (`(tabs)/clubs`), con la pestaña oculta hasta después del 6/1 | `/clubs`, `/me/clubs` | Jorge (CTZ-71) | P1 |
 | P-21 | Detalle de club (`club/[id]`) | `/clubs/{id}`, `/members`, `/territory`, `/leaderboards?scope=club` | Jorge (CTZ-71) | P1 |
 | P-22 | Crear o editar club (`club/edit`) | `POST`/`PATCH /clubs` | Jorge (CTZ-71) | P1 |
 | P-23 | Rankings (`leaderboards`) | `/leaderboards`, `/leaderboards/history` | Jorge (pantalla, CTZ-45); backend de Ashley (CTZ-42, D-78) | P1 |

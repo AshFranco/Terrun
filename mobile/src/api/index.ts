@@ -80,6 +80,7 @@ export {
   myActivitiesListQueryKey,
   myActivitiesQueryKey,
   updateActivity,
+  uploadActivity,
   useActivityQuery,
   useActivityRouteQuery,
   useActivitySplitsQuery,
@@ -94,7 +95,10 @@ export {
   type ActivitySplit,
   type ActivityStatus,
   type ActivityType,
+  type ActivityUploadResponse,
   type ActivityVisibility,
+  type CreateActivityRequest,
+  type GpsPointRequest,
   type UpdateActivityRequest,
 } from './activities';
 
