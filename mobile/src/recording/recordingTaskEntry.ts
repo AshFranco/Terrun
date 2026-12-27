@@ -1,12 +1,12 @@
-import { openExpoSqliteDriver } from '@/storage/expoSqliteDriver';
-import { createSqliteRecordingStore } from '@/storage/sqliteRecordingStore';
+import { getRecordingStore } from '@/storage/recordingStoreInstance';
 
 import { registerRecordingTask, type RecordingTaskOutcome } from './recordingTask';
 
 /**
  * Defines the tracker's location task with the real SQLite store (CTZ-33, D-53, D-86). Imported
  * by `mobile/index.ts` before the router, so the task exists when Android relaunches the JS
- * runtime in the background without mounting any screen. The store opens on the first wake-up.
+ * runtime in the background without mounting any screen. The store opens on the first wake-up
+ * and is the same connection P-08 uses (`recordingStoreInstance.ts`).
  */
 
 /**
@@ -20,6 +20,6 @@ function ignoreOutcome(outcome: RecordingTaskOutcome): void {
 }
 
 registerRecordingTask({
-  openStore: () => createSqliteRecordingStore(openExpoSqliteDriver()),
+  openStore: getRecordingStore,
   onOutcome: ignoreOutcome,
 });

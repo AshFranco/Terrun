@@ -1,0 +1,180 @@
+import { RecordingStoreError, type RecordingStore } from '@/storage/recordingStore';
+
+import {
+  createRecordingSession,
+  finishRecording,
+  interruptRecording,
+  pauseRecording,
+  resumeRecording,
+  startRecording,
+  type AutoPauseSettings,
+  type RecordingSession,
+} from './recordingSession';
+import { settleSession } from './recordingView';
+
+/**
+ * What P-08's buttons do to the stored run (CTZ-33, LLD §5.1). The location task writes points and
+ * the screen writes actions; both name the version they read, and a `stale` write (the other one
+ * wrote in between) reads the run again and retries once (D-86). There is no way to hand a screen
+ * action to the task, so this replaces the "single writer" note of the #247 review.
+ */
+
+/** The background location updates of the tracker (`recordingLocation.ts` in the app). */
+export type RecordingLocationService = {
+  start(): Promise<void>;
+  /** Stops the updates if they are running; never throws when they are not. */
+  stop(): Promise<void>;
+  /** True while the task is still receiving locations (the app did not die). */
+  isRunning(): Promise<boolean>;
+};
+
+export type RecordingActionDependencies = {
+  store: RecordingStore;
+  location: RecordingLocationService;
+  newClientId: () => string;
+  now: () => number;
+};
+
+export type StartRunResult =
+  | { kind: 'started'; clientId: string }
+  | { kind: 'no_user' }
+  | { kind: 'already_unfinished'; clientId: string }
+  | { kind: 'location_failed'; error: unknown };
+
+export type RunActionResult =
+  | { kind: 'saved'; version: number }
+  | { kind: 'unchanged' }
+  | { kind: 'not_found' }
+  | { kind: 'location_failed'; error: unknown };
+
+export type RecoverRunResult =
+  | { kind: 'none' }
+  | { kind: 'task_running'; clientId: string }
+  | { kind: 'already_recovered'; clientId: string }
+  | { kind: 'recovered'; clientId: string };
+
+/**
+ * Creates the run for the signed-in runner and starts the location updates. Without a user it
+ * does nothing: a run always has an owner (D-86). If the updates fail to start, the run (still
+ * without points) is removed, so no empty run is left behind.
+ */
+export async function startRun(
+  dependencies: RecordingActionDependencies,
+  userId: string | null,
+  autoPause: AutoPauseSettings,
+): Promise<StartRunResult> {
+  if (!userId) {
+    return { kind: 'no_user' };
+  }
+  const { store } = dependencies;
+  const existing = store.findUnfinished(userId);
+  if (existing) {
+    return { kind: 'already_unfinished', clientId: existing.clientId };
+  }
+  const now = dependencies.now();
+  const clientId = dependencies.newClientId();
+  store.create(clientId, userId, startRecording(createRecordingSession(), now), autoPause, now);
+  try {
+    await dependencies.location.start();
+  } catch (error) {
+    store.remove(clientId);
+    return { kind: 'location_failed', error };
+  }
+  return { kind: 'started', clientId };
+}
+
+/** Manual pause. The location updates keep running, so the notification stays. */
+export function pauseRun(
+  dependencies: RecordingActionDependencies,
+  clientId: string,
+): RunActionResult {
+  return saveAction(dependencies, clientId, pauseRecording);
+}
+
+/**
+ * Resumes a manual, automatic or interrupted pause. After a forced close the location updates
+ * are stopped, so they start again first; if they cannot, the run stays paused.
+ */
+export async function resumeRun(
+  dependencies: RecordingActionDependencies,
+  clientId: string,
+): Promise<RunActionResult> {
+  if (!(await dependencies.location.isRunning())) {
+    try {
+      await dependencies.location.start();
+    } catch (error) {
+      return { kind: 'location_failed', error };
+    }
+  }
+  return saveAction(dependencies, clientId, resumeRecording);
+}
+
+/** Stops the location updates and finishes the run; it stays stored for the upload (CTZ-34). */
+export async function finishRun(
+  dependencies: RecordingActionDependencies,
+  clientId: string,
+): Promise<RunActionResult> {
+  try {
+    await dependencies.location.stop();
+  } catch {
+    // A batch that still arrives finds the run finished and adds nothing (`not_recording`).
+  }
+  return saveAction(dependencies, clientId, finishRecording);
+}
+
+/**
+ * On opening P-08: a run left recording or paused while the location task is not running means
+ * the app died, so it becomes paused as `interrupted` and the screen offers to resume or finish.
+ * If the task is still running, the app did not die and the run is left as it is (#247 review).
+ */
+export async function recoverRun(
+  dependencies: RecordingActionDependencies,
+  userId: string,
+): Promise<RecoverRunResult> {
+  const run = dependencies.store.findUnfinished(userId);
+  if (!run) {
+    return { kind: 'none' };
+  }
+  if (run.session.pauseReason === 'interrupted') {
+    return { kind: 'already_recovered', clientId: run.clientId };
+  }
+  if (await dependencies.location.isRunning()) {
+    return { kind: 'task_running', clientId: run.clientId };
+  }
+  saveAction(dependencies, run.clientId, (session) => interruptRecording(session), false);
+  return { kind: 'recovered', clientId: run.clientId };
+}
+
+/**
+ * Applies an action to the stored session and saves it with the version it read; on `stale` it
+ * reads again and retries once. Before the action the session is settled as of now (an automatic
+ * pause the task has not stored yet), so what is saved matches what the screen showed.
+ */
+function saveAction(
+  dependencies: RecordingActionDependencies,
+  clientId: string,
+  action: (session: RecordingSession, now: number) => RecordingSession,
+  settle = true,
+): RunActionResult {
+  const { store } = dependencies;
+  for (let attempt = 0; ; attempt += 1) {
+    const run = store.get(clientId);
+    if (!run) {
+      return { kind: 'not_found' };
+    }
+    const now = dependencies.now();
+    const current = settle ? settleSession(run.session, now, run.autoPause) : run.session;
+    const next = action(current, now);
+    if (next === run.session) {
+      return { kind: 'unchanged' };
+    }
+    try {
+      return { kind: 'saved', version: store.saveSession(clientId, next, run.version, now) };
+    } catch (error) {
+      if (attempt === 0 && error instanceof RecordingStoreError && error.code === 'stale') {
+        continue;
+      }
+      throw error;
+    }
+  }
+}
