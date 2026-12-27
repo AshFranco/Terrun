@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -86,6 +86,14 @@ function backgroundOf(testID: string): unknown {
 }
 
 describe('P-08 Grabar (CTZ-33)', () => {
+  // The first render loads the screen's icons, SVG and styles cold. Doing it once here keeps that
+  // cost out of the first state test, which otherwise can pass 5 s on a loaded machine.
+  beforeAll(async () => {
+    renderScreen();
+    await expectStatus(t('run.ready'));
+    cleanup();
+  });
+
   it('1 · ready: empty figures and Start, the only accent', async () => {
     renderScreen();
 
