@@ -2,8 +2,8 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.50
-fecha: 26 de diciembre de 2026
+version: 1.51
+fecha: 27 de diciembre de 2026
 ---
 
 # Control del documento
@@ -26,6 +26,7 @@ fecha: 26 de diciembre de 2026
 | 1.48 | 23/12/2026 | §5.2: P-02 suma `/auth/google` («Continuar con Google» también en «Crear cuenta», CTZ-56, aceptado por Diana el 23/12). En la matriz de tablas, P-02 en `external_login` y `/auth/google` en `consent` | Ashley |
 | 1.49 | 23/12/2026 | §7.1: la app desactiva la copia de seguridad de Android (`allowBackup: false`), porque las carreras sin subir guardan la ruta completa en el teléfono (CTZ-33) | Ashley |
 | 1.50 | 26/12/2026 | §5.1: la notificación de Android lleva texto fijo («Grabando carrera»), sin avance, y necesita `POST_NOTIFICATIONS` desde Android 13 (CTZ-33, D-88). §5.2: P-08 se llama «Grabar», P-14 «Muro» y la pestaña de P-20 queda oculta hasta después del 6/1 (decisión de Diana del 26/12, PR #279) | Ashley |
+| 1.51 | 27/12/2026 | §5.1: la pantalla P-08 y la tarea de GPS escriben la misma carrera, cada una con la versión que leyó y un reintento si la otra escribió antes (CTZ-33, D-86) | Ashley |
 | 1.45 | 20/12/2026 | Clubes básicos (CTZ-69): columna única `club.invite_code` (§2.3, visible solo para miembros activos y rotada al expulsar a un miembro), endpoint `POST /clubs/join` (§3.2; total de 121 operaciones), rol `admin` restringido a miembros `active` y nota en `zone_ownership.owner_club_id` (§2.2, diferido a CTZ-100 en P2 porque un corredor puede pertenecer a varios clubes y el territorio del club se calcula sobre `zone_ownership` de sus miembros activos) | Rowlis |
 | 1.44 | 20/12/2026 | `bbox` opcional en `GET /neighborhoods`: sin él vuelven todos los barrios, para el selector de barrio de P-23 (CTZ-45, pedido de Jorge en #232) | Ashley |
 | 1.43 | 19/12/2026 | Rankings (CTZ-42, D-78): contrato de `/leaderboards` y `/leaderboards/history` (métricas `zones_owned`, `zones_conquered`, `distance_m` y `xp`; periodos `week`, `month` y `all`; alcances `global` y `neighborhood`, este último solo con las métricas de territorio; empates con el mismo puesto; solo corredores activos), `leaderboard_snapshot` con `scope_ref uuid` y clave única que trata los nulos como iguales, `LeaderboardSnapshotJob` diario a las 00:05; el alcance de club llega con CTZ-69, y ciudad y amigos pasan a P2; P-23 con backend de Ashley | Ashley |
@@ -872,6 +873,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 - **Android:** servicio en primer plano con permiso de ubicación *mientras se usa* y una notificación persistente de texto fijo: «Grabando carrera» / «Tu recorrido se está guardando.» (D-88). El avance (distancia y tiempo) en la notificación es P1, después del 6/1: `expo-location` no permite actualizar el texto en vivo con la pantalla bloqueada. Desde Android 13, la app declara `POST_NOTIFICATIONS` y lo pide en P-06 con un aviso previo; rechazarlo no impide grabar.
 - **iOS:** `UIBackgroundModes: location`, indicador azul de ubicación y `pausesUpdatesAutomatically = false` durante el trackeo.
 - **Persistencia:** cada punto se escribe en SQLite en cuanto llega. Si el sistema mata la app, al reabrirla se ofrece reanudar o finalizar la actividad.
+- **Escrituras de la carrera (D-86):** la tarea de GPS escribe los puntos y P-08 escribe las acciones (pausar, reanudar, terminar). Cada escritura lleva la versión que leyó; si la otra parte escribió antes, el almacenamiento la rechaza (`stale`) sin guardar nada, y quien escribe vuelve a leer la carrera, reaplica su cambio y reintenta una vez.
 - **Métricas en vivo:** la app las calcula solo para mostrarlas; las oficiales son las del servidor.
 - **Avisos de voz:** cada `voiceCueIntervalKm` se leen la distancia, el tiempo y el ritmo del último km (expo-speech).
 
