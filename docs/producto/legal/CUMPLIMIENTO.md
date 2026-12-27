@@ -14,14 +14,14 @@ Terrun es una app móvil **gratuita** que trata datos personales sensibles por s
 | **Ley 136-03**, Código para la protección de niños, niñas y adolescentes | Una app de ubicación puede atraer a menores | Definir una **edad mínima** o un consentimiento de padres o tutores; el tratamiento de datos de menores se rige por esta ley |
 | **Política de eliminación de cuentas de Google Play** | La app permite crear cuentas | Eliminar la cuenta **desde la app y desde un enlace web**, borrar los datos asociados (desactivar no cuenta) y declararlo en el formulario de *Data safety* |
 | **Política de permisos de Google Play (ubicación en segundo plano)** | Trackeamos con la pantalla bloqueada (RNF-02) | Aviso destacado dentro de la app antes de pedir el permiso (distinto de la política de privacidad), formulario de declaración en Play Console y un **video** que muestre el aviso, el permiso del sistema y los dos caminos (aceptar y rechazar). Responsables: Jorge (aviso en el trackeo, CTZ-20 y CTZ-33) y quien prepare la publicación (CTZ-85) |
-| **Licencia ODbL de OpenStreetMap** y licencias de las teselas del mapa | El mapa usa datos de OpenStreetMap (y MapTiler, D-03) | Atribución visible en el mapa (`© OpenStreetMap contributors` y la del proveedor de teselas) |
+| **Licencia ODbL de OpenStreetMap** y licencias de las teselas del mapa | El mapa usa datos de OpenStreetMap servidos por OpenFreeMap (D-87) | Atribución visible en el mapa (`© OpenStreetMap contributors` y la del proveedor de teselas) |
 
 ## Los 9 puntos
 
 | # | Punto | ¿Aplica? | Estado hoy | Qué falta y quién lo hace |
 |---|---|---|---|---|
 | 1 | **Términos y condiciones** | Sí | En revisión: CTZ-27 (PR #128) | **Diana:** `docs/producto/legal/terminos-v1.0.md` (versión `1.0`, vigente desde `17/11/2026`). Incluye la edad mínima (`18 años`) y las reglas de juego limpio (antitrampas) |
-| 2 | **Política de privacidad** | Sí | En revisión: CTZ-27 (PR #128) | **Diana:** `docs/producto/legal/privacidad-v1.0.md` (versión `1.0`, vigente desde `17/11/2026`), con el contenido mínimo de la sección siguiente |
+| 2 | **Política de privacidad** | Sí | En revisión: CTZ-27 (PR #128) | **Diana:** `docs/producto/legal/privacidad-v1.1.md` (versión `1.1`, vigente desde `28/12/2026`; reemplaza a la `1.0`), con el contenido mínimo de la sección siguiente |
 | 3 | **Política de cookies** | **No, por ahora** | La app nativa y la API no usan cookies; la encuesta no usa cookies ni analítica | Basta una línea en la política de privacidad: "Terrun no usa cookies". Se revisa si algún sitio web agrega analítica o publicidad |
 | 4 | **Dos casillas separadas en cada formulario** | Sí | **Backend hecho (CTZ-14):** el registro exige por separado la versión vigente de los términos y la de la privacidad (`400 CONSENT_REQUIRED` si falta una) | **Rowlis (CTZ-23):** en P-02, una casilla para los términos y otra para la privacidad, **desmarcadas** por defecto y con enlace a cada texto. **Encuesta:** agregar una casilla de consentimiento junto al correo de tester, o cerrar el formulario si ya no se usa |
 | 5 | **Registro de cuándo y cómo aceptó cada persona** | Sí | **Hecho (CTZ-13 y CTZ-14):** `consent` guarda la versión exacta, la fecha, la IP, **cómo** se aceptó (`method`: registro o ajustes) y la versión de la app | **Rowlis (CTZ-17):** `/me/consents` para aceptar versiones nuevas |

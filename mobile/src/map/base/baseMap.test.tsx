@@ -29,7 +29,7 @@ const mockPush = jest.fn();
 
 jest.mock('expo-location', () => ({
   PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
   getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
@@ -391,6 +391,48 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     );
   });
 
+  it('falls back to Accuracy.High without Google dialog when Accuracy.Balanced fails (DEF-004)', async () => {
+    setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getCurrentPositionAsync.mockImplementation(async (options) => {
+      if (options?.accuracy === Location.Accuracy.Balanced) {
+        throw new Error('Google Location Accuracy disabled');
+      }
+      return makePosition(-69.939, 18.466);
+    });
+
+    render(<BaseMap />);
+    emitStyleLoaded();
+
+    await waitFor(() =>
+      expect(mockEaseTo).toHaveBeenCalledWith(
+        expect.objectContaining({ center: [-69.939, 18.466], zoom: USER_LOCATION_ZOOM }),
+      ),
+    );
+    expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accuracy: Location.Accuracy.High,
+        mayShowUserSettingsDialog: false,
+      }),
+    );
+  });
+
+  it('shows the dark loading backdrop and offline retry banner if MapLibre never finishes loading the style and clears both on recovery (DEF-003)', async () => {
+    setPermission(Location.PermissionStatus.UNDETERMINED);
+
+    render(<BaseMap styleLoadTimeoutMs={30} />);
+
+    // Dark-mode backdrop covers MapLibre's default beige OpenGL surface until the style loads.
+    expect(screen.getByTestId('map-loading-backdrop')).toBeTruthy();
+
+    await waitFor(() => expect(screen.getByTestId('map-style-error-banner')).toBeTruthy());
+    expect(screen.getByTestId('map-style-retry-button')).toBeTruthy();
+
+    // If network returns and MapLibre finishes loading the style, both backdrop and banner clear.
+    emitStyleLoaded();
+    await waitFor(() => expect(screen.queryByTestId('map-style-error-banner')).toBeNull());
+    expect(screen.queryByTestId('map-loading-backdrop')).toBeNull();
+  });
+
   it('re-enables the recenter button and shows an error when getCurrentPositionAsync times out', async () => {
     setPermission(Location.PermissionStatus.GRANTED);
     mockedLocation.getCurrentPositionAsync.mockImplementation(
@@ -398,7 +440,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     );
 
     render(<BaseMap locationTimeoutMs={25} />);
-    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalledTimes(2));
 
     fireEvent.press(screen.getByTestId('map-recenter-button'));
 
@@ -549,5 +591,34 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
         }),
       ),
     );
+  });
+
+  it('emits onUserLocationChange only when coordinates actually change by value', async () => {
+    setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getLastKnownPositionAsync.mockResolvedValue(makePosition(-69.94, 18.47));
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.94, 18.47));
+
+    const onUserLocationChange = jest.fn<void, [LngLat | null]>();
+
+    render(<BaseMap onUserLocationChange={onUserLocationChange} />);
+
+    await waitFor(() => expect(onUserLocationChange).toHaveBeenLastCalledWith([-69.94, 18.47]));
+    const callsAfterInitial = onUserLocationChange.mock.calls.length;
+
+    // Pressing recenter with the exact same coordinates must NOT emit a duplicate callback.
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('map-recenter-button'));
+    });
+    expect(onUserLocationChange).toHaveBeenCalledTimes(callsAfterInitial);
+
+    // Moving to a new coordinate emits exactly once more.
+    mockedLocation.getLastKnownPositionAsync.mockResolvedValue(null);
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.931, 18.462));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('map-recenter-button'));
+    });
+
+    await waitFor(() => expect(onUserLocationChange).toHaveBeenCalledTimes(callsAfterInitial + 1));
+    expect(onUserLocationChange).toHaveBeenLastCalledWith([-69.931, 18.462]);
   });
 });

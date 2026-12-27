@@ -164,7 +164,17 @@ export const layout = {
 /** Durations in ms. */
 export const motion = { fast: 160, base: 280, slow: 600 } as const;
 
-export const opacity = { fillTerritory: 0.24, strokeTerritory: 0.9, disabled: 0.4 } as const;
+export const opacity = {
+  fillTerritory: 0.24,
+  fillZoneFree: 0.08,
+  fillZoneProgress: 0.85,
+  fillZoneOwned: 0.3,
+  fillZoneOther: 0.22,
+  strokeTerritory: 0.9,
+  strokeZoneFree: 0.6,
+  strokeZoneOwned: 1,
+  disabled: 0.4,
+} as const;
 
 /**
  * Veil behind a dialog (P-08 state 8): black at 55 % in both schemes, so a light screen also

@@ -17,6 +17,7 @@
 
 ## Reglas importantes
 
+- **Sin contraseñas fijas en el repositorio:** los ambientes `QA.bru` y `Local.bru` declaran contraseñas y tokens en `vars:secret` sin valores guardados. Al ejecutar `M1-identidad/03-register-runner-a` y `05-register-runner-b`, el `script:pre-request` genera automáticamente en memoria un correo `@example.test`, un `@handle` y una contraseña aleatoria para esa corrida (igual que `scripts/qa/smoke-s6.sh`), salvo que configures tus propias variables secretas locales en Bruno.
 - **Límite de tasa en `/auth/*`:** máximo **10 solicitudes/min por IP** (LLD §3.1). Si ejecutas varios casos negativos seguidos y aparece `429 RATE_LIMITED`, espera los segundos indicados en `Retry-After`.
 - **Nunca** apuntes esta colección a producción (`terrun-api-prod.onrender.com`) para crear cuentas o actividades (`docs/06-PRODUCCION.md` §2.5).
 - Todas las rutas GPS de prueba usan coordenadas sintéticas en el mar Caribe (`lat 10.0, lon -60.0`), nunca ubicaciones reales.

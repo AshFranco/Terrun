@@ -35,6 +35,7 @@ import {
 import {
   DEFAULT_CITY_ZOOM,
   DEFAULT_MAP_CENTER,
+  MAP_STYLE_LOAD_TIMEOUT_MS,
   MAX_MAP_ZOOM,
   MIN_MAP_ZOOM,
   USER_LOCATION_ZOOM,
@@ -65,9 +66,14 @@ export type BaseMapProps = {
   refreshTrigger?: number;
   /** Optional timeout (ms) for live GPS lookups; defaults to `CURRENT_POSITION_TIMEOUT_MS`. */
   locationTimeoutMs?: number;
+  /** Optional watchdog timeout (ms) for initial map style loading (`DEF-003`). */
+  styleLoadTimeoutMs?: number;
   /** Emitted whenever the visible map region finishes changing, with pre-formatted `bboxParam`. */
   onViewportChange?: (viewport: MapViewport) => void;
-  /** Emitted whenever the runner's current GPS coordinate changes (or clears to `null`). */
+  /**
+   * Emitted only when the runner's passive/manual GPS coordinate changes by value (or clears to
+   * `null`). `BaseMap` does not run continuous live tracking during a run.
+   */
   onUserLocationChange?: (coordinate: LngLat | null) => void;
   /** Emitted when the runner taps on the map canvas. */
   onMapPress?: (lngLat: LngLat) => void;
@@ -77,6 +83,10 @@ export type BaseMapProps = {
   cameraRef?: React.Ref<CameraRef>;
   /** Optional override for navigating to `P-06`; defaults to `/onboarding/permissions?from=map`. */
   onOpenLocationPermissions?: () => void;
+  /** Emitted whenever the base map style error state toggles (e.g. offline with empty cache). */
+  onStyleErrorChange?: (hasError: boolean) => void;
+  /** Emitted when the runner taps «Reintentar» on the map style error banner. */
+  onRetryStyle?: () => void;
 };
 
 function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
@@ -107,12 +117,15 @@ export function BaseMap({
   isFocused = true,
   refreshTrigger = 0,
   locationTimeoutMs,
+  styleLoadTimeoutMs = MAP_STYLE_LOAD_TIMEOUT_MS,
   onViewportChange,
   onUserLocationChange,
   onMapPress,
   mapRef,
   cameraRef,
   onOpenLocationPermissions,
+  onStyleErrorChange,
+  onRetryStyle,
 }: BaseMapProps): React.JSX.Element {
   const router = useRouter();
   const { colors, scheme } = useTheme();
@@ -125,6 +138,7 @@ export function BaseMap({
   const autoCenteredLevelRef = useRef<'none' | 'cached' | 'fresh'>('none');
   const hasUserInteractedRef = useRef(false);
   const hasEmittedInitialViewportRef = useRef(false);
+  const lastEmittedLocationRef = useRef<LngLat | null | undefined>(undefined);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -153,6 +167,27 @@ export function BaseMap({
   const [isMapReady, setIsMapReady] = useState(false);
   const [styleLoadError, setStyleLoadError] = useState(false);
   const [styleReloadKey, setStyleReloadKey] = useState(0);
+
+  useEffect(() => {
+    onStyleErrorChange?.(styleLoadError);
+  }, [onStyleErrorChange, styleLoadError]);
+
+  // DEF-003: in Airplane Mode with an empty tile cache, MapLibre Android can wait silently without
+  // firing `onDidFailLoadingMap`. Surface the offline retry banner after `styleLoadTimeoutMs`
+  // while still clearing it automatically if the style recovers once network returns.
+  useEffect(() => {
+    if (!nativeAvailable || !isFocused || isMapReady || styleLoadError) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setStyleLoadError(true);
+    }, styleLoadTimeoutMs);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isFocused, isMapReady, nativeAvailable, styleLoadError, styleLoadTimeoutMs, styleReloadKey]);
 
   const {
     permissionSnapshot,
@@ -199,7 +234,22 @@ export function BaseMap({
       return;
     }
 
-    onUserLocationChange(isLocationGranted ? userCoordinate : null);
+    const nextCoordinate: LngLat | null = isLocationGranted ? userCoordinate : null;
+    const prevCoordinate = lastEmittedLocationRef.current;
+    const unchanged =
+      prevCoordinate !== undefined &&
+      ((prevCoordinate === null && nextCoordinate === null) ||
+        (prevCoordinate !== null &&
+          nextCoordinate !== null &&
+          prevCoordinate[0] === nextCoordinate[0] &&
+          prevCoordinate[1] === nextCoordinate[1]));
+
+    if (unchanged) {
+      return;
+    }
+
+    lastEmittedLocationRef.current = nextCoordinate;
+    onUserLocationChange(nextCoordinate);
   }, [isLocationGranted, onUserLocationChange, userCoordinate]);
 
   useEffect(() => {
@@ -341,7 +391,8 @@ export function BaseMap({
     setStyleLoadError(false);
     setIsMapReady(false);
     setStyleReloadKey((current) => current + 1);
-  }, []);
+    onRetryStyle?.();
+  }, [onRetryStyle]);
 
   if (!nativeAvailable) {
     return (
@@ -407,6 +458,16 @@ export function BaseMap({
 
         {children}
       </Map>
+
+      {/* Covers MapLibre Android's default beige OpenGL surface until the vector style finishes
+          loading so dark mode offline never flashes a light/beige background. */}
+      {!isMapReady ? (
+        <View
+          pointerEvents="none"
+          style={styles.mapLoadingBackdrop}
+          testID="map-loading-backdrop"
+        />
+      ) : null}
 
       {styleLoadError ? (
         <View style={styles.topOverlay} pointerEvents="box-none">
@@ -490,6 +551,11 @@ function createStyles(colors: ColorPalette) {
     },
     map: {
       flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+    mapLoadingBackdrop: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: colors.background.primary,
     },
     topOverlay: {
       position: 'absolute',

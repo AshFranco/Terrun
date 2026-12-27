@@ -66,7 +66,9 @@ public sealed class ActivityUploadSizeLimitTests(MigratedDatabaseFixture databas
 
     private async Task<string> RegisterAsync()
     {
-        var legalIds = new[] { new Guid("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e01"), new Guid("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e02") };
+        // This test runs on the real clock, so it accepts whatever versions are in effect today
+        var legal = await _client.GetFromJsonAsync<JsonElement>("/api/v1/legal/current", Ct);
+        var legalIds = legal.EnumerateArray().Select(d => d.GetProperty("id").GetGuid()).ToArray();
         var response = await _client.PostAsJsonAsync("/api/v1/auth/register", new
         {
             email = AuthTestApp.NewEmail(),
