@@ -208,7 +208,26 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
         notify();
         return { outcome: 'unreadable', clientId: entry.clientId };
       }
-      throw error;
+
+      // Transient general SQLite error (e.g. SQLITE_BUSY / disk I/O): persist backoff so the queue
+      // does not spin at 0 ms. If `uploadStore` itself also throws, let it reject so the lifecycle
+      // hook catches it and applies its own failure backoff.
+      const attemptTime = now();
+      const nextAttempts = entry.attempts + 1;
+      const nextAttemptAt = computeNextRetryAt(nextAttempts, attemptTime);
+      uploadStore.markRetryQueued(entry.clientId, {
+        attempts: nextAttempts,
+        nextAttemptAt,
+        errorCode: 'INTERNAL_ERROR',
+        errorMessage: '',
+        now: attemptTime,
+      });
+      notify();
+      return {
+        outcome: 'queued',
+        clientId: entry.clientId,
+        nextAttemptAt,
+      };
     }
 
     // Re-check live session synchronously right before claiming and building payload.

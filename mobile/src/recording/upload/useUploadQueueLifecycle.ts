@@ -5,6 +5,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { feedQueryKey, myActivitiesQueryKey } from '@/api';
 import { useSessionStore } from '@/state';
 
+import { computeBackoffMs } from './uploadPolicy';
 import type { ActivityUploadQueue } from './uploadQueueRunner';
 import type { UploadQueueEntry } from './uploadTypes';
 
@@ -99,6 +100,7 @@ export function useUploadQueueLifecycle(
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
+    let consecutiveErrors = 0;
 
     const clearScheduledTimer = () => {
       if (timer !== null) {
@@ -107,31 +109,65 @@ export function useUploadQueueLifecycle(
       }
     };
 
-    const scheduleNextRetry = () => {
+    const scheduleAfterDelay = (delayMs: number) => {
       clearScheduledTimer();
       if (disposed) {
         return;
       }
-      const nextAttemptAt = queue.getNextAttemptAtForUser(activeUserId);
-      if (nextAttemptAt === null) {
-        return;
-      }
-
-      const delayMs = Math.max(0, nextAttemptAt - nowRef.current());
       timer = setTimeout(() => {
         timer = null;
         void runFlush();
       }, delayMs);
     };
 
-    const runFlush = () =>
-      queue.flushForUser(activeUserId).finally(() => {
-        if (!disposed) {
-          scheduleNextRetry();
-        }
-      });
+    const scheduleNextRetry = () => {
+      clearScheduledTimer();
+      if (disposed) {
+        return;
+      }
 
-    const unsubscribe = queue.subscribe(scheduleNextRetry);
+      let nextAttemptAt: number | null;
+      try {
+        nextAttemptAt = queue.getNextAttemptAtForUser(activeUserId);
+      } catch {
+        // General SQLite error while inspecting the queue: wait with exponential backoff instead
+        // of throwing synchronously or spinning at 0 ms.
+        const attempts = consecutiveErrors > 0 ? consecutiveErrors : (consecutiveErrors = 1);
+        scheduleAfterDelay(computeBackoffMs(attempts));
+        return;
+      }
+
+      if (nextAttemptAt === null) {
+        return;
+      }
+
+      const rawDelayMs = Math.max(0, nextAttemptAt - nowRef.current());
+      const minFailureWaitMs = consecutiveErrors > 0 ? computeBackoffMs(consecutiveErrors) : 0;
+      scheduleAfterDelay(Math.max(rawDelayMs, minFailureWaitMs));
+    };
+
+    const runFlush = () =>
+      queue
+        .flushForUser(activeUserId)
+        .then(() => {
+          consecutiveErrors = 0;
+        })
+        .catch(() => {
+          // Capture unexpected storage rejections so they never become unhandled rejections and
+          // never re-trigger immediately at 0 ms.
+          consecutiveErrors += 1;
+        })
+        .finally(() => {
+          if (!disposed) {
+            scheduleNextRetry();
+          }
+        });
+
+    const unsubscribe = queue.subscribe(() => {
+      if (consecutiveErrors === 0) {
+        scheduleNextRetry();
+      }
+    });
 
     const appStateSubscription = AppState.addEventListener(
       'change',

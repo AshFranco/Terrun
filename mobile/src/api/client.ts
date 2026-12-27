@@ -220,7 +220,9 @@ export function createApiClient(config: ApiClientConfig = {}) {
   ): Promise<TResponse> {
     const method = options.method ?? 'GET';
     const requiresAuth = options.auth ?? true;
-    const tokenUsed = requiresAuth ? (overrideAccessToken ?? store.getState().accessToken) : null;
+    const initialSession = store.getState();
+    const tokenUsed = requiresAuth ? (overrideAccessToken ?? initialSession.accessToken) : null;
+    const userIdAtStart = requiresAuth ? (initialSession.user?.id ?? null) : null;
 
     const headers: Record<string, string> = {
       Accept: 'application/json, application/problem+json',
@@ -260,12 +262,33 @@ export function createApiClient(config: ApiClientConfig = {}) {
     );
 
     if (requiresAuth && !isRetry && apiError.status === 401 && apiError.code === 'INVALID_TOKEN') {
-      const latestToken = store.getState().accessToken;
-      // If another request already rotated the token while this request was in flight, reuse the fresh token directly
+      const currentSession = store.getState();
+      // Only retry when the session still belongs to the same signed-in user who started this
+      // request: if another account signed in while it was in flight, reusing their token would
+      // replay the previous user's request under the new account (D-86).
+      if (
+        !userIdAtStart ||
+        currentSession.status !== 'authenticated' ||
+        currentSession.user?.id !== userIdAtStart
+      ) {
+        throw apiError;
+      }
+
+      const latestToken = currentSession.accessToken;
+      // If another request for the same user already rotated the token while this request was in
+      // flight, reuse that fresh token directly.
       const freshAccessToken =
         latestToken && tokenUsed && latestToken !== tokenUsed
           ? latestToken
           : await performRefresh();
+
+      const postRefreshSession = store.getState();
+      if (
+        postRefreshSession.status !== 'authenticated' ||
+        postRefreshSession.user?.id !== userIdAtStart
+      ) {
+        throw apiError;
+      }
 
       return sendRequest<TResponse>(path, options, true, freshAccessToken);
     }

@@ -264,6 +264,150 @@ describe('useUploadQueueLifecycle & PendingUploadsCard (CTZ-34 2/2)', () => {
     view.unmount();
   });
 
+  it('backs off cleanly instead of spinning when recordingStore throws a general SQLite error', async () => {
+    jest.useFakeTimers();
+    const baseTime = 2_000_000;
+    jest.setSystemTime(baseTime);
+
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(USER_A));
+    });
+
+    const uploadStore = createMemoryUploadQueueStore();
+    uploadStore.enqueue({ clientId: RUN_1, userId: USER_A, activityType: 'run' }, baseTime - 1_000);
+
+    let sqliteBusy = true;
+    const getSpy = jest.fn((clientId: string) => {
+      if (sqliteBusy) {
+        throw new Error('SQLITE_BUSY: database is locked');
+      }
+      return {
+        clientId,
+        userId: USER_A,
+        session: {
+          state: 'finished' as const,
+          startedAt: T0,
+          endedAt: T0 + 45_000,
+          distanceM: 200,
+        },
+      };
+    });
+
+    const recordingStore: UploadRecordingSource = {
+      get: getSpy,
+      listPoints: () => makeSamplePoints(),
+      remove: jest.fn(),
+    };
+
+    const uploadFn = jest.fn(async (): Promise<ActivityUploadResponse> => ({
+      id: SERVER_ID,
+      status: 'pending',
+    }));
+
+    const queue = createActivityUploadQueue({
+      uploadStore,
+      recordingStore,
+      uploadFn,
+      now: () => Date.now(),
+    });
+
+    function Harness(): React.JSX.Element {
+      useUploadQueueLifecycle(queue, { now: () => Date.now() });
+      return <></>;
+    }
+
+    const view = render(<Harness />);
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    // Advance 4 seconds: must NOT spin (still 1 read, waiting for 5 s backoff!)
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(4_000);
+    });
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    // At +5 s SQLite recovers -> 2nd read succeeds and uploads cleanly
+    sqliteBusy = false;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_000);
+    });
+    expect(getSpy).toHaveBeenCalledTimes(2);
+    expect(uploadFn).toHaveBeenCalledTimes(1);
+    expect(recordingStore.remove).toHaveBeenCalledWith(RUN_1);
+    view.unmount();
+  });
+
+  it('catches unexpected uploadStore SQLite rejections and backs off instead of spinning at 0 ms', async () => {
+    jest.useFakeTimers();
+    const baseTime = 3_000_000;
+    jest.setSystemTime(baseTime);
+
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession(USER_A));
+    });
+
+    const baseStore = createMemoryUploadQueueStore();
+    baseStore.enqueue({ clientId: RUN_1, userId: USER_A, activityType: 'run' }, baseTime - 1_000);
+
+    let failList = true;
+    const listSpy = jest.fn((userId: string) => {
+      if (failList) {
+        throw new Error('SQLITE_IOERR: disk I/O error');
+      }
+      return baseStore.listForUser(userId);
+    });
+    const flakyUploadStore = {
+      ...baseStore,
+      listForUser: listSpy,
+    };
+
+    const recordingStore = makeRecordingSource(RUN_1, USER_A);
+    const uploadFn = jest.fn(async (): Promise<ActivityUploadResponse> => ({
+      id: SERVER_ID,
+      status: 'pending',
+    }));
+
+    const queue = createActivityUploadQueue({
+      uploadStore: flakyUploadStore,
+      recordingStore,
+      uploadFn,
+      now: () => Date.now(),
+    });
+
+    function Harness(): React.JSX.Element {
+      useUploadQueueLifecycle(queue, { now: () => Date.now() });
+      return <></>;
+    }
+
+    const view = render(<Harness />);
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    // Called once in flushForUser + once in scheduleNextRetry (both caught cleanly, no unhandled rejection)
+    const callsAfterFirst = listSpy.mock.calls.length;
+    expect(callsAfterFirst).toBeLessThanOrEqual(2);
+
+    // Advance 4 seconds: zero extra reads (backed off to 5 s, NOT 1,000 reads/s)
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(4_000);
+    });
+    expect(listSpy).toHaveBeenCalledTimes(callsAfterFirst);
+
+    // At +5 s SQLite recovers -> uploads cleanly
+    failList = false;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_000);
+    });
+    expect(uploadFn).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
   it('always displays localized Spanish copy from es.json (never English local validation messages) and confirms before discarding', async () => {
     await act(async () => {
       await sessionStore.getState().setSession(makeSession(USER_A));

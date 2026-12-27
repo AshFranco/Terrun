@@ -1,9 +1,13 @@
 import {
   ApiError,
   NetworkError,
+  createApiClient,
+  uploadActivity,
   type ActivityUploadResponse,
   type CreateActivityRequest,
+  type FetchLike,
 } from '@/api';
+import { createSessionStore, type AuthResponse, type TokenStorage } from '@/state';
 
 import { createActivityUploadQueue } from './uploadQueueRunner';
 import { createMemoryUploadQueueStore } from './uploadQueueStore';
@@ -523,5 +527,75 @@ describe('ActivityUploadQueue (CTZ-34 2/2, RF-16, D-34, D-86)', () => {
     expect(uploadFn).toHaveBeenCalledTimes(1);
     expect(r1).toHaveLength(1);
     expect(r2).toEqual([]);
+  });
+
+  it('never replays a 401 INVALID_TOKEN upload under User B token when the account switches during fetch (D-86)', async () => {
+    const tokenMap = new Map<string, string>();
+    const storage: TokenStorage = {
+      getItemAsync: async (key) => tokenMap.get(key) ?? null,
+      setItemAsync: async (key, value) => {
+        tokenMap.set(key, value);
+      },
+      deleteItemAsync: async (key) => {
+        tokenMap.delete(key);
+      },
+    };
+    const store = createSessionStore(storage);
+    const makeAuth = (id: string, tag: string): AuthResponse => ({
+      accessToken: `access-${tag}`,
+      accessTokenExpiresAt: '2030-01-01T00:15:00Z',
+      refreshToken: `refresh-${tag}`,
+      refreshTokenExpiresAt: '2030-01-31T00:00:00Z',
+      user: {
+        id,
+        email: `${tag}@terrun.test`,
+        displayName: tag,
+        handle: tag,
+        isEmailVerified: true,
+        role: 'runner',
+      },
+    });
+    await store.getState().setSession(makeAuth(USER_A, 'usera'));
+
+    const fetchImpl: FetchLike = jest.fn(async () => {
+      // First fetch switches active session to User B and responds 401 INVALID_TOKEN.
+      await store.getState().setSession(makeAuth(USER_B, 'userb'));
+      return new Response(
+        JSON.stringify({ status: 401, code: 'INVALID_TOKEN', traceId: 'trace-401-switch' }),
+        { status: 401, headers: { 'content-type': 'application/problem+json' } },
+      );
+    });
+    const client = createApiClient({
+      baseUrl: 'https://api.terrun.test',
+      fetchImpl,
+      store,
+    });
+
+    const uploadStore = createMemoryUploadQueueStore();
+    const rec = createFakeRecordingSource();
+    rec.seed(RUN_1, USER_A);
+
+    const queue = createActivityUploadQueue({
+      uploadStore,
+      recordingStore: rec.source,
+      uploadFn: (payload, signal) => uploadActivity(payload, client, signal),
+      getActiveUserId: () => {
+        const s = store.getState();
+        return s.status === 'authenticated' ? (s.user?.id ?? null) : null;
+      },
+      now: () => 5_000,
+    });
+
+    const outcome = await queue.enqueueFinishedRecording({
+      clientId: RUN_1,
+      userId: USER_A,
+      activityType: 'run',
+    });
+
+    expect(outcome).toMatchObject({ outcome: 'queued', clientId: RUN_1, pausedForAuth: true });
+    // No second POST with User B's token, and User A's run stays safely on disk!
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(rec.removedIds).toEqual([]);
+    expect(uploadStore.get(RUN_1)).toMatchObject({ userId: USER_A, status: 'queued', attempts: 0 });
   });
 });
