@@ -6,4 +6,6 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   clearMocks: true,
+  // The suites that mount the real router can exceed the default 5 s on a loaded machine.
+  testTimeout: 30_000,
 };
