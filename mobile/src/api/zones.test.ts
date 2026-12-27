@@ -1,8 +1,16 @@
 import { createSessionStore, type TokenStorage } from '@/state';
 
 import { createApiClient, type FetchLike } from './client';
+import { ApiError } from './errors';
 import { fetchPublicSettings } from './settings';
-import { fetchZoneDetail, isValidZoneH3, zoneDetailQueryKey } from './zones';
+import {
+  fetchZoneDetail,
+  fetchZonesByBbox,
+  isBboxTooLargeError,
+  isValidZoneH3,
+  zoneDetailQueryKey,
+  zonesByBboxQueryKey,
+} from './zones';
 
 const ZONE_H3 = '894c6b2d1a7ffff';
 
@@ -85,6 +93,23 @@ describe('zones API helpers (CTZ-44)', () => {
 
   it('caches each zone under its own key', () => {
     expect(zoneDetailQueryKey(ZONE_H3)).toEqual(['zones', ZONE_H3]);
+  });
+
+  it('requests GET /zones?bbox= with the Terrun token and identifies 422 BBOX_TOO_LARGE (CTZ-43)', async () => {
+    const calls: Captured[] = [];
+    const bbox = '-69.950000,18.460000,-69.930000,18.480000';
+    const client = await makeClient(capture(calls, { type: 'FeatureCollection', features: [] }));
+
+    await fetchZonesByBbox(bbox, client);
+
+    expect(calls[0]?.url).toBe(
+      `https://api.terrun.test/api/v1/zones?bbox=${encodeURIComponent(bbox)}`,
+    );
+    expect(calls[0]?.authorization).toBe('Bearer jwt-access');
+    expect(zonesByBboxQueryKey(bbox)).toEqual(['zones', 'bbox', bbox]);
+    expect(isBboxTooLargeError(new ApiError({ status: 422, code: 'BBOX_TOO_LARGE' }))).toBe(true);
+    expect(isBboxTooLargeError(new ApiError({ status: 500, code: 'INTERNAL_ERROR' }))).toBe(false);
+    expect(isBboxTooLargeError(new Error('network'))).toBe(false);
   });
 });
 

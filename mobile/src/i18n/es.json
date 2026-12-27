@@ -5,14 +5,14 @@
   },
   "tabs": {
     "map": "Mapa",
-    "feed": "Feed",
-    "record": "Trackear",
+    "feed": "Muro",
+    "record": "Grabar",
     "clubs": "Clubes",
     "profile": "Perfil",
     "accessibility": {
       "map": "Pestaña de mapa de territorio",
       "feed": "Pestaña del muro de actividad",
-      "record": "Pestaña para trackear actividad",
+      "record": "Pestaña para grabar actividad",
       "clubs": "Pestaña de clubes",
       "profile": "Pestaña de mi perfil"
     }
@@ -680,7 +680,7 @@
       "subtitle": "Carreras, conquistas y dominios recientes de la comunidad."
     },
     "record": {
-      "title": "Trackear actividad",
+      "title": "Grabar",
       "subtitle": "Registra tu recorrido con GPS y conquista nuevas zonas."
     },
     "clubs": {
@@ -851,11 +851,11 @@
       "title": "Activa tu ubicación para conquistar zonas",
       "subtitle": "Antes de que tu teléfono te lo pida, te explicamos para qué usamos el GPS.",
       "disclosureTitle": "Aviso sobre tu ubicación GPS",
-      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
-      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
+      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
+      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
       "highlights": {
-        "activeOnlyTitle": "Solo durante tu actividad",
-        "activeOnlyBody": "El GPS se enciende únicamente al iniciar una actividad y se apaga en cuanto la terminas.",
+        "activeOnlyTitle": "Fuera de la app, solo al grabar",
+        "activeOnlyBody": "Con la app abierta usamos tu ubicación para centrar el mapa. Minimizada o con la pantalla bloqueada, solo mientras grabas una actividad.",
         "backgroundTitle": "Funciona con pantalla bloqueada",
         "backgroundBody": "Mientras grabas verás una notificación fija de Terrun; así el GPS sigue funcionando con la pantalla bloqueada.",
         "privacyTitle": "Tu privacidad primero",
@@ -884,6 +884,32 @@
         "requestFailed": "No pudimos abrir el diálogo de permisos en este dispositivo. Puedes revisar los permisos en los ajustes del teléfono o continuar a la app.",
         "openSettingsFailed": "No pudimos abrir los ajustes automáticamente. Ábrelos manualmente desde la configuración de tu teléfono."
       }
+    }
+  },
+  "map": {
+    "recenterLabel": "Centrar el mapa en mi ubicación",
+    "recentering": "Buscando tu ubicación…",
+    "locationBanner": {
+      "permissionTitle": "Ubicación desactivada",
+      "permissionBody": "Actívala para centrar el mapa donde estás.",
+      "servicesTitle": "GPS del teléfono apagado",
+      "servicesBody": "Enciéndelo en ajustes para ver tu posición.",
+      "action": "Activar ubicación"
+    },
+    "errors": {
+      "styleLoadFailed": "No pudimos cargar el mapa. Revisa tu conexión e inténtalo de nuevo.",
+      "locationUnavailable": "No pudimos obtener tu ubicación en este momento.",
+      "retry": "Reintentar",
+      "dismiss": "Cerrar aviso"
+    },
+    "unsupported": {
+      "title": "Mapa disponible en la app instalada",
+      "body": "El mapa usa MapLibre nativo y no se puede mostrar en Expo Go. Abre el instalador de pruebas (APK) para verlo."
+    },
+    "zones": {
+      "zoomInPrompt": "Acerca el mapa para ver las zonas.",
+      "loadFailed": "No pudimos cargar las zonas. Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Reintentar"
     }
   }
 }
