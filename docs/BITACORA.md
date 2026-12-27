@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-27 — Jorge — CTZ-33 P-08 fase 1 (alta fidelidad v3.1) en #247
+- Hecho: pantalla P-08 con los estados de la alta fidelidad v3.1 (D-88): listo, buscando señal, sin permiso, GPS apagado, grabando, en pausa, en auto-pausa y carrera recuperada; iniciar, pausar, reanudar y terminar con confirmación; ritmo promedio; token `overlay.scrim`; `clientId` con `expo-modules-core`; escrituras con versión y un reintento ante `stale` en lugar de un solo escritor de la sesión. Seis commits (`76227e7` a `1da4e5e`) y merge de `development` en `0deb5f6` (conflictos resueltos en `BITACORA.md`, `ESTADO.md` y `TabScreenPlaceholder.test.tsx`).
+- Evidencia: lint, tsc estricto y Prettier en verde; Jest 71/71 suites y 621/621 pruebas; `src/storage` y `src/recording` 237/237 con el esquema v2 de la cola; CI de #247 en verde en `0deb5f6` (autoria, integridad, mobile y backend). Las corridas locales completas de Jest fueron intermitentes por el timeout de 5 s en suites ajenas (router real y `appPermissions.security`); pasan solas con los cambios de P-08 y sin ellos (comprobado con `git stash`).
+- Decisiones: ninguna nueva. La desviación del escritor único queda pendiente del visto bueno de Ashley.
+- Siguiente paso: APK de prueba en un teléfono real (Jorge); fase 2: permiso `POST_NOTIFICATIONS` y aviso previo; integración de `finishRun` con la cola de subida (CTZ-34), que se decide aparte.
+
 ## 2026-12-24 — Jorge — CTZ-33 ESTADO al día con el registro de la tarea
 - Hecho: corregida la línea de CTZ-33 en `docs/ESTADO.md`, que todavía daba como pendiente registrar la tarea en `mobile/index.ts`; ya está en #247 (commit `66c7580`).
 - Evidencia: este commit; tsc y lint en verde.
