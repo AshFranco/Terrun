@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -75,9 +75,13 @@ export default function ActivityDetailScreen(): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; from?: string }>();
   const activityId = typeof params.id === 'string' ? params.id : undefined;
   const hasValidId = isValidActivityId(activityId);
+  const openedFromFeed = params.from === 'feed';
+  const openedFromHistory = params.from === 'history';
+  const openedFromNotifications = params.from === 'notifications';
+  const canGoBack = router.canGoBack();
 
   const activityQuery = useActivityQuery(activityId);
   const activity = activityQuery.data;
@@ -85,11 +89,36 @@ export default function ActivityDetailScreen(): React.JSX.Element {
   const splitsQuery = useActivitySplitsQuery(activityId, isProcessed);
   const routeQuery = useActivityRouteQuery(activityId, isProcessed);
 
-  const backToHistory = (
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    if (openedFromFeed) {
+      router.replace('/(tabs)/feed');
+      return;
+    }
+
+    if (openedFromNotifications) {
+      router.replace('/notifications' as Href);
+      return;
+    }
+
+    router.replace('/profile/activities');
+  };
+
+  const backLabel =
+    openedFromHistory || (!openedFromFeed && !openedFromNotifications && !canGoBack)
+      ? t('activities.detail.backToHistory')
+      : t('activities.detail.back');
+
+  const backButton = (
     <Button
-      label={t('activities.detail.backToHistory')}
+      label={backLabel}
       variant="ghost"
-      onPress={() => router.replace('/profile/activities')}
+      tone="neutral"
+      onPress={handleBack}
       fullWidth
       testID="activity-back-button"
     />
@@ -105,7 +134,7 @@ export default function ActivityDetailScreen(): React.JSX.Element {
       <SafeAreaView style={styles.centeredScreen}>
         <Card style={styles.messageCard} testID="activity-not-found">
           <AuthBanner message={t('activities.detail.notFound')} tone="error" />
-          {backToHistory}
+          {backButton}
         </Card>
       </SafeAreaView>
     );
@@ -131,7 +160,7 @@ export default function ActivityDetailScreen(): React.JSX.Element {
             fullWidth
             testID="activity-retry-button"
           />
-          {backToHistory}
+          {backButton}
         </Card>
       </SafeAreaView>
     );
@@ -287,7 +316,7 @@ export default function ActivityDetailScreen(): React.JSX.Element {
               testID="activity-edit-button"
             />
           ) : null}
-          {backToHistory}
+          {backButton}
         </View>
       </ScrollView>
     </SafeAreaView>

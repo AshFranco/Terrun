@@ -30,6 +30,11 @@ Formato:
 - Evidencia: `docs/qa/01-PLAN-PRUEBAS.md`, `docs/qa/coleccion-api/environments/QA.bru`, `Local.bru`, `M1-identidad/01`, `03`, `05` y `README.md` (rama `docs/CTZ-11-plan-review-fixes`); verificación en QA (`401 INVALID_CREDENTIALS` en ambos correos de ejemplo previos).
 - Siguiente paso: abrir PR de seguimiento contra `development` para visto bueno final de Ashley y Diana y cierre de `CTZ-11` a ✅.
 
+## 2026-12-26 — Ashley — CTZ-28 guía de casos de administración para QA
+- Hecho: 28 casos para los caminos felices de `admin` y `moderator` (CTZ-77a, #217, #219, D-76 y D-77), con preparación de cuentas, datos de prueba, restauración y cierre. **Ningún caso se ha ejecutado en QA todavía.**
+- Evidencia: `docs/qa/04-CASOS/M12-M13-administracion.md`; resultados esperados tomados del LLD §3.3 y de las pruebas automáticas; la carrera de prueba da 146 s/km y 24,66 km/h, calculada con el radio de `MT-01`.
+- Siguiente paso: Rangelis registra las dos cuentas descartables, Ashley pone los roles en QA y Rangelis ejecuta los casos.
+
 ## 2026-12-26 — Jorge — CTZ-33 D-88 alta fidelidad de P-08 y criterio de la notificación
 - Hecho: registrada **D-88** en `DECISIONES.md`: Diana aprobó la alta fidelidad de P-08 (v3), con la pestaña «Grabar» y el aviso de carrera recuperada «La app se cerró mientras grababas…», y ajustó el criterio de CTZ-33: en el P0 queda la notificación persistente con texto fijo y el avance en la notificación pasa a P1, después del 6/1. `ESTADO.md` ya no da por pendiente su aprobación de los textos de la notificación.
 - Evidencia: [comentario de Diana en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8103176737); este PR, solo documentos.
