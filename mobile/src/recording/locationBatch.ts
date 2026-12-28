@@ -15,7 +15,7 @@ import { isLeftByDeadRuntime, noteWrite, type RuntimeOrigin } from './runtimeOri
  * - `no_recording`: there is no run with that clientId (removed, or never created).
  * - `not_recording`: the run is finished or was never started; the remaining fixes are ignored.
  * - `processed`: every fix was stored, applied without a new point (pause) or discarded.
- * - `interrupted`: the run was left recording by a runtime that died (`runtimeOrigin.ts`); it is
+ * - `interrupted`: the run was left recording or auto-paused by a runtime that died (`runtimeOrigin.ts`); it is
  *   now paused as `interrupted` and the batch is ignored, like every fix until the runner resumes.
  * - `failed`: the store threw; the fixes before the error are already stored. The caller records
  *   `error`: a `RecordingDatabaseError` means the run on disk needs attention, not a retry.
@@ -112,7 +112,7 @@ export function processLocationBatch(
     }
   }
 
-  /** Pauses a run a dead runtime left recording; returns its new version, or null if it was not. */
+  /** Interrupts a run a dead runtime left recording or auto-paused; returns its version, or null. */
   function interruptIfLeftByDeadRuntime(from: Current): number | null {
     if (!runtime || !isLeftByDeadRuntime(runtime, { clientId, ...from })) {
       return null;

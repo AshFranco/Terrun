@@ -59,6 +59,16 @@ async function runLeftByDeadRuntime(): Promise<RecordingStore> {
   return store;
 }
 
+/** The same run, then auto-paused: the runner stood still from 6 s, slow fixes until 30 s. */
+async function runAutoPausedByDeadRuntime(): Promise<RecordingStore> {
+  const store = await runLeftByDeadRuntime();
+  const dead = runtimeAt(store, at(0));
+  dead.origin.written.add(id);
+  dead.batch(fixAt(12, 1, 0), fixAt(30, 1, 0));
+  expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'auto' });
+  return store;
+}
+
 describe('runs left by a dead JS runtime (CTZ-33, #247)', () => {
   it('new process after a forced stop: the task was restored, but the run is interrupted', async () => {
     const store = await runLeftByDeadRuntime();
@@ -189,13 +199,63 @@ describe('runs left by a dead JS runtime (CTZ-33, #247)', () => {
     expect(liveMetrics(session, at(300)).movingTimeS).toBe(6);
   });
 
-  it('a run a dead runtime left paused (not recording) is left as it is while the task runs', async () => {
+  it('a run a dead runtime left auto-paused is interrupted, not resumed by a fast fix', async () => {
+    const store = await runAutoPausedByDeadRuntime();
+    const paused = store.get(id)!.session;
+    const points = store.listPoints(id).length;
+    const reopened = runtimeAt(store, at(300));
+
+    expect(reopened.batch(fixAt(301, 40), fixAt(303, 41))).toMatchObject({
+      kind: 'interrupted',
+      stored: 0,
+    });
+    const { session } = store.get(id)!;
+    expect(session).toMatchObject({
+      state: 'paused',
+      pauseReason: 'interrupted',
+      pausedAt: paused.pausedAt,
+      segment: 0,
+    });
+    expect(store.listPoints(id)).toHaveLength(points);
+    expect(reopened.batch(fixAt(305, 42))).toMatchObject({ kind: 'processed', stored: 0 });
+    expect(store.get(id)!.session.pauseReason).toBe('interrupted');
+  });
+
+  it('P-08 opening first interrupts a run a dead runtime left auto-paused', async () => {
+    const store = await runAutoPausedByDeadRuntime();
+    const reopened = runtimeAt(store, at(300));
+
+    await expect(recoverRun(reopened.deps, runnerId)).resolves.toEqual({
+      kind: 'recovered',
+      clientId: id,
+    });
+    expect(store.get(id)!.session.pauseReason).toBe('interrupted');
+  });
+
+  it('an auto-pause in this runtime still resumes on a fast fix', async () => {
+    const store = await runAutoPausedByDeadRuntime();
+    const reopened = runtimeAt(store, at(300));
+    await resumeRun(reopened.deps, id);
+    reopened.batch(fixAt(302, 50), fixAt(304, 50, 0), fixAt(330, 50, 0));
+    expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'auto' });
+
+    expect(reopened.batch(fixAt(340, 60))).toMatchObject({ kind: 'processed', stored: 1 });
+    expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 2 });
+  });
+
+  it('a run a dead runtime left manually paused stays manual, whoever writes first', async () => {
     const store = createMemoryRecordingStore();
     const dead = runtimeAt(store, at(0));
     await startRun(dead.deps, runnerId, autoPause);
     dead.clock.now = at(5);
     pauseRun(dead.deps, id);
     const reopened = runtimeAt(store, at(300));
+
+    expect(reopened.batch(fixAt(301, 40), fixAt(303, 41))).toMatchObject({
+      kind: 'processed',
+      stored: 0,
+    });
+    expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'manual' });
 
     await expect(recoverRun(reopened.deps, runnerId)).resolves.toMatchObject({
       kind: 'task_running',

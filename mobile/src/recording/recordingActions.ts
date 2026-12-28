@@ -140,10 +140,10 @@ export async function finishRun(
 
 /**
  * On opening P-08 the app died if the run is unfinished and either the location task is not
- * running, or the run was left recording by a dead runtime (`runtimeOrigin.ts`): Android restores
- * the task after a forced stop, so a running task alone does not prove the app survived. Then the
- * run becomes paused as `interrupted` and the screen offers to resume or finish. Otherwise it is
- * left as it is (#247 review). With the task running, the foreground service is started again.
+ * running, or a dead runtime left the run recording or auto-paused (`runtimeOrigin.ts`): Android
+ * restores the task after a forced stop, so a running task alone does not prove the app survived.
+ * Then the run becomes paused as `interrupted` and the screen offers to resume or finish. Otherwise
+ * it is left as it is (#247 review). With the task running, the foreground service starts again.
  */
 export async function recoverRun(
   dependencies: RecordingActionDependencies,
@@ -160,7 +160,7 @@ export async function recoverRun(
   if (run.session.pauseReason === 'interrupted') {
     return { kind: 'already_recovered', clientId: run.clientId };
   }
-  // `saveAction` reads the run again and pauses it if a dead runtime left it recording.
+  // `saveAction` reads the run again and interrupts it if a dead runtime left it running.
   if (isRunning && !isLeftByDeadRuntime(dependencies.runtime, run)) {
     return { kind: 'task_running', clientId: run.clientId };
   }
@@ -189,7 +189,7 @@ async function ensureForegroundService(dependencies: RecordingActionDependencies
  * Applies an action to the stored session and saves it with the version it read; on `stale` it
  * reads again and retries once. Before the action the session is settled as of now (an automatic
  * pause the task has not stored yet), so what is saved matches what the screen showed. A run a
- * dead runtime left recording is first paused as `interrupted` instead, so the time the app was
+ * dead runtime left recording or auto-paused is first interrupted instead, so the time the app was
  * dead never counts.
  */
 function saveAction(
