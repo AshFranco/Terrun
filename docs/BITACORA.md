@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
+- Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
+- Contexto: el 27/12 el check `backend` de #288 y #289 falló en `AcceptConsents_NewEffectiveVersion_RecordsSettingsConsentWithClockAndAppVersion`, sin relación con esos cambios: la prueba adelanta el reloj 2 horas y en ese lapso entraba en vigor la política v1.1. Pasada esa hora no se repite.
+- Evidencia: compilación, formato y comprobación del modelo contra las migraciones en local; la suite completa corre en la CI del PR.
+- Decisiones: D-94.
+- Siguiente paso: Diana revisa el texto; Ashley avisa por mensaje a las cuentas existentes.
+
 ## 2026-12-27 — Ashley — Barrios de prueba que se encimaban (prueba de rankings inestable)
 - Hecho: el check `backend` de #282 falló una vez en `Neighborhood_TieSharesTheRankAndSuspendedRunnersLeave` y pasó al repetirlo. Las pruebas ubicaban sus barrios y zonas al azar; si dos se encimaban, una zona iba al barrio de otra prueba. Ahora toman lugares de una cuadrícula y no se repiten. Solo cambian pruebas.
 - Evidencia: con dos barrios encimados a propósito, el ranking da 1 corredor en lugar de 2, igual que en la falla. Suite del backend 603/603 y formato en verde.
