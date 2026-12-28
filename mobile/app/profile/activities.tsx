@@ -71,7 +71,7 @@ export default function ActivityHistoryScreen(): React.JSX.Element {
 
   const handleOpenActivity = useCallback(
     (activityId: string) => {
-      router.push(`/activity/${activityId}`);
+      router.push({ pathname: '/activity/[id]', params: { id: activityId, from: 'history' } });
     },
     [router],
   );

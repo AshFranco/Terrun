@@ -1,8 +1,8 @@
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
-import { Slot } from 'expo-router';
+import { Slot, useRouter } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
 
 import {
   queryClient,
@@ -210,7 +210,9 @@ const routes = {
   '(auth)/verify-email': () => <Text>Verificar</Text>,
   '(tabs)/_layout': () => <Slot />,
   '(tabs)/map': () => <Text>Mapa</Text>,
+  '(tabs)/feed': () => <Text testID="feed-destination">Muro</Text>,
   '(tabs)/profile': () => <Text>Mi perfil</Text>,
+  notifications: () => <Text testID="notifications-destination">Notificaciones</Text>,
   'profile/_layout': ProfileStackLayout,
   'profile/activities': ActivityHistoryScreen,
   'activity/_layout': ActivityStackLayout,
@@ -498,6 +500,87 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       expect(screen.queryByTestId('activity-edit-button')).toBeNull();
 
       view.unmount();
+    });
+
+    it('returns to Muro via router.back() when another runner activity is opened from Feed (DEF-005)', async () => {
+      const server = makeServer([
+        makeActivity({ id: OTHER_ID, isOwner: false, title: 'Carrera del muro' }),
+      ]);
+      installFakeServer(server);
+      await signIn();
+
+      let feedMountCount = 0;
+
+      function FeedLauncher(): React.JSX.Element {
+        const router = useRouter();
+        React.useEffect(() => {
+          feedMountCount += 1;
+        }, []);
+
+        return (
+          <Pressable
+            testID="feed-open-other-activity"
+            onPress={() =>
+              router.push({ pathname: '/activity/[id]', params: { id: OTHER_ID, from: 'feed' } })
+            }
+          >
+            <Text testID="feed-destination">Muro</Text>
+          </Pressable>
+        );
+      }
+
+      const view = renderRouter(
+        {
+          ...routes,
+          '(tabs)/feed': FeedLauncher,
+        },
+        { initialUrl: '/(tabs)/feed' },
+      );
+
+      expect(await screen.findByTestId('feed-open-other-activity')).toBeTruthy();
+      expect(feedMountCount).toBe(1);
+
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('feed-open-other-activity'));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('activity-title')).toHaveTextContent('Carrera del muro');
+      });
+      // Must say «Volver» (not «Volver al historial») and return to /(tabs)/feed instead of empty history
+      expect(screen.getByText('Volver')).toBeTruthy();
+      expect(screen.queryByText('Volver al historial')).toBeNull();
+
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('activity-back-button'));
+      });
+
+      await screen.findByTestId('feed-destination');
+      expect(view.getPathname()).toBe('/feed');
+      expect(feedMountCount).toBe(1);
+      view.unmount();
+
+      // Direct entry with ?from=feed (no back stack) falls back to /(tabs)/feed; untrusted ?from= falls back to history
+      const directFeedView = renderRouter(routes, {
+        initialUrl: `/activity/${OTHER_ID}?from=feed`,
+      });
+      await waitFor(() => expect(screen.getByText('Volver')).toBeTruthy());
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('activity-back-button'));
+      });
+      await screen.findByTestId('feed-destination');
+      expect(directFeedView.getPathname()).toBe('/feed');
+      directFeedView.unmount();
+
+      const untrustedFromView = renderRouter(routes, {
+        initialUrl: `/activity/${OTHER_ID}?from=https://evil.example`,
+      });
+      await waitFor(() => expect(screen.getByText('Volver al historial')).toBeTruthy());
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('activity-back-button'));
+      });
+      await waitFor(() => expect(untrustedFromView.getPathname()).toBe('/profile/activities'));
+      untrustedFromView.unmount();
     });
 
     it('explains an activity that is still processing and does not ask for splits or route yet', async () => {
