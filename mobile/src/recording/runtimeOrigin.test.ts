@@ -43,8 +43,16 @@ type Runtime = {
   batch: (...fixes: ReturnType<typeof fixAt>[]) => ReturnType<typeof processLocationBatch>;
 };
 
-/** A JS runtime that started at `startedAt`: P-08 and the location task share it. */
-function runtimeAt(store: RecordingStore, startedAt: number, taskRunning = true): Runtime {
+/**
+ * A JS runtime that started at `startedAt`: P-08 and the location task share it. By default
+ * Android brings the foreground service back after a crash (`RECOVERY_SERVICE_SURVIVES_RESTART`).
+ */
+function runtimeAt(
+  store: RecordingStore,
+  startedAt: number,
+  taskRunning = true,
+  serviceSurvivesRestart = true,
+): Runtime {
   const origin = createRuntimeOrigin(startedAt);
   const location = createFakeLocationService(taskRunning);
   const clock = { now: startedAt };
@@ -57,12 +65,14 @@ function runtimeAt(store: RecordingStore, startedAt: number, taskRunning = true)
     isAppActive: () => app.active,
     runtime: origin,
     recoveryMaxGapS: maxGapS,
+    recoveryServiceSurvivesRestart: serviceSurvivesRestart,
   };
   const batch: Runtime['batch'] = (...fixes) =>
     processLocationBatch(store, id, fixes, () => fixes[fixes.length - 1]!.recordedAt, {
       runtime: origin,
       isAppActive: () => app.active,
       maxGapS,
+      serviceSurvivesRestart,
     });
   return { origin, app, deps, location, clock, batch };
 }
@@ -197,6 +207,7 @@ describe('runs left by a dead JS runtime (CTZ-33, #247)', () => {
       runtime: reopened.origin,
       isAppActive: () => true,
       maxGapS,
+      serviceSurvivesRestart: true,
     });
 
     expect(result).toMatchObject({ kind: 'processed', stored: 0 });
@@ -287,18 +298,24 @@ describe('what the first write of a runtime decides (CTZ-33, D-93)', () => {
     updatedAt,
   });
   /** A runtime that started at `at(100)`; the run's last write was at `at(100 - gapS)`. */
-  function decide(session: RecordingSession, gapS: number, isAppActive: boolean) {
+  function decide(
+    session: RecordingSession,
+    gapS: number,
+    isAppActive: boolean,
+    serviceSurvivesRestart = true,
+  ) {
     return decideFirstWrite(createRuntimeOrigin(at(100)), runAt(session, at(100 - gapS)), {
       now: at(100),
       isAppActive,
       maxGapS,
+      serviceSurvivesRestart,
     });
   }
 
   it('a run this runtime wrote, or written after it started, is its own', () => {
     const origin = createRuntimeOrigin(at(100));
     origin.written.add(id);
-    const context = { now: at(500), isAppActive: true, maxGapS };
+    const context = { now: at(500), isAppActive: true, maxGapS, serviceSurvivesRestart: true };
     expect(decideFirstWrite(origin, runAt(recording, at(1)), context)).toBe('own');
     expect(decideFirstWrite(createRuntimeOrigin(at(100)), runAt(recording, at(100)), context)).toBe(
       'own',
@@ -317,6 +334,29 @@ describe('what the first write of a runtime decides (CTZ-33, D-93)', () => {
   it('a gap from the threshold up: interrupt on screen, new segment away from it', () => {
     expect(decide(recording, maxGapS, true)).toBe('interrupt');
     expect(decide(recording, maxGapS, false)).toBe('new_segment');
+  });
+
+  it('without the service after a restart, away from the screen always interrupts', () => {
+    const autoPaused = { ...pauseRecording(recording, at(5)), pauseReason: 'auto' as const };
+    expect(decide(recording, 1, false, false)).toBe('interrupt');
+    expect(decide(recording, 300, false, false)).toBe('interrupt');
+    expect(decide(autoPaused, 300, false, false)).toBe('interrupt');
+  });
+
+  it('without the service after a restart, on screen and own runs decide as before', () => {
+    expect(decide(recording, 1, true, false)).toBe('continue');
+    expect(decide(recording, 300, true, false)).toBe('interrupt');
+    expect(decide(pauseRecording(recording, at(5)), 300, false, false)).toBe('own');
+    const origin = createRuntimeOrigin(at(100));
+    origin.written.add(id);
+    expect(
+      decideFirstWrite(origin, runAt(recording, at(1)), {
+        now: at(500),
+        isAppActive: false,
+        maxGapS,
+        serviceSurvivesRestart: false,
+      }),
+    ).toBe('own');
   });
 
   it('an auto-pause away from the screen stays as it is', () => {
@@ -421,5 +461,76 @@ describe('Android brings the process back with the runner away from the screen (
 
     await finishRun(opened.deps, id);
     expect(store.get(id)!.session).toMatchObject({ state: 'finished', endedAt: at(12) });
+  });
+});
+
+describe('if Android does not bring the service back after a crash (serviceSurvivesRestart false)', () => {
+  /** A runtime after a crash, away from the screen, without the foreground service. */
+  function revivedWithoutService(store: RecordingStore, startedAt: number): Runtime {
+    const runtime = runtimeAt(store, startedAt, true, false);
+    runtime.app.active = false;
+    return runtime;
+  }
+
+  it('back within the threshold away from the screen: interrupted at the last point', async () => {
+    const store = await runLeftByDeadRuntime();
+    const revived = revivedWithoutService(store, at(8));
+
+    expect(revived.batch(fixAt(9, 2))).toMatchObject({ kind: 'interrupted', stored: 0 });
+    expect(store.get(id)!.session).toMatchObject({
+      state: 'paused',
+      pauseReason: 'interrupted',
+      pausedAt: at(6),
+    });
+    expect(store.listPoints(id)).toHaveLength(2);
+  });
+
+  it('back after a long gap away from the screen: interrupted, no segment cut', async () => {
+    const store = await runLeftByDeadRuntime();
+    const revived = revivedWithoutService(store, at(300));
+
+    expect(revived.batch(fixAt(301, 80), fixAt(303, 81))).toMatchObject({ kind: 'interrupted' });
+    const { session } = store.get(id)!;
+    expect(session).toMatchObject({ pauseReason: 'interrupted', segment: 0 });
+    expect(session.gaps).toBeUndefined();
+    // Later fixes are ignored until the runner chooses.
+    expect(revived.batch(fixAt(305, 82))).toMatchObject({ kind: 'processed', stored: 0 });
+  });
+
+  it('an auto-pause left by a dead runtime is interrupted, not resumed by a fast fix', async () => {
+    const store = await runAutoPausedByDeadRuntime();
+    const revived = revivedWithoutService(store, at(300));
+
+    expect(revived.batch(fixAt(301, 40))).toMatchObject({ kind: 'interrupted', stored: 0 });
+    expect(store.get(id)!.session.pauseReason).toBe('interrupted');
+  });
+
+  it('the cost: a runtime recreated away from the screen in a live process is interrupted too', async () => {
+    const store = await runLeftByDeadRuntime();
+    const recreated = revivedWithoutService(store, at(7));
+
+    expect(recreated.batch(fixAt(8, 2))).toMatchObject({ kind: 'interrupted' });
+  });
+
+  it('on screen nothing changes: P-08 opened soon after a restart lets the run go on', async () => {
+    const store = await runLeftByDeadRuntime();
+    const opened = runtimeAt(store, at(10), true, false);
+    opened.clock.now = at(12);
+
+    await expect(recoverRun(opened.deps, runnerId)).resolves.toMatchObject({
+      kind: 'task_running',
+    });
+    expect(store.get(id)!.session.state).toBe('recording');
+  });
+
+  it('a run this runtime already wrote is not affected: a Doze gap stays in the run', async () => {
+    const store = createMemoryRecordingStore();
+    const alive = runtimeAt(store, at(0), true, false);
+    alive.app.active = false;
+    await startRun(alive.deps, runnerId, autoPause);
+    alive.batch(fixAt(2, 0));
+
+    expect(alive.batch(fixAt(146, 50))).toMatchObject({ kind: 'processed', stored: 1 });
+    expect(store.get(id)!.session.pauseReason).toBeNull();
   });
 });

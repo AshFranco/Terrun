@@ -56,6 +56,8 @@ export type RecordingActionDependencies = {
   runtime: RuntimeOrigin;
   /** Longest gap bridged in the same segment after a dead runtime (`recoveryFallback.ts`). */
   recoveryMaxGapS: number;
+  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
+  recoveryServiceSurvivesRestart: boolean;
 };
 
 export type StartRunResult =
@@ -222,6 +224,7 @@ function firstWriteDecision(
     now: dependencies.now(),
     isAppActive: dependencies.isAppActive(),
     maxGapS: dependencies.recoveryMaxGapS,
+    serviceSurvivesRestart: dependencies.recoveryServiceSurvivesRestart,
   });
 }
 

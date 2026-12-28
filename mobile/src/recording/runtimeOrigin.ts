@@ -54,7 +54,8 @@ export function isLeftByDeadRuntime(origin: RuntimeOrigin, run: StoredRun): bool
  * - `new_segment`: a long gap with the app away from the screen; the run goes on in a new segment
  *   from the first fix, the gap marked (`splitAtGap`). An auto-pause stays as it is instead.
  * - `interrupt`: a long gap with the app on screen, as after a forced stop: the run pauses as
- *   `interrupted` and the runner chooses.
+ *   `interrupted` and the runner chooses. Also any gap with the app away from the screen when the
+ *   foreground service does not come back after a restart (`serviceSurvivesRestart` false).
  */
 export type FirstWriteDecision = 'own' | 'continue' | 'new_segment' | 'interrupt';
 
@@ -65,6 +66,8 @@ export type FirstWriteContext = {
   isAppActive: boolean;
   /** Longest gap bridged in the same segment (`recoveryFallback.ts` until there is a setting). */
   maxGapS: number;
+  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
+  serviceSurvivesRestart: boolean;
 };
 
 export function decideFirstWrite(
@@ -74,6 +77,9 @@ export function decideFirstWrite(
 ): FirstWriteDecision {
   if (!isLeftByDeadRuntime(origin, run)) {
     return 'own';
+  }
+  if (!context.isAppActive && !context.serviceSurvivesRestart) {
+    return 'interrupt';
   }
   if (context.now - run.updatedAt < context.maxGapS * 1000) {
     return 'continue';

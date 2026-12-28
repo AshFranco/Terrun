@@ -43,6 +43,8 @@ export type BatchRecovery = {
   isAppActive: () => boolean;
   /** Longest gap bridged in the same segment (`recoveryFallback.ts`). */
   maxGapS: number;
+  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
+  serviceSurvivesRestart: boolean;
 };
 
 function isActive(session: RecordingSession): boolean {
@@ -139,7 +141,12 @@ export function processLocationBatch(
     return decideFirstWrite(
       recovery.runtime,
       { clientId, ...from },
-      { now: now(), isAppActive: recovery.isAppActive(), maxGapS: recovery.maxGapS },
+      {
+        now: now(),
+        isAppActive: recovery.isAppActive(),
+        maxGapS: recovery.maxGapS,
+        serviceSurvivesRestart: recovery.serviceSurvivesRestart,
+      },
     );
   }
 

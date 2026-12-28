@@ -72,6 +72,8 @@ export type RecordingTaskDependencies = {
   isAppActive: () => boolean;
   /** Longest gap bridged in the same segment after a dead runtime (`recoveryFallback.ts`). */
   recoveryMaxGapS: number;
+  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
+  recoveryServiceSurvivesRestart: boolean;
   now?: () => number;
 };
 
@@ -112,6 +114,7 @@ export function createRecordingTaskHandler(
         runtime: dependencies.runtime,
         isAppActive: dependencies.isAppActive,
         maxGapS: dependencies.recoveryMaxGapS,
+        serviceSurvivesRestart: dependencies.recoveryServiceSurvivesRestart,
       },
     );
     dependencies.onOutcome({ kind: 'batch', clientId: run.clientId, result });

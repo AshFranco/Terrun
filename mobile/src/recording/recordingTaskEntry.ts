@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { getRecordingStore } from '@/storage/recordingStoreInstance';
 
 import { registerRecordingTask, type RecordingTaskOutcome } from './recordingTask';
-import { RECOVERY_MAX_GAP_FALLBACK_S } from './recoveryFallback';
+import { RECOVERY_MAX_GAP_FALLBACK_S, RECOVERY_SERVICE_SURVIVES_RESTART } from './recoveryFallback';
 import { APP_RUNTIME } from './runtimeOrigin';
 
 /**
@@ -29,4 +29,5 @@ registerRecordingTask({
   runtime: APP_RUNTIME,
   isAppActive: () => AppState.currentState === 'active',
   recoveryMaxGapS: RECOVERY_MAX_GAP_FALLBACK_S,
+  recoveryServiceSurvivesRestart: RECOVERY_SERVICE_SURVIVES_RESTART,
 });

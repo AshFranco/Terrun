@@ -60,6 +60,7 @@ function renderScreen(
     isAppActive: options.isAppActive ?? (() => true),
     runtime: options.runtime ?? createRuntimeOrigin(at(0)),
     recoveryMaxGapS: 15,
+    recoveryServiceSurvivesRestart: true,
     readPermission: async () => options.permission ?? permission('granted'),
   };
   setup.unmount = render(
@@ -262,6 +263,7 @@ describe('P-08 Grabar (CTZ-33)', () => {
             runtime: reopened,
             isAppActive: () => true,
             maxGapS: 15,
+            serviceSurvivesRestart: true,
           }),
         ).toMatchObject({ kind: 'interrupted' });
         setup.clock.now = at(605);
