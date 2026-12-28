@@ -1,6 +1,7 @@
 import { getRecordingStore } from '@/storage/recordingStoreInstance';
 
 import { registerRecordingTask, type RecordingTaskOutcome } from './recordingTask';
+import { APP_RUNTIME } from './runtimeOrigin';
 
 /**
  * Defines the tracker's location task with the real SQLite store (CTZ-33, D-53, D-86). Imported
@@ -22,4 +23,5 @@ function ignoreOutcome(outcome: RecordingTaskOutcome): void {
 registerRecordingTask({
   openStore: getRecordingStore,
   onOutcome: ignoreOutcome,
+  runtime: APP_RUNTIME,
 });

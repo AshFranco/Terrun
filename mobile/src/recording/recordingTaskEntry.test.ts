@@ -1,5 +1,8 @@
 // Loads only the app entry file, with the router entry mocked: no screen is mounted, as when
 // Android relaunches the JS runtime in the background. The tracker's task must exist here.
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
 import '../../index';
 
 import { RECORDING_TASK } from './recordingTask';
@@ -28,6 +31,14 @@ describe('app entry point registers the recording task (CTZ-33)', () => {
     const { definedRecordingTasks } = globalThis as TaskRegistry;
     expect(definedRecordingTasks).toContain(RECORDING_TASK);
     expect(definedRecordingTasks).toContain('terrun-gps-probe');
+  });
+
+  it('notes when the runtime started before any task can write a run', () => {
+    const entry = readFileSync(join(__dirname, '../../index.ts'), 'utf8');
+    const origin = entry.indexOf("import './src/recording/runtimeOrigin';");
+    expect(origin).toBeGreaterThan(-1);
+    expect(origin).toBeLessThan(entry.indexOf("import './src/recording/probe/probeTask';"));
+    expect(origin).toBeLessThan(entry.indexOf("import './src/recording/recordingTaskEntry';"));
   });
 
   it('does not open the database until the task wakes up', () => {

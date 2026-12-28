@@ -2,17 +2,21 @@ import { RecordingStoreError, type RecordingStore } from '@/storage/recordingSto
 
 import {
   applyLocation,
+  interruptRecording,
   isOutdatedFix,
   type AutoPauseSettings,
   type LocationFix,
   type RecordingSession,
 } from './recordingSession';
+import { isLeftByDeadRuntime, noteWrite, type RuntimeOrigin } from './runtimeOrigin';
 
 /**
  * What happened to a batch of fixes from the location task (CTZ-33, LLD §5.1).
  * - `no_recording`: there is no run with that clientId (removed, or never created).
  * - `not_recording`: the run is finished or was never started; the remaining fixes are ignored.
  * - `processed`: every fix was stored, applied without a new point (pause) or discarded.
+ * - `interrupted`: the run was left recording by a runtime that died (`runtimeOrigin.ts`); it is
+ *   now paused as `interrupted` and the batch is ignored, like every fix until the runner resumes.
  * - `failed`: the store threw; the fixes before the error are already stored. The caller records
  *   `error`: a `RecordingDatabaseError` means the run on disk needs attention, not a retry.
  * `stored` counts points written and `discarded` outdated fixes.
@@ -21,9 +25,10 @@ export type LocationBatchResult =
   | { kind: 'no_recording'; stored: number; discarded: number }
   | { kind: 'not_recording'; state: RecordingSession['state']; stored: number; discarded: number }
   | { kind: 'processed'; version: number; stored: number; discarded: number }
+  | { kind: 'interrupted'; version: number; stored: number; discarded: number }
   | { kind: 'failed'; error: unknown; stored: number; discarded: number };
 
-type Current = { session: RecordingSession; version: number };
+type Current = { session: RecordingSession; version: number; updatedAt: number };
 
 function isActive(session: RecordingSession): boolean {
   return session.state === 'recording' || session.state === 'paused';
@@ -41,6 +46,9 @@ function storeErrorCode(error: unknown): RecordingStoreError['code'] | null {
  * fresh session and retries once. A fix the run has already seen, or from before the current span
  * started, is discarded (`isOutdatedFix`), so a batch delivered twice adds nothing.
  *
+ * With `runtime`, the first write of a runtime first checks whether a dead runtime left the run
+ * recording (`isLeftByDeadRuntime`). The app always passes it; tests of other rules leave it out.
+ *
  * It never throws: errors come back in a `failed` result for the caller to record.
  */
 export function processLocationBatch(
@@ -48,6 +56,7 @@ export function processLocationBatch(
   clientId: string,
   fixes: readonly LocationFix[],
   now: () => number = Date.now,
+  runtime: RuntimeOrigin | null = null,
 ): LocationBatchResult {
   let stored = 0;
   let discarded = 0;
@@ -63,7 +72,11 @@ export function processLocationBatch(
       return { kind: 'not_recording', state: recording.session.state, ...counts() };
     }
     return {
-      current: { session: recording.session, version: recording.version },
+      current: {
+        session: recording.session,
+        version: recording.version,
+        updatedAt: recording.updatedAt,
+      },
       autoPause: recording.autoPause,
     };
   }
@@ -82,13 +95,36 @@ export function processLocationBatch(
       // Nothing changed (manual pause): no write, no new version.
       return from;
     }
+    const writtenAt = now();
     const version = result.point
-      ? store.appendPoint(clientId, result.point, result.session, from.version, now())
-      : store.saveSession(clientId, result.session, from.version, now());
+      ? store.appendPoint(clientId, result.point, result.session, from.version, writtenAt)
+      : store.saveSession(clientId, result.session, from.version, writtenAt);
+    wrote();
     if (result.point) {
       stored += 1;
     }
-    return { session: result.session, version };
+    return { session: result.session, version, updatedAt: writtenAt };
+  }
+
+  function wrote(): void {
+    if (runtime) {
+      noteWrite(runtime, clientId);
+    }
+  }
+
+  /** Pauses a run a dead runtime left recording; returns its new version, or null if it was not. */
+  function interruptIfLeftByDeadRuntime(from: Current): number | null {
+    if (!runtime || !isLeftByDeadRuntime(runtime, { clientId, ...from })) {
+      return null;
+    }
+    const version = store.saveSession(
+      clientId,
+      interruptRecording(from.session),
+      from.version,
+      now(),
+    );
+    wrote();
+    return version;
   }
 
   /** Maps a store error to the result it ends the batch with. */
@@ -110,6 +146,24 @@ export function processLocationBatch(
       return first;
     }
     state = first;
+    let interrupted: number | null;
+    try {
+      interrupted = interruptIfLeftByDeadRuntime(state.current);
+    } catch (error) {
+      if (storeErrorCode(error) !== 'stale') {
+        throw error;
+      }
+      // The screen wrote in between, in this runtime: after a fresh read the run is its own.
+      const fresh = read();
+      if ('kind' in fresh) {
+        return fresh;
+      }
+      state = fresh;
+      interrupted = interruptIfLeftByDeadRuntime(state.current);
+    }
+    if (interrupted !== null) {
+      return { kind: 'interrupted', version: interrupted, ...counts() };
+    }
   } catch (error) {
     return failure(error);
   }

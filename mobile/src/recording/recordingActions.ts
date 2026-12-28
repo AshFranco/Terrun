@@ -11,6 +11,7 @@ import {
   type RecordingSession,
 } from './recordingSession';
 import { settleSession } from './recordingView';
+import { isLeftByDeadRuntime, noteWrite, type RuntimeOrigin } from './runtimeOrigin';
 
 /**
  * What P-08's buttons do to the stored run (CTZ-33, LLD §5.1). The location task writes points and
@@ -30,7 +31,8 @@ export type RecordingLocationService = {
   stop(): Promise<void>;
   /**
    * True while the task is registered. After a forced stop expo-task-manager registers it again
-   * in the new process, without the foreground service.
+   * in the new process, without the foreground service, so this does not prove the app survived:
+   * `runtimeOrigin.ts` does.
    */
   isRunning(): Promise<boolean>;
 };
@@ -42,6 +44,7 @@ export type RecordingActionDependencies = {
   now: () => number;
   /** True with the app in the foreground, the only time Android lets the service start. */
   isAppActive: () => boolean;
+  runtime: RuntimeOrigin;
 };
 
 export type StartRunResult =
@@ -83,6 +86,7 @@ export async function startRun(
   const now = dependencies.now();
   const clientId = dependencies.newClientId();
   store.create(clientId, userId, startRecording(createRecordingSession(), now), autoPause, now);
+  noteWrite(dependencies.runtime, clientId);
   try {
     await dependencies.location.start();
   } catch (error) {
@@ -135,10 +139,11 @@ export async function finishRun(
 }
 
 /**
- * On opening P-08: a run left recording or paused while the location task is not running means
- * the app died, so it becomes paused as `interrupted` and the screen offers to resume or finish.
- * If the task is still running, the app did not die and the run is left as it is (#247 review);
- * the foreground service is started again, in case Android restored the task without it.
+ * On opening P-08 the app died if the run is unfinished and either the location task is not
+ * running, or the run was left recording by a dead runtime (`runtimeOrigin.ts`): Android restores
+ * the task after a forced stop, so a running task alone does not prove the app survived. Then the
+ * run becomes paused as `interrupted` and the screen offers to resume or finish. Otherwise it is
+ * left as it is (#247 review). With the task running, the foreground service is started again.
  */
 export async function recoverRun(
   dependencies: RecordingActionDependencies,
@@ -155,7 +160,8 @@ export async function recoverRun(
   if (run.session.pauseReason === 'interrupted') {
     return { kind: 'already_recovered', clientId: run.clientId };
   }
-  if (isRunning) {
+  // `saveAction` reads the run again and pauses it if a dead runtime left it recording.
+  if (isRunning && !isLeftByDeadRuntime(dependencies.runtime, run)) {
     return { kind: 'task_running', clientId: run.clientId };
   }
   saveAction(dependencies, run.clientId, (session) => interruptRecording(session), false);
@@ -182,7 +188,9 @@ async function ensureForegroundService(dependencies: RecordingActionDependencies
 /**
  * Applies an action to the stored session and saves it with the version it read; on `stale` it
  * reads again and retries once. Before the action the session is settled as of now (an automatic
- * pause the task has not stored yet), so what is saved matches what the screen showed.
+ * pause the task has not stored yet), so what is saved matches what the screen showed. A run a
+ * dead runtime left recording is first paused as `interrupted` instead, so the time the app was
+ * dead never counts.
  */
 function saveAction(
   dependencies: RecordingActionDependencies,
@@ -197,13 +205,19 @@ function saveAction(
       return { kind: 'not_found' };
     }
     const now = dependencies.now();
-    const current = settle ? settleSession(run.session, now, run.autoPause) : run.session;
+    const current = isLeftByDeadRuntime(dependencies.runtime, run)
+      ? interruptRecording(run.session)
+      : settle
+        ? settleSession(run.session, now, run.autoPause)
+        : run.session;
     const next = action(current, now);
     if (next === run.session) {
       return { kind: 'unchanged' };
     }
     try {
-      return { kind: 'saved', version: store.saveSession(clientId, next, run.version, now) };
+      const version = store.saveSession(clientId, next, run.version, now);
+      noteWrite(dependencies.runtime, clientId);
+      return { kind: 'saved', version };
     } catch (error) {
       if (attempt === 0 && error instanceof RecordingStoreError && error.code === 'stale') {
         continue;

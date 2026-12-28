@@ -18,17 +18,20 @@ import {
   runnerId,
   type FakeLocationService,
 } from './testing/recordingFixtures';
+import { createRuntimeOrigin, type RuntimeOrigin } from './runtimeOrigin';
 
 const id = 'b3a1c1de-6f1e-4c55-9d1c-2a9b7f0e4a11';
 
-/** The app is in the foreground unless a test says otherwise. */
-function setup(running = false): {
+type Setup = {
   store: RecordingStore;
   location: FakeLocationService;
   deps: RecordingActionDependencies;
   clock: { now: number };
   app: { active: boolean };
-} {
+};
+
+/** The JS runtime starts at `at(0)`, like the run; the app is in the foreground. */
+function setup(running = false): Setup {
   const store = createMemoryRecordingStore();
   const location = createFakeLocationService(running);
   const clock = { now: at(0) };
@@ -38,13 +41,24 @@ function setup(running = false): {
     location,
     clock,
     app,
-    deps: {
-      store,
-      location,
-      newClientId: () => id,
-      now: () => clock.now,
-      isAppActive: () => app.active,
-    },
+    deps: dependenciesFor(store, location, clock, app, createRuntimeOrigin(at(0))),
+  };
+}
+
+function dependenciesFor(
+  store: RecordingStore,
+  location: FakeLocationService,
+  clock: { now: number },
+  app: { active: boolean },
+  runtime: RuntimeOrigin,
+): RecordingActionDependencies {
+  return {
+    store,
+    location,
+    newClientId: () => id,
+    now: () => clock.now,
+    isAppActive: () => app.active,
+    runtime,
   };
 }
 

@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 import { readLocationPermissionsSnapshot } from '@/onboarding/locationPermissions';
 import { RecordScreen } from '@/recording/RecordScreen';
 import { recordingLocationService } from '@/recording/recordingLocation';
+import { APP_RUNTIME } from '@/recording/runtimeOrigin';
 import { useAutoPauseSettings } from '@/recording/useAutoPauseSettings';
 import type { RecordScreenDependencies } from '@/recording/useRecordingScreen';
 import { useSessionStore } from '@/state';
@@ -22,6 +23,7 @@ const appDependencies: RecordScreenDependencies = {
   newClientId,
   now: Date.now,
   isAppActive: () => AppState.currentState === 'active',
+  runtime: APP_RUNTIME,
   readPermission: readLocationPermissionsSnapshot,
 };
 

@@ -11,6 +11,7 @@ import { colors, layout } from '@/theme';
 import { processLocationBatch } from './locationBatch';
 import { RecordScreen } from './RecordScreen';
 import { createRecordingSession, startRecording } from './recordingSession';
+import { createRuntimeOrigin, type RuntimeOrigin } from './runtimeOrigin';
 import {
   at,
   autoPause,
@@ -36,6 +37,8 @@ function renderScreen(
     permission?: LocationPermissionSnapshot;
     userId?: string | null;
     prepare?: (setup: Setup) => void;
+    /** The JS runtime P-08 opens in; by default it started with the run, at `at(0)`. */
+    runtime?: RuntimeOrigin;
   } = {},
 ): Setup {
   const setup: Setup = {
@@ -51,6 +54,7 @@ function renderScreen(
     newClientId: () => id,
     now: () => setup.clock.now,
     isAppActive: () => true,
+    runtime: options.runtime ?? createRuntimeOrigin(at(0)),
     readPermission: async () => options.permission ?? permission('granted'),
   };
   render(
@@ -209,6 +213,38 @@ describe('P-08 Grabar (CTZ-33)', () => {
     await expectStatus(t('run.recording'));
     expect(location.starts).toBe(1);
     expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 1 });
+  });
+
+  it('7 · recovered after a forced stop, although Android restored the location task', async () => {
+    const { store, location } = renderScreen({
+      runtime: createRuntimeOrigin(at(600)),
+      prepare: (setup) => {
+        withRecordingRun(setup);
+        setup.clock.now = at(600);
+      },
+    });
+
+    expect(await screen.findByTestId('record-recovered')).toBeTruthy();
+    expect(screen.getByText(t('run.recovered.title'))).toBeTruthy();
+    expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'interrupted' });
+    // The restored task has no foreground service; starting it again brings it back.
+    await waitFor(() => expect(location.starts).toBe(1));
+  });
+
+  it('7 · recovered when the task wrote first in the new process', async () => {
+    const reopened = createRuntimeOrigin(at(600));
+    renderScreen({
+      runtime: reopened,
+      prepare: (setup) => {
+        withRecordingRun(setup);
+        expect(
+          processLocationBatch(setup.store, id, [fixAt(601, 9)], () => at(601), reopened),
+        ).toMatchObject({ kind: 'interrupted' });
+        setup.clock.now = at(605);
+      },
+    });
+
+    expect(await screen.findByTestId('record-recovered')).toBeTruthy();
   });
 
   it('8 · Finish asks first; keep recording changes nothing, confirm saves the run', async () => {

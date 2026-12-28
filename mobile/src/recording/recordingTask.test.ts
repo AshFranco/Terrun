@@ -14,6 +14,7 @@ import {
   toLocationFix,
   type RecordingTaskOutcome,
 } from './recordingTask';
+import { createRuntimeOrigin } from './runtimeOrigin';
 
 const mockDefineTask = jest.fn();
 
@@ -99,6 +100,7 @@ describe('recording location task (CTZ-33)', () => {
     const store = startedStore();
     const outcomes: RecordingTaskOutcome[] = [];
     const handle = createRecordingTaskHandler({
+      runtime: createRuntimeOrigin(s(0)),
       openStore: () => store,
       onOutcome: (outcome) => outcomes.push(outcome),
       now: () => s(100),
@@ -116,10 +118,36 @@ describe('recording location task (CTZ-33)', () => {
     expect(store.listPoints(id)).toHaveLength(2);
   });
 
+  it('passes its runtime to the batch: a run a dead runtime left recording is interrupted', () => {
+    const store = startedStore();
+    const outcomes: RecordingTaskOutcome[] = [];
+    const handle = createRecordingTaskHandler({
+      openStore: () => store,
+      onOutcome: (outcome) => outcomes.push(outcome),
+      runtime: createRuntimeOrigin(s(50)),
+      now: () => s(52),
+    });
+
+    handle({ data: { locations: [location(51, 1)] }, error: null });
+
+    expect(outcomes).toEqual([
+      {
+        kind: 'batch',
+        clientId: id,
+        result: { kind: 'interrupted', version: 1, stored: 0, discarded: 0 },
+      },
+    ]);
+    expect(store.get(id)!.session.pauseReason).toBe('interrupted');
+  });
+
   it('opens the store once and keeps it for the next wake-ups', () => {
     const store = startedStore();
     const openStore = jest.fn(() => store);
-    const handle = createRecordingTaskHandler({ openStore, onOutcome: () => undefined });
+    const handle = createRecordingTaskHandler({
+      runtime: createRuntimeOrigin(s(0)),
+      openStore,
+      onOutcome: () => undefined,
+    });
 
     handle({ data: { locations: [location(2, 1)] }, error: null });
     handle({ data: { locations: [location(4, 2)] }, error: null });
@@ -132,6 +160,7 @@ describe('recording location task (CTZ-33)', () => {
     const outcomes: RecordingTaskOutcome[] = [];
     const openStore = jest.fn(createMemoryRecordingStore);
     const handle = createRecordingTaskHandler({
+      runtime: createRuntimeOrigin(s(0)),
       openStore,
       onOutcome: (outcome) => outcomes.push(outcome),
     });
@@ -147,6 +176,7 @@ describe('recording location task (CTZ-33)', () => {
     const outcomes: RecordingTaskOutcome[] = [];
     const damaged = new RecordingDatabaseError('newer app', 'newer_schema');
     const handle = createRecordingTaskHandler({
+      runtime: createRuntimeOrigin(s(0)),
       openStore: () => {
         throw damaged;
       },
@@ -164,7 +194,11 @@ describe('recording location task (CTZ-33)', () => {
 
   it('defines the task under its own name, apart from the GPS probe', async () => {
     const store = startedStore();
-    registerRecordingTask({ openStore: () => store, onOutcome: () => undefined });
+    registerRecordingTask({
+      runtime: createRuntimeOrigin(s(0)),
+      openStore: () => store,
+      onOutcome: () => undefined,
+    });
 
     expect(mockDefineTask).toHaveBeenCalledTimes(1);
     const [name, executor] = mockDefineTask.mock.calls[0] as [

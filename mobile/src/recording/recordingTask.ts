@@ -6,6 +6,7 @@ import type { RecordingStore } from '@/storage/recordingStore';
 
 import { processLocationBatch, type LocationBatchResult } from './locationBatch';
 import type { LocationFix } from './recordingSession';
+import type { RuntimeOrigin } from './runtimeOrigin';
 
 /**
  * Background location task of the tracker (CTZ-33, LLD §5.1, D-53). Android runs it in a
@@ -65,6 +66,8 @@ export type RecordingTaskDependencies = {
   openStore: () => RecordingStore;
   /** Receives every wake-up; it must not throw. */
   onOutcome: (outcome: RecordingTaskOutcome) => void;
+  /** The runtime the task runs in, shared with P-08 (`runtimeOrigin.ts`). */
+  runtime: RuntimeOrigin;
   now?: () => number;
 };
 
@@ -101,6 +104,7 @@ export function createRecordingTaskHandler(
       run.clientId,
       locations.map(toLocationFix),
       dependencies.now,
+      dependencies.runtime,
     );
     dependencies.onOutcome({ kind: 'batch', clientId: run.clientId, result });
   };
