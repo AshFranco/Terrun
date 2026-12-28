@@ -1,6 +1,6 @@
 # Pruebas integrales de P1 (`CTZ-74`)
 
-**Historia:** CTZ-74 · **Responsables:** Rangelis (API y casos especiales) y Jaime (móvil build 9) · **Fecha:** AAAA-MM-DD *(consolidación antes del 30/12)*
+**Historia:** CTZ-74 · **Responsables:** Rangelis (API y casos especiales) y Jaime (móvil build 9) · **Fecha:** 2026-12-27 *(consolidación antes del 30/12)*
 **Ambiente API:** QA (`https://terrun-api-qa.onrender.com/api/v1`)
 **App móvil:** APK `qa` build 9 (`com.terrun.app`) · **Dispositivo:** Redmi Note 11 Pro
 
@@ -107,17 +107,17 @@
 
 | ID | Caso | Severidad | Resumen | Estado |
 |---|---|---|---|---|
-| DEF-005 | C74-MURO-03 (`P-11` desde `P-14`) | Baja | «Volver al historial» en actividad ajena abre el historial propio vacío en lugar de volver al Feed | En curso (PR #288, pendiente de merge y re-prueba) |
+| DEF-005 | C74-MURO-03 (`P-11` desde `P-14`) | Baja | «Volver al historial» en actividad ajena abre el historial propio vacío en lugar de volver al Feed | Corregido, por verificar (#288 fusionado) |
 | DEF-006 | C74-RET-02 | Baja | Texto «1 carreras» en lugar de «1 carrera» | Abierto |
 
 ### Observaciones
 
 - **Visibilidad por defecto al subir actividades:** al crear las actividades sintéticas de las cuentas B y C en QA (`POST /activities`), ambas quedaron inicialmente con `visibility: "followers"` por defecto (se actualizaron a `"public"` con `PATCH /activities/{id}` para preparar la prueba del Muro). Se registra solo como observación, no como defecto, hasta confirmar qué establecen el LLD y las preferencias de privacidad.
-- **Tarjetas de Dominio con ID técnico (`895f5e71...`):** en el Muro (`P-14`, build 9), las tarjetas de Dominio muestran el índice H3 técnico de la zona. Según [02-LLD.md](file:///C:/Users/Jaime/Documents/GitHub/Terrun/docs/02-LLD.md#L640) §3.3 (`GET /feed`), `zone` solo devuelve `{ h3, center }` (no existe nombre legible de zona en el contrato, a diferencia de `neighborhood: { id, name, slug }` en `ruler_gained`). Queda como observación de UX/producto, no como defecto técnico contra el contrato.
+- **Tarjetas de Dominio con ID técnico (`895f5e71...`):** en el Muro (`P-14`, build 9), las tarjetas de Dominio muestran el índice H3 técnico de la zona. Según [02-LLD.md](../../02-LLD.md) §3.3 (`GET /feed`), `zone` solo devuelve `{ h3, center }` (no existe nombre legible de zona en el contrato, a diferencia de `neighborhood: { id, name, slug }` en `ruler_gained`). Queda como observación de UX/producto, no como defecto técnico contra el contrato.
 - **Múltiples tarjetas de Dominio por carrera:** una sola carrera genera varias tarjetas de Dominio seguidas en el Muro.
 - **Corte visual sobre la barra inferior:** las tarjetas del Muro se cortan dejando una franja vacía encima de la barra de pestañas inferior.
 - **Feed en caché sin conexión:** con contenido ya cargado y sin internet, el Feed lo sigue mostrando sin avisar que puede estar desactualizado.
-- **Modo claro en build 9:** en [useTheme.ts](file:///C:/Users/Jaime/Documents/GitHub/Terrun/mobile/src/theme/useTheme.ts#L14) `followSystemScheme = false` intencionalmente, por lo que la app mantiene la paleta oscura aunque el teléfono esté en modo claro (`No aplica en build 9`; no es defecto).
+- **Modo claro en build 9:** en [useTheme.ts](../../../mobile/src/theme/useTheme.ts) `followSystemScheme = false` intencionalmente, por lo que la app mantiene la paleta oscura aunque el teléfono esté en modo claro (`No aplica en build 9`; no es defecto).
 - **Descripciones de logros bloqueados en pasado:** en `P-24`, las descripciones de los logros bloqueados están redactadas en tiempo pasado, como si ya se hubieran conseguido.
 - **Plurales en textos de retos:** en `P-25`/`P-26` muestra «1 carreras» y «1 participantes» cuando el conteo es `1`.
 - **Decimales con punto y coma mezclados en Logros:** en `P-24` se muestran cifras con punto y con coma mezclados.
