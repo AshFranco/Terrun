@@ -7,6 +7,7 @@ import {
   liveMetrics,
   pauseRecording,
   resumeRecording,
+  splitAtGap,
   startRecording,
   tickRecording,
   type AutoPauseSettings,
@@ -327,6 +328,66 @@ describe('recovery after a forced close (LLD §5.1)', () => {
     expect(interruptRecording(idle)).toBe(idle);
     const finished = finishRecording(startRecording(idle, s(0)), s(5));
     expect(interruptRecording(finished)).toBe(finished);
+  });
+});
+
+describe('a gap cut without pausing (CTZ-33, D-93)', () => {
+  it('closes the segment at its last point and opens the next one at the first fix after it', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = feed(session, [fix(2, 1), fix(6, 2)]).session;
+    const before = session.distanceM;
+
+    const cut = splitAtGap(session, s(300), 'process_restart');
+    expect(cut).toMatchObject({
+      state: 'recording',
+      pauseReason: null,
+      segment: 1,
+      spanStartedAt: s(300),
+      pausedAt: null,
+      lastPoint: null,
+      gaps: [{ afterSeq: 1, fromAt: s(6), toAt: s(300), reason: 'process_restart' }],
+    });
+    // The gap is neither moving time nor distance: 6 s before it, 4 s after it.
+    const { session: after, points } = feed(cut, [fix(300, 80), fix(304, 81)]);
+    expect(points.map((point) => point.segment)).toEqual([1, 1]);
+    expect(after.distanceM - before).toBeCloseTo(haversineDistanceM(fix(300, 80), fix(304, 81)));
+    expect(liveMetrics(after, s(304)).movingTimeS).toBe(10);
+  });
+
+  it('keeps the segment when it had no point yet, and the gap starts with the span', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = resumeRecording(pauseRecording(session, s(10)), s(40));
+
+    const cut = splitAtGap(session, s(100), 'process_restart');
+    expect(cut).toMatchObject({ segment: 1, spanStartedAt: s(100) });
+    expect(cut.gaps).toEqual([
+      { afterSeq: null, fromAt: s(40), toAt: s(100), reason: 'process_restart' },
+    ]);
+    expect(liveMetrics(cut, s(100)).movingTimeS).toBe(10);
+  });
+
+  it('adds to the gaps already cut, oldest first', () => {
+    let session = startRecording(createRecordingSession(), s(0));
+    session = feed(session, [fix(2, 1)]).session;
+    session = feed(splitAtGap(session, s(100), 'process_restart'), [fix(100, 9)]).session;
+
+    const cut = splitAtGap(session, s(200), 'process_restart');
+    expect(cut.gaps?.map((gap) => [gap.fromAt, gap.toAt])).toEqual([
+      [s(2), s(100)],
+      [s(100), s(200)],
+    ]);
+    expect(cut.segment).toBe(2);
+  });
+
+  it('leaves a session that is not recording as it is', () => {
+    const paused = pauseRecording(startRecording(createRecordingSession(), s(0)), s(30));
+    expect(splitAtGap(paused, s(100), 'process_restart')).toBe(paused);
+    const idle = createRecordingSession();
+    expect(splitAtGap(idle, s(100), 'process_restart')).toBe(idle);
+  });
+
+  it('a session stored before gaps existed has none', () => {
+    expect(createRecordingSession().gaps).toBeUndefined();
   });
 });
 

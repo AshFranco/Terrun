@@ -76,6 +76,26 @@ export type RecordingSession = {
    */
   lastFixWhilePaused: LocationFix | null;
   distanceM: number;
+  /** Gaps cut out of the run, oldest first. Absent in runs stored before it existed. */
+  gaps?: readonly RecordingGap[];
+};
+
+/** Why a segment was cut without a pause. */
+export type GapReason = 'process_restart';
+
+/**
+ * A stretch the run did not record although it never paused: the app's process died and Android
+ * brought it back while the runner was away from the screen (CTZ-33, D-93). Neither its distance
+ * nor its time count; the points after it start a new segment.
+ */
+export type RecordingGap = {
+  /** Seq of the last point before the gap; null if the segment had none. */
+  afterSeq: number | null;
+  /** When the cut segment ended: its last point, or the start of its span. */
+  fromAt: number;
+  /** First fix after the gap, where the new segment starts. */
+  toAt: number;
+  reason: GapReason;
 };
 
 export type LocationResult = {
@@ -171,6 +191,36 @@ export function interruptRecording(session: RecordingSession): RecordingSession 
   const stoppedAt =
     session.lastPoint?.recordedAt ?? session.spanStartedAt ?? session.startedAt ?? 0;
   return closeSpan(session, stoppedAt, 'interrupted');
+}
+
+/**
+ * Cuts the current segment at a gap without pausing (CTZ-33, D-93): the open span closes at the
+ * last point stored, so the gap is not moving time, and a new segment starts at `at`, the first fix
+ * after it, so no straight line crosses the gap. The gap is kept in `gaps`. Only a recording
+ * session is cut.
+ */
+export function splitAtGap(
+  session: RecordingSession,
+  at: number,
+  reason: GapReason,
+): RecordingSession {
+  if (session.state !== 'recording') {
+    return session;
+  }
+  const fromAt = session.lastPoint?.recordedAt ?? session.spanStartedAt ?? at;
+  const closed = closeSpan(session, fromAt, null);
+  const gap: RecordingGap = { afterSeq: session.lastPoint?.seq ?? null, fromAt, toAt: at, reason };
+  return {
+    ...closed,
+    state: 'recording',
+    pauseReason: null,
+    segment: session.lastPoint ? session.segment + 1 : session.segment,
+    spanStartedAt: at,
+    pausedAt: null,
+    lastMovingAt: at,
+    lastPoint: null,
+    gaps: [...(session.gaps ?? []), gap],
+  };
 }
 
 /**
