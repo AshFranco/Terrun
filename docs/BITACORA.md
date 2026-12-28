@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-27 — Ashley — Push y voz a P2, revisiones y prueba del build 11
+- Hecho: `S7.md` y `ESTADO.md` con la decisión de Diana de pasar a P2 el push en la app y la voz por kilómetro. Revisados y mergeados #284 (casos de administración), #288 (`DEF-005`) y #289 (criterio de CTZ-33). APK `qa` build 11 (EAS `e6c41cc6`, rama de #247, `1dcbc9d`) probado en emulador con Android 17.
+- Evidencia: tras «Forzar detención», la carrera aparece en pausa con el aviso, el servicio vuelve y el hueco no suma distancia ni tiempo (2 de 2; con el build 10 fallaba). Con la pantalla bloqueada sigue grabando. Si Android cierra la app y la relanza sola, la carrera queda en pausa y el resto no se graba: es el punto (3) de D-93, que se pidió cambiar en #247. La notificación no se ve en Android 13 o superior, porque falta declarar el permiso.
+- Decisiones: D-95.
+- Siguiente paso: Jorge responde sobre D-93 y mide en el Galaxy A21s; Diana cambia la prioridad en `03-BACKLOG.md`; al actualizarse #271 se ajustan aquí CTZ-57 y el total de 12.
+
 ## 2026-12-27 — Ashley — Cierre de revisiones del 26/12 y puesta al día del S7
 - Hecho: revisión de la cola de subida (#281) en tres vueltas, con pruebas de fallo propias: carrera subida con otra cuenta, carrera dañada que frenaba los reintentos, espera sin límite y reintentos sin pausa. Revisión y conflicto de #272, LLD §5.1 y §5.2 de P-08 (#283), política de privacidad v1.1 (#282, D-91) y guía de 28 casos de administración para QA (#284).
 - Evidencia: #279, #280, #281, #282, #283 y #272 mergeadas con los 4 checks en verde; app 424/424 y backend 603/603. La v1.1 está desplegada en QA y entra en vigor el 28/12 a las 00:00 UTC (27/12, 8:00 p. m. en República Dominicana).

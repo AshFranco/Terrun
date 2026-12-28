@@ -47,10 +47,10 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ **D-83** (formato `es-DO`) aprobada el 26/12 en el PR #263 ([reseña](https://github.com/AshFranco/Terrun/pull/263#pullrequestreview-6516894812)).
 - 🔄 Textos de #206 (P-06), #241 y #243 revisados el 21/12. #241, #206 y #243 mergeadas. Diana aceptó el 23/12 «Continuar con Google» también en «Crear cuenta» (P-02, LLD v1.48). *Consulta abierta a Jorge, no bloquea: subir el botón de Google arriba del formulario; si lo recomienda, va en un PR aparte.* El aviso de ubicación depende de la política de Google: con D-53 también hace falta el aviso destacado antes del permiso.
 - ✅ Diseño y textos de P-08 (alta fidelidad v3.1), notificación de texto fijo (D-88) y textos de #276, aprobados el 26/12. *El avance en la notificación pasa a P1, después del 6/1.*
-- ⬜ Decidir si entran antes del congelamiento o pasan a P2: push en la app (CTZ-55 y CTZ-64) y la voz de CTZ-78 (`docs/sprints/S7.md`). *El 26/12 decidió que «Clubes» (CTZ-71) queda oculta hasta después del 6/1 y que la pestaña «Feed» pasa a «Muro»; falta registrarlo en `DECISIONES.md`.*
+- ✅ Decidido el 27/12 (D-95): push en la app (CTZ-55 y CTZ-64) y la voz de CTZ-78 pasan a P2, después del 6/1. *Falta cambiar la prioridad en `03-BACKLOG.md`. El 26/12 decidió que «Clubes» (CTZ-71) queda oculta hasta después del 6/1 y que la pestaña «Feed» pasa a «Muro»; falta registrarlo en `DECISIONES.md`.*
 - ✅ Textos de la política de privacidad v1.1 (D-91): publicada con el PR #282, vigente desde el 28/12 a las 00:00 UTC.
-- ⬜ Textos de los **Términos v1.1**, para el 30/12: OpenFreeMap en lugar de MapTiler (§9.1) y el aviso al grabar (§5.2). *Ashley los publica antes del 6/1.*
-- ⬜ Criterio de CTZ-33 en `criterios-S2-S3.md` con el texto fijo de D-88, en un PR suyo.
+- 👀 Textos de los **Términos v1.1** entregados el 27/12: OpenFreeMap (§9.1) y el aviso al grabar (§5.2). *En revisión (PR #290, D-94), vigentes desde el 4/1.*
+- ✅ Criterio de CTZ-33 en `criterios-S2-S3.md` con el texto fijo de D-88 (PR #289).
 - ⬜ **CTZ-80** (S7, P1) Manual de usuario y guía rápida, para el 30/12.
 - ⬜ **CTZ-73** (S7, P1) Primer reto de prueba, con `scripts/admin/challenges.sh`. *El club oficial sale del alcance del sprint (decisión de Diana del 26/12).*
 - ✅ **CTZ-93** Límites de los 6 barrios (PR #171, issue #55 cerrado el 15/12). ✅ Decisiones D-63 a D-66 (PR #195): sin cuenta de Apple, preferencias en P1, el restablecimiento verifica el correo y el nombre «Terrun» se mantiene.
@@ -62,7 +62,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⏸️ **CTZ-45 v2** (#246): en borrador hasta después de la entrega (D-84). La entrega va con la v1.
 - ⬜ **CTZ-54** (S4, P0) Estados mío/de otro en el mapa y robos en P-13 (dibujo según D-62). *Destrabada el 26/12: CTZ-43 está mergeada y ya dibuja los cinco estados; falta comprobar qué queda por hacer.*
 - 👀 **CTZ-45** (S6, P1) P-23 rankings (`RF-27`), v1 mergeada el 21/12 (PR #240), esperando QA el 28/12. D-81 aprobada por Diana el 21/12. *Pantalla, API de rankings y lista de barrios (`/neighborhoods` sin bbox), con los 5 cambios de la revisión de Diana. La fila «Rankings» de P-15 (la entrada a la pantalla) entró el 22/12 (PR #264, Rowlis).*
-- ⬜ Pendientes del front: enchufar el mapa de la ruta en P-11 (hueco `activity-route-map-slot` de CTZ-35), la voz por kilómetro de **CTZ-78** (`RF-15`, issue #75), **CTZ-55** token push en P-06, **CTZ-64** push en la app y **CTZ-71** pantallas de clubes (espera CTZ-69).
+- ⬜ Pendientes del front: enchufar el mapa de la ruta en P-11 (hueco `activity-route-map-slot` de CTZ-35), y **CTZ-71** pantallas de clubes (espera CTZ-69). *A P2, después del 6/1 (D-95): la voz por kilómetro de **CTZ-78** (`RF-15`, issue #75), **CTZ-55** token push en P-06 y **CTZ-64** push en la app.*
 - ✅ **CTZ-10** Sistema de diseño (D-52): tokens y componentes (PR #160) y fuente Saira (PR #190, D-67) verificados en Samsung Galaxy A14 5G en claro y oscuro por Rangelis el 26/12 (`APK-QA-build4-movil.md`).
 - ✅ **CTZ-20** GPS en segundo plano en Android: cumple RNF-02 (D-61), 65 min sin errores en un Samsung Galaxy A14 5G. Informe en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
 
@@ -85,7 +85,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ En el buzón `soporte@terrun-info.com` como miembro (21/12).
 - 👀 **CTZ-65** (S5, P1) P-14 muro y P-27 bandeja de notificaciones: mergeada el 21/12 (PR #185), esperando QA. *En el APK `qa` desde el build 5; el build 4 no la trae.*
 - 👀 **CTZ-95** (S6, P1) Capa de API de barrios (`1/2`, PR #235) y pantalla `P-34` (`2/2`, PR #236) mergeadas el 21/12; falta la capa del mapa en `P-07` (Jorge), que es la entrada a P-34. *CTZ-42 pasó a Ashley (D-78).*
-- ✅ Verificadas en teléfono Android (APK `qa` build 4, Samsung Galaxy A14 5G) por Rangelis el 26/12 (`APK-QA-build4-movil.md`): **CTZ-22** navegación y sesión (PR #167), **CTZ-23** P-01 a P-04 (PR #168), **CTZ-24** P-17 perfil y foto R2 (PR #170), **CTZ-36** P-15 (PR #172), **CTZ-15** recuperar contraseña con correo real (PR #179 y #209, D-65), **CTZ-23b** P-05 (PR #180), **CTZ-57** XP en P-15 (PR #184), **CTZ-72** P-24/P-25/P-26 (PR #196, #197 y #198) y **CTZ-78** (parte de preferencias: `PUT /me/preferences` y `P-30`, PR #199 y #200; la voz en carrera `RF-15` sigue pendiente de `CTZ-33` con Jorge). 👀 Espera verificación con APK build 6: **CTZ-52** `POST /auth/google` (PR #205, junto con `CTZ-56`).
+- ✅ Verificadas en teléfono Android (APK `qa` build 4, Samsung Galaxy A14 5G) por Rangelis el 26/12 (`APK-QA-build4-movil.md`): **CTZ-22** navegación y sesión (PR #167), **CTZ-23** P-01 a P-04 (PR #168), **CTZ-24** P-17 perfil y foto R2 (PR #170), **CTZ-36** P-15 (PR #172), **CTZ-15** recuperar contraseña con correo real (PR #179 y #209, D-65), **CTZ-23b** P-05 (PR #180), **CTZ-57** XP en P-15 (PR #184), **CTZ-72** P-24/P-25/P-26 (PR #196, #197 y #198) y **CTZ-78** (parte de preferencias: `PUT /me/preferences` y `P-30`, PR #199 y #200; la voz en carrera `RF-15` pasa a P2, D-95). 👀 Espera verificación con APK build 6: **CTZ-52** `POST /auth/google` (PR #205, junto con `CTZ-56`).
 - 👀 **CTZ-35** P-10, P-11 y P-12 (PR #178): P-10, P-12 y los parciales de P-11 verificados en el build 4. *Falta el mapa del recorrido en P-11 (Jorge), que pide su criterio; Diana la mantiene abierta (26/12).*
 - ✅ **CTZ-17** y **CTZ-19** verificadas en QA por Rangelis el 21/12 (PR #147 y #146). ✅ CTZ-08 esqueleto de la app.
 
@@ -95,19 +95,19 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⬜ **CTZ-12** Plan de pruebas de campo e inventario de teléfonos, con 2 o 3 rutas medidas para **#220** (RNF-01: la distancia oficial caminando salió inflada en la prueba del 13/12). *Antes la tenía Jaime (D-92). Para el 30/12.*
 - ⬜ **CTZ-59** (S4, P0) Regresión completa del P0 cuando haya instalador. ✅ **CTZ-11** Plan de pruebas v1.1 (`docs/qa/01-PLAN-PRUEBAS.md`, PR #256 y #272), aprobado por Ashley y Diana el 26/12.
 - ✅ Prueba de 1 hora de CTZ-20 (13/12), que cerró la historia.
-- ⬜ **CTZ-74** (S7, P1, con Jaime) Pruebas integrales de Muro, Clubes, Barrios, Logros, Retos y Rankings. *Clubes y Barrios, por API mientras no tengan pantallas completas en la app. Rankings v1 (CTZ-45), el lunes 28.*
+- ⬜ **CTZ-74** (S7, P1, con Jaime) Pruebas integrales de Muro, Clubes, Barrios, Logros, Retos y Rankings. *Clubes y Barrios, por API mientras no tengan pantallas completas en la app. Sin voz ni push (P2, D-95). Rankings v1 (CTZ-45), el lunes 28.*
 
 ### Jaime — QA
-- ⬜ **CTZ-39**, **CTZ-49**, **CTZ-82**, **CTZ-60** y **CTZ-68** Pruebas de campo de precisión, conquista, antitrampas, robo entre 2 usuarios y voz/push. *Dependen del tracker (CTZ-33) y del instalador (CTZ-63).*
+- ⬜ **CTZ-39**, **CTZ-49**, **CTZ-82** y **CTZ-60** Pruebas de campo de precisión, conquista, antitrampas y robo entre 2 usuarios. *Dependen del tracker (CTZ-33) y del instalador (CTZ-63). **CTZ-68** (voz y push en campo) pasa a P2 con lo que prueba (D-95).*
 - ⬜ **CTZ-74** (S7, P1, con Rangelis) Pruebas integrales de P1.
 
 ## Bloqueos abiertos
 
 | Desde | Bloqueo | Afecta a | Responsable de resolverlo |
 |---|---|---|---|
-| 20/11 | Sin tracker (CTZ-33 #247); la cola de subida ya está mergeada (#281) y falta conectarla. El 26/12 la tarea de GPS grabó 11 min con la pantalla bloqueada (Galaxy A21s, Android 12); P-08 completa, el miércoles 30 | CTZ-78 voz, demo de Diana (CTZ-47), aceptación del P0 (CTZ-58), pruebas de campo de Jaime | Jorge, luego Rowlis |
+| 20/11 | Sin tracker (CTZ-33 #247); la cola de subida ya está mergeada (#281) y falta conectarla. El 26/12 la tarea de GPS grabó 11 min con la pantalla bloqueada (Galaxy A21s, Android 12); P-08 completa, el miércoles 30 | Demo de Diana (CTZ-47), aceptación del P0 (CTZ-58), pruebas de campo de Jaime | Jorge, luego Rowlis |
 | 03/12 | Mapa de zonas mergeado (CTZ-21 y CTZ-43) y en el APK `qa` build 9; falta verificarlo en teléfonos | CTZ-54, CTZ-95, CTZ-49 | Jorge y Rangelis |
-| 30/11 | El APK `qa` build 9 (26/12) trae el mapa con hexágonos, pero no el tracker (CTZ-63) | CTZ-58, CTZ-59, CTZ-60, CTZ-68 | Ashley: compilar otro al mergear P-08 |
+| 30/11 | El APK `qa` build 9 (26/12) trae el mapa con hexágonos, pero no el tracker (CTZ-63) | CTZ-58, CTZ-59, CTZ-60 | Ashley: compilar otro al mergear P-08 |
 | 20/11 | Verificación pendiente de QA en el build 6 y caminos `admin` (backend + build 4 ya verificados el 21/12 y 26/12) | Cierre de `CTZ-65`, `CTZ-56`, `CTZ-45` (28/12), `P-13`/`P-34` y administración | Rangelis (con Ashley en `admin`) |
 
 Resueltos: llaves de Google (#211, 21/12), GPS en segundo plano (CTZ-20, 14/12), navegación y sesión (CTZ-22, 02/12) y límites de barrios (CTZ-93, 02/12).
