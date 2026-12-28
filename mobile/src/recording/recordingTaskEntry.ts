@@ -1,6 +1,9 @@
+import { AppState } from 'react-native';
+
 import { getRecordingStore } from '@/storage/recordingStoreInstance';
 
 import { registerRecordingTask, type RecordingTaskOutcome } from './recordingTask';
+import { RECOVERY_MAX_GAP_FALLBACK_S } from './recoveryFallback';
 import { APP_RUNTIME } from './runtimeOrigin';
 
 /**
@@ -24,4 +27,6 @@ registerRecordingTask({
   openStore: getRecordingStore,
   onOutcome: ignoreOutcome,
   runtime: APP_RUNTIME,
+  isAppActive: () => AppState.currentState === 'active',
+  recoveryMaxGapS: RECOVERY_MAX_GAP_FALLBACK_S,
 });

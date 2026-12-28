@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 import { readLocationPermissionsSnapshot } from '@/onboarding/locationPermissions';
 import { RecordScreen } from '@/recording/RecordScreen';
 import { recordingLocationService } from '@/recording/recordingLocation';
+import { RECOVERY_MAX_GAP_FALLBACK_S } from '@/recording/recoveryFallback';
 import { APP_RUNTIME } from '@/recording/runtimeOrigin';
 import { useAutoPauseSettings } from '@/recording/useAutoPauseSettings';
 import type { RecordScreenDependencies } from '@/recording/useRecordingScreen';
@@ -24,6 +25,7 @@ const appDependencies: RecordScreenDependencies = {
   now: Date.now,
   isAppActive: () => AppState.currentState === 'active',
   runtime: APP_RUNTIME,
+  recoveryMaxGapS: RECOVERY_MAX_GAP_FALLBACK_S,
   readPermission: readLocationPermissionsSnapshot,
 };
 

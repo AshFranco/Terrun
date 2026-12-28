@@ -68,6 +68,10 @@ export type RecordingTaskDependencies = {
   onOutcome: (outcome: RecordingTaskOutcome) => void;
   /** The runtime the task runs in, shared with P-08 (`runtimeOrigin.ts`). */
   runtime: RuntimeOrigin;
+  /** Whether the app is on screen; the first write of a runtime depends on it (D-93). */
+  isAppActive: () => boolean;
+  /** Longest gap bridged in the same segment after a dead runtime (`recoveryFallback.ts`). */
+  recoveryMaxGapS: number;
   now?: () => number;
 };
 
@@ -104,7 +108,11 @@ export function createRecordingTaskHandler(
       run.clientId,
       locations.map(toLocationFix),
       dependencies.now,
-      dependencies.runtime,
+      {
+        runtime: dependencies.runtime,
+        isAppActive: dependencies.isAppActive,
+        maxGapS: dependencies.recoveryMaxGapS,
+      },
     );
     dependencies.onOutcome({ kind: 'batch', clientId: run.clientId, result });
   };

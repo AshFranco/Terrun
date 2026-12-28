@@ -4,19 +4,26 @@ import {
   applyLocation,
   interruptRecording,
   isOutdatedFix,
+  splitAtGap,
   type AutoPauseSettings,
   type LocationFix,
   type RecordingSession,
 } from './recordingSession';
-import { isLeftByDeadRuntime, noteWrite, type RuntimeOrigin } from './runtimeOrigin';
+import {
+  decideFirstWrite,
+  noteWrite,
+  type FirstWriteDecision,
+  type RuntimeOrigin,
+} from './runtimeOrigin';
 
 /**
  * What happened to a batch of fixes from the location task (CTZ-33, LLD §5.1).
  * - `no_recording`: there is no run with that clientId (removed, or never created).
  * - `not_recording`: the run is finished or was never started; the remaining fixes are ignored.
  * - `processed`: every fix was stored, applied without a new point (pause) or discarded.
- * - `interrupted`: the run was left recording or auto-paused by a runtime that died (`runtimeOrigin.ts`); it is
- *   now paused as `interrupted` and the batch is ignored, like every fix until the runner resumes.
+ * - `interrupted`: a runtime that died left the run recording or auto-paused, its last write is
+ *   old and the app is on screen (`decideFirstWrite`); it is now paused as `interrupted` and the
+ *   batch is ignored, like every fix until the runner resumes.
  * - `failed`: the store threw; the fixes before the error are already stored. The caller records
  *   `error`: a `RecordingDatabaseError` means the run on disk needs attention, not a retry.
  * `stored` counts points written and `discarded` outdated fixes.
@@ -29,6 +36,14 @@ export type LocationBatchResult =
   | { kind: 'failed'; error: unknown; stored: number; discarded: number };
 
 type Current = { session: RecordingSession; version: number; updatedAt: number };
+
+/** What the first write of a runtime needs to decide on a run a dead runtime left (D-93). */
+export type BatchRecovery = {
+  runtime: RuntimeOrigin;
+  isAppActive: () => boolean;
+  /** Longest gap bridged in the same segment (`recoveryFallback.ts`). */
+  maxGapS: number;
+};
 
 function isActive(session: RecordingSession): boolean {
   return session.state === 'recording' || session.state === 'paused';
@@ -46,8 +61,9 @@ function storeErrorCode(error: unknown): RecordingStoreError['code'] | null {
  * fresh session and retries once. A fix the run has already seen, or from before the current span
  * started, is discarded (`isOutdatedFix`), so a batch delivered twice adds nothing.
  *
- * With `runtime`, the first write of a runtime first checks whether a dead runtime left the run
- * recording (`isLeftByDeadRuntime`). The app always passes it; tests of other rules leave it out.
+ * With `recovery`, the first write of a runtime first decides what to do with a run a dead runtime
+ * left (`decideFirstWrite`): go on, cut the segment at the gap before the first fix, or interrupt
+ * it. The app always passes it; tests of other rules leave it out.
  *
  * It never throws: errors come back in a `failed` result for the caller to record.
  */
@@ -56,7 +72,7 @@ export function processLocationBatch(
   clientId: string,
   fixes: readonly LocationFix[],
   now: () => number = Date.now,
-  runtime: RuntimeOrigin | null = null,
+  recovery: BatchRecovery | null = null,
 ): LocationBatchResult {
   let stored = 0;
   let discarded = 0;
@@ -90,7 +106,11 @@ export function processLocationBatch(
     if (isOutdatedFix(from.session, fix)) {
       return 'discarded';
     }
-    const result = applyLocation(from.session, fix, autoPause);
+    const session =
+      decide(from) === 'new_segment'
+        ? splitAtGap(from.session, fix.recordedAt, 'process_restart')
+        : from.session;
+    const result = applyLocation(session, fix, autoPause);
     if (!result.point && result.session === from.session) {
       // Nothing changed (manual pause): no write, no new version.
       return from;
@@ -107,14 +127,25 @@ export function processLocationBatch(
   }
 
   function wrote(): void {
-    if (runtime) {
-      noteWrite(runtime, clientId);
+    if (recovery) {
+      noteWrite(recovery.runtime, clientId);
     }
   }
 
-  /** Interrupts a run a dead runtime left recording or auto-paused; returns its version, or null. */
-  function interruptIfLeftByDeadRuntime(from: Current): number | null {
-    if (!runtime || !isLeftByDeadRuntime(runtime, { clientId, ...from })) {
+  function decide(from: Current): FirstWriteDecision {
+    if (!recovery) {
+      return 'own';
+    }
+    return decideFirstWrite(
+      recovery.runtime,
+      { clientId, ...from },
+      { now: now(), isAppActive: recovery.isAppActive(), maxGapS: recovery.maxGapS },
+    );
+  }
+
+  /** Interrupts the run when the first write decides so; returns its new version, or null. */
+  function interruptIfDecided(from: Current): number | null {
+    if (decide(from) !== 'interrupt') {
       return null;
     }
     const version = store.saveSession(
@@ -148,7 +179,7 @@ export function processLocationBatch(
     state = first;
     let interrupted: number | null;
     try {
-      interrupted = interruptIfLeftByDeadRuntime(state.current);
+      interrupted = interruptIfDecided(state.current);
     } catch (error) {
       if (storeErrorCode(error) !== 'stale') {
         throw error;
@@ -159,7 +190,7 @@ export function processLocationBatch(
         return fresh;
       }
       state = fresh;
-      interrupted = interruptIfLeftByDeadRuntime(state.current);
+      interrupted = interruptIfDecided(state.current);
     }
     if (interrupted !== null) {
       return { kind: 'interrupted', version: interrupted, ...counts() };

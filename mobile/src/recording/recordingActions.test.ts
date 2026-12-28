@@ -59,6 +59,7 @@ function dependenciesFor(
     now: () => clock.now,
     isAppActive: () => app.active,
     runtime,
+    recoveryMaxGapS: 15,
   };
 }
 
