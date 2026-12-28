@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-28 — Ashley — CTZ-74 parte móvil mergeada y medición de D-93
+- Hecho: revisado y mergeado #291 (informe de pruebas de CTZ-74, `DEF-005` y `DEF-006`). `DEF-006` asignado a Rowlis. Medido en el emulador qué pasa cuando Android relanza la app durante una carrera (build 11).
+- Evidencia: 16 de 23 casos ejecutados, 14 aprobados y 2 parciales. Tras el relanzamiento, el servicio siguió activo y la tarea de GPS se ejecutó 8 veces en 18 s, pero la carrera quedó en pausa y no guardó esos puntos (#247).
+- Siguiente paso: Jorge mide en el Galaxy A21s y Diana opina sobre seguir grabando; Rangelis ejecuta los casos por API de CTZ-74.
+
 ## 2026-12-27 — Ashley — Push y voz a P2, revisiones y prueba del build 11
 - Hecho: `S7.md` y `ESTADO.md` con la decisión de Diana de pasar a P2 el push en la app y la voz por kilómetro. Revisados y mergeados #284 (casos de administración), #288 (`DEF-005`) y #289 (criterio de CTZ-33). APK `qa` build 11 (EAS `e6c41cc6`, rama de #247, `1dcbc9d`) probado en emulador con Android 17.
 - Evidencia: tras «Forzar detención», la carrera aparece en pausa con el aviso, el servicio vuelve y el hueco no suma distancia ni tiempo (2 de 2; con el build 10 fallaba). Con la pantalla bloqueada sigue grabando. Si Android cierra la app y la relanza sola, la carrera queda en pausa y el resto no se graba: es el punto (3) de D-93, que se pidió cambiar en #247. La notificación no se ve en Android 13 o superior, porque falta declarar el permiso.

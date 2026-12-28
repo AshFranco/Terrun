@@ -95,11 +95,11 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ⬜ **CTZ-12** Plan de pruebas de campo e inventario de teléfonos, con 2 o 3 rutas medidas para **#220** (RNF-01: la distancia oficial caminando salió inflada en la prueba del 13/12). *Antes la tenía Jaime (D-92). Para el 30/12.*
 - ⬜ **CTZ-59** (S4, P0) Regresión completa del P0 cuando haya instalador. ✅ **CTZ-11** Plan de pruebas v1.1 (`docs/qa/01-PLAN-PRUEBAS.md`, PR #256 y #272), aprobado por Ashley y Diana el 26/12.
 - ✅ Prueba de 1 hora de CTZ-20 (13/12), que cerró la historia.
-- ⬜ **CTZ-74** (S7, P1, con Jaime) Pruebas integrales de Muro, Clubes, Barrios, Logros, Retos y Rankings. *Clubes y Barrios, por API mientras no tengan pantallas completas en la app. Sin voz ni push (P2, D-95). Rankings v1 (CTZ-45), el lunes 28.*
+- 🔄 **CTZ-74** (S7, P1, con Jaime; le tocan los casos por API: 7 pendientes y parte de `C74-MURO-05`) Pruebas integrales de Muro, Clubes, Barrios, Logros, Retos y Rankings. *Clubes y Barrios, por API mientras no tengan pantallas completas en la app. Sin voz ni push (P2, D-95). Rankings v1 (CTZ-45), el lunes 28.*
 
 ### Jaime — QA
 - ⬜ **CTZ-39**, **CTZ-49**, **CTZ-82** y **CTZ-60** Pruebas de campo de precisión, conquista, antitrampas y robo entre 2 usuarios. *Dependen del tracker (CTZ-33) y del instalador (CTZ-63). **CTZ-68** (voz y push en campo) pasa a P2 con lo que prueba (D-95).*
-- ⬜ **CTZ-74** (S7, P1, con Rangelis) Pruebas integrales de P1.
+- 🔄 **CTZ-74** (S7, P1, con Rangelis) Pruebas integrales de P1. *Parte móvil ejecutada en el build 9 (Redmi Note 11 Pro): 16 de 23 casos, 14 aprobados y 2 parciales (PR #291). Registrados `DEF-005` (corregido en #288, por verificar) y `DEF-006` (Rowlis, baja). Falta limpiar los datos de prueba.*
 
 ## Bloqueos abiertos
 
