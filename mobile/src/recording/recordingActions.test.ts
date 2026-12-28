@@ -21,20 +21,30 @@ import {
 
 const id = 'b3a1c1de-6f1e-4c55-9d1c-2a9b7f0e4a11';
 
+/** The app is in the foreground unless a test says otherwise. */
 function setup(running = false): {
   store: RecordingStore;
   location: FakeLocationService;
   deps: RecordingActionDependencies;
   clock: { now: number };
+  app: { active: boolean };
 } {
   const store = createMemoryRecordingStore();
   const location = createFakeLocationService(running);
   const clock = { now: at(0) };
+  const app = { active: true };
   return {
     store,
     location,
     clock,
-    deps: { store, location, newClientId: () => id, now: () => clock.now },
+    app,
+    deps: {
+      store,
+      location,
+      newClientId: () => id,
+      now: () => clock.now,
+      isAppActive: () => app.active,
+    },
   };
 }
 
@@ -94,7 +104,9 @@ describe('P-08 actions on the stored run (CTZ-33)', () => {
     clock.now = at(9);
     await expect(resumeRun(deps, id)).resolves.toMatchObject({ kind: 'saved' });
     expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 1 });
-    expect(location.starts).toBe(1);
+    // Started again although running: that brings back a missing foreground service.
+    expect(location.starts).toBe(2);
+    expect(location.stops).toBe(0);
   });
 
   it('during a manual pause the GPS stays on, but its fixes store no point and add no distance', async () => {
@@ -164,6 +176,59 @@ describe('P-08 actions on the stored run (CTZ-33)', () => {
     expect(location.running).toBe(false);
     expect(store.get(id)!.session.state).toBe('finished');
     expect(store.findUnfinished(runnerId)).toBeNull();
+  });
+
+  describe('foreground service after Android restored the task', () => {
+    it('opening P-08 starts the updates again while the task runs, only in the foreground', async () => {
+      const { location, deps, app } = setup();
+      await startRun(deps, runnerId, autoPause);
+
+      app.active = false;
+      await recoverRun(deps, runnerId);
+      expect(location.starts).toBe(1);
+
+      app.active = true;
+      await expect(recoverRun(deps, runnerId)).resolves.toEqual({
+        kind: 'task_running',
+        clientId: id,
+      });
+      expect(location.starts).toBe(2);
+    });
+
+    it('does not start the updates on opening when the task is not running', async () => {
+      const { location, deps } = setup();
+      await startRun(deps, runnerId, autoPause);
+      location.running = false;
+
+      await expect(recoverRun(deps, runnerId)).resolves.toMatchObject({ kind: 'recovered' });
+      expect(location.starts).toBe(1);
+    });
+
+    it('a failed restart while the task runs changes nothing: the run resumes', async () => {
+      const { store, location, deps, clock } = setup();
+      await startRun(deps, runnerId, autoPause);
+      clock.now = at(5);
+      pauseRun(deps, id);
+
+      location.failNextStart = true;
+      await expect(recoverRun(deps, runnerId)).resolves.toMatchObject({ kind: 'task_running' });
+      location.failNextStart = true;
+      clock.now = at(9);
+      await expect(resumeRun(deps, id)).resolves.toMatchObject({ kind: 'saved' });
+      expect(store.get(id)!.session.state).toBe('recording');
+    });
+
+    it('in the background, resuming a running task does not start it again', async () => {
+      const { location, deps, clock, app } = setup();
+      await startRun(deps, runnerId, autoPause);
+      clock.now = at(5);
+      pauseRun(deps, id);
+
+      app.active = false;
+      clock.now = at(9);
+      await expect(resumeRun(deps, id)).resolves.toMatchObject({ kind: 'saved' });
+      expect(location.starts).toBe(1);
+    });
   });
 
   describe('recovery on opening P-08', () => {

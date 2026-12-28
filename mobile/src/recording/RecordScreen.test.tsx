@@ -50,6 +50,7 @@ function renderScreen(
     location: setup.location,
     newClientId: () => id,
     now: () => setup.clock.now,
+    isAppActive: () => true,
     readPermission: async () => options.permission ?? permission('granted'),
   };
   render(

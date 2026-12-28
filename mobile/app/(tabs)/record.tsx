@@ -1,5 +1,6 @@
 import { useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useLayoutEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { useMeQuery } from '@/api';
 import { t } from '@/i18n';
@@ -20,6 +21,7 @@ const appDependencies: RecordScreenDependencies = {
   location: recordingLocationService,
   newClientId,
   now: Date.now,
+  isAppActive: () => AppState.currentState === 'active',
   readPermission: readLocationPermissionsSnapshot,
 };
 

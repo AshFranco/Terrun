@@ -21,10 +21,17 @@ import { settleSession } from './recordingView';
 
 /** The background location updates of the tracker (`recordingLocation.ts` in the app). */
 export type RecordingLocationService = {
+  /**
+   * Starts the updates. Idempotent: with the task already registered it only updates its options
+   * and, with the app in the foreground, starts the foreground service if it is missing.
+   */
   start(): Promise<void>;
   /** Stops the updates if they are running; never throws when they are not. */
   stop(): Promise<void>;
-  /** True while the task is still receiving locations (the app did not die). */
+  /**
+   * True while the task is registered. After a forced stop expo-task-manager registers it again
+   * in the new process, without the foreground service.
+   */
   isRunning(): Promise<boolean>;
 };
 
@@ -33,6 +40,8 @@ export type RecordingActionDependencies = {
   location: RecordingLocationService;
   newClientId: () => string;
   now: () => number;
+  /** True with the app in the foreground, the only time Android lets the service start. */
+  isAppActive: () => boolean;
 };
 
 export type StartRunResult =
@@ -93,13 +102,16 @@ export function pauseRun(
 
 /**
  * Resumes a manual, automatic or interrupted pause. After a forced close the location updates
- * are stopped, so they start again first; if they cannot, the run stays paused.
+ * may be stopped, so they start again first; if they cannot, the run stays paused. If they are
+ * running they start again anyway, so the foreground service is back (`ensureForegroundService`).
  */
 export async function resumeRun(
   dependencies: RecordingActionDependencies,
   clientId: string,
 ): Promise<RunActionResult> {
-  if (!(await dependencies.location.isRunning())) {
+  if (await dependencies.location.isRunning()) {
+    await ensureForegroundService(dependencies);
+  } else {
     try {
       await dependencies.location.start();
     } catch (error) {
@@ -125,7 +137,8 @@ export async function finishRun(
 /**
  * On opening P-08: a run left recording or paused while the location task is not running means
  * the app died, so it becomes paused as `interrupted` and the screen offers to resume or finish.
- * If the task is still running, the app did not die and the run is left as it is (#247 review).
+ * If the task is still running, the app did not die and the run is left as it is (#247 review);
+ * the foreground service is started again, in case Android restored the task without it.
  */
 export async function recoverRun(
   dependencies: RecordingActionDependencies,
@@ -135,14 +148,35 @@ export async function recoverRun(
   if (!run) {
     return { kind: 'none' };
   }
+  const isRunning = await dependencies.location.isRunning();
+  if (isRunning) {
+    await ensureForegroundService(dependencies);
+  }
   if (run.session.pauseReason === 'interrupted') {
     return { kind: 'already_recovered', clientId: run.clientId };
   }
-  if (await dependencies.location.isRunning()) {
+  if (isRunning) {
     return { kind: 'task_running', clientId: run.clientId };
   }
   saveAction(dependencies, run.clientId, (session) => interruptRecording(session), false);
   return { kind: 'recovered', clientId: run.clientId };
+}
+
+/**
+ * Starts the location updates again, which only brings back the foreground service if it is
+ * missing: after a forced stop Android restores the task in the background, where the service
+ * cannot start (expo-location's `maybeStartForegroundService`). Only with the app in the
+ * foreground; a failure leaves the updates as they were.
+ */
+async function ensureForegroundService(dependencies: RecordingActionDependencies): Promise<void> {
+  if (!dependencies.isAppActive()) {
+    return;
+  }
+  try {
+    await dependencies.location.start();
+  } catch {
+    // The task is still registered and receiving locations; the next resume tries again.
+  }
 }
 
 /**
