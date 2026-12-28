@@ -348,6 +348,7 @@
       "loadError": "No pudimos cargar esta actividad en este momento.",
       "notFound": "No encontramos esta actividad o ya no está disponible.",
       "retry": "Reintentar",
+      "back": "Volver",
       "backToHistory": "Volver al historial",
       "processingNotice": "Estamos procesando tu actividad. Las métricas oficiales aparecerán en unos segundos.",
       "metricsTitle": "Métricas oficiales",

@@ -24,7 +24,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-08 | Esqueleto de la app: Expo SDK con TypeScript, Expo Router, pestañas vacías (Mapa, Feed, Trackear, Clubes, Perfil), TypeScript `strict`, ESLint (sin `any`) + Prettier, Jest, script `api:types`, carpetas `src/i18n/es.json` y `src/theme/` (estándares §5) | Rowlis | P0 | CTZ-02 | `npx expo start` abre la app en Android (e iOS si disponible); lint y pruebas en verde en la CI |
 | CTZ-09 | Configuración técnica de `expo-location` + `TaskManager` y de MapLibre RN en un *development build* | Rowlis (D-84) | P0 | CTZ-04, CTZ-08 | Nota en `docs/DECISIONES.md` con librerías, versiones y permisos necesarios (se documenta en paralelo con CTZ-20) |
 | CTZ-10 | Sistema de diseño base (colores, tipografía, espaciado, botón, tarjeta, campo de texto) y wireframes de P-01 a P-09 | Jorge | P0 | — | Componentes en `mobile/src/components` y tokens en `mobile/src/theme`; wireframes enlazados en `docs/producto/` |
-| CTZ-11 | Plan de pruebas v1 (`docs/qa/01-PLAN-PRUEBAS.md`): alcance (`M1–M15`), niveles, ambientes, criterios de entrada y salida por sprint | Rangelis | P0 | — | Revisado por Ashley y Diana |
+| CTZ-11 | Plan de pruebas v1 (`docs/qa/01-PLAN-PRUEBAS.md`): alcance (`M1–M13`), niveles, ambientes, criterios de entrada y salida por sprint | Rangelis | P0 | — | Revisado por Ashley y Diana |
 | CTZ-12 | Plan de pruebas de campo: inventario de dispositivos reales del equipo (modelo, sistema operativo), 2 rutas medidas (1 km y 5 km), checklist de batería y segundo plano | Jaime | P0 | — | `docs/qa/03-PRUEBAS-CAMPO.md` con las rutas y los dispositivos disponibles |
 
 ## S1 — 14 al 20 de noviembre · Cuenta, perfil y prueba de GPS
