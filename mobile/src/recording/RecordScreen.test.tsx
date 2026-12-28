@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
 
 import { t, type TranslationKey } from '@/i18n';
 import type { LocationPermissionSnapshot } from '@/onboarding/locationPermissions';
@@ -30,6 +30,7 @@ type Setup = {
   location: FakeLocationService;
   clock: { now: number };
   onOpenPermissions: jest.Mock;
+  unmount: () => void;
 };
 
 function renderScreen(
@@ -39,6 +40,8 @@ function renderScreen(
     prepare?: (setup: Setup) => void;
     /** The JS runtime P-08 opens in; by default it started with the run, at `at(0)`. */
     runtime?: RuntimeOrigin;
+    /** Whether the app is in the foreground; by default it is. */
+    isAppActive?: () => boolean;
   } = {},
 ): Setup {
   const setup: Setup = {
@@ -46,6 +49,7 @@ function renderScreen(
     location: createFakeLocationService(),
     clock: { now: at(0) },
     onOpenPermissions: jest.fn(),
+    unmount: () => undefined,
   };
   options.prepare?.(setup);
   const dependencies: RecordScreenDependencies = {
@@ -53,19 +57,34 @@ function renderScreen(
     location: setup.location,
     newClientId: () => id,
     now: () => setup.clock.now,
-    isAppActive: () => true,
+    isAppActive: options.isAppActive ?? (() => true),
     runtime: options.runtime ?? createRuntimeOrigin(at(0)),
     readPermission: async () => options.permission ?? permission('granted'),
   };
-  render(
+  setup.unmount = render(
     <RecordScreen
       userId={options.userId === undefined ? runnerId : options.userId}
       autoPause={autoPause}
       dependencies={dependencies}
       onOpenPermissions={setup.onOpenPermissions}
     />,
-  );
+  ).unmount;
   return setup;
+}
+
+/** Replaces AppState's listeners; `change` sends a state to the ones still subscribed. */
+function fakeAppState(): { change: (state: AppStateStatus) => void; listeners: () => number } {
+  const handlers = new Set<(state: AppStateStatus) => void>();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+    handlers.add(handler);
+    return { remove: () => handlers.delete(handler) } as ReturnType<
+      typeof AppState.addEventListener
+    >;
+  });
+  return {
+    change: (state) => [...handlers].forEach((handler) => handler(state)),
+    listeners: () => handlers.size,
+  };
 }
 
 /** A run already recording with two points, the location task still running. */
@@ -245,6 +264,48 @@ describe('P-08 Grabar (CTZ-33)', () => {
     });
 
     expect(await screen.findByTestId('record-recovered')).toBeTruthy();
+  });
+
+  describe('cold start: P-08 opens before the app is active', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('starts the foreground service on the first change to active, once', async () => {
+      const appState = fakeAppState();
+      let isActive = false;
+      const { location } = renderScreen({
+        isAppActive: () => isActive,
+        prepare: withRecordingRun,
+      });
+      await expectStatus(t('run.recording'));
+      expect(location.starts).toBe(0);
+
+      appState.change('background');
+      expect(location.starts).toBe(0);
+
+      isActive = true;
+      appState.change('active');
+      await waitFor(() => expect(location.starts).toBe(1));
+      appState.change('background');
+      appState.change('active');
+      await expectStatus(t('run.recording'));
+      expect(location.starts).toBe(1);
+      // Only P-08's reload listener is left.
+      expect(appState.listeners()).toBe(1);
+    });
+
+    it('removes the listener when P-08 closes first', async () => {
+      const appState = fakeAppState();
+      const { location, unmount } = renderScreen({
+        isAppActive: () => false,
+        prepare: withRecordingRun,
+      });
+      await expectStatus(t('run.recording'));
+      unmount();
+
+      expect(appState.listeners()).toBe(0);
+      appState.change('active');
+      expect(location.starts).toBe(0);
+    });
   });
 
   it('8 · Finish asks first; keep recording changes nothing, confirm saves the run', async () => {

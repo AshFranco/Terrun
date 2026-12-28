@@ -11,6 +11,7 @@ import {
   finishRun,
   pauseRun,
   recoverRun,
+  restartForegroundService,
   resumeRun,
   startRun,
   type RecordingActionDependencies,
@@ -52,8 +53,7 @@ export const RECORDING_REFRESH_MS = 1000;
 /**
  * P-08 state and actions (CTZ-33). The screen holds no tracker logic: it reads the stored run,
  * the location permission and the clock, derives the view (`deriveRunView`) and sends actions
- * (`recordingActions.ts`). On opening it recovers a run the OS killed, only if the location task
- * is not running.
+ * (`recordingActions.ts`). On opening it recovers a run the OS killed (`recoverRun`).
  */
 export function useRecordingScreen({
   userId,
@@ -107,6 +107,29 @@ export function useRecordingScreen({
       cancelled = true;
     };
   }, [dependencies, userId, reload]);
+
+  // A cold start can open P-08 before the app is active, when `recoverRun` cannot start the
+  // foreground service: it starts on the first change to active, once.
+  useEffect(() => {
+    if (!userId || dependencies.isAppActive()) {
+      return undefined;
+    }
+    let subscription: { remove: () => void } | null = null;
+    const stop = () => {
+      subscription?.remove();
+      subscription = null;
+    };
+    subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !subscription) {
+        return;
+      }
+      stop();
+      restartForegroundService(dependencies, userId).catch(() => {
+        // Resume tries again.
+      });
+    });
+    return stop;
+  }, [dependencies, userId]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {

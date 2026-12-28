@@ -169,6 +169,21 @@ export async function recoverRun(
 }
 
 /**
+ * What `recoverRun` does to the foreground service, for when P-08 opened before the app was
+ * active (a cold start) and so could not start it: with an unfinished run and the location task
+ * running, the updates start again. The screen calls it on the first change to active.
+ */
+export async function restartForegroundService(
+  dependencies: RecordingActionDependencies,
+  userId: string,
+): Promise<void> {
+  if (!dependencies.store.findUnfinished(userId) || !(await dependencies.location.isRunning())) {
+    return;
+  }
+  await ensureForegroundService(dependencies);
+}
+
+/**
  * Starts the location updates again, which only brings back the foreground service if it is
  * missing: after a forced stop Android restores the task in the background, where the service
  * cannot start (expo-location's `maybeStartForegroundService`). Only with the app in the
