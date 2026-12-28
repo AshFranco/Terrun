@@ -15,18 +15,32 @@ export function formatChallengeStatusLabel(status: ChallengeStatus): string {
   }
 }
 
+export function formatChallengeParticipants(count: number): string {
+  const safeCount = Number.isFinite(count) && count > 0 ? Math.round(count) : 0;
+  return safeCount === 1
+    ? t('challenges.participantsLineOne')
+    : t('challenges.participantsLine', { count: safeCount });
+}
+
 export function formatChallengeMetricValue(metric: ChallengeMetric, value: number): string {
   const safeValue = Number.isFinite(value) && value > 0 ? value : 0;
+  const rounded = Math.round(safeValue);
 
   switch (metric) {
     case 'distance_m':
       return formatDistanceKm(safeValue);
     case 'activities':
-      return t('challenges.metrics.activities', { count: Math.round(safeValue) });
+      return rounded === 1
+        ? t('challenges.metrics.activitiesOne')
+        : t('challenges.metrics.activities', { count: rounded });
     case 'zones_conquered':
-      return t('challenges.metrics.zonesConquered', { count: Math.round(safeValue) });
+      return rounded === 1
+        ? t('challenges.metrics.zonesConqueredOne')
+        : t('challenges.metrics.zonesConquered', { count: rounded });
     case 'zones_owned':
-      return t('challenges.metrics.zonesOwned', { count: Math.round(safeValue) });
+      return rounded === 1
+        ? t('challenges.metrics.zonesOwnedOne')
+        : t('challenges.metrics.zonesOwned', { count: rounded });
   }
 }
 
