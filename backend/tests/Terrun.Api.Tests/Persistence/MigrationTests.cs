@@ -83,8 +83,9 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
             .Select(d => new { d.Type, d.Version })
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, documents.Count);
+        Assert.Equal(4, documents.Count);
         Assert.Contains(documents, d => d.Type == LegalDocumentType.Terms && d.Version == "1.0");
+        Assert.Contains(documents, d => d.Type == LegalDocumentType.Terms && d.Version == "1.1");
         Assert.Contains(documents, d => d.Type == LegalDocumentType.Privacy && d.Version == "1.0");
         Assert.Contains(documents, d => d.Type == LegalDocumentType.Privacy && d.Version == "1.1");
     }
@@ -104,7 +105,12 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
             Assert.StartsWith(_repositoryBlobUrl, d.Url, StringComparison.Ordinal);
             var relativePath = d.Url[_repositoryBlobUrl.Length..];
             Assert.True(File.Exists(Path.Combine(repositoryRoot, relativePath)), $"{d.Url} has no file at {relativePath}");
-            var effectiveFrom = d.Version == "1.1" ? new DateTime(2026, 12, 28) : new DateTime(2026, 11, 17);
+            var effectiveFrom = (d.Type, d.Version) switch
+            {
+                (LegalDocumentType.Terms, "1.1") => new DateTime(2027, 1, 4),
+                (LegalDocumentType.Privacy, "1.1") => new DateTime(2026, 12, 28),
+                _ => new DateTime(2026, 11, 17),
+            };
             Assert.Equal(new DateTimeOffset(effectiveFrom, TimeSpan.Zero), d.EffectiveFrom);
         });
     }

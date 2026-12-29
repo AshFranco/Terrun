@@ -41,7 +41,7 @@ export default function FeedScreen(): React.JSX.Element {
     if (!isValidActivityId(activityId)) {
       return;
     }
-    router.push({ pathname: '/activity/[id]', params: { id: activityId } });
+    router.push({ pathname: '/activity/[id]', params: { id: activityId, from: 'feed' } });
   };
 
   const renderHeader = () => (
