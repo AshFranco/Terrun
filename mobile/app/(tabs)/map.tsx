@@ -38,8 +38,8 @@ export default function MapScreen(): React.JSX.Element {
     setViewport({ bboxParam: nextViewport.bboxParam, bounds: nextViewport.bounds });
   }, []);
 
-  const zones = useViewportZones(viewport, isFocused);
   const zoneResolution = publicSettingsQuery.data?.territory.zoneResolution;
+  const zones = useViewportZones(viewport, isFocused, zoneResolution);
 
   const handleSelectZone = useCallback(
     (h3: string) => {
@@ -86,6 +86,7 @@ export default function MapScreen(): React.JSX.Element {
       <ZonesLayer
         collection={zones.collection}
         bounds={zones.bounds}
+        boundsList={zones.boundsList}
         zoneResolution={zoneResolution}
         onSelectZone={handleSelectZone}
       />

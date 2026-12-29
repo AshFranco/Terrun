@@ -15,9 +15,16 @@ import { darkColors, opacity } from '@/theme';
 
 import MapScreen from '../../../app/(tabs)/map';
 import {
+  FREE_ZONE_FILL_OPACITY_BY_ZOOM,
+  FREE_ZONE_LINE_OPACITY_BY_ZOOM,
+  FREE_ZONE_LINE_WIDTH_BY_ZOOM,
   ZonesLayer,
   buildOwnedZoneDecorations,
+  computeOverscanBounds,
+  estimateZonesInBounds,
   extractPressedZoneH3,
+  formatOverscanViewport,
+  isViewportInsideCoveredBounds,
   toZonesGeoJson,
 } from './index';
 
@@ -243,6 +250,33 @@ describe('zoneMapData pure GeoJSON helpers (CTZ-43, D-62)', () => {
     ).toBe(H3_CONQUERED);
     expect(extractPressedZoneH3(undefined)).toBeNull();
   });
+
+  it('expands street viewports with overscan prefetch, clamps zoomed-out viewports below 2000 zones, and deduplicates multi-sector boundsList', () => {
+    const streetBounds: [number, number, number, number] = [-69.944, 18.46, -69.936, 18.468];
+    const overscan = computeOverscanBounds(streetBounds, 9);
+    expect(overscan[0]).toBeLessThan(streetBounds[0]);
+    expect(overscan[1]).toBeLessThan(streetBounds[1]);
+    expect(overscan[2]).toBeGreaterThan(streetBounds[2]);
+    expect(overscan[3]).toBeGreaterThan(streetBounds[3]);
+    expect(isViewportInsideCoveredBounds(streetBounds, overscan)).toBe(true);
+    expect(isViewportInsideCoveredBounds([-69.9435, 18.4605, -69.9355, 18.4685], overscan)).toBe(
+      true,
+    );
+
+    // Oversized bbox (> 2000 zones) is NOT inflated further
+    const hugeBounds: [number, number, number, number] = [-70.5, 18.0, -69.2, 19.0];
+    expect(estimateZonesInBounds(hugeBounds, 9)).toBeGreaterThan(2000);
+    expect(computeOverscanBounds(hugeBounds, 9)).toEqual(hugeBounds);
+
+    // Multi-sector boundsList deduplicates overlapping H3 cells cleanly
+    const adjacentBounds: [number, number, number, number] = [-69.94, 18.46, -69.932, 18.468];
+    const multi = toZonesGeoJson(
+      { type: 'FeatureCollection', features: [] },
+      { boundsList: [adjacentBounds, streetBounds], resolution: 9 },
+    );
+    const uniqueIds = new Set(multi.features.map((f) => f.properties.h3));
+    expect(uniqueIds.size).toBe(multi.features.length);
+  });
 });
 
 describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
@@ -272,11 +306,20 @@ describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
       ]),
     );
 
-    // D-62 & D-69 checks: no state relies on color alone
-    expect(capturedLayers['terrun-zones-fill-free']?.paint).toEqual({
-      'fill-color': darkColors.territory.free,
-      'fill-opacity': opacity.fillZoneFree,
-    });
+    // D-62 & D-69 checks: no state relies on color alone, and free cells interpolate smoothly by zoom
+    expect(capturedLayers['terrun-zones-fill-free']?.paint).toEqual(
+      expect.objectContaining({
+        'fill-color': darkColors.territory.free,
+        'fill-opacity': FREE_ZONE_FILL_OPACITY_BY_ZOOM,
+      }),
+    );
+    expect(capturedLayers['terrun-zones-outline-free']?.paint).toEqual(
+      expect.objectContaining({
+        'line-color': darkColors.territory.free,
+        'line-width': FREE_ZONE_LINE_WIDTH_BY_ZOOM,
+        'line-opacity': FREE_ZONE_LINE_OPACITY_BY_ZOOM,
+      }),
+    );
     expect(capturedLayers['terrun-zones-outline-progress']?.paint).toEqual(
       expect.objectContaining({
         'line-color': darkColors.territory.progress,
@@ -384,25 +427,37 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     });
   }
 
-  it('loads zones for the visible bbox and opens P-13 when tapping a hexagon', async () => {
+  it('prefetches the overscanned bbox, skips redundant API requests for micro-pans inside the covered margin, and opens P-13 when tapping a hexagon', async () => {
+    let zoneRequests = 0;
     const getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
       if (path === '/api/v1/settings/public') {
         return { territory: { zoneResolution: 9 } };
       }
+      zoneRequests += 1;
       return SAMPLE_COLLECTION;
     });
     const { qc } = renderMapScreen();
 
-    emitViewport([-69.95, 18.45, -69.93, 18.47]);
+    const initialVisible: [number, number, number, number] = [-69.95, 18.45, -69.93, 18.47];
+    const expectedOverscan = formatOverscanViewport(initialVisible, 9);
+    emitViewport(initialVisible);
 
     await waitFor(() =>
       expect(getSpy).toHaveBeenCalledWith(
         '/api/v1/zones',
         expect.objectContaining({
-          query: { bbox: '-69.950000,18.450000,-69.930000,18.470000' },
+          query: { bbox: expectedOverscan.bboxParam },
         }),
       ),
     );
+    expect(zoneRequests).toBe(1);
+
+    // Small pan still inside the inner safe region of `expectedOverscan` -> 0 additional API requests!
+    emitViewport([-69.948, 18.452, -69.928, 18.472]);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 140));
+    });
+    expect(zoneRequests).toBe(1);
 
     const onPress = capturedSources['terrun-zones-source']?.onPress as (event: unknown) => void;
     act(() => {
@@ -534,6 +589,12 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     const boundsA: [number, number, number, number] = [-69.944, 18.46, -69.936, 18.468];
     const boundsB: [number, number, number, number] = [-69.924, 18.48, -69.916, 18.488];
 
+    const cellsInA = toZonesGeoJson(
+      { type: 'FeatureCollection', features: [] },
+      { bounds: boundsA, resolution: 9 },
+    ).features;
+    const sampleFreeH3InA = cellsInA[0]!.properties.h3;
+
     const cellsInB = toZonesGeoJson(
       { type: 'FeatureCollection', features: [] },
       { bounds: boundsB, resolution: 9 },
@@ -594,6 +655,10 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
       expect((feature?.properties as { status: string } | undefined)?.status).toBe(
         'owned_by_other',
       );
+      // Previously visited sector A cells remain cached so panning back has zero flash or blank patch.
+      expect(
+        afterResolve.features.some((f) => (f.properties as { h3: string }).h3 === sampleFreeH3InA),
+      ).toBe(true);
     });
 
     qc.clear();
