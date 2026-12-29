@@ -108,8 +108,34 @@ export function useViewportZones(
     viewport ? formatOverscanViewport(viewport.bounds, zoneResolution) : null,
   );
   const [confirmedSectors, setConfirmedSectors] = useState<readonly ConfirmedSector[]>([]);
-  const confirmedSectorsRef = useRef<readonly ConfirmedSector[]>([]);
-  confirmedSectorsRef.current = confirmedSectors;
+
+  const query = useZonesByBboxQuery(targetViewport?.bboxParam ?? null, enabled);
+  const isBboxTooLarge = query.isError && isBboxTooLargeError(query.error);
+  const isGenericError = query.isError && !isBboxTooLarge;
+
+  // Include the just-settled non-placeholder response synchronously on the very render it arrives
+  // so consumers never wait an extra commit after `query.data` resolves.
+  const activeSectors = useMemo<readonly ConfirmedSector[]>(() => {
+    if (isBboxTooLarge) {
+      return [];
+    }
+
+    if (!query.isPlaceholderData && query.data !== undefined && targetViewport !== null) {
+      const currentEntry: ConfirmedSector = {
+        key: targetViewport.bboxParam,
+        bounds: targetViewport.bounds,
+        features: query.data.features ?? [],
+        fetchedAt: Date.now(),
+      };
+      const rest = confirmedSectors.filter((sector) => sector.key !== currentEntry.key);
+      return [currentEntry, ...rest].slice(0, MAX_CONFIRMED_SECTORS);
+    }
+
+    return confirmedSectors;
+  }, [confirmedSectors, isBboxTooLarge, query.data, query.isPlaceholderData, targetViewport]);
+
+  const activeSectorsRef = useRef<readonly ConfirmedSector[]>(activeSectors);
+  activeSectorsRef.current = activeSectors;
 
   const prevUserIdRef = useRef<string | null>(userId);
   useEffect(() => {
@@ -129,13 +155,15 @@ export function useViewportZones(
     const estimatedVisibleZones = estimateZonesInBounds(viewport.bounds, zoneResolution);
     const isLikelyValidZoom = estimatedVisibleZones <= LOCAL_BBOX_TOO_LARGE_ESTIMATE;
 
-    if (isLikelyValidZoom) {
-      const coveredByFreshSector = confirmedSectorsRef.current.some(
+    if (isLikelyValidZoom && targetViewport !== null) {
+      const coveredByCurrentTarget =
+        !query.isError && isViewportInsideCoveredBounds(viewport.bounds, targetViewport.bounds);
+      const coveredByFreshSector = activeSectorsRef.current.some(
         (sector) =>
           now - sector.fetchedAt < ZONES_BBOX_STALE_MS &&
           isViewportInsideCoveredBounds(viewport.bounds, sector.bounds),
       );
-      if (coveredByFreshSector && targetViewport !== null) {
+      if (coveredByCurrentTarget || coveredByFreshSector) {
         return undefined;
       }
     }
@@ -158,11 +186,7 @@ export function useViewportZones(
     return () => {
       clearTimeout(timer);
     };
-  }, [debounceMs, targetViewport, viewport, zoneResolution]);
-
-  const query = useZonesByBboxQuery(targetViewport?.bboxParam ?? null, enabled);
-  const isBboxTooLarge = query.isError && isBboxTooLargeError(query.error);
-  const isGenericError = query.isError && !isBboxTooLarge;
+  }, [debounceMs, query.isError, targetViewport, viewport, zoneResolution]);
 
   useEffect(() => {
     if (isBboxTooLarge) {
@@ -193,27 +217,6 @@ export function useViewportZones(
   const refetch = useCallback(() => {
     void query.refetch();
   }, [query]);
-
-  // Include the just-settled non-placeholder response synchronously on the very render it arrives
-  // so consumers never wait an extra commit after `query.data` resolves.
-  const activeSectors = useMemo<readonly ConfirmedSector[]>(() => {
-    if (isBboxTooLarge) {
-      return [];
-    }
-
-    if (!query.isPlaceholderData && query.data !== undefined && targetViewport !== null) {
-      const currentEntry: ConfirmedSector = {
-        key: targetViewport.bboxParam,
-        bounds: targetViewport.bounds,
-        features: query.data.features ?? [],
-        fetchedAt: Date.now(),
-      };
-      const rest = confirmedSectors.filter((sector) => sector.key !== currentEntry.key);
-      return [currentEntry, ...rest].slice(0, MAX_CONFIRMED_SECTORS);
-    }
-
-    return confirmedSectors;
-  }, [confirmedSectors, isBboxTooLarge, query.data, query.isPlaceholderData, targetViewport]);
 
   const mergedCollection = useMemo(() => mergeConfirmedCollection(activeSectors), [activeSectors]);
   const activeBoundsList = useMemo(
