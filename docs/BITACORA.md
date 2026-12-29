@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-29 — Rangelis — CTZ-28 Verificación móvil en Android (APK qa build 12)
+- Hecho: ejecutada la ronda móvil en Samsung Galaxy A14 5G (`SM-A146U`, Android 14 / API 34, modo barra/gestos) con el APK `qa` build 12 sobre QA (`8/8` bloques en verde, `0` defectos bloqueantes nuevos). Verificados: Google Sign-In (`CTZ-56`/`CTZ-52`/`#211`: cancelar, entrada, `P-06` tras reinstalar y selector al cerrar sesión), 4 pestañas finales (`#279`: Mapa, Muro, Grabar y Perfil; sin Clubes ni Trackear; `DEF-001` en 3 botones queda para A21s), mapa base y hexágonos `< 1 s` con aviso al alejar (`CTZ-21`, `CTZ-43`), centrado sin diálogo con «Precisión de la ubicación» de Google apagada (`DEF-002` y `DEF-004` ✅), aviso único sin conexión sobre fondo neutro oscuro y recarga al reconectar (`DEF-003` y `#280` ✅), detalle de zona `P-13` con «Volver» neutro (`CTZ-44`, `D-69` v2), Muro/Notificaciones y retorno al Muro desde «Ver detalle de actividad» de actividad ajena (`CTZ-65` y `DEF-005` ✅), y Rankings v1 con 6 barrios sin Distancia/XP (`CTZ-45`, `D-81`). Además se entregaron capturas limpias de `P-11` y `P-12` (cuenta descartable de QA) a Diana para `CTZ-80`.
+- Evidencia: `docs/qa/04-CASOS/APK-QA-build12-movil.md` (rama `docs/CTZ-28-mobile-apk-build12`).
+- Siguiente paso: revisión de Diana y Ashley en PR; actualizar `ESTADO.md` y `02-REGISTRO-DEFECTOS.md` tras el merge de `#271` y `#273`; coordinar con Ashley los roles de `#284` y cierre de `CTZ-48`, y completar `CTZ-12`.
+
 ## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
 - Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
 - Contexto: el 27/12 el check `backend` de #288 y #289 falló en `AcceptConsents_NewEffectiveVersion_RecordsSettingsConsentWithClockAndAppVersion`, sin relación con esos cambios: la prueba adelanta el reloj 2 horas y en ese lapso entraba en vigor la política v1.1. Pasada esa hora no se repite.
