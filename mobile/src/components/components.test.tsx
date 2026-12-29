@@ -62,6 +62,15 @@ describe('Button', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it('allows multi-line centered wrapping on ghost link buttons so long auth prompts never truncate (D-95)', () => {
+    const longPrompt = '¿Aún no tienes cuenta? Crear cuenta';
+    render(<Button label={longPrompt} variant="ghost" onPress={jest.fn()} fullWidth />);
+
+    const labelNode = screen.getByText(longPrompt);
+    expect(labelNode.props.numberOfLines).toBeUndefined();
+    expect(flatStyle(labelNode).textAlign).toBe('center');
+  });
+
   // The system scheme is ignored until the shared layouts follow it (followSystemScheme).
   it.each(['dark', 'light'] as const)(
     'uses the dark accent with onPrimary text when the system is %s',
