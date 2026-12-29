@@ -567,6 +567,7 @@
     "goalLabel": "Meta",
     "goalLine": "Meta: {{goal}}",
     "participantsLabel": "Participantes",
+    "participantsLineOne": "1 participante",
     "participantsLine": "{{count}} participantes",
     "datesRange": "Del {{start}} al {{end}}",
     "myProgressTitle": "Mi progreso",
@@ -587,8 +588,11 @@
       "finished": "Finalizados"
     },
     "metrics": {
+      "activitiesOne": "1 carrera",
       "activities": "{{count}} carreras",
+      "zonesConqueredOne": "1 zona conquistada",
       "zonesConquered": "{{count}} zonas conquistadas",
+      "zonesOwnedOne": "1 zona dominada",
       "zonesOwned": "{{count}} zonas dominadas"
     }
   },

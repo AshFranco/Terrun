@@ -9,6 +9,7 @@ import { layout, radius, spacing, typography, useTheme, type ColorPalette } from
 import {
   computeChallengeRatio,
   formatChallengeMetricValue,
+  formatChallengeParticipants,
   formatChallengeStatusLabel,
 } from './challengeLabels';
 
@@ -70,9 +71,7 @@ export function ChallengeCard({ challenge, onPress }: ChallengeCardProps): React
               goal: formatChallengeMetricValue(challenge.metric, challenge.goal),
             })}
           </Text>
-          <Text style={styles.metaText}>
-            {t('challenges.participantsLine', { count: challenge.participants })}
-          </Text>
+          <Text style={styles.metaText}>{formatChallengeParticipants(challenge.participants)}</Text>
         </View>
 
         {challenge.mine ? (
