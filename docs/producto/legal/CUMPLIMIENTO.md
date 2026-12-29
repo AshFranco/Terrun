@@ -20,7 +20,7 @@ Terrun es una app móvil **gratuita** que trata datos personales sensibles por s
 
 | # | Punto | ¿Aplica? | Estado hoy | Qué falta y quién lo hace |
 |---|---|---|---|---|
-| 1 | **Términos y condiciones** | Sí | En revisión: CTZ-27 (PR #128) | **Diana:** `docs/producto/legal/terminos-v1.0.md` (versión `1.0`, vigente desde `17/11/2026`). Incluye la edad mínima (`18 años`) y las reglas de juego limpio (antitrampas) |
+| 1 | **Términos y condiciones** | Sí | En revisión: CTZ-27 (PR #128) | **Diana:** `docs/producto/legal/terminos-v1.1.md` (versión `1.1`, vigente desde `04/01/2027`; reemplaza a la `1.0`). Incluye la edad mínima (`18 años`) y las reglas de juego limpio (antitrampas) |
 | 2 | **Política de privacidad** | Sí | En revisión: CTZ-27 (PR #128) | **Diana:** `docs/producto/legal/privacidad-v1.1.md` (versión `1.1`, vigente desde `28/12/2026`; reemplaza a la `1.0`), con el contenido mínimo de la sección siguiente |
 | 3 | **Política de cookies** | **No, por ahora** | La app nativa y la API no usan cookies; la encuesta no usa cookies ni analítica | Basta una línea en la política de privacidad: "Terrun no usa cookies". Se revisa si algún sitio web agrega analítica o publicidad |
 | 4 | **Dos casillas separadas en cada formulario** | Sí | **Backend hecho (CTZ-14):** el registro exige por separado la versión vigente de los términos y la de la privacidad (`400 CONSENT_REQUIRED` si falta una) | **Rowlis (CTZ-23):** en P-02, una casilla para los términos y otra para la privacidad, **desmarcadas** por defecto y con enlace a cada texto. **Encuesta:** agregar una casilla de consentimiento junto al correo de tester, o cerrar el formulario si ya no se usa |

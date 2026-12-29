@@ -14,6 +14,19 @@ Formato:
 
 ---
 
+## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
+- Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
+- Contexto: el 27/12 el check `backend` de #288 y #289 falló en `AcceptConsents_NewEffectiveVersion_RecordsSettingsConsentWithClockAndAppVersion`, sin relación con esos cambios: la prueba adelanta el reloj 2 horas y en ese lapso entraba en vigor la política v1.1. Pasada esa hora no se repite.
+- Evidencia: compilación, formato y comprobación del modelo contra las migraciones en local; la suite completa corre en la CI del PR.
+- Decisiones: D-94.
+- Siguiente paso: Diana revisa el texto; Ashley avisa por mensaje a las cuentas existentes.
+
+## 2026-12-27 — Diana — CTZ-33 criterio de la notificación (D-88) y módulos de CTZ-11
+- Hecho: ajustada CTZ-33 en `docs/producto/criterios-S2-S3.md`: la notificación persistente lleva texto fijo en el P0, y el avance (distancia y tiempo) pasa a P1, después del 6/1. Corregido el alcance de CTZ-11 en `docs/03-BACKLOG.md`: `M1–M13` en lugar de `M1–M15`, porque el LLD §2.3 no define M14 ni M15.
+- Evidencia: D-88, LLD §5.1 y [comentario en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8103176737); solo documentos.
+- Decisiones: ninguna nueva; aplica D-88.
+- Siguiente paso: Rangelis usa el criterio nuevo para verificar CTZ-33.
+
 ## 2026-12-27 — Ashley — CTZ-33 visto bueno a las escrituras de P-08 y límite de tiempo de Jest
 - Hecho: revisada la fase 1 de P-08 en #247. Aprobada la escritura desde la pantalla y la tarea de GPS con versión esperada y un reintento ante `stale` (D-86), y pasada al LLD §5.1 (v1.51). El límite por prueba de Jest sube de 5 a 30 s en un PR aparte, porque las suites con el router real fallaban a veces en la máquina de Jorge.
 - Evidencia: Jest 621/621 sobre la rama de #247 (`96c30bb`); la prueba más lenta tardó 0,8 s.
@@ -29,6 +42,11 @@ Formato:
 - Hecho: aplicados todos los puntos pedidos por Ashley y Diana en los comentarios del PR #256 sobre `docs/qa/01-PLAN-PRUEBAS.md` y `docs/qa/coleccion-api/`: (1) eliminadas las contraseñas, correos y handles fijos de `QA.bru` y `Local.bru` (pasando contraseñas/tokens a `vars:secret` y generando cuentas descartables aleatorias en memoria en cada corrida mediante `script:pre-request` en `M1-identidad/01`, `03` y `05`, además de comprobar en vivo contra QA que `qa-bruno-a@example.test` y `qa-bruno-b@example.test` devolvieron `401 INVALID_CREDENTIALS`, por lo que nunca existieron cuentas reales con esas credenciales); (2) alineado §5.6 con `docs/06-PRODUCCION.md` §2 (D-27); (3) corregida la regla de discrepancia en §7 («se revisan los dos; si el cálculo está bien, se abre un defecto»); (4) actualizado M1 a D-85 (Google Sign-In nativo en `P-03`/`P-02`, solo en APK), movido `CTZ-104` solo a M13 (`/api/v1/internal/jobs/run`, LLD v1.47), aclarado que el ambiente local requiere APK para Google y MapLibre, y citados los parámetros configurables `map.max_zones_per_bbox`, `territory.conquest_threshold` y `territory.ownership_window_days`; (5) condicionado `DELETE /me` y el aviso destacado de `P-06` en §1.2 a `D-80` (Google Play, `CUMPLIMIENTO.md`); (6) documentado el alcance de `M11` (`/me/summary` P0 incluido en M3 y `/me/personal-records` P2 excluido); (7) extendida la prohibición de trazas reales y domicilios a los corredores invitados en `CTZ-47`; y (8) actualizado el calendario S7 con `CTZ-74` (26–28/12, dejando `CTZ-45` v1 para el lunes 28/12 tras D-84) y base documental hasta `D-85`.
 - Evidencia: `docs/qa/01-PLAN-PRUEBAS.md`, `docs/qa/coleccion-api/environments/QA.bru`, `Local.bru`, `M1-identidad/01`, `03`, `05` y `README.md` (rama `docs/CTZ-11-plan-review-fixes`); verificación en QA (`401 INVALID_CREDENTIALS` en ambos correos de ejemplo previos).
 - Siguiente paso: abrir PR de seguimiento contra `development` para visto bueno final de Ashley y Diana y cierre de `CTZ-11` a ✅.
+
+## 2026-12-26 — Ashley — CTZ-28 guía de casos de administración para QA
+- Hecho: 28 casos para los caminos felices de `admin` y `moderator` (CTZ-77a, #217, #219, D-76 y D-77), con preparación de cuentas, datos de prueba, restauración y cierre. **Ningún caso se ha ejecutado en QA todavía.**
+- Evidencia: `docs/qa/04-CASOS/M12-M13-administracion.md`; resultados esperados tomados del LLD §3.3 y de las pruebas automáticas; la carrera de prueba da 146 s/km y 24,66 km/h, calculada con el radio de `MT-01`.
+- Siguiente paso: Rangelis registra las dos cuentas descartables, Ashley pone los roles en QA y Rangelis ejecuta los casos.
 
 ## 2026-12-26 — Jorge — CTZ-33 D-88 alta fidelidad de P-08 y criterio de la notificación
 - Hecho: registrada **D-88** en `DECISIONES.md`: Diana aprobó la alta fidelidad de P-08 (v3), con la pestaña «Grabar» y el aviso de carrera recuperada «La app se cerró mientras grababas…», y ajustó el criterio de CTZ-33: en el P0 queda la notificación persistente con texto fijo y el avance en la notificación pasa a P1, después del 6/1. `ESTADO.md` ya no da por pendiente su aprobación de los textos de la notificación.
@@ -163,7 +181,6 @@ Formato:
 - Evidencia: `LeaderboardTests` 18/18 (3 nuevas o ampliadas: miembros activos y pendientes, historial y borrado del club, `ref` y club inexistente); suite de la API 466/467 y del motor 134/134. La que falla es `GoogleIdTokenVerifierTests.VerifyAsync_RealConfigurationManager_RevokedKeyAfterCooldown_Returns401` (#234), que no toca este cambio: falla 5 de 5 veces en local y pasó en la CI. Es una carrera: el `RequestRefresh()` del paso 1 carga la llave rotada en la caché de `ConfigurationManager` en segundo plano, y esa caché no usa el reloj de la prueba, así que la llave revocada se sigue aceptando hasta que la caché se renueva. El código está bien; la prueba exige más de lo que el diseño garantiza. Se avisó a Rowlis.
 - Siguiente paso: PR a `development`; Jorge lo usa en P-21 (CTZ-71).
 
-
 ## 2026-12-21 — Ashley — Dueño y renovación del dominio
 - Hecho: `06-PRODUCCION.md` §6 dice ahora a quién pertenecen el dominio y el correo, como pidió Diana. `terrun-info.com` (Squarespace Domains, comprado desde Google Workspace) se renueva el 16/11/2027. El dominio, el Workspace y los Grupos están en la cuenta de función `terrun@`, a la que entran Ashley y Diana, con verificación en dos pasos y correo de recuperación. No hay cuentas personales.
 - Evidencia: fecha de renovación confirmada por Ashley en la consola de administración.
@@ -215,7 +232,6 @@ Formato:
 - Decisiones: D-81 registrada como propuesta, pendiente de Diana.
 - Siguiente paso: Diana aprueba diseño y textos; decidir desde dónde se entra a P-23 (el LLD §5.2 y los wireframes no lo dicen); la pestaña Barrio funciona contra QA cuando entre el PR de Ashley que hace opcional el bbox; push y PR cuando Jorge lo pida.
 
-
 ## 2026-12-20 — Ashley — Atención de privacidad@ (D-79)
 - Hecho: `06-PRODUCCION.md` §6 con quién atiende las solicitudes (Diana revisa, Ashley ejecuta, Ashley revisa si pasan 3 días hábiles), la regla del mismo correo como obligatoria y el plazo real de la política (10 días hábiles para atender, 24 h para borrar los datos). ESTADO corregido. Diana agregada como miembro externa de los Grupos `soporte@` y `privacidad@` (Workspace con una sola licencia: los miembros externos no la usan; solo los administradores pueden agregarlos).
 - Evidencia: PR de esta rama.
@@ -245,7 +261,6 @@ Formato:
 - Decisiones: aplica D-82 (PR 1/2 #242).
 - Siguiente paso: revisión de Ashley y Diana (textos); configurar `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` en EAS y `Google__ClientIds` en Render cuando se active Google Sign-In.
 
-
 ## 2026-12-20 — Rowlis — CTZ-56 (1/2) Dependencias de Google Sign-In en la app
 - Hecho: instaladas con `npx expo install` las versiones de SDK 54 `expo-auth-session ~7.0.11`, `expo-web-browser ~15.0.11` (plugin en `mobile/app.json` sin permisos sensibles) y `expo-crypto ~15.0.9` en un PR de archivos compartidos aparte; registrada decisión propuesta `D-82` en `docs/DECISIONES.md`.
 - Evidencia: `expo-doctor`, `format:check`, `typecheck`, `lint` y `appPermissions.security.test.ts` en verde (`Refs #66`).
@@ -262,7 +277,6 @@ Formato:
 - Evidencia: `neighborhoodDetailScreen.test.tsx` en verde con router real, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
 - Siguiente paso: revisión de Ashley, Jorge y Diana (textos); Jorge conecta la capa de barrios en `P-07` hacia `/neighborhood/{id}`.
 
-
 ## 2026-12-19 — Rowlis — CTZ-95 (1/2) Consultas y caché de barrios en la app
 - Hecho: módulo compartido `mobile/src/api/neighborhoods.ts` (reexportado en `src/api/index.ts`) con consultas tipadas desde OpenAPI para `GET /api/v1/neighborhoods?bbox=`, `GET /api/v1/neighborhoods/{id}` y `GET /api/v1/me/neighborhoods`, validación previa de UUID y `bbox`, bloqueo sin sesión y aislamiento de caché por `userId` bajo `['me', 'neighborhoods', ...]`. Sirve tanto a la pantalla `P-34` (Rowlis) como a la capa del mapa `P-07` (Jorge).
 - Evidencia: `neighborhoods.test.tsx` en verde, `typecheck`, `lint` y `format:check` sin errores (`Refs #83`).
@@ -277,8 +291,6 @@ Formato:
 - Hecho: el título de `P-09` cambia según el estado (procesada «Actividad completada», en cola o procesando «Actividad registrada», en revisión «Actividad en revisión», rechazada «Actividad rechazada», fallida «No pudimos procesar tu actividad», decisión de Diana en #210); la tarjeta de territorio solo se muestra si la actividad está `processed`; el sondeo se corta a los 2 min (`ACTIVITY_SUMMARY_POLL_LIMIT_MS`) con el aviso «Sigue en cola; la verás en tu historial cuando esté lista» (sugerencias de Ashley en #210); el motivo del antitrampas ya no dice «a pie».
 - Evidencia: `activitySummaryScreen.test.tsx` 9/9, suite completa de la app, `typecheck`, `lint` y `format:check` sin errores (`Refs #43`).
 - Siguiente paso: el PR 2/2 de CTZ-34 (cola de subida con reintentos) sigue esperando el almacenamiento del tracker de Jorge (#191).
-
-
 
 ## 2026-12-19 — Ashley — Fusión de los PR del 19/12
 - Hecho: mergeados a `development` en orden #226 (cierre S5 y plan S6), #227 (Dependabot de la app), #228 (humo de QA del S6), #229 (#217), #230 (parámetros), #231 (retos y logros) y #232 (CTZ-42); #217 y #82 cerrados. Comentario a Rowlis en #204 (rebase y regenerar la migración de clubes). `ESTADO.md` al día.
@@ -408,7 +420,6 @@ Formato:
 - Hecho: implementada la pantalla `P-06` (`mobile/app/onboarding/permissions.tsx` y `mobile/app/onboarding/_layout.tsx`, descubierta automáticamente por `expo-router`) junto con el módulo `mobile/src/onboarding/locationPermissions.ts`, sin dependencias nuevas (reutilizando `expo-location`, `expo-linking` y `expo-secure-store`) y sin `fontWeight` (D-67 Saira). Muestra el aviso destacado previo en español aprobado por Diana (`docs/producto/legal/README.md` §3.2) con los ajustes editoriales de voz e inclusión de la revisión; solicita únicamente permiso de ubicación en primer plano (`requestForegroundPermissionsAsync`) conforme a `D-53` y `D-61` (`isAndroidBackgroundLocationEnabled: false`, servicio en primer plano con notificación fija y sin `ACCESS_BACKGROUND_LOCATION`), considerando `granted` cuando hay permiso en primer plano + GPS encendido. Re-comprueba al volver de Ajustes (`AppState`), omite tarjetas sin funcionalidad (las notificaciones entran con `CTZ-55`) y nunca bloquea ni rompe la app si el corredor rechaza el permiso, tiene el GPS apagado o falla el módulo nativo. Enlazada al terminar de verificar correo en `P-04` (primera vez) y desde `P-15` («Permisos de ubicación»).
 - Evidencia: PR #206 (cierra issue #53); `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm test` en verde, incluyendo `locationPermissions.test.ts` y `permissionsScreen.test.tsx` con router real (`renderRouter`: redirección sin sesión con cero llamadas a `expo-location`, texto literal aprobado antes del diálogo nativo, llegada a `granted` incluso cuando `getBackgroundPermissionsAsync` lanza `NoPermissionInManifestException` como en Android real, denegación con apertura de ajustes y continuación segura, GPS apagado, fallo nativo, sanitización de parámetro `from` y transición `P-04` → `P-06`).
 - Siguiente paso: nueva revisión de Ashley, Diana y Jorge sobre #206; desbloquea `CTZ-55` (Jorge) y la redirección desde el tracker en `CTZ-33` cuando falte el permiso.
-
 
 ## 2026-12-16 — Ashley — D-64 Preferencias en P1 en el LLD
 - Hecho: LLD v1.35: `PUT /me/preferences` (§3.2) y `P-30` (§5.2) pasan de P0 a P1, como pide D-64; P-30 mantiene el acceso desde P-15.
