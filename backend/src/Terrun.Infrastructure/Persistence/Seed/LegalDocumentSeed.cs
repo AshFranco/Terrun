@@ -14,6 +14,9 @@ internal static class LegalDocumentSeed
     // Privacy 1.1: the map also uses the location while the app is open, and the map provider is OpenFreeMap (D-87)
     private static readonly DateTimeOffset _privacy11EffectiveFrom = new(2026, 12, 28, 0, 0, 0, TimeSpan.Zero);
 
+    // Terms 1.1: the recording notification needs the permission on Android 13+, and the map provider is OpenFreeMap (D-94)
+    private static readonly DateTimeOffset _terms11EffectiveFrom = new(2027, 1, 4, 0, 0, 0, TimeSpan.Zero);
+
     public static readonly LegalDocument[] All =
     [
         new()
@@ -39,6 +42,14 @@ internal static class LegalDocumentSeed
             Version = "1.1",
             Url = _legalTextsBaseUrl + "privacidad-v1.1.md",
             EffectiveFrom = _privacy11EffectiveFrom,
+        },
+        new()
+        {
+            Id = new Guid("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e04"),
+            Type = LegalDocumentType.Terms,
+            Version = "1.1",
+            Url = _legalTextsBaseUrl + "terminos-v1.1.md",
+            EffectiveFrom = _terms11EffectiveFrom,
         },
     ];
 }
