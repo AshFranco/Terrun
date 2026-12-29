@@ -15,7 +15,9 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
     private static readonly Guid _seededTermsId = new("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e01");
     private static readonly Guid _seededPrivacyId = new("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e02");
     private static readonly Guid _seededPrivacy11Id = new("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e03");
+    private static readonly Guid _seededTerms11Id = new("6f1c2d0e-7a4b-4c5d-9e8f-0a1b2c3d4e04");
     private static readonly DateTimeOffset _privacy11EffectiveFrom = new(2026, 12, 28, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _terms11EffectiveFrom = new(2027, 1, 4, 0, 0, 0, TimeSpan.Zero);
 
     private AuthTestApp _app = null!;
 
@@ -81,8 +83,40 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
     }
 
     [Fact]
+    public async Task GetCurrent_AroundJanuary4_SwitchesTermsTo11AndKeepsPrivacy11()
+    {
+        MoveClockTo(_terms11EffectiveFrom.AddSeconds(-1));
+        var before = await _app.Client.GetFromJsonAsync<JsonElement>("/api/v1/legal/current", AuthTestApp.Ct);
+        MoveClockTo(_terms11EffectiveFrom);
+        var after = await _app.Client.GetFromJsonAsync<JsonElement>("/api/v1/legal/current", AuthTestApp.Ct);
+
+        Assert.Equal(_seededTermsId, before[0].GetProperty("id").GetGuid());
+        Assert.Equal(2, after.GetArrayLength());
+        Assert.Equal(_seededTerms11Id, after[0].GetProperty("id").GetGuid());
+        Assert.Equal("1.1", after[0].GetProperty("version").GetString());
+        Assert.EndsWith("terminos-v1.1.md", after[0].GetProperty("url").GetString(), StringComparison.Ordinal);
+        Assert.Equal(_terms11EffectiveFrom, after[0].GetProperty("effectiveFrom").GetDateTimeOffset());
+        Assert.Equal(_seededPrivacy11Id, after[1].GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Register_FromJanuary4WithTerms10_Returns400ConsentRequired()
+    {
+        MoveClockTo(_terms11EffectiveFrom);
+
+        var outdated = await _app.RegisterAsync(AuthTestApp.NewEmail(), legalIds: [_seededTermsId, _seededPrivacy11Id]);
+        var current = await _app.RegisterAsync(AuthTestApp.NewEmail(), legalIds: [_seededTerms11Id, _seededPrivacy11Id]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, outdated.StatusCode);
+        Assert.Equal("CONSENT_REQUIRED", await AuthTestApp.CodeOfAsync(outdated));
+        Assert.True(current.IsSuccessStatusCode);
+    }
+
+    [Fact]
     public async Task GetCurrent_FutureVersionPublished_ReturnsCurrentUntilEffectiveFromThenSwitches()
     {
+        // A fixed date after every seeded version, so none of them takes effect during the seven days
+        MoveClockTo(_terms11EffectiveFrom);
         var futureDocId = Guid.CreateVersion7();
         var effectiveAt = _app.Clock.GetUtcNow().AddDays(7);
         await InsertLegalDocumentAsync(futureDocId, LegalDocumentType.Terms, "2.0-future", effectiveAt);
@@ -93,7 +127,7 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
             _app.Clock.Advance(TimeSpan.FromDays(7));
             var afterEffective = await _app.Client.GetFromJsonAsync<JsonElement>("/api/v1/legal/current", AuthTestApp.Ct);
 
-            Assert.Equal("1.0", beforeEffective[0].GetProperty("version").GetString());
+            Assert.Equal("1.1", beforeEffective[0].GetProperty("version").GetString());
             Assert.Equal(futureDocId, afterEffective[0].GetProperty("id").GetGuid());
             Assert.Equal("2.0-future", afterEffective[0].GetProperty("version").GetString());
         }
@@ -156,7 +190,7 @@ public sealed class LegalEndpointsTests(MigratedDatabaseFixture database) : IAsy
         var token = session.GetProperty("accessToken").GetString()!;
         _app.Clock.Advance(TimeSpan.FromHours(5));
 
-        var response = await PostConsentsAsync(token, new { legalDocumentIds = new[] { _seededTermsId }, appVersion = "0.9.9" });
+        var response = await PostConsentsAsync(token, new { legalDocumentIds = new[] { _seededPrivacy11Id }, appVersion = "0.9.9" });
         var consents = await response.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

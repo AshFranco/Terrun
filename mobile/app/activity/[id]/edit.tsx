@@ -107,7 +107,11 @@ export default function EditActivityScreen(): React.JSX.Element {
 
     try {
       await updateActivity.mutateAsync(patch);
-      router.replace(`/activity/${activityId}`);
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace(`/activity/${activityId}`);
+      }
     } catch (error) {
       setBanner({ message: getUserErrorMessage(error), tone: 'error' });
     }
@@ -143,11 +147,15 @@ export default function EditActivityScreen(): React.JSX.Element {
     <Button
       label={t('activities.edit.cancelButton')}
       variant="ghost"
-      onPress={() =>
-        activityId && hasValidId
-          ? router.replace(`/activity/${activityId}`)
-          : router.replace('/profile/activities')
-      }
+      onPress={() => {
+        if (router.canGoBack()) {
+          router.back();
+        } else if (activityId && hasValidId) {
+          router.replace(`/activity/${activityId}`);
+        } else {
+          router.replace('/profile/activities');
+        }
+      }}
       fullWidth
       testID="activity-edit-cancel-button"
     />
