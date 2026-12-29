@@ -3,7 +3,7 @@
 **Historias:** CTZ-77a, #217, #219, D-76 y D-77 · **Ejecuta:** Rangelis · **Prepara las cuentas:** Ashley
 **Ambiente:** solo QA (`https://terrun-api-qa.onrender.com/api/v1`). Nunca producción.
 **Referencias:** LLD §3.3, `docs/06-PRODUCCION.md` §6 a §8.
-**Estado:** 28/28 ejecutados en verde (29/12/2026; auditoría confirmada por Ashley, cuenta B devuelta a `runner` y purga/re-registro `ADM-28` verificados tras la corrida de `Jobs` de las 18:23 UTC).
+**Estado:** 28/28 ejecutados en verde (29/12/2026; auditoría confirmada por Ashley, cuenta B devuelta a `runner` y `ADM-28` verificado tras un disparo manual de `Jobs` a las 18:23 UTC; cuenta creada en `ADM-28` borrada por Ashley).
 
 El rechazo a corredores (`403`) y sin sesión (`401`) ya está verificado en [M1-M2-y-verificacion-qa.md](M1-M2-y-verificacion-qa.md). Aquí va lo que falta: que un moderador y un administrador **sí** puedan hacer su trabajo.
 
@@ -133,7 +133,7 @@ Va al final, porque borra la cuenta A y **no tiene vuelta atrás**. Revisar dos 
 | ADM-25 | #219 | `delete-account.sh <correo de A>` | `userId`, `requestedAt` y `purgeBy` 24 h después | ✅ 29/12/2026 — `202`, `userId: 01a2b959-449c-70f4-ba98-0eb83f961bfc`, `requestedAt: 2026-12-29T18:18:09.595664Z`, `purgeBy: 2026-12-30T18:18:09.595664Z` (+24 h) |
 | ADM-26 | #219 | Con A: `GET /me` con el token viejo, renovar la sesión e iniciar sesión | Los tres dan `401` | ✅ 29/12/2026 — `GET /me: 401`, `POST /auth/refresh: 401`, `POST /auth/login: 401` |
 | ADM-27 | #219 | Repetir ADM-25 enseguida, antes de la purga | Mismo `requestedAt` | ✅ 29/12/2026 — `202`, mismo `requestedAt: 2026-12-29T18:18:09.595664Z` |
-| ADM-28 | #219 | Después de la siguiente corrida de `Jobs` (minuto 17 de cada hora; GitHub puede atrasarla), registrar una cuenta nueva con el correo de A | `201`, con otro `id` | ✅ 29/12/2026 — tras purga de `Jobs` (18:23 UTC), `201` con nuevo `userId: 01a2c30f-0d8d-7c5a-952c-944bdb3ef6e6` (`≠ 01a2b959-449c-70f4-ba98-0eb83f961bfc`) |
+| ADM-28 | #219 | Después de la siguiente corrida de `Jobs` (minuto 17 de cada hora; GitHub puede atrasarla), registrar una cuenta nueva con el correo de A | `201`, con otro `id` | ✅ 29/12/2026 — tras un disparo manual de `Jobs` (18:23 UTC), `201` con nuevo `userId: 01a2c30f-0d8d-7c5a-952c-944bdb3ef6e6` (`≠ 01a2b959-449c-70f4-ba98-0eb83f961bfc`); cuenta borrada después por Ashley |
 
 ## 5. Cierre
 
