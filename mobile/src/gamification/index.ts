@@ -11,5 +11,6 @@ export {
   CHALLENGE_STATUS_TABS,
   computeChallengeRatio,
   formatChallengeMetricValue,
+  formatChallengeParticipants,
   formatChallengeStatusLabel,
 } from './challengeLabels';
