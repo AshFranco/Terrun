@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-29 — Ashley — CTZ-63 Quitar el permiso de mostrar sobre otras apps
+- Hecho: `app.json` bloquea `SYSTEM_ALERT_WINDOW`, que venía de la plantilla de Expo y la app no usa (aviso de Jorge). `VIBRATE` y los de almacenamiento no cambian: los de almacenamiento también los declaran `expo-image-picker` y `expo-file-system`, y se revisan aparte.
+- Evidencia: prueba nueva en `appPermissions.security.test.ts`, que falla sin el cambio; `tsc`, ESLint y Prettier en verde.
+- Decisiones: ninguna nueva; aplica la minimización de permisos de D-55.
+- Siguiente paso: confirmar en el próximo APK `qa` que el permiso no aparece en el manifiesto fusionado (Ashley).
+
 ## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
 - Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
 - Contexto: el 27/12 el check `backend` de #288 y #289 falló en `AcceptConsents_NewEffectiveVersion_RecordsSettingsConsentWithClockAndAppVersion`, sin relación con esos cambios: la prueba adelanta el reloj 2 horas y en ese lapso entraba en vigor la política v1.1. Pasada esa hora no se repite.
