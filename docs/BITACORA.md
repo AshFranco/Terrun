@@ -25,6 +25,13 @@ Formato:
 - Decisiones: D-95.
 - Siguiente paso: Jorge responde sobre D-93 y mide en el Galaxy A21s; Diana cambia la prioridad en `03-BACKLOG.md`; al actualizarse #271 se ajustan aquí CTZ-57 y el total de 12.
 
+## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
+- Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
+- Contexto: el 27/12 el check `backend` de #288 y #289 falló en `AcceptConsents_NewEffectiveVersion_RecordsSettingsConsentWithClockAndAppVersion`, sin relación con esos cambios: la prueba adelanta el reloj 2 horas y en ese lapso entraba en vigor la política v1.1. Pasada esa hora no se repite.
+- Evidencia: compilación, formato y comprobación del modelo contra las migraciones en local; la suite completa corre en la CI del PR.
+- Decisiones: D-94.
+- Siguiente paso: Diana revisa el texto; Ashley avisa por mensaje a las cuentas existentes.
+
 ## 2026-12-27 — Ashley — Cierre de revisiones del 26/12 y puesta al día del S7
 - Hecho: revisión de la cola de subida (#281) en tres vueltas, con pruebas de fallo propias: carrera subida con otra cuenta, carrera dañada que frenaba los reintentos, espera sin límite y reintentos sin pausa. Revisión y conflicto de #272, LLD §5.1 y §5.2 de P-08 (#283), política de privacidad v1.1 (#282, D-91) y guía de 28 casos de administración para QA (#284).
 - Evidencia: #279, #280, #281, #282, #283 y #272 mergeadas con los 4 checks en verde; app 424/424 y backend 603/603. La v1.1 está desplegada en QA y entra en vigor el 28/12 a las 00:00 UTC (27/12, 8:00 p. m. en República Dominicana).

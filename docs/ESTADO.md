@@ -49,7 +49,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ Diseño y textos de P-08 (alta fidelidad v3.1), notificación de texto fijo (D-88) y textos de #276, aprobados el 26/12. *El avance en la notificación pasa a P1, después del 6/1.*
 - ✅ Decidido el 27/12 (D-95): push en la app (CTZ-55 y CTZ-64) y la voz de CTZ-78 pasan a P2, después del 6/1. *Falta cambiar la prioridad en `03-BACKLOG.md`. El 26/12 decidió que «Clubes» (CTZ-71) queda oculta hasta después del 6/1 y que la pestaña «Feed» pasa a «Muro»; falta registrarlo en `DECISIONES.md`.*
 - ✅ Textos de la política de privacidad v1.1 (D-91): publicada con el PR #282, vigente desde el 28/12 a las 00:00 UTC.
-- 👀 Textos de los **Términos v1.1** entregados el 27/12: OpenFreeMap (§9.1) y el aviso al grabar (§5.2). *En revisión (PR #290, D-94), vigentes desde el 4/1.*
+- 👀 Textos de los **Términos v1.1** entregados el 27/12: OpenFreeMap (§9.1) y el aviso al grabar (§5.2). *Mergeados el 29/12 (PR #290, D-94), vigentes desde el 4/1; falta llevarlos a producción.*
 - ✅ Criterio de CTZ-33 en `criterios-S2-S3.md` con el texto fijo de D-88 (PR #289).
 - ⬜ **CTZ-80** (S7, P1) Manual de usuario y guía rápida, para el 30/12.
 - ⬜ **CTZ-73** (S7, P1) Primer reto de prueba, con `scripts/admin/challenges.sh`. *El club oficial sale del alcance del sprint (decisión de Diana del 26/12).*
