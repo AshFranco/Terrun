@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-29 — Rowlis — CTZ-52 Usuario (`@handle`) aleatorio neutro sin partes del correo al registrarse con Google (`D-95`)
+- Hecho: ajustado `GoogleAuthService` (`backend/src/Terrun.Api/Modules/Identity/Services/GoogleAuthService.cs`) para que las cuentas nuevas creadas mediante `POST /api/v1/auth/google` sin `handle` explícito reciban un `@handle` aleatorio neutro (`corredor_<6 caracteres a-z0-9>`) sin utilizar nunca la parte local del correo electrónico, y para que `ResolveDisplayName` use `"Corredor"` como respaldo cuando Google no entrega `name` o este contiene una dirección de correo. Agregadas pruebas de integración en `GoogleAuthTests.cs`.
+- Evidencia: rama `fix/CTZ-52-google-random-handle`; `dotnet format --verify-no-changes` y `dotnet build -c Release` en verde.
+- Decisiones: D-95.
+- Siguiente paso: ajustar el salto de línea en botones de autenticación (`P-02`/`P-03`) y ocultar controles P2 y menciones a voz/notificaciones en `P-30` Preferencias (`CTZ-78`, `D-95`).
+
 ## 2026-12-29 — Rangelis — CTZ-28 Ejecución completa de moderación y administración en QA (`ADM-01` a `ADM-28`)
 - Hecho: ejecutados en vivo contra QA los **28/28 casos** de `docs/qa/04-CASOS/M12-M13-administracion.md` junto con Ashley (`CTZ-77a`, `#217`, `#219`, `D-76`, `D-77`): Parte 1 (`moderator`, `ADM-01` a `ADM-08`, `8/8` ✅) aprobando una carrera rápida (`processed`, `261` XP), rechazando otra (`rejected`, `0` XP), validando `409 REVIEW_ALREADY_RESOLVED`, `404 NOT_FOUND` y `403` en `settings` y `account-deletions`; Parte 2 (`admin`, `ADM-09` a `ADM-28`, `20/20` ✅) validando cambios y restauración de `activity.auto_pause_delay_s` (`10 → 11 → 10` en `/settings/public`), validaciones `400`/`404`, importación idempotente de los 6 barrios y rechazo de solapamiento, alta/baja/desactivación de retos y logros sin residuos activos, solicitud de borrado de la cuenta descartable A (`202`, `purgeBy` +24 h, `401` en `/me`, `/auth/refresh` y `/auth/login`, idempotencia al repetir) y re-registro `201` con nuevo `userId` (`01a2c30f-0d8d-7c5a-952c-944bdb3ef6e6`) tras un disparo manual de `Jobs` (18:23 UTC). Ashley verificó el `audit_log` completo en QA, borró la cuenta nueva de `ADM-28` y devolvió la cuenta B a `runner`.
 - Evidencia: `docs/qa/04-CASOS/M12-M13-administracion.md` (rama `docs/CTZ-28-admin-moderation-qa`; `28/28` ✅, `0` defectos; sin correos ni contraseñas).

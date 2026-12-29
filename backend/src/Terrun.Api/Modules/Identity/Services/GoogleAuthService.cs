@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Terrun.Api.Modules.Identity.Contracts;
@@ -26,6 +24,9 @@ public sealed class GoogleAuthService(
     private const string _externalLoginUniqueConstraint = "uk_external_login_provider_subject";
     private const string _emailUniqueConstraint = "uk_app_user_email";
     private const string _handleUniqueConstraint = "uk_profile_handle";
+    private const string _randomHandlePrefix = "corredor_";
+    private const string _randomHandleAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+    private const string _fallbackDisplayName = "Corredor";
 
     public async Task<AuthResponse> AuthenticateAsync(GoogleAuthRequest request, IPAddress? ip, CancellationToken cancellationToken)
     {
@@ -136,7 +137,7 @@ public sealed class GoogleAuthService(
             request.AcceptedLegalDocumentIds ?? [],
             cancellationToken);
 
-        var handle = await ResolveHandleAsync(request.Handle, claims.Email, cancellationToken);
+        var handle = await ResolveHandleAsync(request.Handle, cancellationToken);
         var displayName = ResolveDisplayName(claims);
 
         var now = clock.GetUtcNow();
@@ -188,7 +189,9 @@ public sealed class GoogleAuthService(
         }
     }
 
-    private async Task<string> ResolveHandleAsync(string? requestedHandle, string email, CancellationToken cancellationToken)
+    // D-95: never derive the public @handle or display name from the runner's email address so signing up with Google
+    // cannot expose or allow deducing the email local-part
+    private async Task<string> ResolveHandleAsync(string? requestedHandle, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(requestedHandle))
         {
@@ -201,70 +204,38 @@ public sealed class GoogleAuthService(
             return normalized;
         }
 
-        var localPart = email.Split('@')[0];
-        var baseHandle = SanitizeHandleBase(localPart);
-        if (!await db.Profiles.AnyAsync(p => p.Handle == baseHandle, cancellationToken))
-        {
-            return baseHandle;
-        }
-
         for (var attempt = 0; attempt < 8; attempt++)
         {
-            var suffix = RandomNumberGenerator.GetInt32(1000, 10000).ToString(CultureInfo.InvariantCulture);
-            var prefixLength = Math.Min(baseHandle.Length, 30 - suffix.Length - 1);
-            var candidate = $"{baseHandle[..prefixLength].TrimEnd('.')}_{suffix}";
+            var candidate = GenerateRandomNeutralHandle();
             if (!await db.Profiles.AnyAsync(p => p.Handle == candidate, cancellationToken))
             {
                 return candidate;
             }
         }
 
-        return $"runner_{Guid.NewGuid():N}"[..20];
+        return $"{_randomHandlePrefix}{Guid.NewGuid():N}"[..21];
     }
 
-    private static string SanitizeHandleBase(string raw)
+    private static string GenerateRandomNeutralHandle()
     {
-        var builder = new StringBuilder(30);
-        foreach (var ch in raw.ToLowerInvariant())
-        {
-            if (builder.Length == 30)
-            {
-                break;
-            }
-
-            if (char.IsAsciiLetterLower(ch) || char.IsAsciiDigit(ch) || ch is '_' or '.')
-            {
-                builder.Append(ch);
-            }
-            else if (ch is '-' or ' ')
-            {
-                builder.Append('_');
-            }
-        }
-
-        var cleaned = builder.ToString().Trim('.');
-        if (cleaned.Length < 3)
-        {
-            cleaned = $"runner_{RandomNumberGenerator.GetInt32(1000, 10000)}";
-        }
-
-        return cleaned.Length > 30 ? cleaned[..30].TrimEnd('.') : cleaned;
+        Span<char> suffix = stackalloc char[6];
+        RandomNumberGenerator.GetItems(_randomHandleAlphabet, suffix);
+        return string.Concat(_randomHandlePrefix, suffix);
     }
 
     private static string ResolveDisplayName(GoogleUserClaims claims)
     {
-        var candidate = !string.IsNullOrWhiteSpace(claims.DisplayName)
-            ? claims.DisplayName.Trim()
-            : claims.Email.Split('@')[0].Trim();
-
-        if (string.IsNullOrWhiteSpace(candidate))
+        var rawName = claims.DisplayName?.Trim();
+        if (string.IsNullOrWhiteSpace(rawName) || rawName.Contains('@', StringComparison.Ordinal))
         {
-            return "Runner";
+            return _fallbackDisplayName;
         }
 
-        return candidate.Length > AuthRules.DisplayNameMaxLength
-            ? candidate[..AuthRules.DisplayNameMaxLength].TrimEnd()
-            : candidate;
+        var clamped = rawName.Length > AuthRules.DisplayNameMaxLength
+            ? rawName[..AuthRules.DisplayNameMaxLength].TrimEnd()
+            : rawName;
+
+        return string.IsNullOrWhiteSpace(clamped) ? _fallbackDisplayName : clamped;
     }
 
     private AuthResponse IssueSession(AppUser user, Profile profile, IPAddress? ip, string? device)

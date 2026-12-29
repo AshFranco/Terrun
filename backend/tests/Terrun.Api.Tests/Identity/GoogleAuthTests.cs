@@ -77,7 +77,11 @@ public sealed class GoogleAuthTests(MigratedDatabaseFixture database) : IAsyncLi
         Assert.Equal(HttpStatusCode.OK, signup.StatusCode);
         var created = await signup.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
         var userId = created.GetProperty("user").GetProperty("id").GetGuid();
+        var generatedHandle = created.GetProperty("user").GetProperty("handle").GetString();
         Assert.Equal(email, created.GetProperty("user").GetProperty("email").GetString());
+        Assert.NotNull(generatedHandle);
+        Assert.Matches("^corredor_[a-z0-9]{6}$", generatedHandle);
+        Assert.DoesNotContain(email.Split('@')[0], generatedHandle, StringComparison.OrdinalIgnoreCase);
         Assert.True(created.GetProperty("user").GetProperty("isEmailVerified").GetBoolean());
         Assert.False(string.IsNullOrWhiteSpace(created.GetProperty("accessToken").GetString()));
 
@@ -98,6 +102,45 @@ public sealed class GoogleAuthTests(MigratedDatabaseFixture database) : IAsyncLi
         Assert.Equal(HttpStatusCode.OK, returning.StatusCode);
         var returned = await returning.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct);
         Assert.Equal(userId, returned.GetProperty("user").GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task NewRunner_NeverLeaksEmailIntoGeneratedHandleOrFallbackDisplayName()
+    {
+        var legalIds = await _app.CurrentLegalDocumentIdsAsync();
+
+        // 1. Null Google `name` claim -> neutral handle `corredor_xxxxxx` and fallback displayName `Corredor`
+        var secretLocalA = $"secreto.correo.{Guid.NewGuid():N}"[..26];
+        var emailA = $"{secretLocalA}@terrun.test";
+        var tokenA = _keys.CreateIdToken($"sub-{Guid.NewGuid():N}", emailA, _app.Clock.GetUtcNow(), name: null);
+
+        var signupA = await PostGoogleAsync(_app, new { idToken = tokenA, acceptedLegalDocumentIds = legalIds });
+        Assert.Equal(HttpStatusCode.OK, signupA.StatusCode);
+        var userA = (await signupA.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("user");
+        var handleA = userA.GetProperty("handle").GetString()!;
+        var displayNameA = userA.GetProperty("displayName").GetString()!;
+
+        Assert.Matches("^corredor_[a-z0-9]{6}$", handleA);
+        Assert.Equal("Corredor", displayNameA);
+        Assert.DoesNotContain("secreto", handleA, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("secreto", displayNameA, StringComparison.OrdinalIgnoreCase);
+
+        // 2. Google `name` claim set to the email address itself -> still sanitized to `Corredor`, zero email leak
+        var secretLocalB = $"privado.personal.{Guid.NewGuid():N}"[..26];
+        var emailB = $"{secretLocalB}@terrun.test";
+        var tokenB = _keys.CreateIdToken($"sub-{Guid.NewGuid():N}", emailB, _app.Clock.GetUtcNow(), name: emailB);
+
+        var signupB = await PostGoogleAsync(_app, new { idToken = tokenB, acceptedLegalDocumentIds = legalIds });
+        Assert.Equal(HttpStatusCode.OK, signupB.StatusCode);
+        var userB = (await signupB.Content.ReadFromJsonAsync<JsonElement>(AuthTestApp.Ct)).GetProperty("user");
+        var handleB = userB.GetProperty("handle").GetString()!;
+        var displayNameB = userB.GetProperty("displayName").GetString()!;
+
+        Assert.Matches("^corredor_[a-z0-9]{6}$", handleB);
+        Assert.NotEqual(handleA, handleB);
+        Assert.Equal("Corredor", displayNameB);
+        Assert.DoesNotContain("privado", handleB, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("privado", displayNameB, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
