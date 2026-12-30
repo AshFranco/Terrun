@@ -1,6 +1,6 @@
 # Pruebas integrales de P1 (`CTZ-74`)
 
-**Historia:** CTZ-74 · **Responsables:** Rangelis (API y casos especiales) y Jaime (móvil build 9) · **Fecha:** 2026-12-27 (parte móvil, Jaime) y 2026-12-29 (parte API, Rangelis)
+**Historia:** CTZ-74 · **Responsables:** Rangelis (API y casos especiales) y Jaime (móvil build 9) · **Fecha:** 2026-12-27 (parte móvil, Jaime) y 2026-12-29 / 2026-12-30 (parte API, Rangelis)
 **Ambiente API:** QA (`https://terrun-api-qa.onrender.com/api/v1`)
 **App móvil:** APK `qa` build 9 (`com.terrun.app`) · **Dispositivo:** Redmi Note 11 Pro
 
@@ -35,11 +35,12 @@
 - **Actividades sintéticas subidas (`POST /activities`, coordenadas en mar Caribe):**
   - Cuenta B (`~3 km`): `01a2b8e2-6aa1-78c4-b979-8085255de667` (`status: processed`, `distanceM: 3000.00`, actualizada a `visibility: public`)
   - Cuenta C (`≤ 400 m`): `01a2b8e2-70d8-7ebe-a6f5-52af181a4588` (`status: processed`, `distanceM: 299.99`, actualizada a `visibility: public`)
-- **Limpieza realizada por Jaime (`DELETE /activities/{id}` de sus cuentas `4b1396`):** [ ] Sí *(pendiente de confirmar por Jaime tras cerrar esta ronda)*
-- **Cuentas descartables usadas por Rangelis en la ronda de API (29/12, sin contraseñas en el repo):**
+- **Limpieza realizada por Jaime (`DELETE /activities/{id}`, PR #301):** [x] Sí — actividades sintéticas de B (`01a2b8e2-6aa1-78c4-b979-8085255de667`) y C (`01a2b8e2-70d8-7ebe-a6f5-52af181a4588`) borradas en QA (`204`; `GET` devuelve `404`); no hubo clubes que borrar y las cuentas B y C quedan.
+- **Cuentas descartables usadas por Rangelis en la ronda de API (29–30/12, sin contraseñas en el repo):**
   - Ronda principal (`61e460`): `@qac74a61e460` (`01a2c2a4-ad24-76b1-8f6b-5b69d1edb704`), `@qac74b61e460` (`01a2c2a4-b878-7710-809f-bf13835b71b3`) y `@qac74c61e460` (`01a2c2a4-c997-7c7a-8c39-bc8a891ce5b8`, `isPrivate: true`).
   - Ronda de clubes y empates en rankings (`p2`): `@qac74p2a…`, `@qac74p2b…` y `@qac74p2c…` (cuentas `@example.test` con contraseñas aleatorias en memoria).
-- **Limpieza realizada por Rangelis (ronda API 29/12):** [x] Sí — **18/18 actividades sintéticas** y **4/4 clubes de prueba** eliminados con `DELETE` (`204`), `0` errores de limpieza (la corona de Evaristo Morales volvió a `ruler: null`).
+  - Cierre de `C74-RET-04` (30/12): cuenta descartable `@example.test` (`01a2c855…` / `qaret04b…`), sin contraseñas en el repo.
+- **Limpieza realizada por Rangelis (ronda API 29–30/12):** [x] Sí — **18/18 actividades sintéticas**, **4/4 clubes de prueba** y la inscripción en `CTZ-73` eliminados con `DELETE` (`204`), `0` errores de limpieza (la corona de Evaristo Morales volvió a `ruler: null` y `CTZ-73` quedó en `participants: 0`).
 
 ---
 
@@ -70,7 +71,7 @@
 | C74-RET-01 | Móvil (build 9) | Listado de retos activos (`P-25`) y apertura de detalle (`P-26`) | ≥ 1 reto activo en QA (`GET /challenges?status=active`) | Jaime | ✅ Aprobado | Capturas (Redmi Note 11 Pro, build 9): lista, pestañas y detalle de reto correctos |
 | C74-RET-02 | Móvil (build 9) | Inscripción (`join`), actualización de progreso y *standings* (y salir si aplica) | Inscripción + actividad sintética posterior a `joinedAt` | Jaime | ✅ Aprobado | Capturas (Redmi Note 11 Pro, build 9): unirse, abandonar y volver a unirse funcionan con clasificación actualizada ✅. El progreso subió a 1 de 4 tras la actividad. Ver `DEF-006` (texto «1 carreras») |
 | C74-RET-03 | Móvil (build 9) | Error sin red al intentar inscribirse o cargar *standings* | Modo avión | Jaime | ✅ Aprobado | Capturas (Redmi Note 11 Pro, build 9): al intentar unirse sin conexión muestra el mensaje de error correctamente |
-| C74-RET-04 | API QA | Regla `D-47` (`startedAt < joinedAt` no suma; posterior sí), reto cerrado/inactivo, doble inscripción y reto `CTZ-73` | 1 actividad previa y 1 posterior a `joinedAt` | Rangelis | ✅ Aprobado | 29/12: carrera previa a `joinedAt` mantuvo `progress: 0.0` (D-47); 2.ª llamada a `POST /challenges/{id}/enrollment` fue idempotente (`200`) sin alterar `joinedAt`; carrera posterior (`600 m / 200 s`) subió `progress` a `1.0` en reto `activities`. No había retos cerrados (`past`/`ended`/`upcoming = 0`) ni el reto de `CTZ-73` creado aún en QA; ID inexistente rechazado con `404 NOT_FOUND` |
+| C74-RET-04 | API QA | Regla `D-47` (`startedAt < joinedAt` no suma; posterior sí), reto cerrado/inactivo, doble inscripción y reto `CTZ-73` | 1 actividad previa y 1 posterior a `joinedAt` | Rangelis | ✅ Aprobado | 29/12 y 30/12: carrera previa a `joinedAt` mantuvo `progress: 0.0` (D-47); 2.ª llamada a `POST /challenges/{id}/enrollment` fue idempotente (`200`) sin alterar `joinedAt`; carrera posterior (`600 m / 200 s`) subió `progress` a `1.0`; ID inexistente → `404 NOT_FOUND`. El 30/12 se completaron las dos pruebas restantes en QA: `GET /challenges?status=finished` listó 3 retos terminados y `POST /challenges/01a2c306-112d-776e-9be7-bcb53101dfd9/enrollment` respondió `422 BUSINESS_RULE_VIOLATION` («The challenge has already finished.»); el reto de `CTZ-73` («Arranca el año: 10 km a tu ritmo», `01a2c440-f2b9-7b18-ab3f-c9447b3bcac0`, `10 km`, `200 XP`) respondió `200` en detalle, inscripción y `standings`, y `204` al abandonarlo (`participants` de vuelta en `0`) |
 
 ### 3.4 Rankings v1 (`P-23`, `CTZ-45` / `CTZ-42`) — *desde el lunes 28/12*
 

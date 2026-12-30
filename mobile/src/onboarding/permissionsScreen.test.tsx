@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import { Slot, useRouter, type Href } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Platform, Pressable, Text } from 'react-native';
 
 import { apiClient, publicSettingsQueryKey, queryClient, type PublicSettings } from '@/api';
 import { t } from '@/i18n';
@@ -39,13 +39,16 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   requestBackgroundPermissionsAsync: jest.fn(),
   hasServicesEnabledAsync: jest.fn(),
+  enableNetworkProviderAsync: jest.fn(),
 }));
 
 const mockOpenSettings = jest.fn(async () => undefined);
+const mockSendIntent = jest.fn<Promise<void>, [string]>(async () => undefined);
 
 jest.mock('expo-linking', () => ({
   ...jest.requireActual<typeof import('expo-linking')>('expo-linking'),
   openSettings: () => mockOpenSettings(),
+  sendIntent: (action: string) => mockSendIntent(action),
 }));
 
 const mockedLocation = jest.mocked(Location);
@@ -296,23 +299,58 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     expect(view.getPathname()).toBe('/map');
   });
 
-  it('informs runner when device GPS services are off and allows opening settings or continuing', async () => {
-    await act(async () => {
-      await sessionStore.getState().setSession(makeSession(true));
-    });
+  it('informs runner when device GPS services are off, triggers Android native dialog from P-06 button, and navigates to map once enabled', async () => {
+    const previousOs = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    try {
+      await act(async () => {
+        await sessionStore.getState().setSession(makeSession(true));
+      });
 
-    setPassiveLocationState(Location.PermissionStatus.GRANTED, false);
+      setPassiveLocationState(Location.PermissionStatus.GRANTED, false);
 
-    const view = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
-    expect(await screen.findByTestId('permissions-status-services-disabled')).toBeTruthy();
-    expect(screen.getByTestId('permissions-open-settings-button')).toBeTruthy();
+      const view = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
+      expect(await screen.findByTestId('permissions-status-services-disabled')).toBeTruthy();
+      expect(screen.getByText('Activar ubicación del teléfono')).toBeTruthy();
 
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('permissions-skip-button'));
-    });
+      // 1. Runner taps «Activar ubicación del teléfono» and dismisses («No, gracias») -> stays on P-06 cleanly
+      mockedLocation.enableNetworkProviderAsync.mockRejectedValueOnce(
+        Object.assign(new Error('Location request failed due to unsatisfied device settings'), {
+          code: 'ERR_LOCATION_SETTINGS_UNSATISFIED',
+        }),
+      );
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('permissions-open-settings-button'));
+      });
+      expect(mockedLocation.enableNetworkProviderAsync).toHaveBeenCalledTimes(1);
+      expect(mockOpenSettings).not.toHaveBeenCalled();
+      expect(mockSendIntent).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('permissions-banner')).toBeNull();
+      expect(screen.getByTestId('permissions-status-services-disabled')).toBeTruthy();
 
-    await screen.findByTestId('map-destination');
-    expect(view.getPathname()).toBe('/map');
+      // 2. If native dialog and settings fallbacks both fail -> shows openSettingsFailed error banner
+      mockedLocation.enableNetworkProviderAsync.mockRejectedValueOnce(
+        new Error('Play Services unavailable'),
+      );
+      mockSendIntent.mockRejectedValueOnce(new Error('restricted OEM'));
+      mockOpenSettings.mockRejectedValueOnce(new Error('settings unavailable'));
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('permissions-open-settings-button'));
+      });
+      expect(await screen.findByTestId('permissions-banner')).toBeTruthy();
+
+      // 3. Runner taps «Activar ubicación del teléfono» and accepts («Activar») -> reaches granted & navigates to /map
+      mockedLocation.enableNetworkProviderAsync.mockResolvedValueOnce(undefined);
+      mockedLocation.hasServicesEnabledAsync.mockResolvedValue(true);
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('permissions-open-settings-button'));
+      });
+
+      await screen.findByTestId('map-destination');
+      expect(view.getPathname()).toBe('/map');
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: previousOs, configurable: true });
+    }
   });
 
   it('catches native location request errors gracefully without locking the runner', async () => {

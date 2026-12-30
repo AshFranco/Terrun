@@ -24,10 +24,10 @@ import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-// Product decision on #200: only 'metric' is exposed until imperial unit formatting exists
+// Product decision on #200 + D-95: only 'metric', defaultVisibility and auto-pause are exposed in P0/P1;
+// voice cues and push notification toggles stay hidden while preserving their server values on PUT /me/preferences
 const UNIT_OPTIONS: readonly UnitSystem[] = ['metric'];
 const VISIBILITY_OPTIONS: readonly ActivityVisibility[] = ['public', 'followers', 'private'];
-const VOICE_INTERVAL_OPTIONS: readonly number[] = [0.5, 1, 2, 5];
 
 function arePreferencesEqual(a: UpdatePreferencesRequest, b: UpdatePreferencesRequest): boolean {
   return (
@@ -99,13 +99,6 @@ export default function PreferencesScreen(): React.JSX.Element {
       setDraft({ ...serverPreferences });
     }
   }, [draft, serverPreferences]);
-
-  const voiceIntervals = useMemo(() => {
-    if (draft && !VOICE_INTERVAL_OPTIONS.includes(draft.voiceCueIntervalKm)) {
-      return [...VOICE_INTERVAL_OPTIONS, draft.voiceCueIntervalKm].sort((a, b) => a - b);
-    }
-    return [...VOICE_INTERVAL_OPTIONS];
-  }, [draft]);
 
   const hasChanges = Boolean(
     draft && serverPreferences && !arePreferencesEqual(draft, serverPreferences),
@@ -235,62 +228,6 @@ export default function PreferencesScreen(): React.JSX.Element {
                 colors={colors}
                 styles={styles}
               />
-              <PreferenceToggleRow
-                label={t('preferences.voiceCuesLabel')}
-                hint={t('preferences.voiceCuesHint')}
-                value={draft.isVoiceCuesEnabled}
-                onValueChange={(next) => patchDraft('isVoiceCuesEnabled', next)}
-                testID="preferences-switch-voice-cues"
-                colors={colors}
-                styles={styles}
-              />
-
-              {draft.isVoiceCuesEnabled ? (
-                <View style={styles.intervalBlock} testID="preferences-voice-interval-block">
-                  <Text style={styles.captionText}>{t('preferences.voiceIntervalLabel')}</Text>
-                  <View style={styles.chipRow}>
-                    {voiceIntervals.map((km) => {
-                      const selected = draft.voiceCueIntervalKm === km;
-                      return (
-                        <Pressable
-                          key={km}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => patchDraft('voiceCueIntervalKm', km)}
-                          style={[styles.chip, selected ? styles.chipActive : undefined]}
-                          testID={`preferences-voice-interval-${km}`}
-                        >
-                          <Text
-                            style={[styles.chipText, selected ? styles.chipTextActive : undefined]}
-                          >
-                            {t('preferences.voiceIntervalOption', { km })}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-            </Card>
-
-            <Card style={styles.card}>
-              <Text style={styles.sectionTitle}>{t('preferences.notificationsTitle')}</Text>
-              <PreferenceToggleRow
-                label={t('preferences.notifyZoneStolen')}
-                value={draft.notifyZoneStolen}
-                onValueChange={(next) => patchDraft('notifyZoneStolen', next)}
-                testID="preferences-switch-notify-zone-stolen"
-                colors={colors}
-                styles={styles}
-              />
-              <PreferenceToggleRow
-                label={t('preferences.notifyChallenges')}
-                value={draft.notifyChallenges}
-                onValueChange={(next) => patchDraft('notifyChallenges', next)}
-                testID="preferences-switch-notify-challenges"
-                colors={colors}
-                styles={styles}
-              />
             </Card>
 
             <Button
@@ -380,10 +317,6 @@ function createStyles(colors: ColorPalette) {
     captionText: {
       ...typography.scale.caption,
       color: colors.text.secondary,
-    },
-    intervalBlock: {
-      gap: spacing.xs,
-      paddingTop: spacing.xs,
     },
     centeredBox: {
       width: '100%',
