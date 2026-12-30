@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-30 — Rowlis — CTZ-21 Separación de permiso vs. ubicación del teléfono y diálogo nativo de Android en `P-07` y `P-06`
+- Hecho: separado el estado de falta de permiso de la app (`!foregroundGranted`, que redirige a `P-06` con su aviso previo obligatorio `D-53`) del estado con permiso concedido pero ubicación del teléfono apagada (`foregroundGranted && !servicesEnabled`) en `mobile/src/onboarding/locationPermissions.ts`, `mobile/src/map/base/useMapLocation.ts`, `mobile/src/map/base/BaseMap.tsx` y `mobile/app/onboarding/permissions.tsx`. En `P-07` se reemplazó el botón secundario por una tarjeta superior clicable con los textos aprobados por Diana («La ubicación del teléfono está desactivada» / «Toca aquí para activarla.») que, al tocarla, invoca `Location.enableNetworkProviderAsync()` (diálogo nativo de Android sin salir del mapa ni abrir la ficha de permisos de la app), con respaldo a `android.settings.LOCATION_SOURCE_SETTINGS` y guarda de `AppState` para no entrar en bucle si la persona pulsa «No, gracias» (`DEF-002`). Agregada prueba en `permissionsScreen.test.tsx` para el botón «Activar ubicación del teléfono» de `P-06`.
+- Evidencia: PR #297 (rama `fix/CTZ-21-device-location-native-prompt`); `npm run typecheck`, `npm run lint` y `npm test` en verde.
+- Siguiente paso: probar en un teléfono con el próximo APK `qa`.
+
 ## 2026-12-30 — Rowlis — CTZ-52 Usuario (`@handle`) aleatorio neutro sin partes del correo al registrarse con Google (`D-96`)
 - Hecho: ajustado `GoogleAuthService` (`backend/src/Terrun.Api/Modules/Identity/Services/GoogleAuthService.cs`) para que las cuentas nuevas creadas mediante `POST /api/v1/auth/google` sin `handle` explícito reciban un `@handle` aleatorio neutro (`corredor_<6 caracteres a-z0-9>`) sin utilizar nunca la parte local del correo electrónico, y para que `ResolveDisplayName` use `"Corredor"` como respaldo cuando Google no entrega `name` o este contiene una dirección de correo. Agregadas pruebas de integración en `GoogleAuthTests.cs`.
 - Evidencia: PR #299 (rama `fix/CTZ-52-google-random-handle`); `dotnet format --verify-no-changes`, `dotnet build -c Release` y suite de backend en verde.

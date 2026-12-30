@@ -879,6 +879,7 @@
       },
       "actions": {
         "allowLocation": "Permitir ubicación",
+        "enableDeviceLocation": "Activar ubicación del teléfono",
         "openSettings": "Abrir ajustes del teléfono",
         "retryLocation": "Reintentar",
         "continueToApp": "Continuar a la app",
@@ -895,10 +896,10 @@
     "recenterLabel": "Centrar el mapa en mi ubicación",
     "recentering": "Buscando tu ubicación…",
     "locationBanner": {
-      "permissionTitle": "Ubicación desactivada",
-      "permissionBody": "Actívala para centrar el mapa donde estás.",
-      "servicesTitle": "GPS del teléfono apagado",
-      "servicesBody": "Enciéndelo en ajustes para ver tu posición.",
+      "permissionTitle": "Permiso de ubicación desactivado",
+      "permissionBody": "Toca aquí para permitirlo y centrar el mapa donde estás.",
+      "servicesTitle": "La ubicación del teléfono está desactivada",
+      "servicesBody": "Toca aquí para activarla.",
       "action": "Activar ubicación"
     },
     "errors": {
