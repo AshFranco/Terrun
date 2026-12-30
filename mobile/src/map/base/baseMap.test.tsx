@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { CameraRef, LngLat, MapRef } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import React from 'react';
-import { Text, TurboModuleRegistry, View } from 'react-native';
+import { Platform, Text, TurboModuleRegistry, View } from 'react-native';
 
 import { lightColors } from '@/theme';
 import * as useThemeModule from '@/theme/useTheme';
@@ -34,8 +34,14 @@ jest.mock('expo-location', () => ({
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
   hasServicesEnabledAsync: jest.fn(),
+  enableNetworkProviderAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   requestBackgroundPermissionsAsync: jest.fn(),
+}));
+
+jest.mock('expo-linking', () => ({
+  openSettings: jest.fn(),
+  sendIntent: jest.fn(),
 }));
 
 jest.mock('expo-secure-store', () => ({
@@ -253,14 +259,57 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it('explains when the phone GPS is off without crashing the map', async () => {
-    setPermission(Location.PermissionStatus.GRANTED, { servicesEnabled: false });
+  it('distinguishes disabled device location from missing app permission and triggers Android native dialog on tap without routing to P-06 or looping on dismissal', async () => {
+    const previousOs = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    try {
+      setPermission(Location.PermissionStatus.GRANTED, { servicesEnabled: false });
 
-    render(<BaseMap />);
+      render(<BaseMap />);
+      emitStyleLoaded();
 
-    await waitFor(() => expect(screen.getByText('GPS del teléfono apagado')).toBeTruthy());
-    expect(screen.getByTestId('fake-maplibre-map')).toBeTruthy();
-    expect(mockedLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(screen.getByText('La ubicación del teléfono está desactivada')).toBeTruthy(),
+      );
+      expect(screen.getByText('Toca aquí para activarla.')).toBeTruthy();
+      expect(screen.getByTestId('map-location-off-slash')).toBeTruthy();
+      expect(screen.getByTestId('fake-maplibre-map')).toBeTruthy();
+      expect(mockedLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+      expect(mockedLocation.enableNetworkProviderAsync).not.toHaveBeenCalled();
+
+      // 1. User taps the warning banner and dismisses («No, gracias») -> does NOT loop or route to P-06.
+      mockedLocation.enableNetworkProviderAsync.mockRejectedValueOnce(
+        Object.assign(new Error('Location request failed due to unsatisfied device settings'), {
+          code: 'ERR_LOCATION_SETTINGS_UNSATISFIED',
+        }),
+      );
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('map-enable-location-button'));
+      });
+
+      expect(mockedLocation.enableNetworkProviderAsync).toHaveBeenCalledTimes(1);
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByText('La ubicación del teléfono está desactivada')).toBeTruthy();
+
+      // 2. User taps the warning banner (or recenter) and accepts («Activar») -> enables & centers immediately!
+      mockedLocation.enableNetworkProviderAsync.mockResolvedValueOnce(undefined);
+      mockedLocation.hasServicesEnabledAsync.mockResolvedValue(true);
+      mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.937, 18.467));
+
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('map-enable-location-button'));
+      });
+
+      await waitFor(() =>
+        expect(mockEaseTo).toHaveBeenCalledWith(
+          expect.objectContaining({ center: [-69.937, 18.467], zoom: USER_LOCATION_ZOOM }),
+        ),
+      );
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('map-location-banner')).toBeNull();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: previousOs, configurable: true });
+    }
   });
 
   it('waits until onDidFinishLoadingStyle before centering when GPS resolves first', async () => {

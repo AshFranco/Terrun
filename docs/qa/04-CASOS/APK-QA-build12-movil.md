@@ -48,5 +48,5 @@
 
 1. **Tracker y subida (`CTZ-33` / `P-08`, `CTZ-34` / `P-09` y `P-34`):** aún no incluidos en el build 12 (`#247` en revisión).
 2. **`DEF-001` en modo 3 botones:** confirmar en un dispositivo con barra de 3 botones de Android (Galaxy A21s).
-3. **Casos de administración y moderación (`#284`, 28 casos en `M12-M13-administracion.md`) y cierre conjunto de `CTZ-48`:** cuenta descartable lista en QA esperando la asignación temporal de rol `moderator`/`admin` por Ashley.
+3. **Cierre conjunto de `CTZ-48`:** los 28 casos de administración y moderación (`#284`) ya se ejecutaron en verde y se fusionaron en `#295`; solo queda el repaso de cierre de `CTZ-48` (`VERIFICACION-MT.md`) con Ashley.
 4. **Plan de pruebas de campo (`CTZ-12`, `docs/qa/03-PRUEBAS-CAMPO.md`):** inventario de teléfonos del equipo y rutas medidas de 1 km y 5 km.

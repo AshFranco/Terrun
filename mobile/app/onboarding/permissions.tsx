@@ -18,6 +18,7 @@ import { Button, Card } from '@/components';
 import { t, type TranslationKey } from '@/i18n';
 import {
   CHECKING_PERMISSION_SNAPSHOT,
+  enableDeviceLocationServices,
   markPermissionsOnboardingCompleted,
   openDeviceSettings,
   readLocationPermissionsSnapshot,
@@ -175,6 +176,26 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
 
   const handleOpenSettings = async () => {
     setBanner(null);
+    if (snapshot.level === 'services_disabled' && snapshot.foregroundGranted) {
+      const result = await enableDeviceLocationServices();
+      if (result === 'enabled') {
+        const next = await readLocationPermissionsSnapshot();
+        setSnapshot(next);
+        if (next.level === 'granted') {
+          await navigateAway();
+        }
+        return;
+      }
+
+      if (result === 'failed') {
+        setBanner({
+          message: t('onboarding.permissions.errors.openSettingsFailed'),
+          tone: 'error',
+        });
+      }
+      return;
+    }
+
     const opened = await openDeviceSettings();
     if (!opened) {
       setBanner({ message: t('onboarding.permissions.errors.openSettingsFailed'), tone: 'error' });
@@ -319,7 +340,11 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
 
           {needsSettingsAction ? (
             <Button
-              label={t('onboarding.permissions.actions.openSettings')}
+              label={
+                snapshot.level === 'services_disabled'
+                  ? t('onboarding.permissions.actions.enableDeviceLocation')
+                  : t('onboarding.permissions.actions.openSettings')
+              }
               variant={canPromptAgain ? 'secondary' : 'primary'}
               onPress={() => void handleOpenSettings()}
               disabled={isRequesting}
