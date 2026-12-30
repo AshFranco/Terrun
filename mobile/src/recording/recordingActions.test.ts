@@ -18,6 +18,7 @@ import {
   runnerId,
   type FakeLocationService,
 } from './testing/recordingFixtures';
+import { RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import { createRuntimeOrigin, type RuntimeOrigin } from './runtimeOrigin';
 
 const id = 'b3a1c1de-6f1e-4c55-9d1c-2a9b7f0e4a11';
@@ -59,8 +60,7 @@ function dependenciesFor(
     now: () => clock.now,
     isAppActive: () => app.active,
     runtime,
-    recoveryMaxGapS: 15,
-    recoveryServiceSurvivesRestart: true,
+    recoveryMaxGapS: RECOVERY_MAX_GAP_S,
   };
 }
 

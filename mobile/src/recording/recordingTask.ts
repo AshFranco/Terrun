@@ -70,10 +70,8 @@ export type RecordingTaskDependencies = {
   runtime: RuntimeOrigin;
   /** Whether the app is on screen; the first write of a runtime depends on it (D-93). */
   isAppActive: () => boolean;
-  /** Longest gap bridged in the same segment after a dead runtime (`recoveryFallback.ts`). */
+  /** Longest gap, in seconds, that stays in the same segment after a dead runtime (D-93). */
   recoveryMaxGapS: number;
-  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
-  recoveryServiceSurvivesRestart: boolean;
   now?: () => number;
 };
 
@@ -114,7 +112,6 @@ export function createRecordingTaskHandler(
         runtime: dependencies.runtime,
         isAppActive: dependencies.isAppActive,
         maxGapS: dependencies.recoveryMaxGapS,
-        serviceSurvivesRestart: dependencies.recoveryServiceSurvivesRestart,
       },
     );
     dependencies.onOutcome({ kind: 'batch', clientId: run.clientId, result });

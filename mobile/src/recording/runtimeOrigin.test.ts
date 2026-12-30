@@ -18,6 +18,7 @@ import {
   startRecording,
   type RecordingSession,
 } from './recordingSession';
+import { RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import { createRuntimeOrigin, decideFirstWrite, type RuntimeOrigin } from './runtimeOrigin';
 import {
   at,
@@ -29,8 +30,8 @@ import {
 } from './testing/recordingFixtures';
 
 const id = 'b3a1c1de-6f1e-4c55-9d1c-2a9b7f0e4a11';
-/** The gap the run bridges in the same segment, in these tests. */
-const maxGapS = 15;
+/** The gap that stays in the same segment (D-93): the app's constant. */
+const maxGapS = RECOVERY_MAX_GAP_S;
 
 type Runtime = {
   origin: RuntimeOrigin;
@@ -43,16 +44,8 @@ type Runtime = {
   batch: (...fixes: ReturnType<typeof fixAt>[]) => ReturnType<typeof processLocationBatch>;
 };
 
-/**
- * A JS runtime that started at `startedAt`: P-08 and the location task share it. By default
- * Android brings the foreground service back after a crash (`RECOVERY_SERVICE_SURVIVES_RESTART`).
- */
-function runtimeAt(
-  store: RecordingStore,
-  startedAt: number,
-  taskRunning = true,
-  serviceSurvivesRestart = true,
-): Runtime {
+/** A JS runtime that started at `startedAt`: P-08 and the location task share it. */
+function runtimeAt(store: RecordingStore, startedAt: number, taskRunning = true): Runtime {
   const origin = createRuntimeOrigin(startedAt);
   const location = createFakeLocationService(taskRunning);
   const clock = { now: startedAt };
@@ -65,14 +58,12 @@ function runtimeAt(
     isAppActive: () => app.active,
     runtime: origin,
     recoveryMaxGapS: maxGapS,
-    recoveryServiceSurvivesRestart: serviceSurvivesRestart,
   };
   const batch: Runtime['batch'] = (...fixes) =>
     processLocationBatch(store, id, fixes, () => fixes[fixes.length - 1]!.recordedAt, {
       runtime: origin,
       isAppActive: () => app.active,
       maxGapS,
-      serviceSurvivesRestart,
     });
   return { origin, app, deps, location, clock, batch };
 }
@@ -207,7 +198,6 @@ describe('runs left by a dead JS runtime (CTZ-33, #247)', () => {
       runtime: reopened.origin,
       isAppActive: () => true,
       maxGapS,
-      serviceSurvivesRestart: true,
     });
 
     expect(result).toMatchObject({ kind: 'processed', stored: 0 });
@@ -291,31 +281,28 @@ describe('runs left by a dead JS runtime (CTZ-33, #247)', () => {
 });
 
 describe('what the first write of a runtime decides (CTZ-33, D-93)', () => {
+  /** Recording since `at(0)`, no point yet: the gap counts from the start of the span. */
   const recording = startRecording(createRecordingSession(), at(0));
+  /** Auto-paused at `at(5)` without points: the gap counts from the start of the pause. */
+  const autoPaused = { ...pauseRecording(recording, at(5)), pauseReason: 'auto' as const };
   const runAt = (session: RecordingSession, updatedAt: number) => ({
     clientId: id,
     session,
     updatedAt,
   });
-  /** A runtime that started at `at(100)`; the run's last write was at `at(100 - gapS)`. */
-  function decide(
-    session: RecordingSession,
-    gapS: number,
-    isAppActive: boolean,
-    serviceSurvivesRestart = true,
-  ) {
-    return decideFirstWrite(createRuntimeOrigin(at(100)), runAt(session, at(100 - gapS)), {
-      now: at(100),
+  /** A dead runtime wrote the run at `at(5)`; the new point arrives at `at(newPointS)`. */
+  function decide(session: RecordingSession, newPointS: number, isAppActive: boolean) {
+    return decideFirstWrite(createRuntimeOrigin(at(6)), runAt(session, at(5)), {
+      newPointAt: at(newPointS),
       isAppActive,
       maxGapS,
-      serviceSurvivesRestart,
     });
   }
 
   it('a run this runtime wrote, or written after it started, is its own', () => {
     const origin = createRuntimeOrigin(at(100));
     origin.written.add(id);
-    const context = { now: at(500), isAppActive: true, maxGapS, serviceSurvivesRestart: true };
+    const context = { newPointAt: at(500), isAppActive: true, maxGapS };
     expect(decideFirstWrite(origin, runAt(recording, at(1)), context)).toBe('own');
     expect(decideFirstWrite(createRuntimeOrigin(at(100)), runAt(recording, at(100)), context)).toBe(
       'own',
@@ -326,43 +313,20 @@ describe('what the first write of a runtime decides (CTZ-33, D-93)', () => {
     expect(decide(pauseRecording(recording, at(5)), 300, true)).toBe('own');
   });
 
-  it('a gap under the threshold goes on, on screen or not', () => {
-    expect(decide(recording, maxGapS - 0.001, true)).toBe('continue');
-    expect(decide(recording, maxGapS - 0.001, false)).toBe('continue');
+  it('a gap up to the threshold (<=) goes on, on screen or not', () => {
+    expect(decide(recording, maxGapS, true)).toBe('continue');
+    expect(decide(recording, maxGapS, false)).toBe('continue');
   });
 
-  it('a gap from the threshold up: interrupt on screen, new segment away from it', () => {
-    expect(decide(recording, maxGapS, true)).toBe('interrupt');
-    expect(decide(recording, maxGapS, false)).toBe('new_segment');
+  it('a longer gap: interrupt on screen, new segment away from it', () => {
+    expect(decide(recording, maxGapS + 0.001, true)).toBe('interrupt');
+    expect(decide(recording, maxGapS + 0.001, false)).toBe('new_segment');
   });
 
-  it('without the service after a restart, away from the screen always interrupts', () => {
-    const autoPaused = { ...pauseRecording(recording, at(5)), pauseReason: 'auto' as const };
-    expect(decide(recording, 1, false, false)).toBe('interrupt');
-    expect(decide(recording, 300, false, false)).toBe('interrupt');
-    expect(decide(autoPaused, 300, false, false)).toBe('interrupt');
-  });
-
-  it('without the service after a restart, on screen and own runs decide as before', () => {
-    expect(decide(recording, 1, true, false)).toBe('continue');
-    expect(decide(recording, 300, true, false)).toBe('interrupt');
-    expect(decide(pauseRecording(recording, at(5)), 300, false, false)).toBe('own');
-    const origin = createRuntimeOrigin(at(100));
-    origin.written.add(id);
-    expect(
-      decideFirstWrite(origin, runAt(recording, at(1)), {
-        now: at(500),
-        isAppActive: false,
-        maxGapS,
-        serviceSurvivesRestart: false,
-      }),
-    ).toBe('own');
-  });
-
-  it('an auto-pause away from the screen stays as it is', () => {
-    const autoPaused = { ...pauseRecording(recording, at(5)), pauseReason: 'auto' as const };
-    expect(decide(autoPaused, 300, false)).toBe('continue');
-    expect(decide(autoPaused, 300, true)).toBe('interrupt');
+  it('an auto-pause away from the screen stays as it is; on screen it is interrupted', () => {
+    expect(decide(autoPaused, 5 + maxGapS + 1, false)).toBe('continue');
+    expect(decide(autoPaused, 5 + maxGapS + 1, true)).toBe('interrupt');
+    expect(decide(autoPaused, 5 + maxGapS, true)).toBe('continue');
   });
 });
 
@@ -464,73 +428,108 @@ describe('Android brings the process back with the runner away from the screen (
   });
 });
 
-describe('if Android does not bring the service back after a crash (serviceSurvivesRestart false)', () => {
-  /** A runtime after a crash, away from the screen, without the foreground service. */
-  function revivedWithoutService(store: RecordingStore, startedAt: number): Runtime {
-    const runtime = runtimeAt(store, startedAt, true, false);
-    runtime.app.active = false;
-    return runtime;
-  }
+describe('D-93 rules for a run a dead runtime left (Ashley, #247, 29/12)', () => {
+  /** The threshold the rules fix: up to 60 s goes on, longer cuts or interrupts. */
+  const ruleGapS = 60;
 
-  it('back within the threshold away from the screen: interrupted at the last point', async () => {
-    const store = await runLeftByDeadRuntime();
-    const revived = revivedWithoutService(store, at(8));
-
-    expect(revived.batch(fixAt(9, 2))).toMatchObject({ kind: 'interrupted', stored: 0 });
-    expect(store.get(id)!.session).toMatchObject({
-      state: 'paused',
-      pauseReason: 'interrupted',
-      pausedAt: at(6),
-    });
-    expect(store.listPoints(id)).toHaveLength(2);
+  it('the threshold is the named 60 s constant', () => {
+    expect(RECOVERY_MAX_GAP_S).toBe(ruleGapS);
   });
 
-  it('back after a long gap away from the screen: interrupted, no segment cut', async () => {
+  it('reopened on screen exactly 60 s after the last point: the run goes on (<=)', async () => {
     const store = await runLeftByDeadRuntime();
-    const revived = revivedWithoutService(store, at(300));
-
-    expect(revived.batch(fixAt(301, 80), fixAt(303, 81))).toMatchObject({ kind: 'interrupted' });
-    const { session } = store.get(id)!;
-    expect(session).toMatchObject({ pauseReason: 'interrupted', segment: 0 });
-    expect(session.gaps).toBeUndefined();
-    // Later fixes are ignored until the runner chooses.
-    expect(revived.batch(fixAt(305, 82))).toMatchObject({ kind: 'processed', stored: 0 });
-  });
-
-  it('an auto-pause left by a dead runtime is interrupted, not resumed by a fast fix', async () => {
-    const store = await runAutoPausedByDeadRuntime();
-    const revived = revivedWithoutService(store, at(300));
-
-    expect(revived.batch(fixAt(301, 40))).toMatchObject({ kind: 'interrupted', stored: 0 });
-    expect(store.get(id)!.session.pauseReason).toBe('interrupted');
-  });
-
-  it('the cost: a runtime recreated away from the screen in a live process is interrupted too', async () => {
-    const store = await runLeftByDeadRuntime();
-    const recreated = revivedWithoutService(store, at(7));
-
-    expect(recreated.batch(fixAt(8, 2))).toMatchObject({ kind: 'interrupted' });
-  });
-
-  it('on screen nothing changes: P-08 opened soon after a restart lets the run go on', async () => {
-    const store = await runLeftByDeadRuntime();
-    const opened = runtimeAt(store, at(10), true, false);
-    opened.clock.now = at(12);
+    const opened = runtimeAt(store, at(10));
+    opened.clock.now = at(6 + ruleGapS);
 
     await expect(recoverRun(opened.deps, runnerId)).resolves.toMatchObject({
       kind: 'task_running',
     });
     expect(store.get(id)!.session.state).toBe('recording');
+
+    const later = runtimeAt(await runLeftByDeadRuntime(), at(10));
+    later.clock.now = at(6 + ruleGapS + 1);
+    await expect(recoverRun(later.deps, runnerId)).resolves.toMatchObject({ kind: 'recovered' });
   });
 
-  it('a run this runtime already wrote is not affected: a Doze gap stays in the run', async () => {
-    const store = createMemoryRecordingStore();
-    const alive = runtimeAt(store, at(0), true, false);
-    alive.app.active = false;
-    await startRun(alive.deps, runnerId, autoPause);
-    alive.batch(fixAt(2, 0));
+  it('the gap counts from the last point, not the last write: an auto-pause saved later', async () => {
+    // The last point is at 30 s. A slow fix at 50 s, during the auto-pause, is written without a
+    // point. Reopened on screen at 91 s: 61 s since the last point, so interrupted, although the
+    // last write is only 41 s old.
+    const store = await runAutoPausedByDeadRuntime();
+    const dead = runtimeAt(store, at(0));
+    dead.origin.written.add(id);
+    expect(dead.batch(fixAt(50, 1, 0))).toMatchObject({ kind: 'processed', stored: 0 });
+    expect(store.get(id)!.session.lastPoint?.recordedAt).toBe(at(30));
+    expect(store.get(id)!.updatedAt).toBe(at(50));
+    const opened = runtimeAt(store, at(60));
+    opened.clock.now = at(30 + maxGapS + 1);
 
-    expect(alive.batch(fixAt(146, 50))).toMatchObject({ kind: 'processed', stored: 1 });
-    expect(store.get(id)!.session.pauseReason).toBeNull();
+    await expect(recoverRun(opened.deps, runnerId)).resolves.toMatchObject({ kind: 'recovered' });
+    expect(store.get(id)!.session.pauseReason).toBe('interrupted');
   });
+
+  it("the gap ends at the new point's time, not when the batch is processed", async () => {
+    // Away from the screen the OS delivers a fix taken at 30 s only at 100 s: 24 s after the last
+    // point, so the same segment, although the last write is 94 s old.
+    const store = await runLeftByDeadRuntime();
+    const origin = createRuntimeOrigin(at(20));
+    const result = processLocationBatch(store, id, [fixAt(30, 4)], () => at(100), {
+      runtime: origin,
+      isAppActive: () => false,
+      maxGapS,
+    });
+
+    expect(result).toMatchObject({ kind: 'processed', stored: 1 });
+    const { session } = store.get(id)!;
+    expect(session).toMatchObject({ state: 'recording', segment: 0 });
+    expect(session.gaps).toBeUndefined();
+  });
+
+  it('a segment without points yet: the gap counts from the start of the span', async () => {
+    // The dead runtime resumed at 10 s and stored no point after it.
+    const store = await runLeftByDeadRuntime();
+    const dead = runtimeAt(store, at(0));
+    dead.origin.written.add(id);
+    dead.clock.now = at(8);
+    pauseRun(dead.deps, id);
+    dead.clock.now = at(10);
+    await resumeRun(dead.deps, id);
+    expect(store.get(id)!.session).toMatchObject({ segment: 1, spanStartedAt: at(10) });
+
+    const within = runtimeAt(store, at(20));
+    within.app.active = false;
+    expect(within.batch(fixAt(10 + ruleGapS, 5))).toMatchObject({ stored: 1 });
+    expect(store.get(id)!.session).toMatchObject({ segment: 1 });
+    expect(store.get(id)!.session.gaps).toBeUndefined();
+  });
+
+  it('a segment without points, back after more than 60 s: a new segment, the gap marked', async () => {
+    const store = await runLeftByDeadRuntime();
+    const dead = runtimeAt(store, at(0));
+    dead.origin.written.add(id);
+    dead.clock.now = at(8);
+    pauseRun(dead.deps, id);
+    dead.clock.now = at(10);
+    await resumeRun(dead.deps, id);
+
+    const revived = runtimeAt(store, at(20));
+    revived.app.active = false;
+    expect(revived.batch(fixAt(10 + ruleGapS + 1, 5))).toMatchObject({ stored: 1 });
+    expect(store.get(id)!.session.gaps).toEqual([
+      { afterSeq: null, fromAt: at(10), toAt: at(10 + ruleGapS + 1), reason: 'process_restart' },
+    ]);
+  });
+
+  // Pending a rule from Ashley; not implemented on purpose. The runner reopens the app after a
+  // forced stop more than 60 s after the last point. Android restores the location task while
+  // the process starts, so its first batch can arrive before the app is 'active'. That first
+  // write then sees "away from the screen, long gap" and cuts a new segment, as if Android had
+  // relaunched the app on its own; P-08 opens next, finds the run already written by this runtime
+  // and shows no "Tu carrera quedó en pausa". Rule 5 asks for the interruption here. The written
+  // rules cannot tell this order apart from a real background relaunch followed by the runner
+  // opening the app later; telling them apart needs a new rule (and maybe a new threshold) that
+  // Ashley has to decide. No threshold is invented here.
+  it.todo(
+    'cold start by the runner, first batch before the app is active, gap over 60 s: interrupted with the notice',
+  );
 });

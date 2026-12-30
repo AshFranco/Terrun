@@ -33,8 +33,8 @@ type StoredRun = { clientId: string; session: RecordingSession; updatedAt: numbe
 
 /**
  * True when the run was left recording or auto-paused by a runtime that died: this runtime has
- * not written it yet and its last write is older than this runtime. The caller marks it as
- * interrupted, so an auto-pause cannot resume on its own without the foreground service.
+ * not written it yet and its last write is older than this runtime. What happens to it then is
+ * `decideFirstWrite`'s choice (D-93).
  */
 export function isLeftByDeadRuntime(origin: RuntimeOrigin, run: StoredRun): boolean {
   const { state, pauseReason } = run.session;
@@ -48,27 +48,44 @@ export function isLeftByDeadRuntime(origin: RuntimeOrigin, run: StoredRun): bool
 /**
  * What the first write of a runtime does with a run (CTZ-33, D-93):
  * - `own`: this runtime already wrote it, or no dead runtime left it running.
- * - `continue`: a dead runtime left it, but its last write is recent (`maxGapS`): the app's
- *   process came back quickly (Android restarted the service, or the runtime was recreated) and
- *   the run goes on in the same segment.
- * - `new_segment`: a long gap with the app away from the screen; the run goes on in a new segment
- *   from the first fix, the gap marked (`splitAtGap`). An auto-pause stays as it is instead.
- * - `interrupt`: a long gap with the app on screen, as after a forced stop: the run pauses as
- *   `interrupted` and the runner chooses. Also any gap with the app away from the screen when the
- *   foreground service does not come back after a restart (`serviceSurvivesRestart` false).
+ * - `continue`: a dead runtime left it, but the gap is short (up to `maxGapS`, `<=`): the app's
+ *   process came back quickly (Android restarted it, or the runtime was recreated) and the run
+ *   goes on in the same segment. An auto-pause left away from the screen also goes on as it is,
+ *   and resumes on movement.
+ * - `new_segment`: a longer gap with the app away from the screen; the run goes on in a new
+ *   segment from the first new point, the gap marked (`splitAtGap`), and the gap adds no distance
+ *   or time.
+ * - `interrupt`: a longer gap with the app on screen, as after a forced stop: the run pauses as
+ *   `interrupted` and P-08 shows the notice.
  */
 export type FirstWriteDecision = 'own' | 'continue' | 'new_segment' | 'interrupt';
 
 export type FirstWriteContext = {
-  /** When this write happens. */
-  now: number;
+  /**
+   * When the gap ends: the time of the new point (`recordedAt` of the fix) in the location task,
+   * or now in P-08, which has no point.
+   */
+  newPointAt: number;
   /** Whether the app is on screen now. */
   isAppActive: boolean;
-  /** Longest gap bridged in the same segment (`recoveryFallback.ts` until there is a setting). */
+  /** Longest gap, in seconds, that stays in the same segment (`RECOVERY_MAX_GAP_S`). */
   maxGapS: number;
-  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
-  serviceSurvivesRestart: boolean;
 };
+
+/**
+ * When the gap starts (D-93): the last point of the current segment; if the segment has no point
+ * yet, the start of its span; in an automatic pause without points, when the pause began. The last
+ * write is only the fallback for a run with none of them.
+ *
+ * Mixed clocks: a point's time is the time Android gives the location (GNSS or network), while the
+ * start of a span, the start of a pause and P-08's now come from the phone's clock. They can differ
+ * by a few seconds, so a gap very close to the threshold may fall on either side. Nothing corrects
+ * it; the threshold is far larger than that difference.
+ */
+function gapStartedAt(run: StoredRun): number {
+  const { lastPoint, spanStartedAt, pausedAt } = run.session;
+  return lastPoint?.recordedAt ?? spanStartedAt ?? pausedAt ?? run.updatedAt;
+}
 
 export function decideFirstWrite(
   origin: RuntimeOrigin,
@@ -78,10 +95,7 @@ export function decideFirstWrite(
   if (!isLeftByDeadRuntime(origin, run)) {
     return 'own';
   }
-  if (!context.isAppActive && !context.serviceSurvivesRestart) {
-    return 'interrupt';
-  }
-  if (context.now - run.updatedAt < context.maxGapS * 1000) {
+  if (context.newPointAt - gapStartedAt(run) <= context.maxGapS * 1000) {
     return 'continue';
   }
   if (context.isAppActive) {

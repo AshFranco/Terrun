@@ -21,9 +21,9 @@ import {
  * - `no_recording`: there is no run with that clientId (removed, or never created).
  * - `not_recording`: the run is finished or was never started; the remaining fixes are ignored.
  * - `processed`: every fix was stored, applied without a new point (pause) or discarded.
- * - `interrupted`: a runtime that died left the run recording or auto-paused, its last write is
- *   old and the app is on screen (`decideFirstWrite`); it is now paused as `interrupted` and the
- *   batch is ignored, like every fix until the runner resumes.
+ * - `interrupted`: a runtime that died left the run recording or auto-paused, the gap since its
+ *   last point is longer than the threshold and the app is on screen (`decideFirstWrite`); it is
+ *   now paused as `interrupted` and the batch is ignored, like every fix until the runner resumes.
  * - `failed`: the store threw; the fixes before the error are already stored. The caller records
  *   `error`: a `RecordingDatabaseError` means the run on disk needs attention, not a retry.
  * `stored` counts points written and `discarded` outdated fixes.
@@ -41,10 +41,8 @@ type Current = { session: RecordingSession; version: number; updatedAt: number }
 export type BatchRecovery = {
   runtime: RuntimeOrigin;
   isAppActive: () => boolean;
-  /** Longest gap bridged in the same segment (`recoveryFallback.ts`). */
+  /** Longest gap, in seconds, that stays in the same segment (`RECOVERY_MAX_GAP_S`). */
   maxGapS: number;
-  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
-  serviceSurvivesRestart: boolean;
 };
 
 function isActive(session: RecordingSession): boolean {
@@ -65,7 +63,8 @@ function storeErrorCode(error: unknown): RecordingStoreError['code'] | null {
  *
  * With `recovery`, the first write of a runtime first decides what to do with a run a dead runtime
  * left (`decideFirstWrite`): go on, cut the segment at the gap before the first fix, or interrupt
- * it. The app always passes it; tests of other rules leave it out.
+ * it. The gap ends at the time of the first fix the run can use. The app always passes it; tests of
+ * other rules leave it out.
  *
  * It never throws: errors come back in a `failed` result for the caller to record.
  */
@@ -109,7 +108,7 @@ export function processLocationBatch(
       return 'discarded';
     }
     const session =
-      decide(from) === 'new_segment'
+      decide(from, fix.recordedAt) === 'new_segment'
         ? splitAtGap(from.session, fix.recordedAt, 'process_restart')
         : from.session;
     const result = applyLocation(session, fix, autoPause);
@@ -134,25 +133,25 @@ export function processLocationBatch(
     }
   }
 
-  function decide(from: Current): FirstWriteDecision {
+  /** `newPointAt`: the time of the fix that ends the gap (`decideFirstWrite`). */
+  function decide(from: Current, newPointAt: number): FirstWriteDecision {
     if (!recovery) {
       return 'own';
     }
     return decideFirstWrite(
       recovery.runtime,
       { clientId, ...from },
-      {
-        now: now(),
-        isAppActive: recovery.isAppActive(),
-        maxGapS: recovery.maxGapS,
-        serviceSurvivesRestart: recovery.serviceSurvivesRestart,
-      },
+      { newPointAt, isAppActive: recovery.isAppActive(), maxGapS: recovery.maxGapS },
     );
   }
 
-  /** Interrupts the run when the first write decides so; returns its new version, or null. */
+  /**
+   * Interrupts the run when the first write decides so; returns its new version, or null. The gap
+   * ends at the first fix of the batch the run can use, or now if it can use none.
+   */
   function interruptIfDecided(from: Current): number | null {
-    if (decide(from) !== 'interrupt') {
+    const firstUsable = ordered.find((fix) => !isOutdatedFix(from.session, fix));
+    if (decide(from, firstUsable?.recordedAt ?? now()) !== 'interrupt') {
       return null;
     }
     const version = store.saveSession(
@@ -177,6 +176,7 @@ export function processLocationBatch(
     }
   }
 
+  const ordered = [...fixes].sort((a, b) => a.recordedAt - b.recordedAt);
   let state: { current: Current; autoPause: AutoPauseSettings };
   try {
     const first = read();
@@ -206,7 +206,6 @@ export function processLocationBatch(
     return failure(error);
   }
 
-  const ordered = [...fixes].sort((a, b) => a.recordedAt - b.recordedAt);
   for (const fix of ordered) {
     try {
       let next: Current | 'discarded';

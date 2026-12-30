@@ -54,10 +54,8 @@ export type RecordingActionDependencies = {
   /** True with the app in the foreground, the only time Android lets the service start. */
   isAppActive: () => boolean;
   runtime: RuntimeOrigin;
-  /** Longest gap bridged in the same segment after a dead runtime (`recoveryFallback.ts`). */
+  /** Longest gap, in seconds, that stays in the same segment after a dead runtime (D-93). */
   recoveryMaxGapS: number;
-  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
-  recoveryServiceSurvivesRestart: boolean;
 };
 
 export type StartRunResult =
@@ -154,10 +152,11 @@ export async function finishRun(
 /**
  * On opening P-08 the run is interrupted if it is unfinished and either the location task is not
  * running, or the first write of this runtime decides so (`decideFirstWrite`, D-93): a dead runtime
- * left it running, its last write is older than the threshold and the app is on screen, as after
- * a forced stop. Android restores the task after a forced stop, so a running task alone does not
- * prove the app survived. Then the screen offers to resume or finish. Otherwise the run is left to
- * the task (#247 review). With the task running, the foreground service starts again.
+ * left it running, more than the threshold has passed since its last point and the app is on
+ * screen, as after a forced stop. Android restores the task after a forced stop, so a running task
+ * alone does not prove the app survived. Then the screen offers to resume or finish. Otherwise the
+ * run is left to the task (#247 review). With the task running, the foreground service starts
+ * again.
  */
 export async function recoverRun(
   dependencies: RecordingActionDependencies,
@@ -215,16 +214,18 @@ async function ensureForegroundService(dependencies: RecordingActionDependencies
   }
 }
 
-/** What the first write of this runtime does with the run (`decideFirstWrite`, D-93). */
+/**
+ * What the first write of this runtime does with the run (`decideFirstWrite`, D-93). P-08 has no
+ * new point, so the gap ends now.
+ */
 function firstWriteDecision(
   dependencies: RecordingActionDependencies,
   run: StoredRecording,
 ): FirstWriteDecision {
   return decideFirstWrite(dependencies.runtime, run, {
-    now: dependencies.now(),
+    newPointAt: dependencies.now(),
     isAppActive: dependencies.isAppActive(),
     maxGapS: dependencies.recoveryMaxGapS,
-    serviceSurvivesRestart: dependencies.recoveryServiceSurvivesRestart,
   });
 }
 

@@ -11,6 +11,7 @@ import { colors, layout } from '@/theme';
 import { processLocationBatch } from './locationBatch';
 import { RecordScreen } from './RecordScreen';
 import { createRecordingSession, startRecording } from './recordingSession';
+import { RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import { createRuntimeOrigin, type RuntimeOrigin } from './runtimeOrigin';
 import {
   at,
@@ -59,8 +60,7 @@ function renderScreen(
     now: () => setup.clock.now,
     isAppActive: options.isAppActive ?? (() => true),
     runtime: options.runtime ?? createRuntimeOrigin(at(0)),
-    recoveryMaxGapS: 15,
-    recoveryServiceSurvivesRestart: true,
+    recoveryMaxGapS: RECOVERY_MAX_GAP_S,
     readPermission: async () => options.permission ?? permission('granted'),
   };
   setup.unmount = render(
@@ -262,8 +262,7 @@ describe('P-08 Grabar (CTZ-33)', () => {
           processLocationBatch(setup.store, id, [fixAt(601, 9)], () => at(601), {
             runtime: reopened,
             isAppActive: () => true,
-            maxGapS: 15,
-            serviceSurvivesRestart: true,
+            maxGapS: RECOVERY_MAX_GAP_S,
           }),
         ).toMatchObject({ kind: 'interrupted' });
         setup.clock.now = at(605);

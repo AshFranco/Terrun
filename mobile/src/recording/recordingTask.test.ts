@@ -6,6 +6,7 @@ import type { RecordingStore } from '@/storage/recordingStore';
 
 import { AUTO_PAUSE_FALLBACK } from './autoPauseFallback';
 import { createRecordingSession, startRecording } from './recordingSession';
+import { RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import {
   buildRecordingLocationOptions,
   createRecordingTaskHandler,
@@ -102,8 +103,7 @@ describe('recording location task (CTZ-33)', () => {
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
       isAppActive: () => true,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: true,
+      recoveryMaxGapS: RECOVERY_MAX_GAP_S,
       openStore: () => store,
       onOutcome: (outcome) => outcomes.push(outcome),
       now: () => s(100),
@@ -127,14 +127,13 @@ describe('recording location task (CTZ-33)', () => {
     const handle = createRecordingTaskHandler({
       openStore: () => store,
       onOutcome: (outcome) => outcomes.push(outcome),
-      runtime: createRuntimeOrigin(s(50)),
+      runtime: createRuntimeOrigin(s(90)),
       isAppActive: () => true,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: true,
-      now: () => s(52),
+      recoveryMaxGapS: RECOVERY_MAX_GAP_S,
+      now: () => s(92),
     });
 
-    handle({ data: { locations: [location(51, 1)] }, error: null });
+    handle({ data: { locations: [location(91, 1)] }, error: null });
 
     expect(outcomes).toEqual([
       {
@@ -152,14 +151,13 @@ describe('recording location task (CTZ-33)', () => {
     const handle = createRecordingTaskHandler({
       openStore: () => store,
       onOutcome: (outcome) => outcomes.push(outcome),
-      runtime: createRuntimeOrigin(s(50)),
+      runtime: createRuntimeOrigin(s(90)),
       isAppActive: () => false,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: true,
-      now: () => s(52),
+      recoveryMaxGapS: RECOVERY_MAX_GAP_S,
+      now: () => s(92),
     });
 
-    handle({ data: { locations: [location(51, 1)] }, error: null });
+    handle({ data: { locations: [location(91, 1)] }, error: null });
 
     expect(outcomes).toEqual([
       {
@@ -172,38 +170,13 @@ describe('recording location task (CTZ-33)', () => {
     expect(store.get(id)!.session.gaps).toHaveLength(1);
   });
 
-  it('passes whether the service survives a restart: without it, away from the screen interrupts', () => {
-    const store = startedStore();
-    const outcomes: RecordingTaskOutcome[] = [];
-    const handle = createRecordingTaskHandler({
-      openStore: () => store,
-      onOutcome: (outcome) => outcomes.push(outcome),
-      runtime: createRuntimeOrigin(s(50)),
-      isAppActive: () => false,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: false,
-      now: () => s(52),
-    });
-
-    handle({ data: { locations: [location(51, 1)] }, error: null });
-
-    expect(outcomes).toEqual([
-      {
-        kind: 'batch',
-        clientId: id,
-        result: { kind: 'interrupted', version: 1, stored: 0, discarded: 0 },
-      },
-    ]);
-  });
-
   it('opens the store once and keeps it for the next wake-ups', () => {
     const store = startedStore();
     const openStore = jest.fn(() => store);
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
       isAppActive: () => true,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: true,
+      recoveryMaxGapS: RECOVERY_MAX_GAP_S,
       openStore,
       onOutcome: () => undefined,
     });
@@ -221,8 +194,7 @@ describe('recording location task (CTZ-33)', () => {
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
       isAppActive: () => true,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: true,
+      recoveryMaxGapS: RECOVERY_MAX_GAP_S,
       openStore,
       onOutcome: (outcome) => outcomes.push(outcome),
     });
@@ -240,8 +212,7 @@ describe('recording location task (CTZ-33)', () => {
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
       isAppActive: () => true,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: true,
+      recoveryMaxGapS: RECOVERY_MAX_GAP_S,
       openStore: () => {
         throw damaged;
       },
@@ -262,8 +233,7 @@ describe('recording location task (CTZ-33)', () => {
     registerRecordingTask({
       runtime: createRuntimeOrigin(s(0)),
       isAppActive: () => true,
-      recoveryMaxGapS: 15,
-      recoveryServiceSurvivesRestart: true,
+      recoveryMaxGapS: RECOVERY_MAX_GAP_S,
       openStore: () => store,
       onOutcome: () => undefined,
     });
