@@ -58,11 +58,11 @@ function statusContent(kind: RunViewKind): StatusContent {
         help: t('run.noPermission.help'),
       };
     case 'servicesDisabled':
-      // Reuses the base map texts for the phone's GPS being off (to be confirmed by Diana).
+      // P-08's own texts: the base map's notice (`map.locationBanner`) is tapped, this one is not.
       return {
         variant: 'locationOff',
-        label: t('map.locationBanner.servicesTitle'),
-        help: t('map.locationBanner.servicesBody'),
+        label: t('run.servicesDisabled.title'),
+        help: t('run.servicesDisabled.help'),
       };
   }
 }

@@ -951,6 +951,10 @@
       "help": "Sin este permiso no podemos grabar tu carrera.",
       "action": "Permitir ubicación"
     },
+    "servicesDisabled": {
+      "title": "GPS del teléfono apagado",
+      "help": "Enciéndelo para grabar tu carrera."
+    },
     "recording": "Grabando",
     "paused": "En pausa",
     "autoPaused": {

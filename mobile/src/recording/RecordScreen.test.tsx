@@ -168,11 +168,14 @@ describe('P-08 Grabar (CTZ-33)', () => {
     expect(onOpenPermissions).toHaveBeenCalledTimes(1);
   });
 
-  it('phone GPS off: reuses the base map texts and opens P-06', async () => {
+  it('phone GPS off: its own texts, and the button opens P-06', async () => {
     const { onOpenPermissions } = renderScreen({ permission: permission('services_disabled') });
 
-    await expectStatus(t('map.locationBanner.servicesTitle'));
-    expect(screen.getByText(t('map.locationBanner.servicesBody'))).toBeTruthy();
+    await expectStatus(t('run.servicesDisabled.title'));
+    expect(screen.getByText(t('run.servicesDisabled.help'))).toBeTruthy();
+    // The approved copy (Diana, 30/12), so a change in es.json does not slip through.
+    expect(t('run.servicesDisabled.title')).toBe('GPS del teléfono apagado');
+    expect(t('run.servicesDisabled.help')).toBe('Enciéndelo para grabar tu carrera.');
     fireEvent.press(screen.getByRole('button', { name: t('map.locationBanner.action') }));
     expect(onOpenPermissions).toHaveBeenCalledTimes(1);
   });
