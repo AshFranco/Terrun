@@ -46,6 +46,20 @@ Cambio de asignaciones (D-84, 24/12): Rowlis toma el mapa base (CTZ-09 y CTZ-21)
 
 Archivos compartidos (`README.md`, `.gitignore`, `mobile/package.json`, `mobile/app/_layout.tsx`): se cambian en un PR propio y se avisa en el grupo.
 
+### Delegación de la Product Owner
+
+Cuando Diana no esté disponible y una decisión de producto urgente frene el trabajo, deciden **Ashley o Jorge** (D-97). No hace falta esperar a Diana para implementarla.
+
+- **Qué incluye:** diseños, textos de la app, capturas y criterios de historias que ya están en el sprint. Ashley y Jorge valoran si es urgente.
+- **Qué no incluye:** aceptar el Hito P0 (CTZ-58), cambiar el alcance o las prioridades, los textos legales y lo que no se pueda deshacer. Eso espera a Diana.
+- **Nadie aprueba lo suyo:** lo de Jorge lo valida Ashley, y lo de Ashley lo valida Jorge.
+- **Cómo se registra:** en el PR y, si cambia una decisión, en `DECISIONES.md`: «Decidido por [nombre] en ausencia de Diana (D-97); pendiente de su verificación».
+- **Cuando Diana vuelve:** verifica lo decidido. Si pide un cambio y ya está implementado, quien lo hizo estima el tiempo:
+  - Si cabe antes del congelamiento (6/1) sin retrasar el P0, se corrige.
+  - Si consume mucho tiempo, se queda como está y se abre un issue para corregirlo después de la entrega (20/1).
+  - Los fallos de seguridad, privacidad o pérdida de datos no se dejan para después.
+- **Asistentes de código:** pueden aplicar una decisión que Ashley o Jorge hayan dado por escrito. No deciden ni aprueban por su cuenta, ni usan la cuenta de Diana.
+
 ## 4. Protocolo: "¿qué nos toca trabajar?" / "¿qué me toca?"
 
 Cuando alguien pregunte qué toca hacer, el asistente **debe**:
