@@ -5,9 +5,19 @@ import { join } from 'path';
 
 import '../../index';
 
-import { RECORDING_TASK } from './recordingTask';
+import { AppState } from 'react-native';
 
-type TaskRegistry = { definedRecordingTasks?: string[]; openedRecordingDatabases?: number };
+import { recordingLocationService } from './recordingLocation';
+import { RECORDING_TASK } from './recordingTask';
+import { RECOVERY_COLD_START_MAX_S } from './recoveryFallback';
+import { APP_RUNTIME } from './runtimeOrigin';
+
+type TaskRegistry = {
+  definedRecordingTasks?: string[];
+  openedRecordingDatabases?: number;
+  firstActiveWatch?: { appState: unknown; onFirstActive: () => void };
+  firstActiveCalls?: Record<string, unknown>[];
+};
 
 // Recorded in a global because jest's `clearMocks` resets mock calls before each test, and the
 // tasks are defined when the entry file is imported, before the test runs.
@@ -18,6 +28,21 @@ jest.mock('expo-task-manager', () => ({
   },
 }));
 jest.mock('expo-router/entry', () => ({}));
+// Keeps what the entry passes, so a test can fire the first `active` itself: React Native's
+// AppState mock never reaches `active`, and its listener calls are cleared before each test.
+jest.mock('./coldStart', () => ({
+  ...jest.requireActual('./coldStart'),
+  watchFirstActive: (appState: unknown, onFirstActive: () => void) => {
+    (globalThis as TaskRegistry).firstActiveWatch = { appState, onFirstActive };
+  },
+}));
+jest.mock('./firstActive', () => ({
+  handleFirstActive: (dependencies: Record<string, unknown>) => {
+    const registry = globalThis as TaskRegistry;
+    registry.firstActiveCalls = [...(registry.firstActiveCalls ?? []), dependencies];
+    return Promise.resolve();
+  },
+}));
 jest.mock('@/storage/expoSqliteDriver', () => ({
   openExpoSqliteDriver: () => {
     const registry = globalThis as TaskRegistry;
@@ -43,5 +68,20 @@ describe('app entry point registers the recording task (CTZ-33)', () => {
 
   it('does not open the database until the task wakes up', () => {
     expect((globalThis as TaskRegistry).openedRecordingDatabases).toBeUndefined();
+  });
+
+  it('hands the first active to handleFirstActive, once, with the real dependencies', () => {
+    const registry = globalThis as TaskRegistry;
+    expect(registry.firstActiveWatch?.appState).toBe(AppState);
+    expect(registry.firstActiveCalls).toBeUndefined();
+
+    registry.firstActiveWatch!.onFirstActive();
+
+    expect(registry.firstActiveCalls).toHaveLength(1);
+    expect(registry.firstActiveCalls![0]).toMatchObject({
+      runtime: APP_RUNTIME,
+      location: recordingLocationService,
+      maxDelayS: RECOVERY_COLD_START_MAX_S,
+    });
   });
 });
