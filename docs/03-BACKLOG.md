@@ -100,7 +100,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-53 | Producción: Render `prod` + Neon `main`, promoción controlada desde QA | Ashley | P0 | CTZ-18 | URL de producción estable; procedimiento en `docs/` |
 | CTZ-63 | Perfiles de compilación EAS (`qa` y `prod`, ícono, splash) y generación de instalador móvil para pruebas y demo (`D-02`) | Ashley + Jorge | P0 | CTZ-04, CTZ-09 | El equipo instala el binario compilado directamente en los teléfonos de prueba |
 | CTZ-54 | Estados `owned_by_me` / `owned_by_other` en el mapa y eventos de robo en P-13 (`RF-22`) | Jorge | P0 | CTZ-50 | Colores y leyenda aprobados por Diana |
-| CTZ-55 | Registro del token push en P-06 (preparación para S5) | Jorge | P1 | CTZ-46 | Token guardado tras conceder el permiso |
+| CTZ-55 | Registro del token push en P-06 (preparación para S5) | Jorge | P2 (D-95) | CTZ-46 | Token guardado tras conceder el permiso |
 | CTZ-56 | Google Sign-In en P-03 (`RF-04`) | Rowlis | P1 | CTZ-52 | Funciona en Android (e iOS si cuenta disponible) |
 | CTZ-57 | Nivel y XP en P-15 y en P-09 (`RF-24`) | Rowlis | P1 | CTZ-51 | Barra de progreso al siguiente nivel |
 | CTZ-58 | Aceptación del Hito P0 completo por la Product Owner y decisión sobre disponibilidad de cuenta Apple Developer (`D-01`) | Diana | P0 | CTZ-53, CTZ-54, CTZ-63 | Acta de aceptación del P0 en `docs/sprints/S4.md` |
@@ -116,11 +116,11 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-61 | Backend del Muro de actividad (`Feed`, `RF-09`): publicación de carreras, conquistas, dominios y robos mostrando solo rutas con recorte de privacidad de 200 m | Ashley | P1 | CTZ-32, CTZ-50 | Ninguna respuesta del Feed expone los primeros ni últimos 200 m del trazo |
 | CTZ-62 | M10: bandeja de notificaciones y trabajo `PushDispatchJob` para alertas de robo de zona (`RF-10`) | Ashley | P1 | CTZ-50 | Tokens inválidos se desactivan; alerta push y en bandeja al sufrir un robo de zona |
 | CTZ-69 | M7: backend de clubes básicos (crear, unirse por código, salir y suma de zonas dominadas del club, `RF-29`) | Rowlis (revisa Ashley) | P1 | CTZ-50 | Siempre queda al menos un admin por club; suma de zonas activas correcta |
-| CTZ-64 | Notificaciones push en la app: permisos, recepción y navegación a la zona (`RF-10`) | Jorge | P1 | CTZ-62, CTZ-55 | Tocar "te robaron la zona" abre P-13 |
-| CTZ-78 | Endpoint `PUT /me/preferences`, pantalla P-30 (preferencias de carrera, voz y alertas, `RF-11`) y avisos de voz en español por kilómetro (`RF-15`) | Jorge + Rowlis | P1 | CTZ-33, CTZ-16 | Permite activar/desactivar auto-pausa, voz y alertas, y anuncia tiempo/ritmo en cada km con pantalla bloqueada |
+| CTZ-64 | Notificaciones push en la app: permisos, recepción y navegación a la zona (`RF-10`) | Jorge | P2 (D-95) | CTZ-62, CTZ-55 | Tocar "te robaron la zona" abre P-13 |
+| CTZ-78 | Endpoint `PUT /me/preferences`, pantalla P-30 (preferencias de carrera, voz y alertas, `RF-11`) y avisos de voz en español por kilómetro (`RF-15`; la voz pasa a P2, D-95) | Jorge + Rowlis | P1 | CTZ-33, CTZ-16 | Permite activar/desactivar auto-pausa, voz y alertas, y anuncia tiempo/ritmo en cada km con pantalla bloqueada |
 | CTZ-71 | Pantallas de clubes P-20, P-21 (con mapa del territorio grupal del club) y P-22 (`RF-29`) | Jorge | P1 | CTZ-69 | Crear club, unirse por código y visualizar en el mapa las zonas dominadas por el club |
 | CTZ-65 | Pantallas P-14 Muro de actividad (`RF-09`) y P-27 bandeja de notificaciones (`RF-10`) | Rowlis | P1 | CTZ-61, CTZ-62 | Muro con rutas recortadas y bandeja de avisos funcionando contra QA |
-| CTZ-68 | Campo: avisos de voz por km y recepción de push real en los teléfonos de prueba | Jaime | P1 | CTZ-63, CTZ-64, CTZ-78 | Evidencia en `docs/qa/` |
+| CTZ-68 | Campo: avisos de voz por km y recepción de push real en los teléfonos de prueba | Jaime | P2 (D-95) | CTZ-63, CTZ-64, CTZ-78 | Evidencia en `docs/qa/` |
 | CTZ-20b | Validación de compilación EAS y GPS en segundo plano en iOS (condicionada a cuenta Apple Developer en CTZ-58, `D-01`) | Jorge + Jaime | P1 | CTZ-58, CTZ-63 | Si hay cuenta disponible, prueba de 30 min con pantalla bloqueada en iPhone documentada en `docs/qa/`; si no hay cuenta, la historia se cierra como 'No aplica' sin afectar el hito P0 ni la entrega |
 
 ## S6 — 19 al 23 de diciembre · Barrios, logros, retos y rankings (weekly el miércoles 23)
