@@ -15,6 +15,7 @@ import {
 import {
   computeChallengeRatio,
   formatChallengeMetricValue,
+  formatChallengeParticipants,
   formatChallengeStatusLabel,
 } from '@/gamification';
 import { sessionStore, type AuthResponse } from '@/state';
@@ -116,9 +117,16 @@ describe('P-25 and P-26 challenge formatting helpers (CTZ-72)', () => {
     expect(formatChallengeStatusLabel('finished')).toBe('Finalizados');
 
     expect(formatChallengeMetricValue('distance_m', 25000)).toBe('25.0 km');
+    expect(formatChallengeMetricValue('activities', 0)).toBe('0 carreras');
+    expect(formatChallengeMetricValue('activities', 1)).toBe('1 carrera');
     expect(formatChallengeMetricValue('activities', 4)).toBe('4 carreras');
+    expect(formatChallengeMetricValue('zones_conquered', 1)).toBe('1 zona conquistada');
     expect(formatChallengeMetricValue('zones_conquered', 5)).toBe('5 zonas conquistadas');
+    expect(formatChallengeMetricValue('zones_owned', 1)).toBe('1 zona dominada');
     expect(formatChallengeMetricValue('zones_owned', 3)).toBe('3 zonas dominadas');
+    expect(formatChallengeParticipants(0)).toBe('0 participantes');
+    expect(formatChallengeParticipants(1)).toBe('1 participante');
+    expect(formatChallengeParticipants(14)).toBe('14 participantes');
 
     expect(computeChallengeRatio(12500, 25000)).toBe(0.5);
     expect(computeChallengeRatio(30000, 25000)).toBe(1);
@@ -302,6 +310,38 @@ describe('P-25 and P-26 challenges security and real-router flows (CTZ-72)', () 
     await waitFor(() => {
       expect(screen.getByTestId('challenge-detail-action-error')).toBeTruthy();
     });
+
+    view.unmount();
+  });
+
+  it('renders singular Spanish labels for 1 carrera and 1 participante on ChallengeCard (DEF-006)', async () => {
+    await act(async () => {
+      await sessionStore.getState().setSession(makeSession('rowlis'));
+    });
+
+    getSpy.mockResolvedValueOnce([
+      makeChallenge({
+        title: 'Desafío de Arranque',
+        metric: 'activities',
+        goal: 4,
+        participants: 1,
+        mine: {
+          joinedAt: '2026-12-27T10:00:00Z',
+          progress: 1,
+          completedAt: null,
+        },
+      }),
+    ]);
+
+    const view = renderChallengesApp('/challenges');
+
+    await waitFor(() => {
+      expect(screen.getByText('Desafío de Arranque')).toBeTruthy();
+    });
+    expect(screen.getByText('1 carrera / 4 carreras')).toBeTruthy();
+    expect(screen.getByText('1 participante')).toBeTruthy();
+    expect(screen.queryByText(/1 carreras/)).toBeNull();
+    expect(screen.queryByText(/1 participantes/)).toBeNull();
 
     view.unmount();
   });

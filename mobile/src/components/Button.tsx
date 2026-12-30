@@ -79,7 +79,10 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={labelColor} testID={testID ? `${testID}-spinner` : undefined} />
       ) : (
-        <Text style={[styles.label, { color: labelColor }]} numberOfLines={1}>
+        <Text
+          style={[styles.label, { color: labelColor }]}
+          numberOfLines={variant === 'ghost' ? undefined : 1}
+        >
           {label}
         </Text>
       )}
@@ -117,6 +120,6 @@ function createStyles(colors: ColorPalette) {
     fullWidth: { alignSelf: 'stretch' },
     pressed: { transform: [{ scale: PRESSED_SCALE }] },
     disabled: { opacity: opacity.disabled },
-    label: { ...typography.scale.titleMd },
+    label: { ...typography.scale.titleMd, textAlign: 'center' },
   });
 }

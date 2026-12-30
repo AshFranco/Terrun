@@ -194,13 +194,17 @@ export function BaseMap({
     userCoordinate,
     coordinateSource,
     isLocating,
+    isEnablingServices,
     locationError,
     clearLocationError,
     resolveCurrentCoordinate,
+    promptEnableDeviceLocation,
   } = useMapLocation(refreshTrigger, nativeAvailable && isFocused, locationTimeoutMs);
 
   const styleUrl = useMemo(() => resolveMapStyleUrl(scheme), [scheme]);
   const isLocationGranted = permissionSnapshot.level === 'granted';
+  const isServicesDisabledWithPermission =
+    permissionSnapshot.level === 'services_disabled' && permissionSnapshot.foregroundGranted;
 
   const easeCameraToCoordinate = useCallback((coordinate: LngLat): boolean => {
     const camera = internalCameraRef.current;
@@ -289,7 +293,33 @@ export function BaseMap({
     userCoordinate,
   ]);
 
+  const handleEnableDeviceLocation = useCallback(async () => {
+    const { coordinate } = await promptEnableDeviceLocation();
+    if (!coordinate) {
+      return;
+    }
+
+    hasUserInteractedRef.current = false;
+    if (easeCameraToCoordinate(coordinate)) {
+      autoCenteredLevelRef.current = 'fresh';
+    }
+  }, [easeCameraToCoordinate, promptEnableDeviceLocation]);
+
+  const handleLocationBannerPress = useCallback(() => {
+    if (isServicesDisabledWithPermission) {
+      void handleEnableDeviceLocation();
+      return;
+    }
+
+    openLocationPermissions();
+  }, [handleEnableDeviceLocation, isServicesDisabledWithPermission, openLocationPermissions]);
+
   const handleRecenterPress = useCallback(async () => {
+    if (isServicesDisabledWithPermission) {
+      await handleEnableDeviceLocation();
+      return;
+    }
+
     if (!isLocationGranted) {
       openLocationPermissions();
       return;
@@ -306,7 +336,9 @@ export function BaseMap({
     }
   }, [
     easeCameraToCoordinate,
+    handleEnableDeviceLocation,
     isLocationGranted,
+    isServicesDisabledWithPermission,
     openLocationPermissions,
     resolveCurrentCoordinate,
   ]);
@@ -414,15 +446,13 @@ export function BaseMap({
       permissionSnapshot.level === 'undetermined' ||
       permissionSnapshot.level === 'services_disabled');
 
-  const bannerTitle =
-    permissionSnapshot.level === 'services_disabled'
-      ? t('map.locationBanner.servicesTitle')
-      : t('map.locationBanner.permissionTitle');
+  const bannerTitle = isServicesDisabledWithPermission
+    ? t('map.locationBanner.servicesTitle')
+    : t('map.locationBanner.permissionTitle');
 
-  const bannerBody =
-    permissionSnapshot.level === 'services_disabled'
-      ? t('map.locationBanner.servicesBody')
-      : t('map.locationBanner.permissionBody');
+  const bannerBody = isServicesDisabledWithPermission
+    ? t('map.locationBanner.servicesBody')
+    : t('map.locationBanner.permissionBody');
 
   return (
     <View style={styles.container} testID="map-screen-root">
@@ -485,18 +515,56 @@ export function BaseMap({
 
       {showLocationBanner ? (
         <View style={styles.topOverlay} pointerEvents="box-none">
-          <Card style={styles.bannerCard} testID="map-location-banner">
-            <View style={styles.bannerTextGroup}>
-              <Text style={styles.bannerTitle}>{bannerTitle}</Text>
-              <Text style={styles.bannerBody}>{bannerBody}</Text>
-            </View>
-            <Button
-              label={t('map.locationBanner.action')}
-              variant="secondary"
-              onPress={openLocationPermissions}
-              testID="map-enable-location-button"
-            />
-          </Card>
+          <Pressable
+            onPress={handleLocationBannerPress}
+            disabled={isEnablingServices}
+            accessibilityRole="button"
+            accessibilityLabel={`${bannerTitle}. ${bannerBody}`}
+            testID="map-enable-location-button"
+          >
+            {({ pressed }) => (
+              <Card
+                style={[
+                  styles.clickableBannerCard,
+                  isServicesDisabledWithPermission && styles.servicesWarningBannerCard,
+                  pressed && styles.clickableBannerPressed,
+                ]}
+                testID="map-location-banner"
+              >
+                <View style={styles.bannerIconBadge}>
+                  <Ionicons
+                    name="location-outline"
+                    size={spacing.lg + spacing.xs}
+                    color={colors.text.primary}
+                  />
+                  {isServicesDisabledWithPermission ? (
+                    <View
+                      pointerEvents="none"
+                      style={styles.iconSlash}
+                      testID="map-location-off-slash"
+                    />
+                  ) : null}
+                </View>
+
+                <View style={styles.bannerTextGroup}>
+                  <Text style={styles.bannerTitle}>{bannerTitle}</Text>
+                  <Text style={styles.bannerSubtitle}>{bannerBody}</Text>
+                </View>
+
+                <View style={styles.bannerTrailing}>
+                  {isEnablingServices ? (
+                    <ActivityIndicator size="small" color={colors.text.primary} />
+                  ) : (
+                    <Ionicons
+                      name="chevron-forward"
+                      size={spacing.lg + spacing.xs}
+                      color={colors.text.primary}
+                    />
+                  )}
+                </View>
+              </Card>
+            )}
+          </Pressable>
         </View>
       ) : null}
 
@@ -523,13 +591,15 @@ export function BaseMap({
         onPress={() => {
           void handleRecenterPress();
         }}
-        disabled={isLocating}
+        disabled={isLocating || isEnablingServices}
         accessibilityRole="button"
-        accessibilityLabel={isLocating ? t('map.recentering') : t('map.recenterLabel')}
+        accessibilityLabel={
+          isLocating || isEnablingServices ? t('map.recentering') : t('map.recenterLabel')
+        }
         style={({ pressed }) => [styles.recenterButton, pressed && styles.recenterButtonPressed]}
         testID="map-recenter-button"
       >
-        {isLocating ? (
+        {isLocating || isEnablingServices ? (
           <ActivityIndicator size="small" color={colors.brand.primary} />
         ) : (
           <Ionicons
@@ -567,13 +637,52 @@ function createStyles(colors: ColorPalette) {
       gap: spacing.sm,
       borderColor: colors.border.strong,
     },
+    clickableBannerCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      borderColor: colors.border.strong,
+    },
+    servicesWarningBannerCard: {
+      backgroundColor: colors.background.surface,
+      borderColor: colors.text.secondary,
+    },
+    clickableBannerPressed: {
+      backgroundColor: colors.background.elevated,
+    },
+    bannerIconBadge: {
+      width: spacing.xxl,
+      height: spacing.xxl,
+      borderRadius: radius.full,
+      backgroundColor: colors.background.elevated,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconSlash: {
+      position: 'absolute',
+      width: spacing.lg + spacing.xs,
+      height: icon.stroke,
+      borderRadius: radius.full,
+      backgroundColor: colors.text.primary,
+      transform: [{ rotate: '45deg' }],
+    },
     bannerTextGroup: {
-      gap: spacing.xs,
+      flex: 1,
+      gap: spacing.xs / 2,
+    },
+    bannerTrailing: {
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     bannerTitle: {
       ...typography.scale.label,
       color: colors.text.primary,
       ...typography.font.bold,
+    },
+    bannerSubtitle: {
+      ...typography.scale.caption,
+      color: colors.text.secondary,
+      flexShrink: 1,
     },
     bannerBody: {
       ...typography.scale.body,
