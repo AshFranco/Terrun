@@ -898,7 +898,7 @@
     "locationBanner": {
       "permissionTitle": "Permiso de ubicación desactivado",
       "permissionBody": "Toca aquí para permitirlo y centrar el mapa donde estás.",
-      "servicesTitle": "La ubicación del dispositivo está desactivada",
+      "servicesTitle": "La ubicación del teléfono está desactivada",
       "servicesBody": "Toca aquí para activarla.",
       "action": "Activar ubicación"
     },

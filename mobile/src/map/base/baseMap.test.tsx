@@ -269,7 +269,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
       emitStyleLoaded();
 
       await waitFor(() =>
-        expect(screen.getByText('La ubicación del dispositivo está desactivada')).toBeTruthy(),
+        expect(screen.getByText('La ubicación del teléfono está desactivada')).toBeTruthy(),
       );
       expect(screen.getByText('Toca aquí para activarla.')).toBeTruthy();
       expect(screen.getByTestId('map-location-off-slash')).toBeTruthy();
@@ -289,7 +289,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
 
       expect(mockedLocation.enableNetworkProviderAsync).toHaveBeenCalledTimes(1);
       expect(mockPush).not.toHaveBeenCalled();
-      expect(screen.getByText('La ubicación del dispositivo está desactivada')).toBeTruthy();
+      expect(screen.getByText('La ubicación del teléfono está desactivada')).toBeTruthy();
 
       // 2. User taps the warning banner (or recenter) and accepts («Activar») -> enables & centers immediately!
       mockedLocation.enableNetworkProviderAsync.mockResolvedValueOnce(undefined);
