@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-30 — Ashley — CTZ-33 APK `qa` build 13 y botones de P-08 con letra grande
+- Hecho: generado el APK `qa` build 13 (perfil `qa`, rama de #247, commit `f5b29b6`). Repetida en el emulador la medición de los botones de P-08, con una compilación local del mismo commit y reiniciando la app en cada tamaño de letra.
+- Evidencia: EAS `2301625c`; instalado sobre el build 11 en un emulador con Android 17, abre sin fallos y conserva la sesión. A 393 dp el reparto es 50/50 con letra 1.0, 1.3, 1.5 y 2.0 (con el build 11 era 64,9/35,1 a 1.0). Con letra 2.0 aún se corta «Reanudar» en pausa (393 dp) y «Terminar» grabando (360 dp).
+- Siguiente paso: Jorge y Jaime prueban el build 13 en sus teléfonos; Jorge apila los botones con letra grande y declara el permiso de notificaciones, que este APK no lleva.
+
 ## 2026-12-30 — Ashley — Preparación de la weekly del S7
 - Hecho: resultados, métricas, resumen para el profesor y puntos por decidir en `docs/sprints/S7.md`. En `03-BACKLOG.md`, CTZ-55, CTZ-64, CTZ-68 y la voz de CTZ-78 pasan a P2, como decidió Diana en D-95.
 - Evidencia: #293 y #294 para QA; en la base de QA se comprobó, solo con lectura, que el reto de CTZ-73 está activo y que no quedan clubes ni actividades de prueba de CTZ-74.
