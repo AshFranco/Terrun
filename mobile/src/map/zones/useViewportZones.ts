@@ -114,25 +114,36 @@ export function useViewportZones(
   const isGenericError = query.isError && !isBboxTooLarge;
 
   // Include the just-settled non-placeholder response synchronously on the very render it arrives
-  // so consumers never wait an extra commit after `query.data` resolves.
+  // so consumers never wait an extra commit after `query.data` resolves, while preserving the true
+  // fetch timestamp so sectors expire cleanly after `ZONES_BBOX_STALE_MS` (30 s).
   const activeSectors = useMemo<readonly ConfirmedSector[]>(() => {
     if (isBboxTooLarge) {
       return [];
     }
 
     if (!query.isPlaceholderData && query.data !== undefined && targetViewport !== null) {
+      const existing = confirmedSectors.find((sector) => sector.key === targetViewport.bboxParam);
+      const settledAt =
+        existing?.fetchedAt ?? (query.dataUpdatedAt > 0 ? query.dataUpdatedAt : Date.now());
       const currentEntry: ConfirmedSector = {
         key: targetViewport.bboxParam,
         bounds: targetViewport.bounds,
         features: query.data.features ?? [],
-        fetchedAt: Date.now(),
+        fetchedAt: settledAt,
       };
       const rest = confirmedSectors.filter((sector) => sector.key !== currentEntry.key);
       return [currentEntry, ...rest].slice(0, MAX_CONFIRMED_SECTORS);
     }
 
     return confirmedSectors;
-  }, [confirmedSectors, isBboxTooLarge, query.data, query.isPlaceholderData, targetViewport]);
+  }, [
+    confirmedSectors,
+    isBboxTooLarge,
+    query.data,
+    query.dataUpdatedAt,
+    query.isPlaceholderData,
+    targetViewport,
+  ]);
 
   const activeSectorsRef = useRef<readonly ConfirmedSector[]>(activeSectors);
   activeSectorsRef.current = activeSectors;
@@ -156,14 +167,16 @@ export function useViewportZones(
     const isLikelyValidZoom = estimatedVisibleZones <= LOCAL_BBOX_TOO_LARGE_ESTIMATE;
 
     if (isLikelyValidZoom && targetViewport !== null) {
-      const coveredByCurrentTarget =
-        !query.isError && isViewportInsideCoveredBounds(viewport.bounds, targetViewport.bounds);
+      const coveredByInFlightTarget =
+        query.isFetching &&
+        !query.isError &&
+        isViewportInsideCoveredBounds(viewport.bounds, targetViewport.bounds);
       const coveredByFreshSector = activeSectorsRef.current.some(
         (sector) =>
           now - sector.fetchedAt < ZONES_BBOX_STALE_MS &&
           isViewportInsideCoveredBounds(viewport.bounds, sector.bounds),
       );
-      if (coveredByCurrentTarget || coveredByFreshSector) {
+      if (coveredByInFlightTarget || coveredByFreshSector) {
         return undefined;
       }
     }
@@ -176,6 +189,18 @@ export function useViewportZones(
     }
 
     if (nextTarget.bboxParam === targetViewport.bboxParam) {
+      if (
+        !query.isFetching &&
+        query.dataUpdatedAt > 0 &&
+        now - query.dataUpdatedAt >= ZONES_BBOX_STALE_MS
+      ) {
+        const refetchTimer = setTimeout(() => {
+          void query.refetch();
+        }, debounceMs);
+        return () => {
+          clearTimeout(refetchTimer);
+        };
+      }
       return undefined;
     }
 
@@ -186,7 +211,16 @@ export function useViewportZones(
     return () => {
       clearTimeout(timer);
     };
-  }, [debounceMs, query.isError, targetViewport, viewport, zoneResolution]);
+  }, [
+    debounceMs,
+    query,
+    query.dataUpdatedAt,
+    query.isError,
+    query.isFetching,
+    targetViewport,
+    viewport,
+    zoneResolution,
+  ]);
 
   useEffect(() => {
     if (isBboxTooLarge) {
@@ -212,7 +246,7 @@ export function useViewportZones(
       );
       return [incoming, ...freshOthers].slice(0, MAX_CONFIRMED_SECTORS);
     });
-  }, [isBboxTooLarge, query.data, query.isPlaceholderData, targetViewport]);
+  }, [isBboxTooLarge, query.data, query.dataUpdatedAt, query.isPlaceholderData, targetViewport]);
 
   const refetch = useCallback(() => {
     void query.refetch();

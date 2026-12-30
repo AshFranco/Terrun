@@ -5,6 +5,7 @@ import { TurboModuleRegistry, View } from 'react-native';
 
 import {
   ApiError,
+  ZONES_BBOX_STALE_MS,
   apiClient,
   type ZoneFeature,
   type ZoneFeatureCollection,
@@ -465,6 +466,83 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     });
 
     expect(mockPush).toHaveBeenCalledWith(`/zone/${H3_CONQUERED}`);
+    qc.clear();
+  });
+
+  it('does not send a duplicate request when panning mid-load during a slow (~300 ms) response', async () => {
+    let zoneRequests = 0;
+    jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/settings/public') {
+        return { territory: { zoneResolution: 9 } };
+      }
+      zoneRequests += 1;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return SAMPLE_COLLECTION;
+    });
+    const { qc } = renderMapScreen();
+
+    emitViewport([-69.95, 18.45, -69.93, 18.47]);
+    await waitFor(() => expect(zoneRequests).toBe(1));
+
+    // Pan slightly at ~60 ms while the initial 300 ms request is STILL in flight (`query.isFetching === true`)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    emitViewport([-69.948, 18.452, -69.928, 18.472]);
+
+    // Wait past both the 90 ms debounce AND the full 300 ms response settlement
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 340));
+    });
+
+    expect(zoneRequests).toBe(1);
+    const data = capturedSources['terrun-zones-source']?.data as GeoJSON.FeatureCollection;
+    expect(data?.features?.length).toBeGreaterThan(0);
+    qc.clear();
+  });
+
+  it('refetches zones on a small pan once cached data is older than 30 s (ZONES_BBOX_STALE_MS)', async () => {
+    let fakeNow = 1_700_000_000_000;
+    jest.spyOn(Date, 'now').mockImplementation(() => fakeNow);
+
+    let zoneRequests = 0;
+    const getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/settings/public') {
+        return { territory: { zoneResolution: 9 } };
+      }
+      zoneRequests += 1;
+      return SAMPLE_COLLECTION;
+    });
+    const { qc } = renderMapScreen();
+
+    emitViewport([-69.95, 18.45, -69.93, 18.47]);
+    await waitFor(() => {
+      const data = capturedSources['terrun-zones-source']?.data as GeoJSON.FeatureCollection;
+      expect(data?.features?.length).toBeGreaterThan(0);
+    });
+    expect(zoneRequests).toBe(1);
+
+    // 1. At +5 s (< 30 s): small pan inside overscan is still fresh -> 0 extra requests
+    fakeNow += 5_000;
+    emitViewport([-69.949, 18.451, -69.929, 18.471]);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 140));
+    });
+    expect(zoneRequests).toBe(1);
+
+    // 2. Past 30 s (> ZONES_BBOX_STALE_MS): small pan inside the old overscan MUST refresh from API
+    fakeNow += ZONES_BBOX_STALE_MS + 1_000;
+    const stalePanBounds: [number, number, number, number] = [-69.948, 18.452, -69.928, 18.472];
+    const expectedStaleOverscan = formatOverscanViewport(stalePanBounds, 9);
+    emitViewport(stalePanBounds);
+
+    await waitFor(() => expect(zoneRequests).toBe(2));
+    expect(getSpy).toHaveBeenLastCalledWith(
+      '/api/v1/zones',
+      expect.objectContaining({
+        query: { bbox: expectedStaleOverscan.bboxParam },
+      }),
+    );
     qc.clear();
   });
 
