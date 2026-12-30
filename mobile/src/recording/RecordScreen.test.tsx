@@ -197,6 +197,21 @@ describe('P-08 Grabar (CTZ-33)', () => {
     expect(screen.getByTestId('record-pace')).not.toHaveTextContent('--:--');
   });
 
+  it('the action buttons are new ones after Pause, not the recording ones reused', async () => {
+    renderScreen({ prepare: withRecordingRun });
+    await expectStatus(t('run.recording'));
+    const pauseButton = screen.getByTestId('record-pause');
+    const finishWhileRecording = screen.getByTestId('record-finish');
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.pause') }));
+
+    await expectStatus(t('run.paused'));
+    // Distinct keys per button and state (Ashley, #247): React mounts them again.
+    expect(screen.getByTestId('record-resume')).not.toBe(pauseButton);
+    expect(screen.getByTestId('record-finish')).not.toBe(finishWhileRecording);
+    expect(screen.getByRole('button', { name: t('run.finish.action') })).toBeTruthy();
+  });
+
   it('4 · automatic pause with its help; Resume opens a new segment', async () => {
     const { store } = renderScreen({
       prepare: (setup) => {

@@ -208,6 +208,7 @@ export function RecordScreen({
         return (
           <>
             <Button
+              key={`pause-${kind}`}
               label={t('run.pause')}
               onPress={screen.pause}
               variant="secondary"
@@ -224,6 +225,7 @@ export function RecordScreen({
         return (
           <>
             <Button
+              key={`resume-${kind}`}
               label={t('run.resume')}
               onPress={screen.resume}
               loading={screen.busy}
@@ -236,9 +238,14 @@ export function RecordScreen({
     }
   }
 
+  /**
+   * «Terminar», next to «Pausar» or «Reanudar». The keys of the row's buttons change with the
+   * state, so React mounts them again instead of reusing the ones of the previous state (#247).
+   */
   function finishButton(): React.ReactNode {
     return (
       <Button
+        key={`finish-${kind}`}
         label={t('run.finish.action')}
         onPress={screen.requestFinish}
         variant="secondary"
