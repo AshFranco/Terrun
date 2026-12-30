@@ -435,7 +435,7 @@
   },
   "preferences": {
     "title": "Preferencias",
-    "subtitle": "Configura tus unidades, visibilidad por defecto, auto-pausa, avisos de voz y notificaciones.",
+    "subtitle": "Configura tus unidades, visibilidad por defecto y auto-pausa.",
     "backToProfile": "Volver a mi perfil",
     "loading": "Cargando tus preferencias…",
     "retry": "Reintentar",
@@ -447,7 +447,7 @@
       "imperial": "Imperial (mi)"
     },
     "visibilityTitle": "Visibilidad por defecto de nuevas carreras",
-    "trackingTitle": "Carrera y avisos de voz",
+    "trackingTitle": "Carrera",
     "autoPauseLabel": "Auto-pausa",
     "autoPauseHint": "Pausa automáticamente cuando te detienes durante una salida.",
     "voiceCuesLabel": "Avisos de voz",

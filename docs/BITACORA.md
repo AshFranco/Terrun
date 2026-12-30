@@ -19,6 +19,18 @@ Formato:
 - Evidencia: PR #297 (rama `fix/CTZ-21-device-location-native-prompt`); `npm run typecheck`, `npm run lint` y `npm test` en verde.
 - Siguiente paso: probar en un teléfono con el próximo APK `qa`.
 
+## 2026-12-30 — Rowlis — CTZ-52 Usuario (`@handle`) aleatorio neutro sin partes del correo al registrarse con Google (`D-96`)
+- Hecho: ajustado `GoogleAuthService` (`backend/src/Terrun.Api/Modules/Identity/Services/GoogleAuthService.cs`) para que las cuentas nuevas creadas mediante `POST /api/v1/auth/google` sin `handle` explícito reciban un `@handle` aleatorio neutro (`corredor_<6 caracteres a-z0-9>`) sin utilizar nunca la parte local del correo electrónico, y para que `ResolveDisplayName` use `"Corredor"` como respaldo cuando Google no entrega `name` o este contiene una dirección de correo. Agregadas pruebas de integración en `GoogleAuthTests.cs`.
+- Evidencia: PR #299 (rama `fix/CTZ-52-google-random-handle`); `dotnet format --verify-no-changes`, `dotnet build -c Release` y suite de backend en verde.
+- Decisiones: D-96 (registrada en #300).
+- Siguiente paso: revisión de Ashley en #299 y #300.
+
+## 2026-12-30 — Rowlis — CTZ-78 / CTZ-23 Salto de línea en enlaces de login (`D-96`) y recorte de voz y notificaciones en `P-30` (`D-95`)
+- Hecho: habilitado el salto de línea centrado en los botones `ghost` (`mobile/src/components/Button.tsx`, `D-96`) para que textos largos como «¿Aún no tienes cuenta? Crear cuenta» no se corten en pantallas angostas (`P-02`/`P-03`), y ocultados en `P-30` Preferencias (`mobile/app/settings/preferences.tsx`, `D-95`) los avisos de voz, su frecuencia, los interruptores de «Robo de zona dominada» y «Retos deportivos» y la tarjeta completa «Notificaciones», quitando las menciones a voz y notificaciones en `mobile/src/i18n/es.json` mientras `PUT /api/v1/me/preferences` preserva los valores actuales del servidor. Registrada `D-96` en `docs/DECISIONES.md`.
+- Evidencia: PR #300 (rama `fix/CTZ-78-auth-wrap-and-preferences-d95`); `npm run typecheck`, `npm run lint` y `npm test` en verde.
+- Decisiones: D-95 (aplicación en P-30) y D-96 (nueva).
+- Siguiente paso: revisión de Ashley en #299 y #300, y verificación en el siguiente APK `qa`.
+
 ## 2026-12-29 — Ashley — S7 al día con #271 y #295, y D-95 ajustada
 - Hecho: `development` integrado en la rama del S7. `ESTADO.md` y `S7.md` reflejan los 28 casos de administración en verde (#295), CTZ-57 abierta hasta verificar P-09 y el total de 12 historias móviles (#271). D-95 ajustada con lo que confirmó Diana el 29/12. Borrador del resumen de la weekly en `S7.md`.
 - Evidencia: solo documentos; conflictos de `BITACORA.md` y `ESTADO.md` resueltos conservando las entradas de todos.
