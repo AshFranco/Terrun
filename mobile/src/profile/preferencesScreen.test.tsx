@@ -171,9 +171,13 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
     });
 
     const initial = makeMe({
+      isVoiceCuesEnabled: true,
+      voiceCueIntervalKm: 2,
+      notifyZoneStolen: false,
       notifyKudos: false,
       notifyComments: true,
       notifyFollowers: false,
+      notifyChallenges: false,
     });
     const updated = makeMe({
       defaultVisibility: 'private',
@@ -196,18 +200,22 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
       expect(screen.getByTestId('preferences-save-button')).toBeDisabled();
     });
 
-    // Product decision on #200: Imperial and P2 social toggles (kudos, comments, followers) stay hidden
+    // Product decisions on #200 + D-95: Imperial, voice cues, and the entire Notifications section stay hidden,
+    // and visible copy contains zero mentions of voice cues or notifications
     expect(screen.getByTestId('preferences-unit-metric')).toBeTruthy();
     expect(screen.queryByTestId('preferences-unit-imperial')).toBeNull();
+    expect(screen.queryByTestId('preferences-switch-voice-cues')).toBeNull();
+    expect(screen.queryByTestId('preferences-voice-interval-block')).toBeNull();
+    expect(screen.queryByTestId('preferences-switch-notify-zone-stolen')).toBeNull();
+    expect(screen.queryByTestId('preferences-switch-notify-challenges')).toBeNull();
     expect(screen.queryByTestId('preferences-switch-notify-kudos')).toBeNull();
     expect(screen.queryByTestId('preferences-switch-notify-comments')).toBeNull();
     expect(screen.queryByTestId('preferences-switch-notify-followers')).toBeNull();
+    expect(screen.queryByText(/avisos de voz/i)).toBeNull();
+    expect(screen.queryByText(/notificaciones/i)).toBeNull();
 
     fireEvent.press(screen.getByTestId('preferences-visibility-private'));
     fireEvent(screen.getByTestId('preferences-switch-auto-pause'), 'valueChange', false);
-    fireEvent.press(screen.getByTestId('preferences-voice-interval-2'));
-    fireEvent(screen.getByTestId('preferences-switch-notify-zone-stolen'), 'valueChange', false);
-    fireEvent(screen.getByTestId('preferences-switch-notify-challenges'), 'valueChange', false);
 
     expect(screen.getByTestId('preferences-save-button')).not.toBeDisabled();
 
@@ -244,7 +252,7 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
     });
 
     const initial = makeMe();
-    const updated = makeMe({ isVoiceCuesEnabled: false });
+    const updated = makeMe({ isAutoPauseEnabled: false });
 
     getSpy.mockResolvedValueOnce(initial);
     putSpy
@@ -254,11 +262,10 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
     const view = renderPreferencesApp('/settings/preferences');
 
     await waitFor(() => {
-      expect(screen.getByTestId('preferences-voice-interval-block')).toBeTruthy();
+      expect(screen.getByTestId('preferences-switch-auto-pause')).toBeTruthy();
     });
 
-    fireEvent(screen.getByTestId('preferences-switch-voice-cues'), 'valueChange', false);
-    expect(screen.queryByTestId('preferences-voice-interval-block')).toBeNull();
+    fireEvent(screen.getByTestId('preferences-switch-auto-pause'), 'valueChange', false);
 
     fireEvent.press(screen.getByTestId('preferences-save-button'));
 

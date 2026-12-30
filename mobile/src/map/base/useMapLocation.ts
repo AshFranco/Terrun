@@ -5,7 +5,9 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import {
   CHECKING_PERMISSION_SNAPSHOT,
+  enableDeviceLocationServices,
   readLocationPermissionsSnapshot,
+  type EnableDeviceLocationResult,
   type LocationPermissionSnapshot,
 } from '@/onboarding';
 
@@ -23,9 +25,14 @@ export type MapLocationState = {
   userCoordinate: LngLat | null;
   coordinateSource: CoordinateSource | null;
   isLocating: boolean;
+  isEnablingServices: boolean;
   locationError: boolean;
   clearLocationError: () => void;
   resolveCurrentCoordinate: () => Promise<LngLat | null>;
+  promptEnableDeviceLocation: () => Promise<{
+    result: EnableDeviceLocationResult;
+    coordinate: LngLat | null;
+  }>;
 };
 
 function toLngLat(position: Location.LocationObject | null): LngLat | null {
@@ -71,11 +78,13 @@ export function useMapLocation(
   const [userCoordinate, setUserCoordinate] = useState<LngLat | null>(null);
   const [coordinateSource, setCoordinateSource] = useState<CoordinateSource | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [isEnablingServices, setIsEnablingServices] = useState(false);
   const [locationError, setLocationError] = useState(false);
 
   const mountedRef = useRef(true);
   const locatingRef = useRef(false);
   const readingRef = useRef(false);
+  const enablingServicesRef = useRef(false);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -190,7 +199,7 @@ export function useMapLocation(
     }
 
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      if (nextState === 'active' && !readingRef.current) {
+      if (nextState === 'active' && !readingRef.current && !enablingServicesRef.current) {
         void refreshPermissionAndPosition();
       }
     });
@@ -239,13 +248,57 @@ export function useMapLocation(
     }
   }, [readDeviceCoordinate, userCoordinate]);
 
+  const promptEnableDeviceLocation = useCallback(async (): Promise<{
+    result: EnableDeviceLocationResult;
+    coordinate: LngLat | null;
+  }> => {
+    if (enablingServicesRef.current) {
+      return { result: 'dismissed', coordinate: userCoordinate };
+    }
+
+    enablingServicesRef.current = true;
+    setIsEnablingServices(true);
+    setLocationError(false);
+
+    try {
+      const result = await enableDeviceLocationServices();
+      if (!mountedRef.current) {
+        return { result, coordinate: null };
+      }
+
+      const snapshot = await readLocationPermissionsSnapshot();
+      if (!mountedRef.current) {
+        return { result, coordinate: null };
+      }
+
+      setPermissionSnapshot(snapshot);
+
+      if (snapshot.level === 'granted') {
+        const coordinate = await readDeviceCoordinate();
+        if (mountedRef.current && !coordinate) {
+          setLocationError(true);
+        }
+        return { result: 'enabled', coordinate };
+      }
+
+      return { result, coordinate: null };
+    } finally {
+      enablingServicesRef.current = false;
+      if (mountedRef.current) {
+        setIsEnablingServices(false);
+      }
+    }
+  }, [readDeviceCoordinate, userCoordinate]);
+
   return {
     permissionSnapshot,
     userCoordinate,
     coordinateSource,
     isLocating,
+    isEnablingServices,
     locationError,
     clearLocationError,
     resolveCurrentCoordinate,
+    promptEnableDeviceLocation,
   };
 }

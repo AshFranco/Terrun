@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 export type LocationPermissionLevel =
   'checking' | 'undetermined' | 'granted' | 'denied' | 'services_disabled';
@@ -16,6 +17,10 @@ export type LocationPermissionRequestResult = {
   snapshot: LocationPermissionSnapshot;
   error: 'request_failed' | null;
 };
+
+export type EnableDeviceLocationResult = 'enabled' | 'dismissed' | 'opened_settings' | 'failed';
+
+const ANDROID_LOCATION_SOURCE_SETTINGS_ACTION = 'android.settings.LOCATION_SOURCE_SETTINGS';
 
 type RawPermissionInputs = {
   foregroundStatus: Location.PermissionStatus;
@@ -47,37 +52,40 @@ const FALLBACK_UNDETERMINED_SNAPSHOT: LocationPermissionSnapshot = {
 export function derivePermissionSnapshot(input: RawPermissionInputs): LocationPermissionSnapshot {
   const foregroundGranted = input.foregroundStatus === Location.PermissionStatus.GRANTED;
 
+  // Distinguish missing app permission from disabled device location services: if the runner has
+  // not granted Terrun's foreground permission yet, report `undetermined` or `denied` first so the
+  // UI asks for the app permission (via P-06) rather than claiming only device GPS is off.
+  if (!foregroundGranted) {
+    if (input.foregroundStatus === Location.PermissionStatus.DENIED) {
+      return {
+        level: 'denied',
+        foregroundGranted: false,
+        canAskAgain: input.foregroundCanAskAgain,
+        servicesEnabled: input.servicesEnabled,
+      };
+    }
+
+    return {
+      level: 'undetermined',
+      foregroundGranted: false,
+      canAskAgain: input.foregroundCanAskAgain,
+      servicesEnabled: input.servicesEnabled,
+    };
+  }
+
   if (!input.servicesEnabled) {
     return {
       level: 'services_disabled',
-      foregroundGranted,
-      canAskAgain: input.foregroundCanAskAgain,
+      foregroundGranted: true,
+      canAskAgain: true,
       servicesEnabled: false,
     };
   }
 
-  if (foregroundGranted) {
-    return {
-      level: 'granted',
-      foregroundGranted: true,
-      canAskAgain: true,
-      servicesEnabled: true,
-    };
-  }
-
-  if (input.foregroundStatus === Location.PermissionStatus.DENIED) {
-    return {
-      level: 'denied',
-      foregroundGranted: false,
-      canAskAgain: input.foregroundCanAskAgain,
-      servicesEnabled: true,
-    };
-  }
-
   return {
-    level: 'undetermined',
-    foregroundGranted: false,
-    canAskAgain: input.foregroundCanAskAgain,
+    level: 'granted',
+    foregroundGranted: true,
+    canAskAgain: true,
     servicesEnabled: true,
   };
 }
@@ -111,21 +119,14 @@ export async function readLocationPermissionsSnapshot(): Promise<LocationPermiss
  */
 export async function requestLocationPermissionsFlow(): Promise<LocationPermissionRequestResult> {
   try {
-    const servicesEnabled = await Location.hasServicesEnabledAsync().catch(() => true);
-    if (!servicesEnabled) {
-      const current = await readLocationPermissionsSnapshot();
-      return {
-        snapshot: { ...current, level: 'services_disabled', servicesEnabled: false },
-        error: null,
-      };
-    }
-
     const foreground = await Location.requestForegroundPermissionsAsync();
+    const servicesEnabled = await Location.hasServicesEnabledAsync().catch(() => true);
+
     return {
       snapshot: derivePermissionSnapshot({
         foregroundStatus: foreground.status,
         foregroundCanAskAgain: foreground.canAskAgain ?? false,
-        servicesEnabled: true,
+        servicesEnabled,
       }),
       error: null,
     };
@@ -136,6 +137,79 @@ export async function requestLocationPermissionsFlow(): Promise<LocationPermissi
       error: 'request_failed',
     };
   }
+}
+
+function isUserDismissedLocationSettingsError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const candidate = error as { code?: unknown; message?: unknown };
+  const code = typeof candidate.code === 'string' ? candidate.code : '';
+  const message = typeof candidate.message === 'string' ? candidate.message : '';
+
+  return (
+    code === 'ERR_LOCATION_SETTINGS_UNSATISFIED' ||
+    code === 'E_LOCATION_SETTINGS_UNSATISFIED' ||
+    /unsatisfied device settings|settings unsatisfied/i.test(message)
+  );
+}
+
+/**
+ * Opens the operating system's Location Services toggle screen on Android
+ * (`android.settings.LOCATION_SOURCE_SETTINGS`), falling back to app settings when unavailable.
+ */
+export async function openLocationSourceSettings(
+  platformOs: string = Platform.OS,
+): Promise<boolean> {
+  if (platformOs === 'android' && typeof Linking.sendIntent === 'function') {
+    try {
+      await Linking.sendIntent(ANDROID_LOCATION_SOURCE_SETTINGS_ACTION);
+      return true;
+    } catch {
+      // Fall back to `openDeviceSettings` on restricted OEM builds.
+    }
+  }
+
+  return openDeviceSettings();
+}
+
+/**
+ * Explicitly triggered ONLY when the runner taps a warning banner/button while foreground app
+ * permission is already granted (`foregroundGranted === true`) and device location is turned off.
+ *
+ * On Android, invokes `Location.enableNetworkProviderAsync()` (`ResolvableApiException`) to show
+ * the native in-app system modal without leaving Terrun. If the runner taps «No, gracias», returns
+ * `'dismissed'` without looping (`DEF-002`) or forcing Settings open. Falls back to Android's
+ * system Location screen if the native resolution dialog is unavailable.
+ */
+export async function enableDeviceLocationServices(
+  platformOs: string = Platform.OS,
+): Promise<EnableDeviceLocationResult> {
+  if (platformOs === 'android' && typeof Location.enableNetworkProviderAsync === 'function') {
+    try {
+      await Location.enableNetworkProviderAsync();
+      const enabled = await Location.hasServicesEnabledAsync().catch(() => true);
+      if (enabled) {
+        return 'enabled';
+      }
+
+      return (await openLocationSourceSettings(platformOs)) ? 'opened_settings' : 'failed';
+    } catch (error) {
+      const enabled = await Location.hasServicesEnabledAsync().catch(() => false);
+      if (enabled) {
+        return 'enabled';
+      }
+
+      if (isUserDismissedLocationSettingsError(error)) {
+        return 'dismissed';
+      }
+
+      return (await openLocationSourceSettings(platformOs)) ? 'opened_settings' : 'failed';
+    }
+  }
+
+  return (await openLocationSourceSettings(platformOs)) ? 'opened_settings' : 'failed';
 }
 
 export async function openDeviceSettings(): Promise<boolean> {
