@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-30 — Jorge — CTZ-33 arranque en frío de D-93 y keys de los botones de P-08
+- Hecho: commit `c2ee556` con la regla del arranque en frío de Ashley (#247, 30/12): si la primera escritura de un entorno nuevo cortó el tramo fuera de pantalla (o mantuvo la auto-pausa) tras un hueco de más de 60 s, el primer `active` de la app decide una sola vez: hasta 10 s (`<=`) desde el arranque del entorno JS, la carrera queda interrumpida con «Tu carrera quedó en pausa»; más tarde, sigue grabando. Se evalúa en `recordingTaskEntry.ts`, no al abrir P-08. `RECOVERY_COLD_START_MAX_S` = 10 s, provisional y sin medir. Commit `57ab15f`: `key` distintas por estado en «Pausar», «Reanudar» y «Terminar» de P-08, para que React no reutilice el botón al cambiar «Pausar» por «Reanudar» (hipótesis de Ashley sobre «Terminar» cortado con letra grande, sin confirmar). No cambian el relleno, `Button`, la altura ni la escala de fuente.
+- Evidencia: lint, tsc estricto y Prettier en verde; Jest completo 73/73 suites y 682/682 pruebas. Arranque en frío: el bloque nuevo de `runtimeOrigin.test.ts` (8 pruebas) sustituye al `it.todo`; antes del código fallaban las 4 que piden comportamiento nuevo, y cinco mutaciones (el `<=` de los 10 s, no anotar la carrera, quitar el tope de 10 s, quitar la evaluación única y guardar puntos tras la interrupción) las detecta una prueba. Keys: la prueba nueva de `RecordScreen.test.tsx` fallaba antes del cambio (el botón de «Reanudar» era el mismo que el de «Pausar»). Sin probar todavía en el teléfono.
+- Decisiones: D-93 recoge la regla del arranque en frío de Ashley y los 10 s como provisionales.
+- Siguiente paso: en el A21s, medir cuánto tarda la app en llegar a `active` (aproximación con `am start -W`; el valor exacto, a decidir con Ashley); comprobar «Terminar» con letra 1.0, 1.3, 1.5 y 2.0, y con TalkBack al pasar de «Pausar» a «Reanudar» (el foco puede moverse porque el botón se monta de nuevo); si «Terminar» aún se corta, Ashley propone apilar los botones.
+
 ## 2026-12-30 — Rangelis — CTZ-74 Ejecución completa de los 8 casos de API P1 en QA
 - Hecho: ejecutados en vivo contra `https://terrun-api-qa.onrender.com/api/v1` (29/12 y cierre de `C74-RET-04` el 30/12) los 7 casos de API pendientes y la parte de API de `C74-MURO-05` para completar `docs/qa/04-CASOS/CTZ-74-pruebas-integrales-P1.md` (consolidando 23/23 casos ejecutados: 22 ✅ y 1 parcial móvil `C74-RNK-02`, 0 defectos nuevos en API). Verificados: `C74-MURO-05` (`400` cursor inválido, perfil privado oculto en `/feed`/`404`, ruta `≤ 400 m` sin trazo con `properties.isTrimmed: true`), `C74-LOG-03` (sin duplicación de logros ni XP al repetir carrera de `5.4 km` e integridad tras `DELETE`), `C74-RET-04` (regla `D-47` antes/después de `joinedAt`, doble inscripción idempotente, `404` en ID inexistente, rechazo `422 BUSINESS_RULE_VIOLATION` en reto terminado `status=finished` y verificación completa del reto activo de `CTZ-73` «Arranca el año: 10 km a tu ritmo» con detalle/inscripción/`standings` `200` y baja limpia `204`), `C74-RNK-04` (empates compartiendo `rank` en `club` y `global`, `scope=club` excluyendo `pending` y expulsados, `/leaderboards/history` `400` semana abierta `2026-12-28` y `200` semana cerrada `2026-12-21`), `C74-BAR-01` y `C74-BAR-02` (corona en vivo en Evaristo Morales: ganar con 3 zonas + aviso `neighborhood_ruler_gained`, empate `3 = 3` conserva titular `MT-20`, pérdida `< 3` `MT-19` con `ruler: null` y avisos `neighborhood_ruler_lost`), `C74-CLU-01` y `C74-CLU-02` (clubes `open`/`approval_required`, escape `%_%`, código/solicitud/rechazo/aprobación, roles, protección último admin `422 BUSINESS_RULE_VIOLATION`, expulsión con rotación de `inviteCode` y `404` al viejo, `/territory` y `DELETE`). Todas las 18 actividades, 4 clubes sintéticos y la inscripción en `CTZ-73` fueron eliminados al terminar (`0` errores de limpieza), conservando también la limpieza ya confirmada por Jaime (#301).
 - Evidencia: `docs/qa/04-CASOS/CTZ-74-pruebas-integrales-P1.md` (rama `docs/CTZ-74-api-tests`, 8/8 casos API en verde, 0 defectos nuevos).
@@ -23,6 +29,12 @@ Formato:
 - Hecho: aclarado en el LLD §3.3 (v1.52) qué significan `points`, `user` y `previousOwner` en cada tipo de evento de `GET /zones/{h3}/events`, por una duda de Jorge. El contrato y el código no cambian.
 - Evidencia: leído en `TerritoryLedger.RecalculateOwnershipAsync`, `OwnershipJudge` y `TerritoryQueryService.EventsAsync`; pruebas existentes: `TerritoryEndpointsTests.Events_GainedDefendedThenStolen_AreListedNewestFirst` y MT-10 y MT-12 de `OwnershipTests`. No se corrieron de nuevo: solo cambia documentación.
 - Siguiente paso: Jorge lo aplica en P-13 (CTZ-54).
+
+## 2026-12-30 — Jorge — CTZ-33 reglas de D-93 para el hueco tras un relanzamiento
+- Hecho: merge de `wip/CTZ-33-gap-segment` en `feat/CTZ-33-tracker` con `--no-ff` (`2c50368`, sin conflictos) y commit `f92899b` con las reglas de Ashley del 29/12 en #247: un hueco de hasta 60 s (`<=`) sigue el mismo tramo; uno más largo, sin pantalla, abre un tramo nuevo que no suma distancia ni tiempo, y con pantalla deja la carrera interrumpida con «Tu carrera quedó en pausa». El hueco se mide desde el último punto (o desde el inicio del tramo, si no tiene puntos) hasta la hora del punto nuevo, no desde la última escritura. La auto-pausa sigue sin pantalla y la pausa manual no cambia. Los 60 s quedan en `RECOVERY_MAX_GAP_S` (`recoveryFallback.ts`), con la excepción documentada en el código y en D-93. Se elimina `RECOVERY_SERVICE_SURVIVES_RESTART`. Sin cambios en el esquema SQLite ni en el servidor.
+- Evidencia: lint, tsc estricto y Prettier en verde. El bloque nuevo de reglas D-93 de `runtimeOrigin.test.ts` se escribió antes del código y, corrido solo, dio 5 en rojo, 1 en verde y 1 pendiente; con el código, el archivo completo da 29 pruebas en verde y 1 pendiente. Prueba de mutación: con el hueco medido desde la última escritura (`updatedAt`), falla 1 de las 6 pruebas del bloque D-93. Jest completo: la primera corrida tuvo 1 fallo en `src/profile/profileEdit.test.tsx` (P-17, ajeno a este cambio), que pasó 9/9 sola; la segunda, 73/73 suites, 671 pruebas en verde y 1 pendiente. Sin probar todavía en el teléfono.
+- Decisiones: D-93 actualizada con lo que dijo Diana (citas de #247), las reglas técnicas y la excepción de Ashley, y lo pendiente.
+- Siguiente paso: Ashley define la regla del arranque en frío (prueba `it.todo`); PR aparte con las condiciones de Diana (abrir en «Grabar» y reactivar el servicio al abrir la app), sin el cual CTZ-33 no se acepta; prueba en el teléfono del relanzamiento con un hueco de 60 s o menos y de más de 60 s, de la auto-pausa y de Forzar detención y reabrir.
 
 ## 2026-12-30 — Rowlis — CTZ-21 Separación de permiso vs. ubicación del teléfono y diálogo nativo de Android en `P-07` y `P-06`
 - Hecho: separado el estado de falta de permiso de la app (`!foregroundGranted`, que redirige a `P-06` con su aviso previo obligatorio `D-53`) del estado con permiso concedido pero ubicación del teléfono apagada (`foregroundGranted && !servicesEnabled`) en `mobile/src/onboarding/locationPermissions.ts`, `mobile/src/map/base/useMapLocation.ts`, `mobile/src/map/base/BaseMap.tsx` y `mobile/app/onboarding/permissions.tsx`. En `P-07` se reemplazó el botón secundario por una tarjeta superior clicable con los textos aprobados por Diana («La ubicación del teléfono está desactivada» / «Toca aquí para activarla.») que, al tocarla, invoca `Location.enableNetworkProviderAsync()` (diálogo nativo de Android sin salir del mapa ni abrir la ficha de permisos de la app), con respaldo a `android.settings.LOCATION_SOURCE_SETTINGS` y guarda de `AppState` para no entrar en bucle si la persona pulsa «No, gracias» (`DEF-002`). Agregada prueba en `permissionsScreen.test.tsx` para el botón «Activar ubicación del teléfono» de `P-06`.
@@ -40,6 +52,12 @@ Formato:
 - Evidencia: PR #300 (rama `fix/CTZ-78-auth-wrap-and-preferences-d95`); `npm run typecheck`, `npm run lint` y `npm test` en verde.
 - Decisiones: D-95 (aplicación en P-30) y D-96 (nueva).
 - Siguiente paso: revisión de Ashley en #299 y #300, y verificación en el siguiente APK `qa`.
+
+## 2026-12-29 — Jorge — CTZ-33 punto 3 de D-93 según el A21s
+- Hecho: merge de `development` en #247 (conflictos en `BITACORA.md` y `DECISIONES.md`, se conservaron los dos lados). En D-93, el punto 3 dice ahora que, si Android relanza la app sola, por ahora la carrera queda en pausa y P-08 muestra «Tu carrera quedó en pausa» (`run.recovered`), con la evidencia del A21s (Android 12, build 11): tras `am crash`, el servicio volvió en 1 de 2 intentos; tras `am force-stop`, Android no relanza la app. Esto contradice la respuesta de Diana del 29/12 en #247 (seguir grabando); queda marcado como pendiente de Diana y Ashley. D-93 sigue como propuesta.
+- Evidencia: lint, tsc estricto y Prettier en verde; Jest completo 73/73 suites y 647/647 pruebas. Pruebas en el teléfono hechas en interior y a paso lento: la distancia, el ritmo y la pausa automática no están validados en exterior.
+- Decisiones: ninguna nueva; D-93 sigue como propuesta.
+- Siguiente paso: Diana y Ashley deciden el caso del relanzamiento; prueba en exterior con el A21s.
 
 ## 2026-12-29 — Ashley — S7 al día con #271 y #295, y D-95 ajustada
 - Hecho: `development` integrado en la rama del S7. `ESTADO.md` y `S7.md` reflejan los 28 casos de administración en verde (#295), CTZ-57 abierta hasta verificar P-09 y el total de 12 historias móviles (#271). D-95 ajustada con lo que confirmó Diana el 29/12. Borrador del resumen de la weekly en `S7.md`.
@@ -97,6 +115,42 @@ Formato:
 - Decisiones: ninguna nueva; aplica D-88.
 - Siguiente paso: Rangelis usa el criterio nuevo para verificar CTZ-33.
 
+## 2026-12-27 — Jorge — CTZ-33 P-08 fase 1 (alta fidelidad v3.1) en #247
+- Hecho: pantalla P-08 con los estados de la alta fidelidad v3.1 (D-88): listo, buscando señal, sin permiso, GPS apagado, grabando, en pausa, en auto-pausa y carrera recuperada; iniciar, pausar, reanudar y terminar con confirmación; ritmo promedio; token `overlay.scrim`; `clientId` con `expo-modules-core`; escrituras con versión y un reintento ante `stale` en lugar de un solo escritor de la sesión. Seis commits (`76227e7` a `1da4e5e`) y merge de `development` en `0deb5f6` (conflictos resueltos en `BITACORA.md`, `ESTADO.md` y `TabScreenPlaceholder.test.tsx`).
+- Evidencia: lint, tsc estricto y Prettier en verde; Jest 71/71 suites y 621/621 pruebas; `src/storage` y `src/recording` 237/237 con el esquema v2 de la cola; CI de #247 en verde en `0deb5f6` (autoria, integridad, mobile y backend). Las corridas locales completas de Jest fueron intermitentes por el timeout de 5 s en suites ajenas (router real y `appPermissions.security`); pasan solas con los cambios de P-08 y sin ellos (comprobado con `git stash`).
+- Pruebas (`a05599f`): render previo en `beforeAll` de `RecordScreen.test.tsx`, cuya primera prueba bajó de unos 800 ms a unos 60 ms; y `recordRoute.test.tsx`, que comprueba que P-08 trata la auto-pausa como activa sin preferencia del corredor. Jest 72/72 suites y 624/624 pruebas en dos corridas completas; CI de #247 en verde en `a05599f`.
+- Recuperación tras cierre forzado (`d22fca3`, `80a7b39`, `c852b7e`, `022d02d`): al abrir P-08 con la tarea de ubicación activa se vuelve a arrancar el servicio en primer plano, que Android no puede arrancar al restaurar la tarea en segundo plano; si P-08 se abre antes de que la app esté activa, se arranca en el primer paso a activa, una sola vez. Una carrera grabando o en auto-pausa cuya última escritura es anterior al arranque del entorno JS actual queda en pausa «interrumpida» en la primera escritura de ese entorno (pantalla o tarea), sin columna nueva (`runtimeOrigin.ts`); la pausa manual no cambia. Propuesta en D-93. Evidencia: lint, tsc estricto y Prettier en verde; `src/recording`, `src/storage` y `app` 263/263; una prueba de mutación por cada pieza. Pendiente de medir en el APK: Forzar detención, Recientes, salir con Atrás y Doze.
+- Decisiones: ninguna nueva. La desviación del escritor único queda pendiente del visto bueno de Ashley.
+- Siguiente paso: APK de prueba en un teléfono real (Jorge); fase 2: permiso `POST_NOTIFICATIONS` y aviso previo; integración de `finishRun` con la cola de subida (CTZ-34), que se decide aparte.
+
+## 2026-12-24 — Jorge — CTZ-33 ESTADO al día con el registro de la tarea
+- Hecho: corregida la línea de CTZ-33 en `docs/ESTADO.md`, que todavía daba como pendiente registrar la tarea en `mobile/index.ts`; ya está en #247 (commit `66c7580`).
+- Evidencia: este commit; tsc y lint en verde.
+- Decisiones: ninguna.
+- Siguiente paso: build `preview` de EAS y prueba en un teléfono Android real.
+
+## 2026-12-24 — Jorge — CTZ-33 registro de la tarea de GPS
+- Hecho: en #247, `mobile/src/recording/recordingTaskEntry.ts` registra la tarea de GPS del tracker con el store SQLite real (se abre en el primer despertar) y un `onOutcome` vacío documentado; dónde se registran los resultados queda en «Pendiente» de #247. `mobile/index.ts` gana una sola línea, el import de ese módulo después del de `probeTask` y antes de `expo-router/entry`; la descripción de #247 lleva el aviso. Sin cambios en `app.json` ni `package.json`.
+- Evidencia: commit `66c7580`; `recordingTaskEntry.test.ts` comprueba que la entrada define la tarea sin montar pantallas y sin abrir la base. tsc y lint en verde; Jest 57 suites / 479 pruebas.
+- Decisiones: ninguna.
+- Siguiente paso: build `preview` de EAS con una pantalla temporal sin commitear y prueba en un teléfono Android real.
+
+## 2026-12-24 — Jorge — CTZ-33 al día con la revisión de Ashley de D-86
+- Hecho: traídos con `git pull --ff-only` los commits de Ashley en #247 (`5406175`, fusión de `development`, y `b9502d4`, dueño de la carrera y correcciones del tracker). Corrido `npm ci` en `mobile/` por la dependencia nueva de Google Sign-In; `package.json` y `package-lock.json` no cambiaron. Actualizadas la descripción de #247 («Qué falta», `userId`, las firmas nuevas de `create` y `findUnfinished` y el límite del reloj adelantado) y la línea de CTZ-33 en `ESTADO.md`. Sin cambios de código.
+- Evidencia: tsc y lint en verde; Jest 56 suites / 476 pruebas en `b9502d4`. [Comentario de Ashley en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8015921318).
+- Decisiones: ninguna nueva.
+- Siguiente paso: registrar la tarea en `mobile/index.ts` (PR propio) y P-08 con el usuario con sesión iniciada.
+
+## 2026-12-23 — Ashley — CTZ-33 revisión de D-86 y correcciones del tracker en #247
+- Hecho: revisado el store de grabación contra lo que valida `POST /activities` y corregido en la rama de #247, al día con `development`:
+  - **Carreras que el servidor habría rechazado enteras (400):** si la app moría en una auto-pausa, la hora de fin quedaba antes de los últimos puntos; y se guardaban ubicaciones en caché anteriores al inicio o a la reanudación. Ahora el fin nunca es anterior al último punto y esos puntos se descartan (`isOutdatedFix`). La velocidad o precisión negativa se guarda como `null`.
+  - **Dueño de la carrera:** `user_id` en la v1 de la base; `create` lo recibe y `findUnfinished(userId)` filtra por cuenta (`null` solo para la tarea de GPS).
+  - **Auto-pausa con la pantalla bloqueada:** una parada sin puntos del GPS se cierra como pausa automática al volver a moverse; un hueco con avance real (señal perdida) sigue en la carrera.
+  - `RecordingDatabaseError` trae el `clientId`, y `busy_timeout` va antes de activar WAL.
+- Evidencia: cada caso con su prueba; los cuatro del tracker se reprodujeron antes de corregirlos. `format:check`, `lint` y `typecheck` en verde; Jest 56 suites, 476/476. Sin probar en un teléfono.
+- Decisiones: D-86 revisada, con la excepción escrita a la regla 4 para los umbrales de respaldo.
+- Siguiente paso: Jorge registra la tarea, hace P-08 pasando el usuario con sesión iniciada y graba una carrera real; Rowlis filtra por `user_id` en la cola de subida (CTZ-34). La copia de seguridad de Android se desactiva en un PR aparte (`app.json`).
+
 ## 2026-12-27 — Ashley — Barrios de prueba que se encimaban (prueba de rankings inestable)
 - Hecho: el check `backend` de #282 falló una vez en `Neighborhood_TieSharesTheRankAndSuspendedRunnersLeave` y pasó al repetirlo. Las pruebas ubicaban sus barrios y zonas al azar; si dos se encimaban, una zona iba al barrio de otra prueba. Ahora toman lugares de una cuadrícula y no se repiten. Solo cambian pruebas.
 - Evidencia: con dos barrios encimados a propósito, el ranking da 1 corredor en lugar de 2, igual que en la falla. Suite del backend 603/603 y formato en verde.
@@ -150,12 +204,54 @@ Formato:
 - Evidencia: build 3 instalada en emulador, sin el botón; `expo export` de Android sin el Client ID antes del cambio y con él después; `format:check`, `lint` y `typecheck` en verde; Jest 48 suites, 348/348.
 - Siguiente paso: APK `qa` build 5 desde esta rama; Rowlis prueba el inicio de sesión con Google en un teléfono.
 
+## 2026-12-22 — Jorge — CTZ-33 paso 2: lógica de la tarea de GPS sin teléfono
+- Hecho: en #247, `processLocationBatch(store, clientId, fixes)` en `mobile/src/recording/locationBatch.ts`: lee la carrera y su `autoPause`, aplica `applyLocation` a cada punto en orden de hora y guarda con `appendPoint`/`saveSession` y la versión esperada. Ante `stale` relee, reaplica y reintenta una vez, y descarta el punto si la carrera ya lo vio. Sin carrera, con la carrera sin empezar o terminada no escribe; los errores del store, incluido `RecordingDatabaseError`, se devuelven en vez de lanzarse. En `recordingTask.ts`: `buildRecordingLocationOptions()` (BestForNavigation, 2 s / 5 m, `pausesUpdatesAutomatically: false`, Fitness, notificación de texto fijo, `killServiceOnDestroy: false`), `toLocationFix`, el manejador de la tarea y `registerRecordingTask`, que no se llama todavía: la tarea no está registrada en `mobile/index.ts`. Textos propuestos en es.json, pendientes de Diana: `recording.notification.title` «Grabando carrera» y `recording.notification.body` «Tu recorrido se está guardando.».
+- Evidencia: commits `48f6186` (lote; 13 casos contra el store en memoria y contra SQLite sobre `node:sqlite`, más uno con la base dañada) y `41ae378` (opciones con `expo-location` simulado, manejador y registro con `expo-task-manager` simulado). tsc y lint en verde; Jest 55 suites / 458 pruebas.
+- Decisiones: notificación de texto fijo (opción (a), aceptada por Jorge el 22/12): con expo-location 19 el texto solo se puede cambiar con la app en primer plano.
+- Siguiente paso: PR propio para registrar la tarea en `mobile/index.ts`, con aviso al grupo; APK para probarla; textos de Diana en la weekly.
+
+## 2026-12-22 — Jorge — CTZ-33 copia de los umbrales de auto-pausa en cada carrera
+- Hecho: en #247, `create(clientId, session, autoPause, now)`: cada carrera guarda al crearse una copia de los umbrales de auto-pausa y de la preferencia del corredor, y `get` y `findUnfinished` la devuelven en `StoredRecording.autoPause`. `appendPoint` y `saveSession` no la cambian ni suben la versión por ella. El store en memoria guarda y devuelve copias. En SQLite va en la columna `auto_pause_json TEXT NOT NULL` de la migración v1 (editada, sin v2); un JSON ilegible o al que le falta un campo lanza `RecordingDatabaseError` con `unreadable_session` y no borra nada. D-86 lleva una frase con esto; sigue pendiente de Ashley. No se tocaron `recordingSession.ts`, la tarea de GPS ni `mobile/src/api`, y no hay `saveAutoPause`.
+- Evidencia: commits `a3aaa00` (interfaz, memoria, contrato y la columna en SQLite, que el contrato necesita para pasar), `e2f5c35` (validación en SQLite: reabrir conserva los umbrales, 5 casos de JSON malo, columna comprobada al migrar desde cero y al repetir) y el de este documento. tsc y lint en verde; Jest 53 suites / 424 pruebas.
+- Decisiones: D-86 ampliada (propuesta de Jorge, revisión técnica pendiente de Ashley).
+- Siguiente paso: paso 2 de CTZ-33, la tarea de GPS leyendo `autoPause` del store.
+
+## 2026-12-22 — Jorge — CTZ-33 umbrales de auto-pausa desde `/settings/public`
+- Hecho: en #247, `resolveAutoPauseSettings(settings, isEnabled)` en `mobile/src/recording/autoPauseSettings.ts` toma `autoPauseSpeedMps`, `autoPauseDelayS` y `autoResumeSpeedMps` de `/settings/public`. Sin settings usa `AUTO_PAUSE_FALLBACK` para los tres; si un valor no es un número finito mayor que cero, usa el fallback solo para ese valor. `isEnabled` es la preferencia del corredor. El hook `useAutoPauseSettings(isEnabled)` combina `usePublicSettingsQuery` con esa función. Actualizado el comentario de `autoPauseFallback.ts`, que decía que el fallback solo se usaba hasta tener los valores reales. No se tocaron la sesión, la tarea de GPS, el store ni `mobile/src/api`.
+- Evidencia: commits `9af479c` (función, 9 pruebas) y `fab9606` (hook, 3 pruebas con un QueryClient de prueba y `fetch` falso: fallback mientras carga, valores del servidor al cargar, fallback si falla, cambio de preferencia sin otra petición). tsc y lint en verde; Jest 53 suites / 414 pruebas.
+- Decisiones: ninguna.
+- Siguiente paso: decidir en el paso 2 cómo le llegan los umbrales a la tarea de GPS, que corre sin React Query.
+
+## 2026-12-22 — Jorge — CTZ-33 D-86 en DECISIONES.md
+- Hecho: escrita la fila **D-86** en `docs/DECISIONES.md` (rama de #247): `version` y `stale` en el store de grabación, esquema SQLite con WAL y `synchronous = FULL`, `RecordingDatabaseError` como clase aparte (`newer_schema`, `unreadable_session`, `inconsistent_points`) que nunca borra la carrera, `recording_upload` como tabla propia de Rowlis y `node:sqlite` en las pruebas mediante `SqlDriver`. Antes se comprobó que D-86 seguía libre en `development` y en las ramas remotas.
+- Evidencia: PR #247 (borrador); checks de `9af5729` en verde antes del cambio; tsc y lint en verde.
+- Decisiones: D-86, propuesta de Jorge con revisión técnica pendiente de Ashley.
+- Siguiente paso: Ashley revisa D-86.
+
 ## 2026-12-22 — Jorge — D-83 formato de números es-DO
 - Hecho: registrada **D-83** en `DECISIONES.md` (formato es-DO, kilómetros con un decimal), con los enlaces a la decisión de Diana en #240 y el alcance extra de #249 marcado como pendiente de su confirmación. Agregada la corrección 13 a `docs/producto/marca/FE-DE-ERRATAS.md` (pp. 21 y 29 del manual: «6,82 km» → «6.8 km» y la regla de coma decimal), con su estado propuesto y la fuente. `ESTADO.md` apunta las tres líneas de D-83 a este PR.
 - No se corrigió aquí: `docs/02-LLD.md:869` («3,2 km», de Ashley); `mobile/src/recording/probe/probeFormat.ts` (coma decimal) y `mobile/src/components/components.test.tsx` («12,4 km»), de Jorge; el boceto de P-08, que solo existe en #247 y se corrige allí.
 - Evidencia: PR #263, solo documentos.
 - Decisiones: D-83, pendiente de la aprobación de Diana en el PR.
 - Siguiente paso: Diana aprueba (o ajusta) D-83, la corrección 13 y el alcance extra de #249.
+
+## 2026-12-21 — Jorge — CTZ-33 pasada del store SQLite en Expo Go
+- Hecho: pasada manual del store SQLite de #247 en Expo Go, en el emulador Android (Pixel 7, API 35), con una pantalla temporal que no se commiteó y una base aparte (`terrun-recording-check.db`).
+  - Las 6 comprobaciones salieron ✅: WAL y `user_version = 1`; crear, leer y 3 puntos en orden; `stale` con dos conexiones; `ROLLBACK` si la escritura falla a mitad; `nextSeq` incoherente con error tipado y sin borrar nada; reabrir el archivo conserva la carrera.
+  - Cierre forzado: con la grabación de prueba escribiendo un punto cada 200 ms, se cerró Expo Go con `adb shell am force-stop host.exp.exponent`. Al reabrir, «Verificar recuperación» mostró `kill-check` con 317 puntos, `nextSeq = 317`, `version = 317` y `state = recording`: coinciden.
+  - Se borró la base de prueba desde la misma pantalla («Base de prueba borrada») y luego el archivo temporal.
+- Evidencia: capturas de las comprobaciones, de la recuperación y del borrado.
+- Decisiones: ninguna nueva.
+- Siguiente paso: la tarea de GPS (paso 2). El cierre forzado por el sistema durante una carrera real y la escritura desde la tarea en segundo plano quedan para el APK.
+
+## 2026-12-21 — Jorge — CTZ-33 store SQLite del recorrido
+- Hecho: paso 1 de la parte SQLite en #247, en tres commits.
+  - `RecordingStore` suma `version` (0 al crear, +1 por escritura) y el código `stale`. `appendPoint` y `saveSession` reciben la versión esperada y devuelven la nueva. El contrato suma 2 pruebas y el store en memoria copia también `lastFixWhilePaused`.
+  - Esquema v1 (`recording` y `recording_point`) con migraciones por `PRAGMA user_version`, WAL y `synchronous = FULL`. Adaptador `SqlDriver` sobre `expo-sqlite` para la app y sobre `node:sqlite` solo para pruebas.
+  - `createSqliteRecordingStore`: cada escritura en una transacción. Si una sesión no coincide con sus puntos o no se puede leer, lanza un error tipado y no borra nada.
+- Evidencia: commits f8e9587, b743325 y c3d7053. Jest: 49 suites, 384 pruebas; de CTZ-33, 4 suites y 60 pruebas, con el contrato corrido también contra SQLite real. tsc y lint sin errores. `node:sqlite` en Jest comprobado antes de escribir (Node 24.16, SQLite 3.53).
+- Decisiones: versión y `stale`, y el adaptador de pruebas con `node:sqlite`. Número y texto propuestos a Ashley, sin registrar todavía.
+- Siguiente paso: pasada manual del contrato en Expo Go (Jorge, código temporal sin commit). La tabla `recording_upload` (migración v2) es de Rowlis, cuando confirme quién inserta en ella. Luego, la tarea de GPS (paso 2).
 
 ## 2026-12-22 — Rowlis — Entrada «Rankings» en P-15 (`CTZ-45`, `D-81`)
 - Hecho: agregado el acceso directo «Rankings» (`my-profile-rankings-button`) en `mobile/app/(tabs)/profile.tsx` (`P-15`) navegando a `/leaderboards` (`P-23`, ya mergeado con `#240`), con su clave `myProfile.rankingsAction` en `mobile/src/i18n/es.json` y cobertura en `myProfile.test.tsx`, según lo aprobado por Diana en `#240`.
@@ -594,6 +690,38 @@ Formato:
   - prueba de humo en Expo Go (emulador Android, código temporal que no está en el PR): abre la base, escribe y lee una fila, y el diario queda en modo WAL.
 - Decisiones: D-68 (propuesta; pendiente de revisión de Ashley; número asignado por Ashley).
 - Siguiente paso: después del merge, el almacenamiento de puntos y la recuperación de la sesión en `feat/CTZ-33-tracker`.
+
+## 2026-12-14 — Jorge — CTZ-33 Recuperación tras cierre forzado y almacenamiento del recorrido
+
+- Hecho:
+  - En `recordingSession.ts`, `interruptRecording`: una sesión restaurada después de un cierre forzado queda en pausa (`pauseReason: 'interrupted'`), y su tramo se cierra en el último punto guardado. Si el corredor termina sin reanudar, la hora de fin es la del cierre, no la de la recuperación.
+  - `mobile/src/storage/recordingStore.ts`, interfaz `RecordingStore`. Métodos: crear, `appendPoint` atómico (punto y sesión juntos; `seq` en orden), guardar sesión, leer, listar puntos, buscar la grabación sin terminar y borrar.
+  - Primera implementación en memoria (`memoryRecordingStore.ts`). Las pruebas de contrato (`recordingStore.contract.ts`) servirán también para la versión SQLite.
+  - Todavía no está acoplado a `expo-sqlite` (espera el PR #191).
+  - Sin claves nuevas en `es.json`: el módulo no muestra texto.
+  - Valores de respaldo de la auto-pausa en un solo archivo, `mobile/src/recording/autoPauseFallback.ts`, con referencia a LLD §5.1: por debajo de 0,5 m/s durante 10 s, pausa; por encima de 1 m/s, reanuda. Se comprobó que el LLD tiene los tres valores en §5.1. Solo el 0,5 tiene parámetro en `system_setting` (`activity.auto_pause_speed_mps`, servido por `/settings/public`); los 10 s y el 1 m/s no lo tienen, y Ashley decide si pasan a serlo. Las pruebas usan estos valores en vez de repetirlos.
+- Evidencia: commits `3d0336b`, `96aebd3` y `b3694ee` en `feat/CTZ-33-tracker` (sin subir). `npx jest` completo: 28 suites, 205 pruebas en verde. `typecheck` y `lint` sin errores.
+- Decisiones: ninguna.
+- Siguiente paso: implementación SQLite del contrato cuando entre #191; pantalla P-08 cuando entren #190 y #191. La rama no se sube hasta que entren las dependencias.
+
+## 2026-12-14 — Jorge — CTZ-33 Máquina de estados del tracker
+
+- Hecho: `mobile/src/recording/recordingSession.ts`, la sesión de grabación como máquina de estados pura (`idle → recording ↔ paused → finished`, LLD §5.1). Hace cinco cosas:
+  - numera los puntos (`seq`) y abre un segmento nuevo en cada pausa, con los mismos campos que `GpsPointRequest`;
+  - auto-pausa tras el tiempo de espera por debajo del umbral, evaluada al llegar cada punto y también con un `tick` periódico, porque con el filtro de 5 m un corredor detenido deja de recibir puntos;
+  - reanuda por encima de la velocidad de reanudación;
+  - no cuenta la espera previa a la auto-pausa como tiempo en movimiento;
+  - calcula distancia, tiempo en movimiento y ritmo medio en vivo (solo para mostrar).
+
+  Los umbrales entran como parámetros (`AutoPauseSettings`), sin valores fijos.
+- Evidencia: `recordingSession.test.ts`, 17 pruebas en verde; `npx jest src/recording` 41/41; `typecheck` y `lint` sin errores. Sin PR todavía.
+- También: boceto de baja fidelidad de P-08 en `docs/producto/wireframes/P-08-tracker.{md,svg,png}`. Jorge pasó el `.md` y el `.svg`; el `.png` se generó desde ese `.svg` con Chrome sin interfaz, porque no llegó el adjunto.
+- Decisiones: ninguna nueva. Respuestas de Jorge:
+  - los 10 s y el 1 m/s siguen como parámetros y decide Ashley;
+  - `expo-sqlite` va en un PR aparte con su decisión propuesta;
+  - el chip «Zona actual» queda fuera de CTZ-33 (falta el OK de Diana, pero no bloquea).
+- Siguiente paso: almacenamiento en SQLite cuando entre `expo-sqlite`; después, la tarea en segundo plano y la pantalla P-08. La rama no se sube todavía.
+
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.

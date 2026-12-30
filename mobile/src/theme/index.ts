@@ -7,6 +7,7 @@ export {
   lightColors,
   motion,
   opacity,
+  overlay,
   progressHero,
   radius,
   spacing,
