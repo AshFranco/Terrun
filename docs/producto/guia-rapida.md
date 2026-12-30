@@ -18,6 +18,8 @@ Corre, trota o camina por tu ciudad y conquista zonas.
 - **Domina:** suma más puntos que los demás en 30 días, **con un mínimo de 3 puntos en ese plazo**.
 - **Defiende:** vuelve a correr por tu zona, porque te la pueden robar.
 
+Para sumar territorio, la salida debe durar **al menos 3 minutos**.
+
 ## Antes de tu primera salida
 
 - **Para salir en el muro:** en «Perfil» > «Preferencias», elige «Pública» y guarda.
