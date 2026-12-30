@@ -435,7 +435,7 @@
   },
   "preferences": {
     "title": "Preferencias",
-    "subtitle": "Configura tus unidades, visibilidad por defecto, auto-pausa, avisos de voz y notificaciones.",
+    "subtitle": "Configura tus unidades, visibilidad por defecto y auto-pausa.",
     "backToProfile": "Volver a mi perfil",
     "loading": "Cargando tus preferencias…",
     "retry": "Reintentar",
@@ -447,7 +447,7 @@
       "imperial": "Imperial (mi)"
     },
     "visibilityTitle": "Visibilidad por defecto de nuevas carreras",
-    "trackingTitle": "Carrera y avisos de voz",
+    "trackingTitle": "Carrera",
     "autoPauseLabel": "Auto-pausa",
     "autoPauseHint": "Pausa automáticamente cuando te detienes durante una salida.",
     "voiceCuesLabel": "Avisos de voz",
@@ -879,6 +879,7 @@
       },
       "actions": {
         "allowLocation": "Permitir ubicación",
+        "enableDeviceLocation": "Activar ubicación del teléfono",
         "openSettings": "Abrir ajustes del teléfono",
         "retryLocation": "Reintentar",
         "continueToApp": "Continuar a la app",
@@ -901,10 +902,10 @@
     "recenterLabel": "Centrar el mapa en mi ubicación",
     "recentering": "Buscando tu ubicación…",
     "locationBanner": {
-      "permissionTitle": "Ubicación desactivada",
-      "permissionBody": "Actívala para centrar el mapa donde estás.",
-      "servicesTitle": "GPS del teléfono apagado",
-      "servicesBody": "Enciéndelo en ajustes para ver tu posición.",
+      "permissionTitle": "Permiso de ubicación desactivado",
+      "permissionBody": "Toca aquí para permitirlo y centrar el mapa donde estás.",
+      "servicesTitle": "La ubicación del teléfono está desactivada",
+      "servicesBody": "Toca aquí para activarla.",
       "action": "Activar ubicación"
     },
     "errors": {

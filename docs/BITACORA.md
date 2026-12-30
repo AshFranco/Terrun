@@ -20,16 +20,50 @@ Formato:
 - Decisiones: D-93 actualizada con lo que dijo Diana (citas de #247), las reglas técnicas y la excepción de Ashley, y lo pendiente.
 - Siguiente paso: Ashley define la regla del arranque en frío (prueba `it.todo`); PR aparte con las condiciones de Diana (abrir en «Grabar» y reactivar el servicio al abrir la app), sin el cual CTZ-33 no se acepta; prueba en el teléfono del relanzamiento con un hueco de 60 s o menos y de más de 60 s, de la auto-pausa y de Forzar detención y reabrir.
 
+## 2026-12-30 — Rowlis — CTZ-21 Separación de permiso vs. ubicación del teléfono y diálogo nativo de Android en `P-07` y `P-06`
+- Hecho: separado el estado de falta de permiso de la app (`!foregroundGranted`, que redirige a `P-06` con su aviso previo obligatorio `D-53`) del estado con permiso concedido pero ubicación del teléfono apagada (`foregroundGranted && !servicesEnabled`) en `mobile/src/onboarding/locationPermissions.ts`, `mobile/src/map/base/useMapLocation.ts`, `mobile/src/map/base/BaseMap.tsx` y `mobile/app/onboarding/permissions.tsx`. En `P-07` se reemplazó el botón secundario por una tarjeta superior clicable con los textos aprobados por Diana («La ubicación del teléfono está desactivada» / «Toca aquí para activarla.») que, al tocarla, invoca `Location.enableNetworkProviderAsync()` (diálogo nativo de Android sin salir del mapa ni abrir la ficha de permisos de la app), con respaldo a `android.settings.LOCATION_SOURCE_SETTINGS` y guarda de `AppState` para no entrar en bucle si la persona pulsa «No, gracias» (`DEF-002`). Agregada prueba en `permissionsScreen.test.tsx` para el botón «Activar ubicación del teléfono» de `P-06`.
+- Evidencia: PR #297 (rama `fix/CTZ-21-device-location-native-prompt`); `npm run typecheck`, `npm run lint` y `npm test` en verde.
+- Siguiente paso: probar en un teléfono con el próximo APK `qa`.
+
+## 2026-12-30 — Rowlis — CTZ-52 Usuario (`@handle`) aleatorio neutro sin partes del correo al registrarse con Google (`D-96`)
+- Hecho: ajustado `GoogleAuthService` (`backend/src/Terrun.Api/Modules/Identity/Services/GoogleAuthService.cs`) para que las cuentas nuevas creadas mediante `POST /api/v1/auth/google` sin `handle` explícito reciban un `@handle` aleatorio neutro (`corredor_<6 caracteres a-z0-9>`) sin utilizar nunca la parte local del correo electrónico, y para que `ResolveDisplayName` use `"Corredor"` como respaldo cuando Google no entrega `name` o este contiene una dirección de correo. Agregadas pruebas de integración en `GoogleAuthTests.cs`.
+- Evidencia: PR #299 (rama `fix/CTZ-52-google-random-handle`); `dotnet format --verify-no-changes`, `dotnet build -c Release` y suite de backend en verde.
+- Decisiones: D-96 (registrada en #300).
+- Siguiente paso: revisión de Ashley en #299 y #300.
+
+## 2026-12-30 — Rowlis — CTZ-78 / CTZ-23 Salto de línea en enlaces de login (`D-96`) y recorte de voz y notificaciones en `P-30` (`D-95`)
+- Hecho: habilitado el salto de línea centrado en los botones `ghost` (`mobile/src/components/Button.tsx`, `D-96`) para que textos largos como «¿Aún no tienes cuenta? Crear cuenta» no se corten en pantallas angostas (`P-02`/`P-03`), y ocultados en `P-30` Preferencias (`mobile/app/settings/preferences.tsx`, `D-95`) los avisos de voz, su frecuencia, los interruptores de «Robo de zona dominada» y «Retos deportivos» y la tarjeta completa «Notificaciones», quitando las menciones a voz y notificaciones en `mobile/src/i18n/es.json` mientras `PUT /api/v1/me/preferences` preserva los valores actuales del servidor. Registrada `D-96` en `docs/DECISIONES.md`.
+- Evidencia: PR #300 (rama `fix/CTZ-78-auth-wrap-and-preferences-d95`); `npm run typecheck`, `npm run lint` y `npm test` en verde.
+- Decisiones: D-95 (aplicación en P-30) y D-96 (nueva).
+- Siguiente paso: revisión de Ashley en #299 y #300, y verificación en el siguiente APK `qa`.
+
 ## 2026-12-29 — Jorge — CTZ-33 punto 3 de D-93 según el A21s
 - Hecho: merge de `development` en #247 (conflictos en `BITACORA.md` y `DECISIONES.md`, se conservaron los dos lados). En D-93, el punto 3 dice ahora que, si Android relanza la app sola, por ahora la carrera queda en pausa y P-08 muestra «Tu carrera quedó en pausa» (`run.recovered`), con la evidencia del A21s (Android 12, build 11): tras `am crash`, el servicio volvió en 1 de 2 intentos; tras `am force-stop`, Android no relanza la app. Esto contradice la respuesta de Diana del 29/12 en #247 (seguir grabando); queda marcado como pendiente de Diana y Ashley. D-93 sigue como propuesta.
 - Evidencia: lint, tsc estricto y Prettier en verde; Jest completo 73/73 suites y 647/647 pruebas. Pruebas en el teléfono hechas en interior y a paso lento: la distancia, el ritmo y la pausa automática no están validados en exterior.
 - Decisiones: ninguna nueva; D-93 sigue como propuesta.
 - Siguiente paso: Diana y Ashley deciden el caso del relanzamiento; prueba en exterior con el A21s.
 
+## 2026-12-29 — Ashley — S7 al día con #271 y #295, y D-95 ajustada
+- Hecho: `development` integrado en la rama del S7. `ESTADO.md` y `S7.md` reflejan los 28 casos de administración en verde (#295), CTZ-57 abierta hasta verificar P-09 y el total de 12 historias móviles (#271). D-95 ajustada con lo que confirmó Diana el 29/12. Borrador del resumen de la weekly en `S7.md`.
+- Evidencia: solo documentos; conflictos de `BITACORA.md` y `ESTADO.md` resueltos conservando las entradas de todos.
+- Decisiones: D-95 (ajuste).
+- Siguiente paso: weekly del 30/12; Rowlis oculta en P-30 lo que indica D-95.
+
 ## 2026-12-29 — Rangelis — CTZ-28 Ejecución completa de moderación y administración en QA (`ADM-01` a `ADM-28`)
 - Hecho: ejecutados en vivo contra QA los **28/28 casos** de `docs/qa/04-CASOS/M12-M13-administracion.md` junto con Ashley (`CTZ-77a`, `#217`, `#219`, `D-76`, `D-77`): Parte 1 (`moderator`, `ADM-01` a `ADM-08`, `8/8` ✅) aprobando una carrera rápida (`processed`, `261` XP), rechazando otra (`rejected`, `0` XP), validando `409 REVIEW_ALREADY_RESOLVED`, `404 NOT_FOUND` y `403` en `settings` y `account-deletions`; Parte 2 (`admin`, `ADM-09` a `ADM-28`, `20/20` ✅) validando cambios y restauración de `activity.auto_pause_delay_s` (`10 → 11 → 10` en `/settings/public`), validaciones `400`/`404`, importación idempotente de los 6 barrios y rechazo de solapamiento, alta/baja/desactivación de retos y logros sin residuos activos, solicitud de borrado de la cuenta descartable A (`202`, `purgeBy` +24 h, `401` en `/me`, `/auth/refresh` y `/auth/login`, idempotencia al repetir) y re-registro `201` con nuevo `userId` (`01a2c30f-0d8d-7c5a-952c-944bdb3ef6e6`) tras un disparo manual de `Jobs` (18:23 UTC). Ashley verificó el `audit_log` completo en QA, borró la cuenta nueva de `ADM-28` y devolvió la cuenta B a `runner`.
 - Evidencia: `docs/qa/04-CASOS/M12-M13-administracion.md` (rama `docs/CTZ-28-admin-moderation-qa`; `28/28` ✅, `0` defectos; sin correos ni contraseñas).
 - Siguiente paso: repasar `VERIFICACION-MT.md` con Ashley para cerrar `CTZ-48` y completar las rutas medidas en `CTZ-12`.
+
+## 2026-12-28 — Ashley — CTZ-74 parte móvil mergeada y medición de D-93
+- Hecho: revisado y mergeado #291 (informe de pruebas de CTZ-74, `DEF-005` y `DEF-006`). `DEF-006` asignado a Rowlis. Medido en el emulador qué pasa cuando Android relanza la app durante una carrera (build 11).
+- Evidencia: 16 de 23 casos ejecutados, 14 aprobados y 2 parciales. Tras el relanzamiento, el servicio siguió activo y la tarea de GPS se ejecutó 8 veces en 18 s, pero la carrera quedó en pausa y no guardó esos puntos (#247).
+- Siguiente paso: Jorge mide en el Galaxy A21s y Diana opina sobre seguir grabando; Rangelis ejecuta los casos por API de CTZ-74.
+
+## 2026-12-27 — Ashley — Push y voz a P2, revisiones y prueba del build 11
+- Hecho: `S7.md` y `ESTADO.md` con la decisión de Diana de pasar a P2 el push en la app y la voz por kilómetro. Revisados y mergeados #284 (casos de administración), #288 (`DEF-005`) y #289 (criterio de CTZ-33). APK `qa` build 11 (EAS `e6c41cc6`, rama de #247, `1dcbc9d`) probado en emulador con Android 17.
+- Evidencia: tras «Forzar detención», la carrera aparece en pausa con el aviso, el servicio vuelve y el hueco no suma distancia ni tiempo (2 de 2; con el build 10 fallaba). Con la pantalla bloqueada sigue grabando. Si Android cierra la app y la relanza sola, la carrera queda en pausa y el resto no se graba: es el punto (3) de D-93, que se pidió cambiar en #247. La notificación no se ve en Android 13 o superior, porque falta declarar el permiso.
+- Decisiones: D-95.
+- Siguiente paso: Jorge responde sobre D-93 y mide en el Galaxy A21s; Diana cambia la prioridad en `03-BACKLOG.md`; al actualizarse #271 se ajustan aquí CTZ-57 y el total de 12.
 
 ## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
 - Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
@@ -37,6 +71,22 @@ Formato:
 - Evidencia: compilación, formato y comprobación del modelo contra las migraciones en local; la suite completa corre en la CI del PR.
 - Decisiones: D-94.
 - Siguiente paso: Diana revisa el texto; Ashley avisa por mensaje a las cuentas existentes.
+
+## 2026-12-27 — Ashley — Cierre de revisiones del 26/12 y puesta al día del S7
+- Hecho: revisión de la cola de subida (#281) en tres vueltas, con pruebas de fallo propias: carrera subida con otra cuenta, carrera dañada que frenaba los reintentos, espera sin límite y reintentos sin pausa. Revisión y conflicto de #272, LLD §5.1 y §5.2 de P-08 (#283), política de privacidad v1.1 (#282, D-91) y guía de 28 casos de administración para QA (#284).
+- Evidencia: #279, #280, #281, #282, #283 y #272 mergeadas con los 4 checks en verde; app 424/424 y backend 603/603. La v1.1 está desplegada en QA y entra en vigor el 28/12 a las 00:00 UTC (27/12, 8:00 p. m. en República Dominicana).
+- Decisiones: D-91 y D-92 (CTZ-12 pasa a Rangelis y CTZ-29 a Rowlis). Diana confirmó el 26/12 los Términos v1.1 antes del 6/1 y retirar CTZ-35 de las verificadas, porque falta el mapa de P-11.
+- Siguiente paso: Diana pasa los textos de los Términos v1.1; Rowlis conecta la cola con P-08 cuando entre #247; Rangelis ajusta #271 y ejecuta los casos de #284.
+
+## 2026-12-26 — Ashley — Revisión del mapa (#268 y #269) y planificación del S7
+- Hecho: aprobado y mergeado #268 (MapLibre, CTZ-09) con D-87 aprobada. En #269 (mapa base, CTZ-21), cambios pedidos: el centrado inicial se puede perder o quedar en una ubicación vieja, el botón de centrar puede quedarse cargando y el GPS sigue encendido en otras pestañas. Creado `docs/sprints/S7.md` y `ESTADO.md` pasado al S7. El S6 se cierra por fecha; faltan los acuerdos, la demo y la retrospectiva de la weekly del 23.
+- Evidencia: #268 con los 4 checks en verde (`47a6773`). #269 en local: formato, lint y tipos en verde y Jest 368/368; los hallazgos salen de leer el código nativo de MapLibre y de pruebas temporales, sin probar en teléfono.
+- Decisiones: D-87 aprobada.
+- Por la tarde: #269 aprobado y mergeado tras los arreglos de Rowlis (`f6a73e8`, 4 checks en verde, 371/371 en local); conflicto de #263 (D-83) con `development` resuelto en su rama. Jorge probó la tarea de GPS en un Galaxy A21s (Android 12): 11 min y 119 puntos, con la pantalla bloqueada y la app quitada de Recientes. Registrado `DEF-001` (barra de pestañas tapada). CTZ-43 pasa a Rowlis.
+- APK `qa` build 7 compilado desde `ac21a7f` (EAS `2901d4ed`) y probado en emulador con Android 17: el mapa carga y el aviso sin permiso funciona. Registrados `DEF-002` (alta) y `DEF-003` (media); el centrado quedó sin confirmar. No se reparte.
+- Por la noche: #274 (`DEF-002`) y #275 (`DEF-001`) revisados y mergeados; APK `qa` build 8 (EAS `6c438a50`, `fa4524d`) probado en emulador: el diálogo ya no aparece y la barra queda sobre los 3 botones. Registrado `DEF-004` (media): sin la precisión de Google, el mapa no se centra. #276 (CTZ-43) revisado dos veces, con un ajuste pendiente.
+- Cierre del día: mergeados #276 (CTZ-43, D-89), #278 (`DEF-003` y `DEF-004`) y #277 (D-88). APK `qa` build 9 (EAS `a3bb4e6c`, `b4124f7`) probado en emulador con Android 17: hexágonos libres y «de otro», apertura de P-13, aviso de área grande, centrado con la precisión de Google apagada y aviso sin internet con «Reintentar». Sin probar: fluidez en un teléfono y los patrones de en progreso, conquistada y dominada por mí.
+- Siguiente paso: el equipo confirma el compromiso del S7; Diana decide los P1 que faltan (push y voz) y pasa los textos de la política de privacidad v1.1; Jorge implementa P-08; Jorge y Rangelis verifican el build 9 en sus teléfonos; falta probar la recuperación tras «Forzar detención» y la notificación en Android 13 o superior.
 
 ## 2026-12-27 — Diana — CTZ-33 criterio de la notificación (D-88) y módulos de CTZ-11
 - Hecho: ajustada CTZ-33 en `docs/producto/criterios-S2-S3.md`: la notificación persistente lleva texto fijo en el P0, y el avance (distancia y tiempo) pasa a P1, después del 6/1. Corregido el alcance de CTZ-11 en `docs/03-BACKLOG.md`: `M1–M13` en lugar de `M1–M15`, porque el LLD §2.3 no define M14 ni M15.
@@ -85,6 +135,11 @@ Formato:
 - Evidencia: con dos barrios encimados a propósito, el ranking da 1 corredor en lugar de 2, igual que en la falla. Suite del backend 603/603 y formato en verde.
 - Siguiente paso: ninguno.
 
+## 2026-12-26 — Rangelis — CTZ-28 Verificación móvil del APK `qa` build 4 en teléfono Android
+- Hecho: instalado el APK interno EAS perfil `qa` build 4 (`development` `ebadf81`) en un **Samsung Galaxy A14 5G (`SM-A146U`, Android 14 / API 34)** sobre la compilación anterior y verificados **10/10 bloques** contra `https://terrun-api-qa.onrender.com`: marca/Saira/claro-oscuro (`CTZ-10`, `CTZ-63`), bienvenida `P-01` con el texto aprobado sin «sub-celdas» («Recorre tu ciudad, conquista zonas y defiende tu dominio.», `#241`), registro y verificación real de correo desde `no-reply@terrun-info.com` (`CTZ-23`, cierre total de `CTZ-14`), login/sesión persistente/cierre de sesión y recuperación real de contraseña en `P-05` (`CTZ-22`, `CTZ-15`, `CTZ-23b`), permisos `P-06` (`CTZ-46`), navegación de 5 pestañas, perfil `P-15` con Nivel 6 / `1410 XP` / `8.5 km` (`es-DO`, `#249`, `CTZ-36`; `CTZ-57` permanece en `👀` hasta verificar `P-09`), edición de perfil y foto real en Cloudflare R2 (`CTZ-24`), preferencias `P-30` con persistencia (`CTZ-78`), logros y retos `P-24`–`P-26` con progreso `1/4` e inscripción (`CTZ-72`), e historial/detalle/edición `P-10`–`P-12` con 6 parciales (`5.4 km`), recálculo de calorías al cambiar `Caminar → Correr` y eliminación (`CTZ-35`, que permanece en `👀` hasta que se conecte el mapa del recorrido en `P-11`). Para los bloques 6, 9 y 10 se usó la cuenta sintética descartable `@qarangelis2612` con 4 actividades sintéticas procesadas. Pasadas a ✅ **12 historias/ítems** en `docs/ESTADO.md` (+ `P-30` de `CTZ-78`).
+- Evidencia: `docs/qa/04-CASOS/APK-QA-build4-movil.md`; **10/10 bloques en verde**, **0 defectos encontrados en el build 4** (rama `docs/CTZ-28-mobile-apk-qa`, PR #271).
+- Siguiente paso: verificar el mapa y hexágonos en el APK `qa` build 12 (`CTZ-21`, `CTZ-43`, `CTZ-44`), rankings (`CTZ-45`), Muro/Bandeja (`CTZ-65`) y Google Sign-In (`CTZ-56`), y ejecutar los 28 casos de administración/moderación preparados por Ashley (#284).
+
 ## 2026-12-26 — Rangelis — CTZ-11 Ajustes de revisión de Ashley y Diana al plan de pruebas y colección Bruno
 - Hecho: aplicados todos los puntos pedidos por Ashley y Diana en los comentarios del PR #256 sobre `docs/qa/01-PLAN-PRUEBAS.md` y `docs/qa/coleccion-api/`: (1) eliminadas las contraseñas, correos y handles fijos de `QA.bru` y `Local.bru` (pasando contraseñas/tokens a `vars:secret` y generando cuentas descartables aleatorias en memoria en cada corrida mediante `script:pre-request` en `M1-identidad/01`, `03` y `05`, además de comprobar en vivo contra QA que `qa-bruno-a@example.test` y `qa-bruno-b@example.test` devolvieron `401 INVALID_CREDENTIALS`, por lo que nunca existieron cuentas reales con esas credenciales); (2) alineado §5.6 con `docs/06-PRODUCCION.md` §2 (D-27); (3) corregida la regla de discrepancia en §7 («se revisan los dos; si el cálculo está bien, se abre un defecto»); (4) actualizado M1 a D-85 (Google Sign-In nativo en `P-03`/`P-02`, solo en APK), movido `CTZ-104` solo a M13 (`/api/v1/internal/jobs/run`, LLD v1.47), aclarado que el ambiente local requiere APK para Google y MapLibre, y citados los parámetros configurables `map.max_zones_per_bbox`, `territory.conquest_threshold` y `territory.ownership_window_days`; (5) condicionado `DELETE /me` y el aviso destacado de `P-06` en §1.2 a `D-80` (Google Play, `CUMPLIMIENTO.md`); (6) documentado el alcance de `M11` (`/me/summary` P0 incluido en M3 y `/me/personal-records` P2 excluido); (7) extendida la prohibición de trazas reales y domicilios a los corredores invitados en `CTZ-47`; y (8) actualizado el calendario S7 con `CTZ-74` (26–28/12, dejando `CTZ-45` v1 para el lunes 28/12 tras D-84) y base documental hasta `D-85`.
 - Evidencia: `docs/qa/01-PLAN-PRUEBAS.md`, `docs/qa/coleccion-api/environments/QA.bru`, `Local.bru`, `M1-identidad/01`, `03`, `05` y `README.md` (rama `docs/CTZ-11-plan-review-fixes`); verificación en QA (`401 INVALID_CREDENTIALS` en ambos correos de ejemplo previos).
@@ -100,13 +155,6 @@ Formato:
 - Evidencia: [comentario de Diana en #247](https://github.com/AshFranco/Terrun/pull/247#issuecomment-8103176737); este PR, solo documentos.
 - Decisiones: D-88.
 - Siguiente paso: Diana ajusta el criterio de CTZ-33 en `docs/producto/criterios-S2-S3.md`; Jorge aplica en #247 la alta fidelidad y los textos aprobados.
-
-## 2026-12-22 — Jorge — D-83 formato de números es-DO
-- Hecho: registrada **D-83** en `DECISIONES.md` (formato es-DO, kilómetros con un decimal), con los enlaces a la decisión de Diana en #240 y el alcance extra de #249 marcado como pendiente de su confirmación. Agregada la corrección 13 a `docs/producto/marca/FE-DE-ERRATAS.md` (pp. 21 y 29 del manual: «6,82 km» → «6.8 km» y la regla de coma decimal), con su estado propuesto y la fuente. `ESTADO.md` apunta las tres líneas de D-83 a este PR.
-- No se corrigió aquí: `docs/02-LLD.md:869` («3,2 km», de Ashley); `mobile/src/recording/probe/probeFormat.ts` (coma decimal) y `mobile/src/components/components.test.tsx` («12,4 km»), de Jorge; el boceto de P-08, que solo existe en #247 y se corrige allí.
-- Evidencia: PR #263, solo documentos.
-- Decisiones: D-83, pendiente de la aprobación de Diana en el PR.
-- Siguiente paso: Diana aprueba (o ajusta) D-83, la corrección 13 y el alcance extra de #249.
 
 ## 2026-12-25 — Rowlis — CTZ-21 mapa base MapLibre en P-07 (`RF-19`, `D-87`)
 - Hecho: implementada la pantalla real de mapa base en `mobile/app/(tabs)/map.tsx` (`P-07`) mediante `mobile/src/map/base/` (`mapConfig.ts`, `useMapLocation.ts`, `BaseMap.tsx`). Carga los estilos vectoriales públicos de OpenFreeMap según el tema activo (`dark` / `positron`, sin API keys, con sobrescritura opcional por `EXPO_PUBLIC_MAP_STYLE_*`), espera a `onDidFinishLoadingStyle` antes de ejecutar el centrado automático (`MLRNCamera.kt`), limita `getLastKnownPositionAsync` con `maxAge` (2 min) y actualiza a la posición fresca cuando llega salvo interacción manual del usuario, aplica límite de tiempo (10 s) en `getCurrentPositionAsync` para no dejar bloqueado el botón de recentrar, desactiva `<UserLocation>` cuando la pestaña del mapa pierde foco para ahorrar batería, navega a `P-06` con `?from=map` (`router.back()` al volver), re-centra tras reintentar el estilo, protege Expo Go (`MLRNMapViewModule`) y expone `children`, `overlay`, `onViewportChange` (con emisión inicial al cargar estilo), `onUserLocationChange`, `onMapPress`, `mapRef` y `cameraRef` para `CTZ-43` y `CTZ-95`. Aplicados todos los cambios de revisión de Jorge, Diana y Ashley; actualizado `docs/ESTADO.md`.
@@ -158,6 +206,13 @@ Formato:
 - Evidencia: PR #247 (borrador); checks de `9af5729` en verde antes del cambio; tsc y lint en verde.
 - Decisiones: D-86, propuesta de Jorge con revisión técnica pendiente de Ashley.
 - Siguiente paso: Ashley revisa D-86.
+
+## 2026-12-22 — Jorge — D-83 formato de números es-DO
+- Hecho: registrada **D-83** en `DECISIONES.md` (formato es-DO, kilómetros con un decimal), con los enlaces a la decisión de Diana en #240 y el alcance extra de #249 marcado como pendiente de su confirmación. Agregada la corrección 13 a `docs/producto/marca/FE-DE-ERRATAS.md` (pp. 21 y 29 del manual: «6,82 km» → «6.8 km» y la regla de coma decimal), con su estado propuesto y la fuente. `ESTADO.md` apunta las tres líneas de D-83 a este PR.
+- No se corrigió aquí: `docs/02-LLD.md:869` («3,2 km», de Ashley); `mobile/src/recording/probe/probeFormat.ts` (coma decimal) y `mobile/src/components/components.test.tsx` («12,4 km»), de Jorge; el boceto de P-08, que solo existe en #247 y se corrige allí.
+- Evidencia: PR #263, solo documentos.
+- Decisiones: D-83, pendiente de la aprobación de Diana en el PR.
+- Siguiente paso: Diana aprueba (o ajusta) D-83, la corrección 13 y el alcance extra de #249.
 
 ## 2026-12-21 — Jorge — CTZ-33 pasada del store SQLite en Expo Go
 - Hecho: pasada manual del store SQLite de #247 en Expo Go, en el emulador Android (Pixel 7, API 35), con una pantalla temporal que no se commiteó y una base aparte (`terrun-recording-check.db`).

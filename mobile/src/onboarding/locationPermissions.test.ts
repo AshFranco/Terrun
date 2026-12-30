@@ -4,9 +4,11 @@ import * as SecureStore from 'expo-secure-store';
 
 import {
   derivePermissionSnapshot,
+  enableDeviceLocationServices,
   hasCompletedPermissionsOnboarding,
   markPermissionsOnboardingCompleted,
   openDeviceSettings,
+  openLocationSourceSettings,
   readLocationPermissionsSnapshot,
   requestLocationPermissionsFlow,
 } from './locationPermissions';
@@ -22,10 +24,12 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   requestBackgroundPermissionsAsync: jest.fn(),
   hasServicesEnabledAsync: jest.fn(),
+  enableNetworkProviderAsync: jest.fn(),
 }));
 
 jest.mock('expo-linking', () => ({
   openSettings: jest.fn(),
+  sendIntent: jest.fn(),
 }));
 
 jest.mock('expo-secure-store', () => ({
@@ -38,15 +42,36 @@ const mockedLinking = jest.mocked(Linking);
 const mockedSecureStore = jest.mocked(SecureStore);
 
 describe('derivePermissionSnapshot', () => {
-  it('prioritizes services_disabled when device GPS services are turned off', () => {
-    const result = derivePermissionSnapshot({
+  it('prioritizes missing app permission before services_disabled, and reports services_disabled once foreground is granted', () => {
+    const grantedWithGpsOff = derivePermissionSnapshot({
       foregroundStatus: Location.PermissionStatus.GRANTED,
       foregroundCanAskAgain: true,
       servicesEnabled: false,
     });
 
-    expect(result.level).toBe('services_disabled');
-    expect(result.servicesEnabled).toBe(false);
+    expect(grantedWithGpsOff.level).toBe('services_disabled');
+    expect(grantedWithGpsOff.foregroundGranted).toBe(true);
+    expect(grantedWithGpsOff.servicesEnabled).toBe(false);
+
+    const undeterminedWithGpsOff = derivePermissionSnapshot({
+      foregroundStatus: Location.PermissionStatus.UNDETERMINED,
+      foregroundCanAskAgain: true,
+      servicesEnabled: false,
+    });
+
+    expect(undeterminedWithGpsOff.level).toBe('undetermined');
+    expect(undeterminedWithGpsOff.foregroundGranted).toBe(false);
+    expect(undeterminedWithGpsOff.servicesEnabled).toBe(false);
+
+    const deniedWithGpsOff = derivePermissionSnapshot({
+      foregroundStatus: Location.PermissionStatus.DENIED,
+      foregroundCanAskAgain: false,
+      servicesEnabled: false,
+    });
+
+    expect(deniedWithGpsOff.level).toBe('denied');
+    expect(deniedWithGpsOff.foregroundGranted).toBe(false);
+    expect(deniedWithGpsOff.canAskAgain).toBe(false);
   });
 
   it('returns granted with foreground permission + GPS enabled (D-53, D-61)', () => {
@@ -198,5 +223,43 @@ describe('locationPermissions async helpers', () => {
 
     mockedSecureStore.setItemAsync.mockRejectedValueOnce(new Error('keystore locked'));
     await expect(markPermissionsOnboardingCompleted()).resolves.toBeUndefined();
+  });
+
+  it('enables device location on Android via native dialog, respects user dismissal without looping, and falls back to location settings intent', async () => {
+    mockedLocation.enableNetworkProviderAsync.mockResolvedValueOnce(undefined);
+    mockedLocation.hasServicesEnabledAsync.mockResolvedValueOnce(true);
+    await expect(enableDeviceLocationServices('android')).resolves.toBe('enabled');
+    expect(mockedLinking.sendIntent).not.toHaveBeenCalled();
+
+    // User taps «No, gracias» -> LocationSettingsUnsatisfiedException -> returns 'dismissed' without bouncing to Settings.
+    const dismissedError = Object.assign(
+      new Error('Location request failed due to unsatisfied device settings'),
+      { code: 'ERR_LOCATION_SETTINGS_UNSATISFIED' },
+    );
+    mockedLocation.enableNetworkProviderAsync.mockRejectedValueOnce(dismissedError);
+    mockedLocation.hasServicesEnabledAsync.mockResolvedValueOnce(false);
+    await expect(enableDeviceLocationServices('android')).resolves.toBe('dismissed');
+    expect(mockedLinking.sendIntent).not.toHaveBeenCalled();
+    expect(mockedLinking.openSettings).not.toHaveBeenCalled();
+
+    // Non-dialog error (e.g. Play Services unavailable) -> opens Android system Location toggle screen.
+    mockedLocation.enableNetworkProviderAsync.mockRejectedValueOnce(
+      new Error('Play Services unavailable'),
+    );
+    mockedLocation.hasServicesEnabledAsync.mockResolvedValueOnce(false);
+    mockedLinking.sendIntent.mockResolvedValueOnce(undefined);
+    await expect(enableDeviceLocationServices('android')).resolves.toBe('opened_settings');
+    expect(mockedLinking.sendIntent).toHaveBeenCalledWith(
+      'android.settings.LOCATION_SOURCE_SETTINGS',
+    );
+
+    mockedLinking.sendIntent.mockRejectedValueOnce(new Error('restricted OEM'));
+    mockedLinking.openSettings.mockResolvedValueOnce(undefined);
+    await expect(openLocationSourceSettings('android')).resolves.toBe(true);
+    expect(mockedLinking.openSettings).toHaveBeenCalledTimes(1);
+
+    // Non-Android fallback opens device settings cleanly.
+    mockedLinking.openSettings.mockResolvedValueOnce(undefined);
+    await expect(enableDeviceLocationServices('ios')).resolves.toBe('opened_settings');
   });
 });
