@@ -35,7 +35,7 @@
 - **Actividades sintéticas subidas (`POST /activities`, coordenadas en mar Caribe):**
   - Cuenta B (`~3 km`): `01a2b8e2-6aa1-78c4-b979-8085255de667` (`status: processed`, `distanceM: 3000.00`, actualizada a `visibility: public`)
   - Cuenta C (`≤ 400 m`): `01a2b8e2-70d8-7ebe-a6f5-52af181a4588` (`status: processed`, `distanceM: 299.99`, actualizada a `visibility: public`)
-- **Limpieza realizada (`DELETE /activities/{id}`, `DELETE /clubs/{id}`):** [ ] Sí
+- **Limpieza realizada (`DELETE /activities/{id}`):** [x] Sí — actividades sintéticas de B (`01a2b8e2-6aa1-78c4-b979-8085255de667`) y C (`01a2b8e2-70d8-7ebe-a6f5-52af181a4588`) borradas en QA (`204`; `GET` devuelve `404`); no hubo clubes que borrar y las cuentas B y C quedan.
 
 ---
 
