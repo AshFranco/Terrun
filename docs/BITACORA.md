@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-29 — Jorge — CTZ-33 permiso de notificaciones y dibujo de la tarjeta de P-06
+- Hecho: `app.json` declara `android.permission.POST_NOTIFICATIONS` (Android 13 o superior), con la prueba nueva `notificationPermission.config.test.ts`. En `docs/producto/wireframes/` quedan los dibujos de la tarjeta del permiso de notificaciones de P-06 en claro y oscuro (PNG y SVG), en la versión que aplica los 3 ajustes que pidió Diana al aprobarla en #247 (29/12, 19:37, https://github.com/AshFranco/Terrun/pull/247#issuecomment-8203586169): Concedido solo con «Notificaciones activadas», la primera frase en «Sin volver a preguntar» y «Más tarde» en lugar de «Ahora no». Fila nueva de P-06 en el README de wireframes.
+- Evidencia: commits 591efe8 (permiso) y 36fcbb8 (dibujos) en `feat/CTZ-33-notification-permission`, sin subir. PNG de 1526×2164.
+- Decisiones: ninguna nueva.
+- Siguiente paso: abrir el PR del permiso contra `development`; la tarjeta de P-06 en código (pantalla de Rowlis, CTZ-46) y el aviso principal con la frase aprobada, también en `docs/producto/legal/README.md`, van aparte.
+
 ## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
 - Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
 - Contexto: el 27/12 el check `backend` de #288 y #289 falló en `AcceptConsents_NewEffectiveVersion_RecordsSettingsConsentWithClockAndAppVersion`, sin relación con esos cambios: la prueba adelanta el reloj 2 horas y en ese lapso entraba en vigor la política v1.1. Pasada esa hora no se repite.
