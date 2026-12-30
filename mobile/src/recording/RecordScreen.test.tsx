@@ -59,6 +59,8 @@ function renderScreen(
     now: () => setup.clock.now,
     isAppActive: options.isAppActive ?? (() => true),
     runtime: options.runtime ?? createRuntimeOrigin(at(0)),
+    recoveryMaxGapS: 15,
+    recoveryServiceSurvivesRestart: true,
     readPermission: async () => options.permission ?? permission('granted'),
   };
   setup.unmount = render(
@@ -257,7 +259,12 @@ describe('P-08 Grabar (CTZ-33)', () => {
       prepare: (setup) => {
         withRecordingRun(setup);
         expect(
-          processLocationBatch(setup.store, id, [fixAt(601, 9)], () => at(601), reopened),
+          processLocationBatch(setup.store, id, [fixAt(601, 9)], () => at(601), {
+            runtime: reopened,
+            isAppActive: () => true,
+            maxGapS: 15,
+            serviceSurvivesRestart: true,
+          }),
         ).toMatchObject({ kind: 'interrupted' });
         setup.clock.now = at(605);
       },

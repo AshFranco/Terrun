@@ -1,4 +1,8 @@
-import { RecordingStoreError, type RecordingStore } from '@/storage/recordingStore';
+import {
+  RecordingStoreError,
+  type RecordingStore,
+  type StoredRecording,
+} from '@/storage/recordingStore';
 
 import {
   createRecordingSession,
@@ -11,7 +15,12 @@ import {
   type RecordingSession,
 } from './recordingSession';
 import { settleSession } from './recordingView';
-import { isLeftByDeadRuntime, noteWrite, type RuntimeOrigin } from './runtimeOrigin';
+import {
+  decideFirstWrite,
+  noteWrite,
+  type FirstWriteDecision,
+  type RuntimeOrigin,
+} from './runtimeOrigin';
 
 /**
  * What P-08's buttons do to the stored run (CTZ-33, LLD §5.1). The location task writes points and
@@ -45,6 +54,10 @@ export type RecordingActionDependencies = {
   /** True with the app in the foreground, the only time Android lets the service start. */
   isAppActive: () => boolean;
   runtime: RuntimeOrigin;
+  /** Longest gap bridged in the same segment after a dead runtime (`recoveryFallback.ts`). */
+  recoveryMaxGapS: number;
+  /** Whether Android restores the foreground service after a crash (`recoveryFallback.ts`). */
+  recoveryServiceSurvivesRestart: boolean;
 };
 
 export type StartRunResult =
@@ -139,11 +152,12 @@ export async function finishRun(
 }
 
 /**
- * On opening P-08 the app died if the run is unfinished and either the location task is not
- * running, or a dead runtime left the run recording or auto-paused (`runtimeOrigin.ts`): Android
- * restores the task after a forced stop, so a running task alone does not prove the app survived.
- * Then the run becomes paused as `interrupted` and the screen offers to resume or finish. Otherwise
- * it is left as it is (#247 review). With the task running, the foreground service starts again.
+ * On opening P-08 the run is interrupted if it is unfinished and either the location task is not
+ * running, or the first write of this runtime decides so (`decideFirstWrite`, D-93): a dead runtime
+ * left it running, its last write is older than the threshold and the app is on screen, as after
+ * a forced stop. Android restores the task after a forced stop, so a running task alone does not
+ * prove the app survived. Then the screen offers to resume or finish. Otherwise the run is left to
+ * the task (#247 review). With the task running, the foreground service starts again.
  */
 export async function recoverRun(
   dependencies: RecordingActionDependencies,
@@ -160,8 +174,9 @@ export async function recoverRun(
   if (run.session.pauseReason === 'interrupted') {
     return { kind: 'already_recovered', clientId: run.clientId };
   }
-  // `saveAction` reads the run again and interrupts it if a dead runtime left it running.
-  if (isRunning && !isLeftByDeadRuntime(dependencies.runtime, run)) {
+  // `saveAction` reads the run again and interrupts it if a dead runtime left it running. A run
+  // the decision lets go on, or cuts at the task's next fix, is left to the task.
+  if (isRunning && firstWriteDecision(dependencies, run) !== 'interrupt') {
     return { kind: 'task_running', clientId: run.clientId };
   }
   saveAction(dependencies, run.clientId, (session) => interruptRecording(session), false);
@@ -200,12 +215,25 @@ async function ensureForegroundService(dependencies: RecordingActionDependencies
   }
 }
 
+/** What the first write of this runtime does with the run (`decideFirstWrite`, D-93). */
+function firstWriteDecision(
+  dependencies: RecordingActionDependencies,
+  run: StoredRecording,
+): FirstWriteDecision {
+  return decideFirstWrite(dependencies.runtime, run, {
+    now: dependencies.now(),
+    isAppActive: dependencies.isAppActive(),
+    maxGapS: dependencies.recoveryMaxGapS,
+    serviceSurvivesRestart: dependencies.recoveryServiceSurvivesRestart,
+  });
+}
+
 /**
  * Applies an action to the stored session and saves it with the version it read; on `stale` it
  * reads again and retries once. Before the action the session is settled as of now (an automatic
- * pause the task has not stored yet), so what is saved matches what the screen showed. A run a
- * dead runtime left recording or auto-paused is first interrupted instead, so the time the app was
- * dead never counts.
+ * pause the task has not stored yet), so what is saved matches what the screen showed. A run the
+ * first write of this runtime would interrupt or cut (`decideFirstWrite`) is first interrupted
+ * instead, so the time the app was dead never counts.
  */
 function saveAction(
   dependencies: RecordingActionDependencies,
@@ -220,11 +248,14 @@ function saveAction(
       return { kind: 'not_found' };
     }
     const now = dependencies.now();
-    const current = isLeftByDeadRuntime(dependencies.runtime, run)
-      ? interruptRecording(run.session)
-      : settle
-        ? settleSession(run.session, now, run.autoPause)
-        : run.session;
+    const decision = firstWriteDecision(dependencies, run);
+    // P-08 has no fix to start a new segment at; a long gap away from the screen pauses too.
+    const current =
+      decision === 'interrupt' || decision === 'new_segment'
+        ? interruptRecording(run.session)
+        : settle
+          ? settleSession(run.session, now, run.autoPause)
+          : run.session;
     const next = action(current, now);
     if (next === run.session) {
       return { kind: 'unchanged' };

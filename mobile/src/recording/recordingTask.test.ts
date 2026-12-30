@@ -101,6 +101,9 @@ describe('recording location task (CTZ-33)', () => {
     const outcomes: RecordingTaskOutcome[] = [];
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
+      isAppActive: () => true,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: true,
       openStore: () => store,
       onOutcome: (outcome) => outcomes.push(outcome),
       now: () => s(100),
@@ -125,6 +128,9 @@ describe('recording location task (CTZ-33)', () => {
       openStore: () => store,
       onOutcome: (outcome) => outcomes.push(outcome),
       runtime: createRuntimeOrigin(s(50)),
+      isAppActive: () => true,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: true,
       now: () => s(52),
     });
 
@@ -140,11 +146,64 @@ describe('recording location task (CTZ-33)', () => {
     expect(store.get(id)!.session.pauseReason).toBe('interrupted');
   });
 
+  it('passes whether the app is on screen: away from it, a long gap cuts the segment', () => {
+    const store = startedStore();
+    const outcomes: RecordingTaskOutcome[] = [];
+    const handle = createRecordingTaskHandler({
+      openStore: () => store,
+      onOutcome: (outcome) => outcomes.push(outcome),
+      runtime: createRuntimeOrigin(s(50)),
+      isAppActive: () => false,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: true,
+      now: () => s(52),
+    });
+
+    handle({ data: { locations: [location(51, 1)] }, error: null });
+
+    expect(outcomes).toEqual([
+      {
+        kind: 'batch',
+        clientId: id,
+        result: { kind: 'processed', version: 1, stored: 1, discarded: 0 },
+      },
+    ]);
+    expect(store.get(id)!.session).toMatchObject({ state: 'recording', pauseReason: null });
+    expect(store.get(id)!.session.gaps).toHaveLength(1);
+  });
+
+  it('passes whether the service survives a restart: without it, away from the screen interrupts', () => {
+    const store = startedStore();
+    const outcomes: RecordingTaskOutcome[] = [];
+    const handle = createRecordingTaskHandler({
+      openStore: () => store,
+      onOutcome: (outcome) => outcomes.push(outcome),
+      runtime: createRuntimeOrigin(s(50)),
+      isAppActive: () => false,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: false,
+      now: () => s(52),
+    });
+
+    handle({ data: { locations: [location(51, 1)] }, error: null });
+
+    expect(outcomes).toEqual([
+      {
+        kind: 'batch',
+        clientId: id,
+        result: { kind: 'interrupted', version: 1, stored: 0, discarded: 0 },
+      },
+    ]);
+  });
+
   it('opens the store once and keeps it for the next wake-ups', () => {
     const store = startedStore();
     const openStore = jest.fn(() => store);
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
+      isAppActive: () => true,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: true,
       openStore,
       onOutcome: () => undefined,
     });
@@ -161,6 +220,9 @@ describe('recording location task (CTZ-33)', () => {
     const openStore = jest.fn(createMemoryRecordingStore);
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
+      isAppActive: () => true,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: true,
       openStore,
       onOutcome: (outcome) => outcomes.push(outcome),
     });
@@ -177,6 +239,9 @@ describe('recording location task (CTZ-33)', () => {
     const damaged = new RecordingDatabaseError('newer app', 'newer_schema');
     const handle = createRecordingTaskHandler({
       runtime: createRuntimeOrigin(s(0)),
+      isAppActive: () => true,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: true,
       openStore: () => {
         throw damaged;
       },
@@ -196,6 +261,9 @@ describe('recording location task (CTZ-33)', () => {
     const store = startedStore();
     registerRecordingTask({
       runtime: createRuntimeOrigin(s(0)),
+      isAppActive: () => true,
+      recoveryMaxGapS: 15,
+      recoveryServiceSurvivesRestart: true,
       openStore: () => store,
       onOutcome: () => undefined,
     });
