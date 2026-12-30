@@ -11,6 +11,7 @@ import {
 } from './recordingSession';
 import {
   decideFirstWrite,
+  isColdStartCandidate,
   noteWrite,
   type FirstWriteDecision,
   type RuntimeOrigin,
@@ -116,11 +117,15 @@ export function processLocationBatch(
       // Nothing changed (manual pause): no write, no new version.
       return from;
     }
+    const coldStart = isColdStart(from, fix.recordedAt);
     const writtenAt = now();
     const version = result.point
       ? store.appendPoint(clientId, result.point, result.session, from.version, writtenAt)
       : store.saveSession(clientId, result.session, from.version, writtenAt);
     wrote();
+    if (coldStart && recovery) {
+      recovery.runtime.coldStartCandidates.add(clientId);
+    }
     if (result.point) {
       stored += 1;
     }
@@ -139,6 +144,18 @@ export function processLocationBatch(
       return 'own';
     }
     return decideFirstWrite(
+      recovery.runtime,
+      { clientId, ...from },
+      { newPointAt, isAppActive: recovery.isAppActive(), maxGapS: recovery.maxGapS },
+    );
+  }
+
+  /** Whether this write leaves the run to the first `active` (`isColdStartCandidate`, D-93). */
+  function isColdStart(from: Current, newPointAt: number): boolean {
+    if (!recovery) {
+      return false;
+    }
+    return isColdStartCandidate(
       recovery.runtime,
       { clientId, ...from },
       { newPointAt, isAppActive: recovery.isAppActive(), maxGapS: recovery.maxGapS },

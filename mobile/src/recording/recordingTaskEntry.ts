@@ -2,8 +2,9 @@ import { AppState } from 'react-native';
 
 import { getRecordingStore } from '@/storage/recordingStoreInstance';
 
+import { resolveColdStart, watchFirstActive } from './coldStart';
 import { registerRecordingTask, type RecordingTaskOutcome } from './recordingTask';
-import { RECOVERY_MAX_GAP_S } from './recoveryFallback';
+import { RECOVERY_COLD_START_MAX_S, RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import { APP_RUNTIME } from './runtimeOrigin';
 
 /**
@@ -29,4 +30,16 @@ registerRecordingTask({
   runtime: APP_RUNTIME,
   isAppActive: () => AppState.currentState === 'active',
   recoveryMaxGapS: RECOVERY_MAX_GAP_S,
+});
+
+// Cold start rule of D-93: the app's first `active` in this runtime decides, once, about a run
+// the task already took on away from the screen. Here and not in a screen, because the app opens
+// on «Mapa» and this module loads in every runtime. The store only opens if a run waits for it.
+watchFirstActive(AppState, () => {
+  resolveColdStart({
+    runtime: APP_RUNTIME,
+    openStore: getRecordingStore,
+    now: Date.now(),
+    maxDelayS: RECOVERY_COLD_START_MAX_S,
+  });
 });

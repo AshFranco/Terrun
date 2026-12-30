@@ -18,7 +18,8 @@ import {
   startRecording,
   type RecordingSession,
 } from './recordingSession';
-import { RECOVERY_MAX_GAP_S } from './recoveryFallback';
+import { resolveColdStart, watchFirstActive } from './coldStart';
+import { RECOVERY_COLD_START_MAX_S, RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import { createRuntimeOrigin, decideFirstWrite, type RuntimeOrigin } from './runtimeOrigin';
 import {
   at,
@@ -519,17 +520,149 @@ describe('D-93 rules for a run a dead runtime left (Ashley, #247, 29/12)', () =>
       { afterSeq: null, fromAt: at(10), toAt: at(10 + ruleGapS + 1), reason: 'process_restart' },
     ]);
   });
+});
 
-  // Pending a rule from Ashley; not implemented on purpose. The runner reopens the app after a
-  // forced stop more than 60 s after the last point. Android restores the location task while
-  // the process starts, so its first batch can arrive before the app is 'active'. That first
-  // write then sees "away from the screen, long gap" and cuts a new segment, as if Android had
-  // relaunched the app on its own; P-08 opens next, finds the run already written by this runtime
-  // and shows no "Tu carrera quedó en pausa". Rule 5 asks for the interruption here. The written
-  // rules cannot tell this order apart from a real background relaunch followed by the runner
-  // opening the app later; telling them apart needs a new rule (and maybe a new threshold) that
-  // Ashley has to decide. No threshold is invented here.
-  it.todo(
-    'cold start by the runner, first batch before the app is active, gap over 60 s: interrupted with the notice',
-  );
+describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
+  const ruleDelayS = 10;
+
+  /**
+   * A run a dead runtime left recording: a new runtime starts at 300 s, away from the screen, and
+   * the task's first batch arrives first, more than 60 s after the last point (6 s).
+   */
+  async function coldStartAfterLongGap(): Promise<{ store: RecordingStore; revived: Runtime }> {
+    const store = await runLeftByDeadRuntime();
+    const revived = runtimeAt(store, at(300));
+    revived.app.active = false;
+    expect(revived.batch(fixAt(300, 5))).toMatchObject({ kind: 'processed', stored: 1 });
+    expect(store.get(id)!.session.state).toBe('recording');
+    return { store, revived };
+  }
+
+  /** The app reaches 'active' for the first time in `revived`, at `seconds`. */
+  function firstActive(store: RecordingStore, revived: Runtime, seconds: number): string[] {
+    revived.app.active = true;
+    revived.clock.now = at(seconds);
+    return resolveColdStart({
+      runtime: revived.origin,
+      openStore: () => store,
+      now: at(seconds),
+      maxDelayS: RECOVERY_COLD_START_MAX_S,
+    });
+  }
+
+  it('the threshold is the named 10 s constant', () => {
+    expect(RECOVERY_COLD_START_MAX_S).toBe(ruleDelayS);
+  });
+
+  it('active exactly 10 s after the runtime started: the runner opened it, interrupted', async () => {
+    const { store, revived } = await coldStartAfterLongGap();
+
+    expect(firstActive(store, revived, 300 + ruleDelayS)).toEqual([id]);
+
+    const { session } = store.get(id)!;
+    // Closed at its last point; the new segment's point and the marked gap are kept.
+    expect(session).toMatchObject({
+      state: 'paused',
+      pauseReason: 'interrupted',
+      pausedAt: at(300),
+    });
+    expect(session.gaps).toEqual([
+      { afterSeq: 1, fromAt: at(6), toAt: at(300), reason: 'process_restart' },
+    ]);
+    expect(store.listPoints(id)).toHaveLength(3);
+    // Later fixes are ignored until the runner chooses, as in the other interruptions.
+    expect(revived.batch(fixAt(312, 6))).toMatchObject({ kind: 'processed', stored: 0 });
+    expect(store.listPoints(id)).toHaveLength(3);
+    // P-08 then shows the notice: the run is already recovered.
+    await expect(recoverRun(revived.deps, runnerId)).resolves.toEqual({
+      kind: 'already_recovered',
+      clientId: id,
+    });
+  });
+
+  it('active more than 10 s after: Android relaunched it, the run goes on without notice', async () => {
+    const { store, revived } = await coldStartAfterLongGap();
+
+    expect(firstActive(store, revived, 300 + ruleDelayS + 1)).toEqual([]);
+
+    expect(store.get(id)!.session).toMatchObject({ state: 'recording', pauseReason: null });
+    expect(revived.batch(fixAt(312, 6))).toMatchObject({ kind: 'processed', stored: 1 });
+  });
+
+  it('an auto-pause left by a dead runtime: within 10 s it is interrupted too', async () => {
+    const store = await runAutoPausedByDeadRuntime();
+    const revived = runtimeAt(store, at(300));
+    revived.app.active = false;
+    // A slow fix: the auto-pause goes on, written without a point.
+    revived.batch(fixAt(300, 1, 0));
+    expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'auto' });
+
+    expect(firstActive(store, revived, 305)).toEqual([id]);
+
+    expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'interrupted' });
+  });
+
+  it('a manual pause stays manual, even within 10 s', async () => {
+    const store = await runLeftByDeadRuntime();
+    const dead = runtimeAt(store, at(0));
+    dead.origin.written.add(id);
+    dead.clock.now = at(8);
+    pauseRun(dead.deps, id);
+    const revived = runtimeAt(store, at(300));
+    revived.app.active = false;
+    revived.batch(fixAt(300, 5));
+
+    expect(firstActive(store, revived, 305)).toEqual([]);
+
+    expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'manual' });
+  });
+
+  it('evaluated once: a later call does nothing and does not open the store', async () => {
+    const { store, revived } = await coldStartAfterLongGap();
+    firstActive(store, revived, 300 + ruleDelayS + 1);
+    const openStore = jest.fn(() => store);
+
+    expect(
+      resolveColdStart({ runtime: revived.origin, openStore, now: at(320), maxDelayS: ruleDelayS }),
+    ).toEqual([]);
+    expect(openStore).not.toHaveBeenCalled();
+    expect(store.get(id)!.session.state).toBe('recording');
+    // The first active stays the one that decided.
+    expect(revived.origin.firstActiveAt).toBe(at(300 + ruleDelayS + 1));
+  });
+
+  it('active before the first batch: the batch, on screen, interrupts as before', async () => {
+    const store = await runLeftByDeadRuntime();
+    const revived = runtimeAt(store, at(300));
+    const openStore = jest.fn(() => store);
+    resolveColdStart({ runtime: revived.origin, openStore, now: at(302), maxDelayS: ruleDelayS });
+    expect(openStore).not.toHaveBeenCalled();
+
+    expect(revived.batch(fixAt(303, 5))).toMatchObject({ kind: 'interrupted' });
+  });
+
+  it('the first active is watched once, whether the app starts active or turns active later', () => {
+    const listeners: ((state: string) => void)[] = [];
+    const remove = jest.fn();
+    const later = {
+      currentState: 'background',
+      addEventListener: (_: 'change', listener: (state: string) => void) => {
+        listeners.push(listener);
+        return { remove };
+      },
+    };
+    const onFirstActive = jest.fn();
+    watchFirstActive(later, onFirstActive);
+    listeners.forEach((listener) => listener('background'));
+    expect(onFirstActive).not.toHaveBeenCalled();
+    listeners.forEach((listener) => listener('active'));
+    listeners.forEach((listener) => listener('active'));
+    expect(onFirstActive).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    const already = { ...later, currentState: 'active' };
+    const onAlready = jest.fn();
+    watchFirstActive(already, onAlready);
+    expect(onAlready).toHaveBeenCalledTimes(1);
+  });
 });

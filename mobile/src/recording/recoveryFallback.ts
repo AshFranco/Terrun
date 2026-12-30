@@ -12,3 +12,17 @@
  * provisional»); moving it to `/settings/public` is evaluated after 6/1.
  */
 export const RECOVERY_MAX_GAP_S = 60;
+
+/**
+ * Longest time, in seconds, from the start of the JS runtime to the app's first `active` that
+ * counts as the runner opening the app (CTZ-33, D-93, cold start rule of Ashley, #247, 30/12).
+ * When a new runtime's first write cut a segment away from the screen (or kept an auto-pause)
+ * after a gap longer than `RECOVERY_MAX_GAP_S`, the first `active` decides once: up to this many
+ * seconds (`<=`) the run is interrupted with «Tu carrera quedó en pausa»; later, Android relaunched
+ * the app and the run goes on (`resolveColdStart`).
+ *
+ * Provisional estimate, not measured: how long the A21s takes to reach `active` after a cold start
+ * is still to be measured and written in D-93. Same exception as `RECOVERY_MAX_GAP_S`: it stays in
+ * the code, only in this file.
+ */
+export const RECOVERY_COLD_START_MAX_S = 10;

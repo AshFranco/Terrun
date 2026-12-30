@@ -20,10 +20,17 @@ export type RuntimeOrigin = {
   readonly startedAt: number;
   /** Runs this runtime has already written. */
   readonly written: Set<string>;
+  /**
+   * Runs whose first write in this runtime was away from the screen after a long gap, before the
+   * app was ever active: the first `active` decides what happens to them (`resolveColdStart`).
+   */
+  readonly coldStartCandidates: Set<string>;
+  /** When the app was first active in this runtime; null until then. */
+  firstActiveAt: number | null;
 };
 
 export function createRuntimeOrigin(startedAt: number): RuntimeOrigin {
-  return { startedAt, written: new Set() };
+  return { startedAt, written: new Set(), coldStartCandidates: new Set(), firstActiveAt: null };
 }
 
 /** The app's runtime; the tests create their own. */
@@ -102,6 +109,25 @@ export function decideFirstWrite(
     return 'interrupt';
   }
   return run.session.state === 'recording' ? 'new_segment' : 'continue';
+}
+
+/**
+ * True when this write is the cold start case of D-93 (Ashley, #247, 30/12): a dead runtime left
+ * the run recording or auto-paused, the gap is longer than `maxGapS`, and the app has not been
+ * active yet in this runtime. `decideFirstWrite` still cuts the segment (or keeps the auto-pause);
+ * the first `active` then decides whether the runner opened the app (`resolveColdStart`).
+ */
+export function isColdStartCandidate(
+  origin: RuntimeOrigin,
+  run: StoredRun,
+  context: FirstWriteContext,
+): boolean {
+  return (
+    origin.firstActiveAt === null &&
+    !context.isAppActive &&
+    isLeftByDeadRuntime(origin, run) &&
+    context.newPointAt - gapStartedAt(run) > context.maxGapS * 1000
+  );
 }
 
 /** Records that this runtime wrote the run. Call it after every successful write. */
