@@ -51,8 +51,8 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - ✅ Textos de la política de privacidad v1.1 (D-91): publicada con el PR #282, vigente desde el 28/12 a las 00:00 UTC.
 - 👀 Textos de los **Términos v1.1** entregados el 27/12: OpenFreeMap (§9.1) y el aviso al grabar (§5.2). *Mergeados el 29/12 (PR #290, D-94), vigentes desde el 4/1; falta llevarlos a producción.*
 - ✅ Criterio de CTZ-33 en `criterios-S2-S3.md` con el texto fijo de D-88 (PR #289).
-- ⬜ **CTZ-80** (S7, P1) Manual de usuario y guía rápida, para el 30/12.
-- ⬜ **CTZ-73** (S7, P1) Primer reto de prueba, con `scripts/admin/challenges.sh`. *El club oficial sale del alcance del sprint (decisión de Diana del 26/12).*
+- 🔄 **CTZ-80** (S7, P1) Manual de usuario y guía rápida, para el 30/12. *Primera versión en `docs/producto/` (`manual-usuario.md` y `guia-rapida.md`), escrita con el APK `qa` build 12. Faltan los pasos para grabar una carrera, que esperan P-08 (CTZ-33, #247).*
+- 👀 **CTZ-73** (S7, P1) Primer reto de prueba, con `scripts/admin/challenges.sh`. *«Arranca el año: 10 km a tu ritmo» (30/12 al 20/1, 200 XP) está activo en QA; Diana lo vio en la app el 30/12. El club oficial sale del alcance del sprint (decisión de Diana del 26/12).*
 - ✅ **CTZ-93** Límites de los 6 barrios (PR #171, issue #55 cerrado el 15/12). ✅ Decisiones D-63 a D-66 (PR #195): sin cuenta de Apple, preferencias en P1, el restablecimiento verifica el correo y el nombre «Terrun» se mantiene.
 - ✅ CTZ-25, CTZ-26, CTZ-27, CTZ-37 y las decisiones D-46, D-47, D-52 y D-53.
 

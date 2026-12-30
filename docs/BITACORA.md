@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-30 — Diana — CTZ-80 Manual de usuario y guía rápida, y CTZ-73 reto en QA
+- Hecho: `manual-usuario.md` (11 secciones) y `guia-rapida.md` (5 pasos) en `docs/producto/`, con sus imágenes en `docs/producto/capturas/`, sin datos personales ni nombres de calles. Agregados al índice de `docs/producto/README.md`. Comprobado en la app que el reto de CTZ-73, «Arranca el año: 10 km a tu ritmo», está en «Activos» con su meta (10 km), fechas (30/12 al 20/1) y premio (200 XP).
+- Evidencia: textos y capturas del APK `qa` build 12; las del detalle y la edición de una actividad son de Rangelis. El usuario aleatorio al entrar con Google (#299) ya funciona en QA, según Ashley. Falta ver en la app el aviso que confirma la eliminación de una actividad: ese texto sale del código.
+- Siguiente paso: Diana completa «Grabar una carrera» cuando P-08 (CTZ-33, #247) esté en un APK. El PDF para los corredores se genera con esos pasos completos.
+
 ## 2026-12-30 — Rowlis — CTZ-21 Separación de permiso vs. ubicación del teléfono y diálogo nativo de Android en `P-07` y `P-06`
 - Hecho: separado el estado de falta de permiso de la app (`!foregroundGranted`, que redirige a `P-06` con su aviso previo obligatorio `D-53`) del estado con permiso concedido pero ubicación del teléfono apagada (`foregroundGranted && !servicesEnabled`) en `mobile/src/onboarding/locationPermissions.ts`, `mobile/src/map/base/useMapLocation.ts`, `mobile/src/map/base/BaseMap.tsx` y `mobile/app/onboarding/permissions.tsx`. En `P-07` se reemplazó el botón secundario por una tarjeta superior clicable con los textos aprobados por Diana («La ubicación del teléfono está desactivada» / «Toca aquí para activarla.») que, al tocarla, invoca `Location.enableNetworkProviderAsync()` (diálogo nativo de Android sin salir del mapa ni abrir la ficha de permisos de la app), con respaldo a `android.settings.LOCATION_SOURCE_SETTINGS` y guarda de `AppState` para no entrar en bucle si la persona pulsa «No, gracias» (`DEF-002`). Agregada prueba en `permissionsScreen.test.tsx` para el botón «Activar ubicación del teléfono» de `P-06`.
 - Evidencia: PR #297 (rama `fix/CTZ-21-device-location-native-prompt`); `npm run typecheck`, `npm run lint` y `npm test` en verde.
