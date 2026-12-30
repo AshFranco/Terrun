@@ -189,7 +189,7 @@ public sealed class GoogleAuthService(
         }
     }
 
-    // D-95: never derive the public @handle or display name from the runner's email address so signing up with Google
+    // D-96: never derive the public @handle or display name from the runner's email address so signing up with Google
     // cannot expose or allow deducing the email local-part
     private async Task<string> ResolveHandleAsync(string? requestedHandle, CancellationToken cancellationToken)
     {
