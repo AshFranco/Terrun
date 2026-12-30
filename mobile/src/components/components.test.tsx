@@ -62,7 +62,7 @@ describe('Button', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('allows multi-line centered wrapping on ghost link buttons so long auth prompts never truncate (D-95)', () => {
+  it('allows multi-line centered wrapping on ghost link buttons so long auth prompts never truncate (D-96)', () => {
     const longPrompt = '¿Aún no tienes cuenta? Crear cuenta';
     render(<Button label={longPrompt} variant="ghost" onPress={jest.fn()} fullWidth />);
 
