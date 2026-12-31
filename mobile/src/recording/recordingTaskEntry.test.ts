@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 
 import { recordingLocationService } from './recordingLocation';
 import { RECORDING_TASK } from './recordingTask';
+import { handleOutcome } from './recordingTaskEntry';
 import { RECOVERY_COLD_START_MAX_S } from './recoveryFallback';
 import { APP_RUNTIME } from './runtimeOrigin';
 
@@ -68,6 +69,17 @@ describe('app entry point registers the recording task (CTZ-33)', () => {
 
   it('does not open the database until the task wakes up', () => {
     expect((globalThis as TaskRegistry).openedRecordingDatabases).toBeUndefined();
+  });
+
+  it('stops the location updates when a batch interrupts the run, so the notification goes', () => {
+    const stop = jest.spyOn(recordingLocationService, 'stop').mockResolvedValue(undefined);
+    const batch = { stored: 0, discarded: 0, version: 3 };
+
+    handleOutcome({ kind: 'batch', clientId: 'run-1', result: { kind: 'processed', ...batch } });
+    expect(stop).not.toHaveBeenCalled();
+
+    handleOutcome({ kind: 'batch', clientId: 'run-1', result: { kind: 'interrupted', ...batch } });
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it('hands the first active to handleFirstActive, once, with the real dependencies', () => {

@@ -266,7 +266,9 @@ describe('P-08 Grabar (CTZ-33)', () => {
     expect(await screen.findByTestId('record-recovered')).toBeTruthy();
     expect(screen.getByText(t('run.recovered.title'))).toBeTruthy();
     expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'interrupted' });
-    // The restored task has no foreground service; starting it again brings it back.
+    // The service and its notification come back only with Resume (Diana, #313).
+    expect(location.starts).toBe(0);
+    fireEvent.press(screen.getByRole('button', { name: t('run.resume') }));
     await waitFor(() => expect(location.starts).toBe(1));
   });
 

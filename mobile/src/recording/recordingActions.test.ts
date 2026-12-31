@@ -6,6 +6,7 @@ import {
   finishRun,
   pauseRun,
   recoverRun,
+  restartForegroundService,
   resumeRun,
   startRun,
   type RecordingActionDependencies,
@@ -245,6 +246,18 @@ describe('P-08 actions on the stored run (CTZ-33)', () => {
       await expect(resumeRun(deps, id)).resolves.toMatchObject({ kind: 'saved' });
       expect(location.starts).toBe(1);
     });
+  });
+
+  it('the first active does not bring the service back for an interrupted run', async () => {
+    const { location, deps } = setup();
+    await startRun(deps, runnerId, autoPause);
+    location.running = false;
+    await recoverRun(deps, runnerId);
+    location.running = true;
+
+    await restartForegroundService(deps, runnerId);
+
+    expect(location.starts).toBe(1);
   });
 
   describe('recovery on opening P-08', () => {

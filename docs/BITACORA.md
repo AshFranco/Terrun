@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — CTZ-33 La notificación espera a «Reanudar» (#313)
+- Hecho: con la carrera interrumpida, el servicio y su notificación ya no vuelven al abrir la app ni «Grabar»; vuelven al pulsar «Reanudar» (Diana, #313). Si un lote de ubicaciones interrumpe la carrera con la app abierta, también se detienen.
+- Evidencia: `tsc`, `eslint` y 718 pruebas de la app en verde; 6 de `src/recording` fallaban antes del cambio.
+- Decisiones: D-93, regla 9.
+- Siguiente paso: tres cierres forzados de más de 60 s en el A21s con un APK de esta rama, antes de llevarla a #247.
+
 ## 2026-12-31 — Ashley — CTZ-33 Hueco contado tras un cierre forzado en el A21s
 - Hecho: Jorge repitió el cierre forzado en el A21s (build 14, Auto-pausa apagada): en 2 de 3 intentos (esperas de ~3:00 y 1:30) no salió el aviso y el hueco se sumó al contador; en el otro salió y no se sumó. Causa probable: al reabrir, Android entrega primero una ubicación del proceso anterior, de menos de 60 s después del último punto; con ella la app daba la carrera por viva. Ahora un punto anterior al arranque no cuenta como prueba (D-93, regla 8).
 - Evidencia: 7 pruebas nuevas en `runtimeOrigin.test.ts`; 6 fallaban antes del cambio, también con la regla 7. `tsc`, `eslint` y 714 pruebas de la app en verde.

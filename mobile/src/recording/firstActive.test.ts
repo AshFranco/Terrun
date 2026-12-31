@@ -6,6 +6,7 @@ import { handleFirstActive, type FirstActiveDependencies } from './firstActive';
 import {
   createRecordingSession,
   finishRecording,
+  pauseRecording,
   startRecording,
   type RecordingSession,
 } from './recordingSession';
@@ -130,19 +131,40 @@ describe('foreground service on the first active (D-93 (d)(2), Diana, #247, 29/1
     expect(location.starts).toBe(0);
   });
 
-  it('runs after resolveColdStart: the run it reads is already interrupted', async () => {
-    const { dependencies, location, store } = setup();
-    dependencies.runtime.coldStartCandidates.add(clientId);
-    const seen: (string | null)[] = [];
-    const start = location.start.bind(location);
-    location.start = async () => {
-      seen.push(store.get(clientId)!.session.pauseReason);
-      await start();
-    };
+  it('interrupts a run left more than 60 s ago, and leaves the service off until Resume', async () => {
+    const { dependencies, location, store } = setup({ now: at(61) });
+    Object.assign(dependencies, { runtime: createRuntimeOrigin(at(60)) });
 
     await handleFirstActive(dependencies);
 
-    expect(seen).toEqual(['interrupted']);
+    expect(store.get(clientId)!.session).toMatchObject({
+      state: 'paused',
+      pauseReason: 'interrupted',
+    });
+    expect(location.starts).toBe(0);
+  });
+
+  it('starts them for a run paused by hand, however long ago', async () => {
+    const { dependencies, location, store } = setup({
+      session: pauseRecording(recording(), at(10)),
+      now: at(601),
+    });
+    Object.assign(dependencies, { runtime: createRuntimeOrigin(at(600)) });
+
+    await handleFirstActive(dependencies);
+
+    expect(location.starts).toBe(1);
+    expect(store.get(clientId)!.session.pauseReason).toBe('manual');
+  });
+
+  it('runs after resolveColdStart: a run it interrupted does not get the service', async () => {
+    const { dependencies, location, store } = setup();
+    dependencies.runtime.coldStartCandidates.add(clientId);
+
+    await handleFirstActive(dependencies);
+
+    expect(store.get(clientId)!.session.pauseReason).toBe('interrupted');
+    expect(location.starts).toBe(0);
     expect(dependencies.runtime.firstActiveAt).toBe(at(5));
   });
 
