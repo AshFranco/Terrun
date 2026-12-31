@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — CTZ-48 Cierre de la verificación a mano de los casos MT
+- Hecho: repaso de cierre con Rangelis, por escrito, de `MT-06` a `MT-09`, `MT-13` y `MT-18`. Corregido el decimal de `MT-01.md` (`0,008993204…°`), que no afectaba al código. CTZ-48 y CTZ-40 pasan a ✅.
+- Evidencia: `docs/qa/04-CASOS/VERIFICACION-MT.md` §3; 12 de 12 pruebas `xUnit` de esos casos en verde sobre `e26d4a4`; sin diferencias.
+- Decisiones: ninguna.
+- Siguiente paso: Jaime comprueba la conquista en la calle con CTZ-49.
+
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
 - Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.

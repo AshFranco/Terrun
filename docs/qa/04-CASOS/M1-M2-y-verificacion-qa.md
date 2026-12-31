@@ -122,7 +122,7 @@
 - **Backend verificado al 100 % contra criterios de aceptación en QA / Prod (marcadas `✅` en `docs/ESTADO.md`):**
   - `CTZ-13`, `CTZ-16`, `CTZ-17`, `CTZ-19`, `CTZ-105`, `CTZ-106`, `CTZ-30`, `CTZ-31a`, `CTZ-31b`, `CTZ-32`, `CTZ-41`, `CTZ-42`, `CTZ-50`, `CTZ-51`, `CTZ-53`, `CTZ-61`, `CTZ-69`, `CTZ-70`, `CTZ-94` y `#239` (**20 ítems de backend verificados**).
   - Actividades (`CTZ-30` a `CTZ-32`) detalladas también en `CTZ-38` (`docs/qa/04-CASOS/M3-actividades.md`).
-  - Motor territorial (`CTZ-40`) verificado en QA (`MT-06` a `MT-09`, `MT-13`) y auditado en `CTZ-48` (`docs/qa/04-CASOS/VERIFICACION-MT.md`); queda en `👀` solo hasta el repaso breve conjunto con Ashley.
+  - Motor territorial (`CTZ-40`) verificado en QA (`MT-06` a `MT-09`, `MT-13`) y auditado en `CTZ-48` (`docs/qa/04-CASOS/VERIFICACION-MT.md`); cerrado con el repaso conjunto del 31/12.
 - **Verificadas parcialmente en API (quedan en `👀` hasta completar su parte dependiente):**
   - `CTZ-14` y `CTZ-15`: todos los endpoints HTTP y la revocación de familia probados en QA; falta confirmar el código real de 6 dígitos por correo (junto con `CTZ-23` y `CTZ-23b` en el teléfono).
   - `CTZ-52` y `#211`: validado el rechazo `401` ante token inválido en QA; el login real con Google depende de `Google__ClientIds` y `CTZ-56`.

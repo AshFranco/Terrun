@@ -1,6 +1,6 @@
 # Verificación independiente de los casos matemáticos (`MT`) del motor (`CTZ-48`)
 
-**Historia:** CTZ-48 · **Responsable:** Rangelis (QA) · **Fecha:** 21/12/2026
+**Historia:** CTZ-48 · **Responsable:** Rangelis (QA) · **Fecha:** 21/12/2026 · **Cierre:** 31/12/2026, con Ashley
 **Referencias:** `docs/02-LLD.md` (§4 y §9), `docs/producto/criterios-S2-S3.md` (`CTZ-48`), `docs/qa/04-CASOS/MT-01.md` a `MT-21.md`, `backend/tests/Terrun.Engine.Tests/` y `backend/tests/Terrun.Api.Tests/`.
 
 ---
@@ -48,14 +48,17 @@ Se auditaron de forma independiente los **20 casos del MVP** (`MT-01` a `MT-15` 
 1. **Sin discrepancias funcionales ni defectos:** los 20 casos del MVP (`MT-01` a `MT-15`, `MT-17` a `MT-21`) coinciden entre cálculo manual, aserciones `xUnit` y comportamiento observado en QA.
 2. **Observación documental menor en `MT-01.md` (línea 12), corregida:** el ejemplo decimal escrito en prosa (`0,008993216…°`) correspondía a dividir por `6.371.000 m`, mientras que con el radio IUGG indicado en la misma fórmula (`6.371.008,8 m`) el resultado exacto es `0,008993204°`. La diferencia equivale a `0,0014 m` (muy por debajo de la tolerancia de `± 0,5 m`) y el código (`Geo.EarthRadiusM = 6_371_008.8`) usa el valor correcto.
 3. **Índice de `docs/qa/04-CASOS/README.md`:** `MT-19.md` y `MT-20.md` existían en la carpeta desde `CTZ-94`, pero faltaban en la tabla índice de `README.md`; se agregaron en esta misma rama.
-4. **Cierre conjunto con Ashley: pendiente.** Rangelis envía por escrito sus resultados de los seis casos núcleo, sin ver antes los de Ashley, y se comparan con el recálculo aparte de Ashley:
+4. **Cierre conjunto con Ashley (31/12/2026):** repaso hecho por escrito. Rangelis envió los resultados de los seis casos núcleo a partir de este documento y de las hojas `MT`, y Ashley los comparó con su recálculo aparte (Python y `h3-js`). Todo coincide:
 
 | Caso | Dato | Ashley | Rangelis | ¿Coincide? |
 |---|---|---|---|---|
-| `MT-06` | Distancia, tiempo y máscara | 512,6 m, 256,3 s, 15 (4 de 7) | PENDIENTE | |
-| `MT-07` | Distancia, tiempo, máscara, zonas nuevas y XP de conquista | 396,4 m, 198,2 s, 31 (5 de 7), 1, +50 | PENDIENTE | |
-| `MT-08` | Máscara y zonas nuevas | 31, 0 | PENDIENTE | |
-| `MT-09` | Respuesta al reenviar el mismo `clientId` | `200` con el mismo `id`, sin duplicar | PENDIENTE | |
-| `MT-13` | Máscara y conquista tras borrar la carrera | 15 (4 de 7), sin conquista | PENDIENTE | |
-| `MT-18` | Sub-celda y zona asignada | `8a5f5e716b8ffff`, `895f5e716bbffff` | PENDIENTE | |
-| `MT-01` | Δlat de 1 km | 0,008993204° | PENDIENTE | |
+| `MT-06` | Distancia, tiempo, máscara y zonas nuevas | 512,6 m, 256,3 s, 15 (4 de 7), 0 | 512,6 m, 256,3 s, 15 (4 de 7), 0 | ✅ |
+| `MT-07` | Distancia, tiempo, máscara, zonas nuevas y XP de conquista | 396,4 m, 198,2 s, 31 (5 de 7), 1, +50 | 396,4 m, 198,2 s, 31 (5 de 7), 1, +50 | ✅ |
+| `MT-08` | Máscara y zonas nuevas | 31, 0 | 31, 0 | ✅ |
+| `MT-09` | Primera subida y reenvío del mismo `clientId` | `202` y `200` con el mismo `id`, sin duplicar | `202` y `200` con el mismo `id`, sin duplicar | ✅ |
+| `MT-13` | Máscara y conquista tras borrar la carrera de `MT-07` (caso 1) | 15 (4 de 7), sin conquista, −50 XP | 15 (4 de 7), sin conquista, −50 XP | ✅ |
+| `MT-18` | Sub-celda y zona asignada | `8a5f5e716b8ffff`, `895f5e716bbffff` | `8a5f5e716b8ffff`, `895f5e716bbffff` | ✅ |
+| `MT-01` | Δlat de 1 km | 0,008993204° | 0,008993204° | ✅ |
+
+   - **Pruebas `xUnit` de los seis casos núcleo**, en local sobre `e26d4a4` (31/12): 12 de 12 en verde (4 de `Terrun.Engine.Tests` y 8 de `Terrun.Api.Tests`).
+   - `MT-18` no se ejecutó en vivo en QA: es la asignación de una sub-celda a su zona, y la cubren `H3GridTests` y el recálculo.

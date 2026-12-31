@@ -13,7 +13,7 @@ Detalle y criterios de cada historia: `docs/03-BACKLOG.md` y `docs/producto/crit
 
 ## Situación en una línea
 
-**El backend del MVP está terminado y en producción desde el 14/12** (D-60), y se le sumaron en S5 la moderación mínima (CTZ-77a), Google en el backend (CTZ-52) y las preferencias (CTZ-78). **La app ya tiene cuenta, perfil, historial, logros, retos, preferencias, muro, notificaciones, Google Sign-In, rankings v1, el resumen P-09 y el mapa con hexágonos, pero todavía no registra carreras**: la ruta crítica del P0 es el tracker con SQLite (CTZ-33, borrador #247) y conectarle la cola de subida, que ya está mergeada (CTZ-34, #281). **QA ya verificó el backend integrado (21/12), el APK `qa` build 4 (26/12, 12 ítems), los 28 casos de administración (29/12, #295), el APK `qa` build 12 en teléfono físico (29/12, #294, cerrando `DEF-002` a `DEF-005`) y los 8 casos de API de `CTZ-74` (29–30/12, #293: 22 ✅ y 1 parcial)**; quedan `DEF-001` y `DEF-006` abiertos, el repaso de cierre de `CTZ-48`, las rutas de `CTZ-12`, las pantallas sin entrada en UI (`P-09`/`P-34`) y las piezas que esperan al tracker.
+**El backend del MVP está terminado y en producción desde el 14/12** (D-60), y se le sumaron en S5 la moderación mínima (CTZ-77a), Google en el backend (CTZ-52) y las preferencias (CTZ-78). **La app ya tiene cuenta, perfil, historial, logros, retos, preferencias, muro, notificaciones, Google Sign-In, rankings v1, el resumen P-09 y el mapa con hexágonos, pero todavía no registra carreras**: la ruta crítica del P0 es el tracker con SQLite (CTZ-33, borrador #247) y conectarle la cola de subida, que ya está mergeada (CTZ-34, #281). **QA ya verificó el backend integrado (21/12), el APK `qa` build 4 (26/12, 12 ítems), los 28 casos de administración (29/12, #295), el APK `qa` build 12 en teléfono físico (29/12, #294, cerrando `DEF-002` a `DEF-005`) y los 8 casos de API de `CTZ-74` (29–30/12, #293: 22 ✅ y 1 parcial)**; quedan `DEF-001` y `DEF-006` abiertos, las rutas de `CTZ-12`, las pantallas sin entrada en UI (`P-09`/`P-34`) y las piezas que esperan al tracker.
 
 ## Tareas por persona
 
@@ -35,7 +35,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 - 👀 **Dependabot de la app** (D-74): `minimatch` corregido (PR #227, mergeado); las otras 30 alertas (todas transitivas del SDK 54 de Expo) se aceptan hasta subir de SDK después de la entrega.
 - ✅ **CTZ-77a** (S6, P1, D-70) Moderación mínima de actividades en revisión (issue #142): endpoints, auditoría, script `scripts/moderation/reviews.sh` y LLD v1.34. *Mergeada (PR #207) y verificada en QA por Rangelis el 29/12 (`ADM-01` a `ADM-08`, PR #295).*
 - ✅ **CTZ-53** (S4, P0) Producción (D-51): `terrun-api-prod` sobre Neon `terrun-prod`, R2 `terrun-photos` y Resend. **Primera liberación a `main` hecha el 14/12** (PR #189, D-60, respaldo de Neon `pre-release-20261214`). *Verificada en solo lectura por Rangelis el 21/12 (`/health` 200, `/legal/current` 200, `/swagger` 404).*
-- 👀 **CTZ-40** (S3) Motor de territorio (PR #149): verificado en QA por Rangelis (`MT-06`..`MT-09`, `MT-13`); falta solo repaso breve de cierre de CTZ-48 con Ashley. ✅ **CTZ-41** endpoints de zonas (PR #150), verificada en QA el 21/12 (`/zones?bbox=` en 393 ms, `422 BBOX_TOO_LARGE`, `/zones/{h3}`, `/me/territory`, `/me/conquests`).
+- ✅ **CTZ-40** (S3) Motor de territorio (PR #149): verificado en QA por Rangelis (`MT-06`..`MT-09`, `MT-13`) y cerrado con el repaso de CTZ-48 del 31/12. ✅ **CTZ-41** endpoints de zonas (PR #150), verificada en QA el 21/12 (`/zones?bbox=` en 393 ms, `422 BBOX_TOO_LARGE`, `/zones/{h3}`, `/me/territory`, `/me/conquests`).
 - ✅ Verificadas en QA por Rangelis el 21/12 (`M1-M2-y-verificacion-qa.md`): **CTZ-50** dominio de 30 días y robos (MT-10 y MT-11 en vivo), **CTZ-51** XP y niveles (`+50` conquista, `+40` robo, reversión MT-13), **CTZ-61** muro con recorte de 200 m y perfil privado oculto, **CTZ-70** 20 logros con desbloqueo automático y 3 retos activos con progreso D-47. 👀 **CTZ-62** notificaciones (bandeja, dispositivos y alerta `zone_stolen` verificadas en QA; push físico queda para `CTZ-68`).
 - ✅ Verificadas en QA por Rangelis: **CTZ-13**, **CTZ-14** (API y revocación de familia el 21/12 + código real de `no-reply@terrun-info.com` en `P-04` el 26/12), **CTZ-16**, **CTZ-106**, **CTZ-19** (con Rowlis; 66/66 rutas en `schema.d.ts`), **CTZ-30**, **CTZ-31a** (MT-02/03/04/14 en vivo), **CTZ-31b** (MT-05/15/21 en vivo), **CTZ-32** y **CTZ-105** (flujo completo R2 en API el 21/12 y desde móvil el 26/12). 👀 Espera verificación parcial: **CTZ-104** (cola inmediata y `401` sin `X-Jobs-Key` verificados; corrida con clave en CI con Ashley).
 - ✅ Resend en QA y producción (`no-reply@terrun-info.com`) y check `mobile` obligatorio en `development` y `main` (D-49).
@@ -94,7 +94,7 @@ Cada lista está en el orden en que conviene hacerla: primero lo que bloquea a o
 
 ### Rangelis — QA
 - 🔄 **CTZ-28** Casos de M1/M2, colección de API y verificación móvil en QA (`docs/qa/coleccion-api/`, `M1-M2-y-verificacion-qa.md`, `APK-QA-build4-movil.md`, `APK-QA-build12-movil.md` y `M12-M13-administracion.md`): verificados **81/81** API QA (21/12, PR #257) + **3/3** solo lectura Prod (`CTZ-53`); **10/10 bloques** en APK `qa` build 4 (26/12, PR #271, 12 ítems a ✅); **28/28 casos** de moderación y administración (29/12, PR #295); y **8/8 bloques** en APK `qa` build 12 (29/12, PR #294, cerrando `DEF-002` a `DEF-005` y verificando `CTZ-21`, `CTZ-44`, `CTZ-45`, `CTZ-65` y `#279`). *Pendiente para cerrar: usuario aleatorio con Google (`#299`/`#302`), `DEF-006` (`#292`), mejoras `#297`/`#300` en próximo APK y pantallas sin botón (`P-09`/`P-34`).*
-- 👀 **CTZ-38** (S2) Pruebas de API de actividades y privacidad ejecutadas en QA (18/18 en verde, 0 defectos: `docs/qa/04-CASOS/M3-actividades.md` y `docs/qa/coleccion-api/M3-actividades/`, PR #258 mergeado). 🔄 **CTZ-48** (S3) casos MT del motor a mano (`docs/qa/04-CASOS/VERIFICACION-MT.md`: los 20 casos del MVP auditados; falta solo el repaso de 15 min con Ashley y corregir el decimal de `MT-01.md`).
+- 👀 **CTZ-38** (S2) Pruebas de API de actividades y privacidad ejecutadas en QA (18/18 en verde, 0 defectos: `docs/qa/04-CASOS/M3-actividades.md` y `docs/qa/coleccion-api/M3-actividades/`, PR #258 mergeado). ✅ **CTZ-48** (S3) casos MT del motor a mano (`docs/qa/04-CASOS/VERIFICACION-MT.md`: los 20 casos del MVP auditados y repaso de cierre con Ashley el 31/12, sin diferencias).
 - 🔄 **CTZ-12** Plan de pruebas de campo e inventario de teléfonos, con 2 rutas medidas (1 km y 5 km) para **#220** (RNF-01). *Antes la tenía Jaime (D-92). Borrador local con 4 Android reales y checklist listo; faltan las 2 rutas medidas.*
 - ⬜ **CTZ-59** (S4, P0) Regresión completa del P0 cuando haya instalador con tracker. ✅ **CTZ-11** Plan de pruebas v1.1 (`docs/qa/01-PLAN-PRUEBAS.md`, PR #256 y #272), aprobado por Ashley y Diana el 26/12.
 - ✅ Prueba de 1 hora de CTZ-20 (13/12), que cerró la historia.
@@ -120,11 +120,11 @@ Compromiso completo, decisiones pendientes y riesgos en `docs/sprints/S7.md`. El
 
 | Persona | P0 que arrastra | Del S7 |
 |---|---|---|
-| Ashley | CTZ-63, CTZ-48 (repaso con Rangelis) | — |
+| Ashley | CTZ-63 | — |
 | Jorge | CTZ-33, CTZ-54, CTZ-44 (espera QA) | CTZ-95 (mapa), CTZ-45 (espera QA) |
 | Rowlis | CTZ-34 (conexión con P-08), CTZ-29, CTZ-21 y CTZ-43 (esperan QA) | — |
 | Diana | CTZ-58 | CTZ-73, CTZ-80 |
-| Rangelis | CTZ-28, CTZ-12 (#220), CTZ-48, CTZ-59 | CTZ-74 |
+| Rangelis | CTZ-28, CTZ-12 (#220), CTZ-59 | CTZ-74 |
 | Jaime | Las pruebas de campo que esperan el tracker | CTZ-74 |
 
 ## Próximo sprint (S8 — 31 de diciembre al 6 de enero)
