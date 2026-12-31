@@ -83,7 +83,7 @@ public sealed class RunnerToolsTests(MigratedDatabaseFixture database) : IAsyncL
         var runner = await RunnerAsync();
         var first = await CreateShoeAsync(runner, new { brand = "Marca", model = "Uno", initialDistanceM = 100_000, isDefault = true });
         var second = await CreateShoeAsync(runner, new { brand = "Marca", model = "Dos", retirementKm = 100, initialDistanceM = 95_000 });
-        var activity = await UploadProcessedAsync(runner, hoursAgo: 50, shoeId: first);
+        var activity = await UploadProcessedAsync(runner, hoursAgo: 50);
         Assert.Equal(105_400, (await ShoeAsync(runner, first)).GetProperty("totalDistanceM").GetInt64());
 
         await PatchAsync(runner, activity, new { shoeId = second });

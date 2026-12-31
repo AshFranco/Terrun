@@ -108,7 +108,9 @@ public sealed class ActivityUploadService(TerrunDbContext db, SystemSettingsRead
             Visibility = visibility,
             StartedAt = request.StartedAt.ToUniversalTime(),
             EndedAt = request.EndedAt.ToUniversalTime(),
-            ShoeId = request.ShoeId,
+            // The app does not ask for the shoe when recording: without one, the run counts for the shoe in use (P-28)
+            ShoeId = request.ShoeId
+                ?? await db.Shoes.Where(s => s.UserId == userId && s.IsDefault).Select(s => (Guid?)s.Id).SingleOrDefaultAsync(cancellationToken),
             Device = request.Device,
             AppVersion = request.AppVersion,
         };
