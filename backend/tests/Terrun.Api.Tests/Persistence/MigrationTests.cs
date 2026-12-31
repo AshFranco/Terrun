@@ -14,7 +14,7 @@ public sealed class MigrationTests(MigratedDatabaseFixture database)
         "achievement", "activity", "activity_review", "app_user", "audit_log", "cell_visit", "challenge",
         "challenge_participant", "club", "club_member", "comment", "conquest", "consent", "external_login", "follow", "gps_point", "job_run", "kudos", "leaderboard_snapshot", "legal_document",
         "neighborhood", "neighborhood_ruler", "notification", "personal_record", "privacy_zone", "profile", "push_device",
-        "push_ticket", "refresh_token",
+        "push_ticket", "refresh_token", "report",
         "shoe", "split", "system_setting", "user_achievement", "user_block", "user_preference", "user_stats", "verification_token",
         "xp_transaction", "zone", "zone_event", "zone_ownership", "zone_progress",
     ];

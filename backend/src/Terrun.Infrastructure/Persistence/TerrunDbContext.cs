@@ -90,6 +90,8 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
 
     public DbSet<ClubMember> ClubMembers => Set<ClubMember>();
 
+    public DbSet<Report> Reports => Set<Report>();
+
     public DbSet<Follow> Follows => Set<Follow>();
 
     public DbSet<Kudos> Kudos => Set<Kudos>();

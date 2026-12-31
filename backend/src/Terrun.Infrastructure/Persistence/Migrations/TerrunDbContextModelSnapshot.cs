@@ -52,6 +52,9 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "neighborhood_source", new[] { "manual", "one", "osm" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "notification_type", new[] { "achievement", "challenge_completed", "challenge_new", "club", "comment", "follow_request", "kudos", "neighborhood_ruler_gained", "neighborhood_ruler_lost", "new_follower", "system", "zone_owned", "zone_stolen" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "record_type", new[] { "half_marathon", "km1", "km10", "km5", "longest", "marathon" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "report_reason", new[] { "cheating", "harassment", "inappropriate", "other", "spam" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "report_status", new[] { "dismissed", "in_review", "open", "resolved" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "report_target", new[] { "activity", "club", "comment", "user" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "review_status", new[] { "approved", "pending", "rejected" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sex", new[] { "female", "male", "other", "undisclosed" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "token_type", new[] { "email_verification", "password_reset" });
@@ -1083,6 +1086,73 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_audit_log_user_id_occurred_at");
 
                     b.ToTable("audit_log", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Moderation.Report", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("details");
+
+                    b.Property<ReportReason>("Reason")
+                        .HasColumnType("report_reason")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reporter_id");
+
+                    b.Property<string>("Resolution")
+                        .HasColumnType("text")
+                        .HasColumnName("resolution");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by");
+
+                    b.Property<ReportStatus>("Status")
+                        .HasColumnType("report_status")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<ReportTarget>("TargetType")
+                        .HasColumnType("report_target")
+                        .HasColumnName("target_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_report");
+
+                    b.HasIndex("ResolvedBy")
+                        .HasDatabaseName("ix_report_resolved_by");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_report_status_created_at");
+
+                    b.HasIndex("ReporterId", "TargetType", "TargetId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_report_reporter_id_target");
+
+                    b.ToTable("report", (string)null);
                 });
 
             modelBuilder.Entity("Terrun.Domain.Notifications.Notification", b =>
@@ -3132,6 +3202,22 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_audit_log_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Moderation.Report", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_report_app_user_reporter_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ResolvedBy")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_report_app_user_resolved_by");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Notifications.Notification", b =>

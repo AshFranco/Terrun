@@ -22,6 +22,10 @@ public static class AuditTrail
     public const string DataExported = "data_exported";
     public const string ActivityReviewApproved = "activity_review_approved";
     public const string ActivityReviewRejected = "activity_review_rejected";
+    public const string ReportUpdated = "report_updated";
+    public const string UserSuspended = "user_suspended";
+    public const string UserReactivated = "user_reactivated";
+    public const string RoleChanged = "role_changed";
     public const string AccountDeletionRequested = "account_deletion_requested";
     public const string AccountPurged = "account_purged";
     public const string NeighborhoodsImported = "neighborhoods_imported";
@@ -57,6 +61,31 @@ public static class AuditTrail
             EntityId = reviewId.ToString(),
             UserId = moderatorId,
             Data = JsonSerializer.Serialize(new { activityId }, JsonSerializerOptions.Web),
+            Ip = ip,
+        });
+
+    // CTZ-77: who moved which report, to what state and with what action; never the text of the report
+    public static void RecordReport(this TerrunDbContext db, Guid staffId, Report report, string action, IPAddress? ip) =>
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = ReportUpdated,
+            Entity = "report",
+            EntityId = report.Id.ToString(),
+            UserId = staffId,
+            Data = JsonSerializer.Serialize(
+                new { status = report.Status.ToString(), action, targetType = report.TargetType.ToString(), report.TargetId }, JsonSerializerOptions.Web),
+            Ip = ip,
+        });
+
+    // CTZ-77: the suspended or promoted account is the entity; the one who did it is the user of the row
+    public static void RecordUserModeration(this TerrunDbContext db, string action, Guid staffId, Guid userId, object data, IPAddress? ip) =>
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = action,
+            Entity = _userEntity,
+            EntityId = userId.ToString(),
+            UserId = staffId,
+            Data = JsonSerializer.Serialize(data, JsonSerializerOptions.Web),
             Ip = ip,
         });
 

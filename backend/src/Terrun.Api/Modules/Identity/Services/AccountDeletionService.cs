@@ -124,6 +124,7 @@ public sealed partial class AccountDeletionService(
         await db.Follows.Where(f => f.FollowerId == userId || f.FolloweeId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.UserBlocks.Where(b => b.BlockerId == userId || b.BlockedId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Kudos.Where(k => k.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.Reports.Where(r => r.ReporterId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Comments.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.XpTransactions.Where(x => x.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.LeaderboardSnapshots.Where(l => l.UserId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -141,6 +142,8 @@ public sealed partial class AccountDeletionService(
         // What others made keeps existing without its author
         await db.ActivityReviews.Where(r => r.ReviewerId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(r => r.ReviewerId, (Guid?)null), cancellationToken);
+        await db.Reports.Where(r => r.ResolvedBy == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.ResolvedBy, (Guid?)null), cancellationToken);
         await db.Challenges.Where(c => c.CreatedBy == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.CreatedBy, (Guid?)null), cancellationToken);
         await db.SystemSettings.Where(s => s.UpdatedBy == userId)

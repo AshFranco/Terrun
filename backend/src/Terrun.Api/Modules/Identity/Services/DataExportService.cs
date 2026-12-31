@@ -140,6 +140,8 @@ public sealed class DataExportService(TerrunDbContext db, TimeProvider clock)
             ["blockedUsers"] = await db.UserBlocks.AsNoTracking().Where(b => b.BlockerId == userId)
                 .Join(db.Profiles, b => b.BlockedId, p => p.UserId, (b, p) => new { p.Handle, b.CreatedAt }).ToListAsync(cancellationToken),
             ["kudos"] = await db.Kudos.AsNoTracking().Where(k => k.UserId == userId).Select(k => new { k.ActivityId, k.CreatedAt }).ToListAsync(cancellationToken),
+            ["reports"] = await db.Reports.AsNoTracking().Where(r => r.ReporterId == userId)
+                .Select(r => new { r.TargetType, r.Reason, r.Details, r.Status, r.CreatedAt }).ToListAsync(cancellationToken),
             ["comments"] = await db.Comments.AsNoTracking().Where(c => c.UserId == userId).OrderBy(c => c.CreatedAt)
                 .Select(c => new { c.ActivityId, c.Body, c.CreatedAt, c.DeletedAt }).ToListAsync(cancellationToken),
             ["notifications"] = notifications.Select(n => new { n.Type, n.Title, n.Body, Data = JsonNode.Parse(n.Data), n.CreatedAt, n.ReadAt }),
