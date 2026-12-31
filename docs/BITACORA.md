@@ -24,6 +24,11 @@ Formato:
 - Evidencia: PR #298 (rama `perf/CTZ-43-zones-prefetch-and-zoom-polish`); `npm run typecheck`, `npm run lint` y `npm test` en verde (incluidas pruebas de carga lenta de `300 ms` y refresco tras `30 s`).
 - Siguiente paso: visto bueno visual de Diana con capturas en modo oscuro (lejos, media distancia y cerca) para registrar la decisión en `DECISIONES.md`, y verificación de fluidez en el próximo APK `qa`.
 
+## 2026-12-30 — Diana — CTZ-80 Manual de usuario y guía rápida, y CTZ-73 reto en QA
+- Hecho: `manual-usuario.md` (11 secciones) y `guia-rapida.md` (5 pasos) en `docs/producto/`, con sus imágenes en `docs/producto/capturas/`, sin datos personales ni nombres de calles. Agregados al índice de `docs/producto/README.md`. Comprobado en la app que el reto de CTZ-73, «Arranca el año: 10 km a tu ritmo», está en «Activos» con su meta (10 km), fechas (30/12 al 20/1) y premio (200 XP).
+- Evidencia: textos y capturas del APK `qa` build 12; las del detalle y la edición de una actividad son de Rangelis. El usuario aleatorio al entrar con Google (#299) ya funciona en QA, según Ashley. Falta ver en la app el aviso que confirma la eliminación de una actividad: ese texto sale del código.
+- Siguiente paso: Diana completa «Grabar una carrera» cuando P-08 (CTZ-33, #247) esté en un APK. El PDF para los corredores se genera con esos pasos completos.
+
 ## 2026-12-30 — Rangelis — CTZ-28 Cierre de `DEF-002` a `DEF-005` y actualización de `ESTADO.md`
 - Hecho: cerrados `DEF-002`, `DEF-003`, `DEF-004` y `DEF-005` en `docs/qa/02-REGISTRO-DEFECTOS.md` tras su verificación en teléfono físico (Samsung Galaxy A14 5G, APK `qa` build 12, PR #294), manteniendo `DEF-001` (pendiente en modo 3 botones) y `DEF-006` (corregido en `#292`, por verificar en próximo APK) abiertos. Actualizado `docs/ESTADO.md` reflejando los merges de `#293`, `#294` y `#295` (pasando a ✅ las historias y defectos verificados).
 - Evidencia: `docs/qa/02-REGISTRO-DEFECTOS.md`, `docs/ESTADO.md` (rama `docs/CTZ-28-close-def-002-005`); respaldado en los PRs fusionados `#293`, `#294` y `#295`.
