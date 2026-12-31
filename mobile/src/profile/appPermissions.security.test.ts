@@ -93,6 +93,35 @@ describe('app.json permission minimization security checks (Law 172-13, D-53, D-
     );
   });
 
+  it('removes the draw-over-other-apps permission that the Expo template declares', async () => {
+    const projectRoot = path.resolve(__dirname, '../..');
+    const baseConfig = {
+      ...appJson.expo,
+      _internal: { projectRoot },
+    } as unknown as ExpoConfig;
+
+    // expo prebuild applies blockedPermissions with this same plugin
+    const evaluated = await compileModsAsync(
+      AndroidConfig.Permissions.withInternalBlockedPermissions(baseConfig),
+      { projectRoot, platforms: ['android'], introspect: true },
+    );
+
+    const manifest = (
+      evaluated as ExpoConfig & {
+        _internal?: {
+          modResults?: { android?: { manifest?: AndroidConfig.Manifest.AndroidManifest } };
+        };
+      }
+    )._internal?.modResults?.android?.manifest;
+    const overlayEntries = (manifest?.manifest['uses-permission'] ?? []).filter(
+      (entry) => entry.$['android:name'] === 'android.permission.SYSTEM_ALERT_WINDOW',
+    );
+
+    expect(overlayEntries).toEqual([
+      { $: { 'android:name': 'android.permission.SYSTEM_ALERT_WINDOW', 'tools:node': 'remove' } },
+    ]);
+  });
+
   it('keeps app data out of Android backups: unsent runs hold the full GPS route', () => {
     // Expo turns backups on when app.json says nothing
     expect(AndroidConfig.AllowBackup.getAllowBackup(appJson.expo as unknown as ExpoConfig)).toBe(
