@@ -38,6 +38,12 @@ export type UploadQueueStore = {
   /** Idempotently queues a finished recording for its owner; returns the stored row. */
   enqueue(input: EnqueueRecordingInput, now: number): UploadQueueEntry;
 
+  /**
+   * Queues every finished recording of `defaults.userId` that has no queue row, and returns how
+   * many it queued: the runs whose app died between saving `finished` and `enqueue` (CTZ-34).
+   */
+  enqueueMissingFinished(defaults: Omit<EnqueueRecordingInput, 'clientId'>, now: number): number;
+
   get(clientId: string): UploadQueueEntry | null;
 
   /** All queued/uploading/failed entries belonging exclusively to `userId`, oldest first. */
@@ -111,6 +117,28 @@ function rowToEntry(row: UploadRow): UploadQueueEntry {
   };
 }
 
+/** Inserts a new `'queued'` row, due now. */
+function insertQueued(driver: UploadSqlDriver, input: EnqueueRecordingInput, now: number): void {
+  driver.run(
+    `INSERT INTO recording_upload (
+      client_id, user_id, activity_type, shoe_id, device, app_version,
+      status, attempts, next_attempt_at, last_error_code, last_error_msg,
+      created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'queued', 0, ?, NULL, NULL, ?, ?)`,
+    [
+      input.clientId,
+      input.userId,
+      input.activityType,
+      input.shoeId ?? null,
+      input.device ?? null,
+      input.appVersion ?? null,
+      now,
+      now,
+      now,
+    ],
+  );
+}
+
 /**
  * SQLite-backed upload queue (`recording_upload`, migration v2).
  * Expects `UPLOAD_QUEUE_MIGRATION_V2` to have been applied to `driver`.
@@ -127,24 +155,7 @@ export function createSqliteUploadQueueStore(driver: UploadSqlDriver): UploadQue
           return rowToEntry(existing);
         }
 
-        driver.run(
-          `INSERT INTO recording_upload (
-            client_id, user_id, activity_type, shoe_id, device, app_version,
-            status, attempts, next_attempt_at, last_error_code, last_error_msg,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, 'queued', 0, ?, NULL, NULL, ?, ?)`,
-          [
-            input.clientId,
-            input.userId,
-            input.activityType,
-            input.shoeId ?? null,
-            input.device ?? null,
-            input.appVersion ?? null,
-            now,
-            now,
-            now,
-          ],
-        );
+        insertQueued(driver, input, now);
 
         const created = driver.get<UploadRow>(
           `SELECT ${SELECT_COLUMNS} FROM recording_upload WHERE client_id = ?`,
@@ -154,6 +165,25 @@ export function createSqliteUploadQueueStore(driver: UploadSqlDriver): UploadQue
           throw new Error(`Failed to read back queued upload ${input.clientId}`);
         }
         return rowToEntry(created);
+      });
+    },
+
+    enqueueMissingFinished(defaults, now) {
+      if (!defaults.userId) {
+        return 0;
+      }
+      return inUploadTransaction(driver, () => {
+        const missing = driver.all<{ client_id: string }>(
+          `SELECT r.client_id FROM recording r
+           LEFT JOIN recording_upload u ON u.client_id = r.client_id
+           WHERE r.user_id = ? AND r.state = 'finished' AND u.client_id IS NULL
+           ORDER BY r.updated_at ASC, r.client_id ASC`,
+          [defaults.userId],
+        );
+        for (const { client_id: clientId } of missing) {
+          insertQueued(driver, { ...defaults, clientId }, now);
+        }
+        return missing.length;
       });
     },
 
@@ -317,13 +347,18 @@ export function createSqliteUploadQueueStore(driver: UploadSqlDriver): UploadQue
   };
 }
 
-/** In-memory `UploadQueueStore` for fast unit tests without SQLite setup. */
-export function createMemoryUploadQueueStore(): UploadQueueStore {
+/**
+ * In-memory `UploadQueueStore` for fast unit tests without SQLite setup. It has no `recording`
+ * table, so a test that needs `enqueueMissingFinished` says which runs are finished.
+ */
+export function createMemoryUploadQueueStore(
+  listFinishedClientIds: (userId: string) => readonly string[] = () => [],
+): UploadQueueStore {
   const entries = new Map<string, UploadQueueEntry>();
 
   const clone = (entry: UploadQueueEntry): UploadQueueEntry => ({ ...entry });
 
-  return {
+  const store: UploadQueueStore = {
     enqueue(input, now) {
       const existing = entries.get(input.clientId);
       if (existing) {
@@ -351,6 +386,12 @@ export function createMemoryUploadQueueStore(): UploadQueueStore {
       };
       entries.set(input.clientId, created);
       return clone(created);
+    },
+
+    enqueueMissingFinished(defaults, now) {
+      const missing = listFinishedClientIds(defaults.userId).filter((id) => !entries.has(id));
+      missing.forEach((clientId) => store.enqueue({ ...defaults, clientId }, now));
+      return missing.length;
     },
 
     get(clientId) {
@@ -479,4 +520,5 @@ export function createMemoryUploadQueueStore(): UploadQueueStore {
       entries.delete(clientId);
     },
   };
+  return store;
 }

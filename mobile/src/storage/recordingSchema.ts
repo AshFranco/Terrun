@@ -3,9 +3,11 @@
  * version lives in `PRAGMA user_version`; each migration runs once, in order, and all pending
  * migrations run in one transaction, so a failure leaves the previous schema untouched.
  *
- * A migration is never edited once released: changes go in a new entry at the end. The upload
- * queue of CTZ-34 adds its own table in the next migration.
+ * A migration is never edited once released: changes go in a new entry at the end. v2 is
+ * the table of the upload queue (CTZ-34).
  */
+import { UPLOAD_QUEUE_MIGRATION_V2 } from '@/recording/upload/uploadSchema';
+
 import { inTransaction, type SqlDriver } from './sqlDriver';
 
 export class RecordingDatabaseError extends Error {
@@ -50,7 +52,7 @@ CREATE TABLE recording_point (
 ) WITHOUT ROWID;
 `;
 
-export const RECORDING_MIGRATIONS: readonly string[] = [V1];
+export const RECORDING_MIGRATIONS: readonly string[] = [V1, UPLOAD_QUEUE_MIGRATION_V2];
 
 /**
  * Connection settings every driver applies on open. WAL lets a reader see committed data while a

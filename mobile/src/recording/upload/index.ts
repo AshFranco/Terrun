@@ -13,8 +13,11 @@ export {
   type LocalPayloadValidationCode,
   type UploadErrorClassification,
 } from './uploadPolicy';
+export { getActivityUploadQueue } from './uploadQueueInstance';
+export { UploadQueueLifecycle } from './UploadQueueLifecycle';
 export {
   createActivityUploadQueue,
+  DEFAULT_ACTIVITY_TYPE,
   type ActivityUploadQueue,
   type ActivityUploadQueueDeps,
 } from './uploadQueueRunner';

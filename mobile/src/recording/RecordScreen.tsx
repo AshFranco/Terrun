@@ -29,6 +29,10 @@ export type RecordScreenProps = {
   dependencies: RecordScreenDependencies;
   /** Opens P-06 (`from=record`); it explains the permission and sends to Settings if needed. */
   onOpenPermissions: () => void;
+  /** The run was saved as finished and can be uploaded (CTZ-34). */
+  onFinished?: (clientId: string) => void;
+  /** Shown above the button while there is no run in progress, e.g. the pending uploads. */
+  idleNotice?: React.ReactNode;
 };
 
 type StatusContent = { variant: StatusHexagonVariant; label: string; help?: string };
@@ -77,10 +81,12 @@ export function RecordScreen({
   autoPause,
   dependencies,
   onOpenPermissions,
+  onFinished,
+  idleNotice,
 }: RecordScreenProps): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const screen = useRecordingScreen({ userId, autoPause, dependencies });
+  const screen = useRecordingScreen({ userId, autoPause, dependencies, onFinished });
   const { kind } = screen.view;
   const { distanceM, movingTimeS, avgPaceSPerKm } = screen.view.metrics;
 
@@ -151,6 +157,8 @@ export function RecordScreen({
           <Text style={styles.noticeBody}>{t('run.recovered.body', summary)}</Text>
         </Card>
       ) : null}
+
+      {screen.view.clientId === null ? idleNotice : null}
 
       <View style={styles.actions}>{renderActions()}</View>
 

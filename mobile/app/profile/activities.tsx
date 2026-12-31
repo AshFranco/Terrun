@@ -19,6 +19,7 @@ import {
 import { AuthBanner } from '@/auth';
 import { Button, Card, TextField } from '@/components';
 import { t } from '@/i18n';
+import { getActivityUploadQueue, PendingUploadsCard, usePendingUploads } from '@/recording/upload';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 const TYPE_FILTER_ALL = 'all';
@@ -37,6 +38,7 @@ export default function ActivityHistoryScreen(): React.JSX.Element {
   const [filterErrors, setFilterErrors] = useState<HistoryFilterErrors>({});
   const [appliedFilters, setAppliedFilters] = useState<ActivityHistoryFilters>({});
 
+  const uploads = usePendingUploads(getActivityUploadQueue());
   const query = useMyActivitiesQuery(appliedFilters);
   const items = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
   const hasActiveFilters = Object.keys(appliedFilters).length > 0;
@@ -86,6 +88,11 @@ export default function ActivityHistoryScreen(): React.JSX.Element {
     <View style={styles.headerStack}>
       <Text style={styles.title}>{t('activities.history.title')}</Text>
       <Text style={styles.secondaryText}>{t('activities.history.subtitle')}</Text>
+      <PendingUploadsCard
+        entries={uploads.entries}
+        onRetryNow={uploads.retryNow}
+        onDiscardFailed={uploads.discardFailed}
+      />
       <Card style={styles.filtersCard}>
         <Text style={styles.sectionTitle}>{t('activities.filters.title')}</Text>
         <ChoiceChips

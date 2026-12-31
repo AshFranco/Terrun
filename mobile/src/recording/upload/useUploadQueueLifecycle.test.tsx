@@ -445,7 +445,7 @@ describe('useUploadQueueLifecycle & PendingUploadsCard (CTZ-34 2/2)', () => {
 
     expect(screen.getByTestId(`pending-upload-failed-${RUN_1}`)).toBeTruthy();
     expect(
-      screen.getByText('La actividad no tiene suficientes puntos GPS para guardarse.'),
+      screen.getByText('No se grabó ningún recorrido. Puede que no hubiera señal GPS.'),
     ).toBeTruthy();
     expect(screen.queryByText(/GPS points/i)).toBeNull();
 
