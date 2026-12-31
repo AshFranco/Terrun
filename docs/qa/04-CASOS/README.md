@@ -23,6 +23,7 @@ Cada caso MT del LLD §9 tiene aquí su entrada, el cálculo paso a paso y el re
 | MT-05 | CTZ-31b | [MT-05.md](MT-05.md) | `MetricsStepTests.Upload_ActivityOf2Minutes_IsProcessedWithoutTerritory` |
 | MT-15 | CTZ-31b | [MT-15.md](MT-15.md) | `MetricsCalculatorTests.Calculate_RunOf5Point4Km_HasFiveFullSplitsAndAPartialOf400Meters` |
 | MT-21 | CTZ-31b (motor) y CTZ-32 (lectura) | [MT-21.md](MT-21.md) | `RouteTrimmerTests` |
+| MT-22 | CTZ-39 (#220) | [MT-22.md](MT-22.md) | `DistanceSmootherTests.Smooth_ZigzagWithAlmostConstantSpeed_MeasuresTheStraightLine` |
 | MT-06 | CTZ-40 | [MT-06.md](MT-06.md) | `TerritoryTracerTests.Trace_RouteThroughSubCells1023_TouchesFourSubCellsOfZoneZ` |
 | MT-07 | CTZ-40 y CTZ-51 | [MT-07.md](MT-07.md) | `TerritoryTracerTests.Trace_SecondRouteAddingSubCell4_CompletesFiveOfSevenWithMt06` |
 | MT-08 | CTZ-40 | [MT-08.md](MT-08.md) | `TerritoryTracerTests.Trace_RepeatingTheRouteOfMt07_LeavesTheMaskUnchanged` |

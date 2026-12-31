@@ -1,6 +1,7 @@
 namespace Terrun.Engine.Tracks;
 
-public sealed record MetricsOptions(bool IsWalk, double WeightKg, double MovingSpeedMps);
+// Without Smoothing the distance is measured over the recorded track as it is
+public sealed record MetricsOptions(bool IsWalk, double WeightKg, double MovingSpeedMps, SmoothingRules? Smoothing = null);
 
 public sealed record ActivityMetrics(
     double ElapsedTimeS,
@@ -14,7 +15,8 @@ public sealed record ActivityMetrics(
     IReadOnlyList<SplitResult> Splits,
     IReadOnlyList<GeoPoint> Route);
 
-// LLD §4.1 step 2 (CTZ-31b): the official metrics, computed only over what the cleaning kept and the valid legs
+// LLD §4.1 step 2 (CTZ-31b): the official metrics, computed only over what the cleaning kept and the valid legs.
+// With smoothing, distance, moving time, pace, speed, calories and splits all come from the same smoothed legs
 public static class MetricsCalculator
 {
     private const double _kmhPerMps = 3.6;
@@ -25,15 +27,18 @@ public static class MetricsCalculator
     {
         var discarded = cleaning.Discarded.Select(d => d.Seq).ToHashSet();
         var kept = points.Where(p => !discarded.Contains(p.Seq)).OrderBy(p => p.Seq).ToList();
-        var validLegs = cleaning.Legs.Where(l => l.IsValid).ToList();
+        var legs = options.Smoothing is { } rules ? DistanceSmoother.Smooth(points, cleaning.Legs, rules) : cleaning.Legs;
+        var validLegs = legs.Where(l => l.IsValid).ToList();
+        var distanceM = validLegs.Sum(l => l.DistanceM);
+        var movingTimeS = validLegs.Where(l => l.SpeedMps >= options.MovingSpeedMps).Sum(l => l.DurationS);
         var smoothed = ElevationProfile.Smooth(kept);
         var (gain, loss) = ElevationProfile.GainAndLoss(kept, smoothed);
 
         return new ActivityMetrics(
             ElapsedTimeS: (endedAt - startedAt).TotalSeconds,
-            MovingTimeS: cleaning.MovingTimeS,
-            DistanceM: cleaning.ValidDistanceM,
-            AvgPaceSPerKm: cleaning.AvgPaceSPerKm,
+            MovingTimeS: movingTimeS,
+            DistanceM: distanceM,
+            AvgPaceSPerKm: distanceM > 0 ? movingTimeS / (distanceM / 1000) : null,
             MaxSpeedMps: validLegs.Count > 0 ? validLegs.Max(l => l.SpeedMps) : 0,
             ElevationGainM: gain,
             ElevationLossM: loss,

@@ -23,6 +23,7 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
     public const string ActivityAutoPauseSpeedMps = "activity.auto_pause_speed_mps";
     public const string ActivityAutoPauseDelayS = "activity.auto_pause_delay_s";
     public const string ActivityAutoResumeSpeedMps = "activity.auto_resume_speed_mps";
+    public const string ActivityDistanceSmoothing = "activity.distance_smoothing_m2s3";
     public const string AntiCheatMaxAccuracyM = "anticheat.max_accuracy_m";
     public const string AntiCheatMaxJumpM = "anticheat.max_jump_m";
     public const string AntiCheatJumpWindowS = "anticheat.jump_window_s";
@@ -48,6 +49,7 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
         ActivityAutoPauseSpeedMps,
         ActivityAutoPauseDelayS,
         ActivityAutoResumeSpeedMps,
+        AntiCheatMaxAccuracyM,
         XpLevelCurve,
         PrivacyRouteTrimM,
     ];
@@ -83,7 +85,8 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
         return values.ToDictionary(v => v.Key, v => Parse<double>(v.Key, v.Value));
     }
 
-    // CTZ-17 (LLD §3.2): reads only rows marked is_public = true so private anti-cheat limits are never exposed
+    // CTZ-17 (LLD §3.2): reads only rows marked is_public = true so private anti-cheat limits are never exposed.
+    // anticheat.max_accuracy_m is the only public one (D-98)
     public async Task<PublicSettingsResponse> GetPublicAsync(CancellationToken cancellationToken)
     {
         var values = await db.SystemSettings.AsNoTracking()
@@ -105,7 +108,8 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
                 MaxDurationH: Parse<int>(ActivityMaxDurationHours, values[ActivityMaxDurationHours]),
                 AutoPauseSpeedMps: Parse<double>(ActivityAutoPauseSpeedMps, values[ActivityAutoPauseSpeedMps]),
                 AutoPauseDelayS: Parse<int>(ActivityAutoPauseDelayS, values[ActivityAutoPauseDelayS]),
-                AutoResumeSpeedMps: Parse<double>(ActivityAutoResumeSpeedMps, values[ActivityAutoResumeSpeedMps])),
+                AutoResumeSpeedMps: Parse<double>(ActivityAutoResumeSpeedMps, values[ActivityAutoResumeSpeedMps]),
+                MaxAccuracyM: Parse<double>(AntiCheatMaxAccuracyM, values[AntiCheatMaxAccuracyM])),
             Xp: new XpPublicSettings(
                 LevelCurve: Parse<LevelCurvePublicSettings>(XpLevelCurve, values[XpLevelCurve])),
             Privacy: new PrivacyPublicSettings(

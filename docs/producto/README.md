@@ -9,3 +9,6 @@ Responsable: **Diana** (Product Owner).
 - `wireframes/` — wireframes por pantalla, escritos justo antes de construir cada una (índice en `wireframes/README.md`). Primero: P-13 detalle de zona (CTZ-44).
 - `logros-y-retos.md` — catálogo inicial de 20 logros y 3 retos globales listo para el seed (CTZ-37).
 - `barrios/` — polígonos GeoJSON (`barrios-santo-domingo.geojson`) y documentación de los 6 barrios iniciales del Distrito Nacional (CTZ-93).
+- `manual-usuario.md` — manual de usuario de la app para corredores de demostración, por ahora con la sección «Grabar» pendiente del tracker (CTZ-80).
+- `guia-rapida.md` — guía rápida de una página para la primera salida (CTZ-80).
+- `capturas/` — capturas que usan el manual y la guía, con los datos personales cubiertos (CTZ-80).
