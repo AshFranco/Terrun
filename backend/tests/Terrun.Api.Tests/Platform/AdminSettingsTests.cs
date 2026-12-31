@@ -87,7 +87,27 @@ public sealed class AdminSettingsTests(MigratedDatabaseFixture database) : IAsyn
         }
     }
 
+    // 0 turns the smoothing off, and from 0 it must be possible to go back to a decimal
+    [Fact]
+    public async Task Update_DistanceSmoothing_TakesZeroAndDecimals()
+    {
+        try
+        {
+            foreach (var value in new[] { 0.3, 0, 0.1 })
+            {
+                Assert.Equal(HttpStatusCode.OK, (await PutAsync(SystemSettingsReader.ActivityDistanceSmoothing, value)).StatusCode);
+                Assert.Equal(value, await ReadAsync<double>(SystemSettingsReader.ActivityDistanceSmoothing));
+            }
+        }
+        finally
+        {
+            // As the seed writes it: MigrationTests reads the same database
+            await SendAsync(HttpMethod.Put, $"{_url}/{SystemSettingsReader.ActivityDistanceSmoothing}", _admin.Token, "{\"value\":0.0}");
+        }
+    }
+
     [Theory]
+    [InlineData("activity.distance_smoothing_m2s3", "-0.1", "activity.distance_smoothing_m2s3 must be a number, 0 or more.")]
     [InlineData("xp.steal", "\"40\"", "xp.steal must be a number.")]
     [InlineData("xp.steal", "0", "xp.steal must be greater than 0.")]
     [InlineData("xp.steal", "-5", "xp.steal must be greater than 0.")]

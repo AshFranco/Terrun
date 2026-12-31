@@ -20,6 +20,28 @@ Formato:
 - Decisiones: ninguna nueva; aplica la minimización de permisos de D-55.
 - Siguiente paso: confirmar en el próximo APK `qa` que el permiso no aparece en el manifiesto fusionado (Ashley).
 
+## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
+- Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
+- Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.
+- Decisiones: D-100.
+- Siguiente paso: abrir el PR; Jaime recorre las rutas medidas de 1 y 5 km (3/1) y Ashley decide el 4/1 si se enciende y con qué valor.
+
+## 2026-12-30 — Ashley — CTZ-39 Precisión máxima del GPS para la app (#220)
+- Hecho: `GET /settings/public` expone `activity.maxAccuracyM` (30 m, `anticheat.max_accuracy_m`), con la migración `PublishMaxAccuracySetting`. Los demás límites antitrampas siguen privados. LLD v1.53 (§2.4, §3.3 y §5.1).
+- Evidencia: rama local `feat/CTZ-39-public-gps-accuracy-limit`; 606 pruebas del backend en verde (472 de la API y 134 del motor), incluidas la del contrato y la que compara la lista con las filas `is_public`.
+- Decisiones: D-98.
+- Siguiente paso: abrir el PR; cuando esté en `development`, Jorge regenera los tipos y ajusta la distancia en vivo. Diana confirma si esa parte entra antes del 6/1.
+
+## 2026-12-30 — Diana — CTZ-80 Manual de usuario y guía rápida, y CTZ-73 reto en QA
+- Hecho: `manual-usuario.md` (11 secciones) y `guia-rapida.md` (5 pasos) en `docs/producto/`, con sus imágenes en `docs/producto/capturas/`, sin datos personales ni nombres de calles. Agregados al índice de `docs/producto/README.md`. Comprobado en la app que el reto de CTZ-73, «Arranca el año: 10 km a tu ritmo», está en «Activos» con su meta (10 km), fechas (30/12 al 20/1) y premio (200 XP).
+- Evidencia: textos y capturas del APK `qa` build 12; las del detalle y la edición de una actividad son de Rangelis. El usuario aleatorio al entrar con Google (#299) ya funciona en QA, según Ashley. Falta ver en la app el aviso que confirma la eliminación de una actividad: ese texto sale del código.
+- Siguiente paso: Diana completa «Grabar una carrera» cuando P-08 (CTZ-33, #247) esté en un APK. El PDF para los corredores se genera con esos pasos completos.
+
+## 2026-12-30 — Rangelis — CTZ-28 Cierre de `DEF-002` a `DEF-005` y actualización de `ESTADO.md`
+- Hecho: cerrados `DEF-002`, `DEF-003`, `DEF-004` y `DEF-005` en `docs/qa/02-REGISTRO-DEFECTOS.md` tras su verificación en teléfono físico (Samsung Galaxy A14 5G, APK `qa` build 12, PR #294), manteniendo `DEF-001` (pendiente en modo 3 botones) y `DEF-006` (corregido en `#292`, por verificar en próximo APK) abiertos. Actualizado `docs/ESTADO.md` reflejando los merges de `#293`, `#294` y `#295` (pasando a ✅ las historias y defectos verificados).
+- Evidencia: `docs/qa/02-REGISTRO-DEFECTOS.md`, `docs/ESTADO.md` (rama `docs/CTZ-28-close-def-002-005`); respaldado en los PRs fusionados `#293`, `#294` y `#295`.
+- Siguiente paso: revisión de Diana y Ashley; repaso de 15 min de `CTZ-48`, verificación en móvil de `#302` y rutas de 1 km y 5 km para `CTZ-12`.
+
 ## 2026-12-30 — Rangelis — CTZ-74 Ejecución completa de los 8 casos de API P1 en QA
 - Hecho: ejecutados en vivo contra `https://terrun-api-qa.onrender.com/api/v1` (29/12 y cierre de `C74-RET-04` el 30/12) los 7 casos de API pendientes y la parte de API de `C74-MURO-05` para completar `docs/qa/04-CASOS/CTZ-74-pruebas-integrales-P1.md` (consolidando 23/23 casos ejecutados: 22 ✅ y 1 parcial móvil `C74-RNK-02`, 0 defectos nuevos en API). Verificados: `C74-MURO-05` (`400` cursor inválido, perfil privado oculto en `/feed`/`404`, ruta `≤ 400 m` sin trazo con `properties.isTrimmed: true`), `C74-LOG-03` (sin duplicación de logros ni XP al repetir carrera de `5.4 km` e integridad tras `DELETE`), `C74-RET-04` (regla `D-47` antes/después de `joinedAt`, doble inscripción idempotente, `404` en ID inexistente, rechazo `422 BUSINESS_RULE_VIOLATION` en reto terminado `status=finished` y verificación completa del reto activo de `CTZ-73` «Arranca el año: 10 km a tu ritmo» con detalle/inscripción/`standings` `200` y baja limpia `204`), `C74-RNK-04` (empates compartiendo `rank` en `club` y `global`, `scope=club` excluyendo `pending` y expulsados, `/leaderboards/history` `400` semana abierta `2026-12-28` y `200` semana cerrada `2026-12-21`), `C74-BAR-01` y `C74-BAR-02` (corona en vivo en Evaristo Morales: ganar con 3 zonas + aviso `neighborhood_ruler_gained`, empate `3 = 3` conserva titular `MT-20`, pérdida `< 3` `MT-19` con `ruler: null` y avisos `neighborhood_ruler_lost`), `C74-CLU-01` y `C74-CLU-02` (clubes `open`/`approval_required`, escape `%_%`, código/solicitud/rechazo/aprobación, roles, protección último admin `422 BUSINESS_RULE_VIOLATION`, expulsión con rotación de `inviteCode` y `404` al viejo, `/territory` y `DELETE`). Todas las 18 actividades, 4 clubes sintéticos y la inscripción en `CTZ-73` fueron eliminados al terminar (`0` errores de limpieza), conservando también la limpieza ya confirmada por Jaime (#301).
 - Evidencia: `docs/qa/04-CASOS/CTZ-74-pruebas-integrales-P1.md` (rama `docs/CTZ-74-api-tests`, 8/8 casos API en verde, 0 defectos nuevos).
