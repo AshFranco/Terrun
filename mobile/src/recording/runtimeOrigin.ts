@@ -21,6 +21,13 @@ export type RuntimeOrigin = {
   /** Runs this runtime has already written. */
   readonly written: Set<string>;
   /**
+   * Runs a dead runtime left to which this one has only added locations from before it started.
+   * After a reopening Android can deliver first a location of the old process, seconds after the
+   * last point (Galaxy A21s, #247, 31/12): it says nothing about the time the app was dead, so
+   * these runs still count as left by a dead runtime.
+   */
+  readonly unconfirmed: Set<string>;
+  /**
    * Runs whose first write in this runtime was away from the screen after a long gap, before the
    * app was ever active: the first `active` decides what happens to them (`resolveColdStart`).
    */
@@ -38,6 +45,7 @@ export function createRuntimeOrigin(startedAt: number): RuntimeOrigin {
   return {
     startedAt,
     written: new Set(),
+    unconfirmed: new Set(),
     coldStartCandidates: new Set(),
     takenOver: new Set(),
     firstActiveAt: null,
@@ -51,7 +59,8 @@ type StoredRun = { clientId: string; session: RecordingSession; updatedAt: numbe
 
 /**
  * True when the run was left recording or auto-paused by a runtime that died: this runtime has
- * not written it yet and its last write is older than this runtime. What happens to it then is
+ * not written it yet, or only with older locations (`unconfirmed`), and its last write is older
+ * than this runtime. What happens to it then is
  * `decideFirstWrite`'s choice (D-93).
  */
 export function isLeftByDeadRuntime(origin: RuntimeOrigin, run: StoredRun): boolean {
@@ -59,7 +68,7 @@ export function isLeftByDeadRuntime(origin: RuntimeOrigin, run: StoredRun): bool
   return (
     !origin.written.has(run.clientId) &&
     (state === 'recording' || (state === 'paused' && pauseReason === 'auto')) &&
-    run.updatedAt < origin.startedAt
+    (run.updatedAt < origin.startedAt || origin.unconfirmed.has(run.clientId))
   );
 }
 
@@ -146,7 +155,26 @@ export function isSilent(run: StoredRun, now: number, maxGapS: number): boolean 
   return run.session.state === 'recording' && now - gapStartedAt(run) > maxGapS * 1000;
 }
 
-/** Records that this runtime wrote the run. Call it after every successful write. */
+/** Records that this runtime wrote the run. Call it after every successful write but a fix's. */
 export function noteWrite(origin: RuntimeOrigin, clientId: string): void {
   origin.written.add(clientId);
+  origin.unconfirmed.delete(clientId);
+}
+
+/**
+ * Records that this runtime wrote a fix. Only a fix recorded since the runtime started makes the
+ * run its own: an older one leaves a dead runtime's run `unconfirmed`, so the next write measures
+ * the gap again. `wasLeft`: `isLeftByDeadRuntime` before the write.
+ */
+export function noteFixWrite(
+  origin: RuntimeOrigin,
+  clientId: string,
+  recordedAt: number,
+  wasLeft: boolean,
+): void {
+  if (wasLeft && recordedAt < origin.startedAt) {
+    origin.unconfirmed.add(clientId);
+    return;
+  }
+  noteWrite(origin, clientId);
 }

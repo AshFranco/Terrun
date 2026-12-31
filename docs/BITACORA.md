@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — CTZ-33 Hueco contado tras un cierre forzado en el A21s
+- Hecho: Jorge repitió el cierre forzado en el A21s (build 14, Auto-pausa apagada): en 2 de 3 intentos (esperas de ~3:00 y 1:30) no salió el aviso y el hueco se sumó al contador; en el otro salió y no se sumó. Causa probable: al reabrir, Android entrega primero una ubicación del proceso anterior, de menos de 60 s después del último punto; con ella la app daba la carrera por viva. Ahora un punto anterior al arranque no cuenta como prueba (D-93, regla 8).
+- Evidencia: 7 pruebas nuevas en `runtimeOrigin.test.ts`; 6 fallaban antes del cambio, también con la regla 7. `tsc`, `eslint` y 714 pruebas de la app en verde.
+- Siguiente paso: repetir los tres cierres en el A21s con un APK que lleve el arreglo. La causa sale del código y de las pruebas; no está confirmada en el teléfono.
+
 ## 2026-12-31 — Ashley — CTZ-33 Aviso tras un cierre forzado seguido de silencio (reserva para #247)
 - Hecho: arreglo de reserva para lo que Jorge vio en el A21s (3 de 5 cierres de más de 60 s sin aviso y con el hueco contado). Si Android relanza la app, guarda un punto pronto y luego deja de recibir ubicaciones, la carrera parecía viva. Ahora, al abrir la app, se interrumpe si lleva más de 60 s sin puntos (D-93, regla 7). Va sobre `feat/CTZ-33-open-record` de Jorge.
 - Evidencia: `tsc`, `eslint` y 707 pruebas de la app; la del caso falla sin la regla. En el emulador (`am crash`, 14 s de movimiento y 72 s sin moverse): sale el aviso y el silencio no se cuenta.
