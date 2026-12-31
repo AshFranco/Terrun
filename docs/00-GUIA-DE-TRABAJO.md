@@ -48,13 +48,14 @@ Archivos compartidos (`README.md`, `.gitignore`, `mobile/package.json`, `mobile/
 
 ### Delegación de la Product Owner
 
-Cuando Diana no esté disponible y una decisión de producto urgente frene el trabajo, deciden **Ashley o Jorge** (D-97). No hace falta esperar a Diana para implementarla.
+Desde el 31/12, **Jorge** valida lo que le toca validar a la Product Owner, sin esperar a Diana (D-102, que amplía D-97). Vale hasta la entrega (20/1).
 
-- **Qué incluye:** diseños, textos de la app, capturas y criterios de historias que ya están en el sprint. Ashley y Jorge valoran si es urgente.
-- **Qué no incluye:** aceptar el Hito P0 (CTZ-58), cambiar el alcance o las prioridades, los textos legales y lo que no se pueda deshacer. Eso espera a Diana.
-- **Nadie aprueba lo suyo:** lo de Jorge lo valida Ashley, y lo de Ashley lo valida Jorge.
-- **Cómo se registra:** en el PR y, si cambia una decisión, en `DECISIONES.md`: «Decidido por [nombre] en ausencia de Diana (D-97); pendiente de su verificación».
-- **Cuando Diana vuelve:** verifica lo decidido. Si pide un cambio y ya está implementado, quien lo hizo estima el tiempo:
+- **Qué incluye:** diseños, textos de la app, capturas, criterios y cierre de historias, alcance, prioridades y la aceptación del Hito P0 (CTZ-58).
+- **Con el visto bueno de Ashley antes de aplicarlo:** los textos legales y lo que no se pueda deshacer.
+- **Nadie aprueba lo suyo:** lo de Jorge lo valida Ashley, y lo de Ashley lo valida Jorge. En CTZ-58, Ashley acepta las partes que hizo Jorge.
+- **Cómo se registra:** en el PR y, si cambia una decisión, en `DECISIONES.md`: «Decidido por [nombre] por delegación de Ashley (D-102)». Nunca se anota como aprobado por Diana algo que Diana no aprobó; el acta de CTZ-58 dice quién aceptó.
+- **Si Diana responde:** su opinión se toma en cuenta, y lo ya decidido no se detiene mientras tanto.
+- **Si Diana pide un cambio** y ya está implementado, quien lo hizo estima el tiempo:
   - Si cabe antes del congelamiento (6/1) sin retrasar el P0, se corrige.
   - Si consume mucho tiempo, se queda como está y se abre un issue para corregirlo después de la entrega (20/1).
   - Los fallos de seguridad, privacidad o pérdida de datos no se dejan para después.

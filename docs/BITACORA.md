@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
+- Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
+- Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
+- Decisiones: D-102 (amplía D-97).
+- Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
+
 ## 2026-12-31 — Ashley — CTZ-43 Las zonas desaparecían al alejar el mapa (#298)
 - Hecho: al escribir las pruebas cerca del límite de 2000 zonas que pidió Jorge, apareció un error de la precarga: la app calculaba las zonas con el área promedio mundial de una celda y el servidor usa la de la celda del centro, que en Santo Domingo es cerca de 25 % menor. Con unas 450 zonas a la vista, la precarga pasaba del límite, el servidor respondía `422` y el mapa quedaba sin zonas. `estimateZonesInBounds` usa ahora la misma área que el servidor.
 - Evidencia: 11 pruebas nuevas en `zonesLayer.test.tsx` (10 fallan con el código anterior); `tsc`, `eslint` y 442 pruebas de la app en verde. En el emulador, con la misma vista: antes, sin zonas y con «Acerca el mapa para ver las zonas»; ahora, completas. Diana mantiene la aprobación del aspecto con el contraste corregido (D-99).
