@@ -339,6 +339,13 @@ export default function ProfileScreen(): React.JSX.Element {
             testID="my-profile-preferences-button"
           />
           <Button
+            label={t('myProfile.followersAction')}
+            variant="secondary"
+            onPress={() => router.push(`/user/${user.id}/followers` as Href)}
+            fullWidth
+            testID="my-profile-followers-button"
+          />
+          <Button
             label={t('myProfile.privacyAction')}
             variant="secondary"
             onPress={() => router.push('/settings/privacy-zones' as Href)}

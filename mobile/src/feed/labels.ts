@@ -1,5 +1,6 @@
 import {
   isValidActivityId,
+  isValidUserId,
   type FeedActivity,
   type FeedItem,
   type FeedItemKind,
@@ -115,6 +116,7 @@ export function formatNotificationTypeLabel(type: NotificationType): string {
 
 export type NotificationNavigationTarget =
   | { kind: 'activity'; pathname: `/activity/${string}` }
+  | { kind: 'runner'; pathname: `/user/${string}` }
   | { kind: 'zone'; pathname: `/zone/${string}`; h3: string }
   | null;
 
@@ -135,6 +137,12 @@ export function resolveNotificationTarget(
   if (isValidH3Index(h3)) {
     const normalizedH3 = h3.toLowerCase();
     return { kind: 'zone', pathname: `/zone/${normalizedH3}`, h3: normalizedH3 };
+  }
+
+  // A follow or a request: that profile is where the runner decides whether to follow back
+  const userId = notification.data.userId;
+  if (isValidUserId(userId)) {
+    return { kind: 'runner', pathname: `/user/${userId}` };
   }
 
   return null;

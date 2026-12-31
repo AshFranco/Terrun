@@ -270,7 +270,8 @@
     "recordsAction": "Récords y estadísticas",
     "shoesAction": "Zapatillas",
     "privacyAction": "Privacidad",
-    "accountAction": "Cuenta"
+    "accountAction": "Cuenta",
+    "followersAction": "Seguidores y solicitudes"
   },
   "activityHistory": {
     "backToProfile": "Volver a mi perfil"
@@ -503,7 +504,15 @@
       "hiddenByPrivacy": "Ruta corta oculta por privacidad (recorte automático de {{meters}} m)",
       "fullOwnerRoute": "Tu ruta completa ({{points}} puntos)",
       "unavailable": "Ruta sin trazo disponible"
-    }
+    },
+    "searchButton": "Buscar corredores",
+    "scope": {
+      "label": "Mostrar",
+      "community": "Comunidad",
+      "following": "Siguiendo"
+    },
+    "emptyFollowing": "Cuando los corredores que sigues salgan a correr, lo verás aquí. Usa «Buscar corredores» para encontrarlos.",
+    "socialCounts": "Kudos: {{kudos}} · Comentarios: {{comments}}"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -1071,5 +1080,106 @@
       "confirmMessage": "Saldrás ahora mismo y borraremos tus datos en un máximo de 24 horas.",
       "cancel": "Cancelar"
     }
+  },
+  "social": {
+    "openRunner": "Ver el perfil de @{{handle}}",
+    "seeRunner": "Ver a @{{handle}}",
+    "handleAndLevel": "@{{handle}} · Nivel {{level}}",
+    "loadMore": "Ver más",
+    "report": "Reportar",
+    "kudos": {
+      "title": "Kudos",
+      "count": "Kudos: {{count}}",
+      "give": "Dar kudos",
+      "remove": "Quitar mi kudos",
+      "see": "Ver quién dio kudos",
+      "empty": "Nadie ha dado kudos todavía."
+    },
+    "comments": {
+      "title": "Comentarios: {{count}}",
+      "empty": "Todavía no hay comentarios.",
+      "label": "Tu comentario",
+      "placeholder": "Escribe algo sobre esta carrera",
+      "send": "Comentar",
+      "delete": "Eliminar",
+      "deleteAccessibility": "Eliminar el comentario de @{{handle}}",
+      "reportAccessibility": "Reportar el comentario de @{{handle}}"
+    }
+  },
+  "search": {
+    "title": "Buscar corredores",
+    "label": "Nombre o @usuario",
+    "placeholder": "ana.run",
+    "hint": "Escribe al menos {{min}} letras.",
+    "empty": "No encontramos a nadie con ese nombre."
+  },
+  "followers": {
+    "title": "Seguidores",
+    "show": "Mostrar",
+    "tabs": {
+      "followers": "Seguidores",
+      "following": "Seguidos",
+      "requests": "Solicitudes"
+    },
+    "empty": {
+      "followers": "Todavía no hay seguidores.",
+      "following": "Todavía no sigue a nadie.",
+      "requests": "No tienes solicitudes pendientes."
+    },
+    "accept": "Aceptar",
+    "acceptAccessibility": "Aceptar a @{{handle}}",
+    "reject": "Rechazar",
+    "rejectAccessibility": "Rechazar a @{{handle}}"
+  },
+  "runner": {
+    "title": "Corredor",
+    "notFound": "Este perfil no existe o no está disponible.",
+    "level": "Nivel {{level}}",
+    "followsYou": "Te sigue",
+    "follow": "Seguir",
+    "followBack": "Seguir también",
+    "request": "Pedir seguirle",
+    "unfollow": "Dejar de seguir",
+    "cancelRequest": "Cancelar solicitud",
+    "followCounts": "Seguidores: {{followers}} · Seguidos: {{following}}",
+    "private": "Este perfil es privado. Verás sus carreras cuando acepte tu solicitud.",
+    "stats": {
+      "title": "Estadísticas",
+      "distance": "Distancia total",
+      "activities": "Carreras",
+      "zones": "Zonas en su poder",
+      "streak": "Racha (semanas)"
+    },
+    "achievements": "Logros",
+    "activities": "Carreras",
+    "noActivities": "No tiene carreras que puedas ver.",
+    "block": "Bloquear",
+    "blockConfirm": {
+      "title": "¿Bloquear a @{{handle}}?",
+      "message": "Dejarán de seguirse y no verán el perfil ni las carreras del otro. Puedes deshacerlo en Privacidad.",
+      "cancel": "Cancelar"
+    }
+  },
+  "report": {
+    "title": "Reportar",
+    "subtitle": {
+      "user": "Cuéntanos qué pasa con este corredor.",
+      "activity": "Cuéntanos qué pasa con esta carrera.",
+      "comment": "Cuéntanos qué pasa con este comentario.",
+      "club": "Cuéntanos qué pasa con este club."
+    },
+    "reasonLabel": "Motivo",
+    "reasons": {
+      "spam": "Spam",
+      "harassment": "Acoso",
+      "cheating": "Trampa",
+      "inappropriate": "Contenido inapropiado",
+      "other": "Otro"
+    },
+    "detailsLabel": "Detalles (opcional)",
+    "detailsPlaceholder": "Lo que nos ayude a revisarlo",
+    "send": "Enviar reporte",
+    "sent": "Gracias. Recibimos tu reporte y lo vamos a revisar.",
+    "invalid": "No se puede reportar este contenido."
   }
 }

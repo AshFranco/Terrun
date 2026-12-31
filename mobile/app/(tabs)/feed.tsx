@@ -1,14 +1,16 @@
 import { useRouter, type Href } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ChoiceChips } from '@/activities';
 import {
   getUserErrorMessage,
   isValidActivityId,
   useFeedQuery,
   useUnreadNotificationsCountQuery,
   type FeedItem,
+  type FeedScope,
 } from '@/api';
 import { AuthBanner } from '@/auth';
 import { Button, Card } from '@/components';
@@ -21,7 +23,8 @@ export default function FeedScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const feedQuery = useFeedQuery();
+  const [scope, setScope] = useState<FeedScope>('community');
+  const feedQuery = useFeedQuery(scope);
   const unreadQuery = useUnreadNotificationsCountQuery();
 
   const items = useMemo<FeedItem[]>(
@@ -64,6 +67,23 @@ export default function FeedScreen(): React.JSX.Element {
         fullWidth
         testID="feed-notifications-button"
       />
+      <Button
+        label={t('feed.searchButton')}
+        variant="secondary"
+        onPress={() => router.push('/search' as Href)}
+        fullWidth
+        testID="feed-search-button"
+      />
+      <ChoiceChips
+        label={t('feed.scope.label')}
+        options={[
+          { value: 'community', label: t('feed.scope.community') },
+          { value: 'following', label: t('feed.scope.following') },
+        ]}
+        value={scope}
+        onChange={setScope}
+        testIDPrefix="feed-scope"
+      />
     </View>
   );
 
@@ -94,7 +114,9 @@ export default function FeedScreen(): React.JSX.Element {
     return (
       <Card style={styles.stateCard} testID="feed-empty">
         <Text style={styles.emptyTitle}>{t('feed.emptyTitle')}</Text>
-        <Text style={styles.secondaryText}>{t('feed.emptySubtitle')}</Text>
+        <Text style={styles.secondaryText}>
+          {t(scope === 'following' ? 'feed.emptyFollowing' : 'feed.emptySubtitle')}
+        </Text>
       </Card>
     );
   };
@@ -123,7 +145,13 @@ export default function FeedScreen(): React.JSX.Element {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <FeedItemCard item={item} onOpenActivity={handleOpenActivity} />}
+        renderItem={({ item }) => (
+          <FeedItemCard
+            item={item}
+            onOpenActivity={handleOpenActivity}
+            onOpenRunner={(id) => router.push(`/user/${id}` as Href)}
+          />
+        )}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}

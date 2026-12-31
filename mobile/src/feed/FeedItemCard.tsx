@@ -18,9 +18,14 @@ import { formatFeedHeadline, formatFeedKindBadge, formatFeedRoutePrivacy } from 
 export type FeedItemCardProps = {
   item: FeedItem;
   onOpenActivity?: (activityId: string) => void;
+  onOpenRunner?: (userId: string) => void;
 };
 
-export function FeedItemCard({ item, onOpenActivity }: FeedItemCardProps): React.JSX.Element {
+export function FeedItemCard({
+  item,
+  onOpenActivity,
+  onOpenRunner,
+}: FeedItemCardProps): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -37,7 +42,14 @@ export function FeedItemCard({ item, onOpenActivity }: FeedItemCardProps): React
         <Text style={styles.timestampText}>{formatActivityDateTime(item.occurredAt)}</Text>
       </View>
 
-      <Text style={styles.headlineText}>{formatFeedHeadline(item)}</Text>
+      <Text
+        style={styles.headlineText}
+        onPress={onOpenRunner ? () => onOpenRunner(item.runner.id) : undefined}
+        accessibilityRole={onOpenRunner ? 'link' : undefined}
+        testID={`feed-runner-${item.id}`}
+      >
+        {formatFeedHeadline(item)}
+      </Text>
 
       {activity ? (
         <View style={styles.activityBody}>
@@ -86,6 +98,15 @@ export function FeedItemCard({ item, onOpenActivity }: FeedItemCardProps): React
               </View>
             ) : null}
           </View>
+
+          {activity.kudosCount + activity.commentCount > 0 ? (
+            <Text style={styles.metaText} testID={`feed-social-${item.id}`}>
+              {t('feed.socialCounts', {
+                kudos: activity.kudosCount,
+                comments: activity.commentCount,
+              })}
+            </Text>
+          ) : null}
 
           {canOpenActivity && activity ? (
             <Pressable

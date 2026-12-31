@@ -113,6 +113,7 @@ export {
   type FeedItemKind,
   type FeedPage,
   type FeedRunner,
+  type FeedScope,
   type FeedZone,
 } from './feed';
 
@@ -316,3 +317,33 @@ export {
   type ChangePasswordInput,
   type DeleteMyAccountRequest,
 } from './account';
+
+export {
+  COMMENT_MAX_LENGTH,
+  REPORT_DETAILS_MAX_LENGTH,
+  RUNNER_SEARCH_MAX_LENGTH,
+  RUNNER_SEARCH_MIN_LENGTH,
+  useAnswerFollowRequestMutation,
+  useBlockUserMutation,
+  useCommentsQuery,
+  useCreateCommentMutation,
+  useCreateReportMutation,
+  useDeleteCommentMutation,
+  useFollowMutation,
+  useFollowRequestsQuery,
+  useKudosListQuery,
+  useKudosMutation,
+  useRunnerActivitiesQuery,
+  useRunnerListQuery,
+  useRunnerQuery,
+  useRunnerSearchQuery,
+  useRunnerTerritoryQuery,
+  type ActivityComment,
+  type CreateReportRequest,
+  type ReportReason,
+  type ReportTarget,
+  type RunnerListKind,
+  type RunnerPage,
+  type RunnerProfile,
+  type RunnerTerritory,
+} from './social';

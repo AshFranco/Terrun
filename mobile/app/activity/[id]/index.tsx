@@ -22,6 +22,7 @@ import {
 import { AuthBanner } from '@/auth';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
+import { ActivitySocialCard } from '@/social';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 import {
   formatActivityDateTime,
@@ -307,6 +308,8 @@ export default function ActivityDetailScreen(): React.JSX.Element {
           </Card>
         ) : null}
 
+        {isProcessed ? <ActivitySocialCard activity={activity} /> : null}
+
         <View style={styles.actions}>
           {activity.isOwner ? (
             <Button
@@ -315,7 +318,25 @@ export default function ActivityDetailScreen(): React.JSX.Element {
               fullWidth
               testID="activity-edit-button"
             />
-          ) : null}
+          ) : (
+            <>
+              <Button
+                label={t('social.seeRunner', { handle: activity.owner.handle })}
+                variant="secondary"
+                onPress={() => router.push(`/user/${activity.owner.id}` as Href)}
+                fullWidth
+                testID="activity-owner-button"
+              />
+              <Button
+                label={t('social.report')}
+                variant="ghost"
+                tone="neutral"
+                onPress={() => router.push(`/report?type=activity&id=${activity.id}` as Href)}
+                fullWidth
+                testID="activity-report-button"
+              />
+            </>
+          )}
           {backButton}
         </View>
       </ScrollView>
