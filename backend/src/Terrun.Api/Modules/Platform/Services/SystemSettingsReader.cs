@@ -23,6 +23,7 @@ public sealed class SystemSettingsReader(TerrunDbContext db)
     public const string ActivityAutoPauseSpeedMps = "activity.auto_pause_speed_mps";
     public const string ActivityAutoPauseDelayS = "activity.auto_pause_delay_s";
     public const string ActivityAutoResumeSpeedMps = "activity.auto_resume_speed_mps";
+    public const string ActivityDistanceSmoothing = "activity.distance_smoothing_m2s3";
     public const string AntiCheatMaxAccuracyM = "anticheat.max_accuracy_m";
     public const string AntiCheatMaxJumpM = "anticheat.max_jump_m";
     public const string AntiCheatJumpWindowS = "anticheat.jump_window_s";
