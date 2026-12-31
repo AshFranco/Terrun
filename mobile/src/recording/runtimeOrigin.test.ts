@@ -547,6 +547,7 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
       openStore: () => store,
       now: at(seconds),
       maxDelayS: RECOVERY_COLD_START_MAX_S,
+      maxGapS,
     });
   }
 
@@ -589,6 +590,78 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
     expect(revived.batch(fixAt(312, 6))).toMatchObject({ kind: 'processed', stored: 1 });
   });
 
+  describe('the process came back soon and then went silent (A21s, #247, 30/12)', () => {
+    /** Android brings the process back 1 s after the last point (6 s) and stores one more. */
+    async function relaunchedSoon(): Promise<{ store: RecordingStore; revived: Runtime }> {
+      const store = await runLeftByDeadRuntime();
+      const revived = runtimeAt(store, at(7));
+      revived.app.active = false;
+      expect(revived.batch(fixAt(10, 4))).toMatchObject({ kind: 'processed', stored: 1 });
+      return { store, revived };
+    }
+
+    it('interrupts the run after more than 60 s without points, and the silence adds nothing', async () => {
+      const { store, revived } = await relaunchedSoon();
+
+      expect(firstActive(store, revived, 10 + maxGapS + 1)).toEqual([id]);
+
+      const { session } = store.get(id)!;
+      expect(session).toMatchObject({
+        state: 'paused',
+        pauseReason: 'interrupted',
+        pausedAt: at(10),
+      });
+      expect(liveMetrics(session, at(500)).movingTimeS).toBe(10);
+      expect(store.listPoints(id)).toHaveLength(3);
+      await expect(recoverRun(revived.deps, runnerId)).resolves.toMatchObject({
+        kind: 'already_recovered',
+      });
+    });
+
+    it('goes on without notice up to 60 s', async () => {
+      const { store, revived } = await relaunchedSoon();
+
+      expect(firstActive(store, revived, 10 + maxGapS)).toEqual([]);
+
+      expect(store.get(id)!.session.state).toBe('recording');
+    });
+
+    it('goes on without notice if the points kept coming', async () => {
+      const { store, revived } = await relaunchedSoon();
+      for (let second = 14; second <= 130; second += 4) {
+        revived.batch(fixAt(second, second / 2));
+      }
+
+      expect(firstActive(store, revived, 140)).toEqual([]);
+
+      expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 0 });
+    });
+
+    it('leaves an automatic pause alone: its silence adds no time', async () => {
+      const store = await runAutoPausedByDeadRuntime();
+      const revived = runtimeAt(store, store.get(id)!.updatedAt + 1000);
+      revived.app.active = false;
+      revived.batch({ ...fixAt(0, 1, 0), recordedAt: store.get(id)!.updatedAt + 2000 });
+      expect(revived.origin.takenOver.has(id)).toBe(true);
+
+      expect(firstActive(store, revived, 400)).toEqual([]);
+
+      expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'auto' });
+    });
+
+    it('does not touch a run whose process never died', async () => {
+      const store = await runLeftByDeadRuntime();
+      const alive = runtimeAt(store, at(0));
+      alive.origin.written.add(id);
+      alive.app.active = false;
+      alive.batch(fixAt(10, 4));
+
+      expect(firstActive(store, alive, 300)).toEqual([]);
+
+      expect(store.get(id)!.session.state).toBe('recording');
+    });
+  });
+
   it('an auto-pause left by a dead runtime: within 10 s it is interrupted too', async () => {
     const store = await runAutoPausedByDeadRuntime();
     const revived = runtimeAt(store, at(300));
@@ -623,7 +696,13 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
     const openStore = jest.fn(() => store);
 
     expect(
-      resolveColdStart({ runtime: revived.origin, openStore, now: at(320), maxDelayS: ruleDelayS }),
+      resolveColdStart({
+        runtime: revived.origin,
+        openStore,
+        now: at(320),
+        maxDelayS: ruleDelayS,
+        maxGapS,
+      }),
     ).toEqual([]);
     expect(openStore).not.toHaveBeenCalled();
     expect(store.get(id)!.session.state).toBe('recording');
@@ -635,7 +714,13 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
     const store = await runLeftByDeadRuntime();
     const revived = runtimeAt(store, at(300));
     const openStore = jest.fn(() => store);
-    resolveColdStart({ runtime: revived.origin, openStore, now: at(302), maxDelayS: ruleDelayS });
+    resolveColdStart({
+      runtime: revived.origin,
+      openStore,
+      now: at(302),
+      maxDelayS: ruleDelayS,
+      maxGapS,
+    });
     expect(openStore).not.toHaveBeenCalled();
 
     expect(revived.batch(fixAt(303, 5))).toMatchObject({ kind: 'interrupted' });

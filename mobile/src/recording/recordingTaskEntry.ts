@@ -47,5 +47,6 @@ watchFirstActive(AppState, () => {
     isAppActive: () => AppState.currentState === 'active',
     now: Date.now(),
     maxDelayS: RECOVERY_COLD_START_MAX_S,
+    maxGapS: RECOVERY_MAX_GAP_S,
   });
 });

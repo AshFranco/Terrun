@@ -12,6 +12,7 @@ import {
 import {
   decideFirstWrite,
   isColdStartCandidate,
+  isLeftByDeadRuntime,
   noteWrite,
   type FirstWriteDecision,
   type RuntimeOrigin,
@@ -118,6 +119,7 @@ export function processLocationBatch(
       return from;
     }
     const coldStart = isColdStart(from, fix.recordedAt);
+    const takenOver = isTakenOver(from);
     const writtenAt = now();
     const version = result.point
       ? store.appendPoint(clientId, result.point, result.session, from.version, writtenAt)
@@ -125,6 +127,9 @@ export function processLocationBatch(
     wrote();
     if (coldStart && recovery) {
       recovery.runtime.coldStartCandidates.add(clientId);
+    }
+    if (takenOver && recovery) {
+      recovery.runtime.takenOver.add(clientId);
     }
     if (result.point) {
       stored += 1;
@@ -159,6 +164,15 @@ export function processLocationBatch(
       recovery.runtime,
       { clientId, ...from },
       { newPointAt, isAppActive: recovery.isAppActive(), maxGapS: recovery.maxGapS },
+    );
+  }
+
+  /** Whether this write goes on with a dead runtime's run before the app was ever active. */
+  function isTakenOver(from: Current): boolean {
+    return (
+      recovery !== null &&
+      recovery.runtime.firstActiveAt === null &&
+      isLeftByDeadRuntime(recovery.runtime, { clientId, ...from })
     );
   }
 

@@ -9,7 +9,7 @@ import {
   startRecording,
   type RecordingSession,
 } from './recordingSession';
-import { RECOVERY_COLD_START_MAX_S } from './recoveryFallback';
+import { RECOVERY_COLD_START_MAX_S, RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import { createRuntimeOrigin } from './runtimeOrigin';
 import {
   at,
@@ -48,6 +48,7 @@ function setup({
     isAppActive: () => appActive,
     now,
     maxDelayS: RECOVERY_COLD_START_MAX_S,
+    maxGapS: RECOVERY_MAX_GAP_S,
   };
   return { dependencies, location, store, openStore };
 }

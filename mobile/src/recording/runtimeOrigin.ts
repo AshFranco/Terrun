@@ -25,12 +25,23 @@ export type RuntimeOrigin = {
    * app was ever active: the first `active` decides what happens to them (`resolveColdStart`).
    */
   readonly coldStartCandidates: Set<string>;
+  /**
+   * Runs a dead runtime left recording that this one went on writing before the app was ever
+   * active. If they have gone silent by the first `active`, they are interrupted (`isSilent`).
+   */
+  readonly takenOver: Set<string>;
   /** When the app was first active in this runtime; null until then. */
   firstActiveAt: number | null;
 };
 
 export function createRuntimeOrigin(startedAt: number): RuntimeOrigin {
-  return { startedAt, written: new Set(), coldStartCandidates: new Set(), firstActiveAt: null };
+  return {
+    startedAt,
+    written: new Set(),
+    coldStartCandidates: new Set(),
+    takenOver: new Set(),
+    firstActiveAt: null,
+  };
 }
 
 /** The app's runtime; the tests create their own. */
@@ -128,6 +139,11 @@ export function isColdStartCandidate(
     isLeftByDeadRuntime(origin, run) &&
     context.newPointAt - gapStartedAt(run) > context.maxGapS * 1000
   );
+}
+
+/** True when a run still recording has had no point for longer than `maxGapS` (D-93). */
+export function isSilent(run: StoredRun, now: number, maxGapS: number): boolean {
+  return run.session.state === 'recording' && now - gapStartedAt(run) > maxGapS * 1000;
 }
 
 /** Records that this runtime wrote the run. Call it after every successful write. */

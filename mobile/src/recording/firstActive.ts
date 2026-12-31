@@ -14,6 +14,8 @@ export type FirstActiveDependencies = {
   now: number;
   /** `RECOVERY_COLD_START_MAX_S`. */
   maxDelayS: number;
+  /** `RECOVERY_MAX_GAP_S`. */
+  maxGapS: number;
 };
 
 /**
@@ -23,11 +25,11 @@ export type FirstActiveDependencies = {
  * after the cold start rule, so it reads the run as that rule left it. It never rejects.
  */
 export async function handleFirstActive(dependencies: FirstActiveDependencies): Promise<void> {
-  const { runtime, openStore, now, maxDelayS } = dependencies;
+  const { runtime, openStore, now, maxDelayS, maxGapS } = dependencies;
   if (runtime.firstActiveAt !== null) {
     return;
   }
-  resolveColdStart({ runtime, openStore, now, maxDelayS });
+  resolveColdStart({ runtime, openStore, now, maxDelayS, maxGapS });
   await restartForegroundServiceOnOpen(dependencies);
 }
 

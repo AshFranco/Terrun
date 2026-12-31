@@ -1,7 +1,11 @@
-import { RecordingStoreError, type RecordingStore } from '@/storage/recordingStore';
+import {
+  RecordingStoreError,
+  type RecordingStore,
+  type StoredRecording,
+} from '@/storage/recordingStore';
 
 import { interruptRecording } from './recordingSession';
-import type { RuntimeOrigin } from './runtimeOrigin';
+import { isSilent, type RuntimeOrigin } from './runtimeOrigin';
 
 /**
  * Cold start rule of D-93 (CTZ-33, Ashley, #247, 30/12). After a forced stop, the runner opens
@@ -13,6 +17,12 @@ import type { RuntimeOrigin } from './runtimeOrigin';
  * run goes on. The points already stored stay in their new segment and the gap adds nothing; a
  * manual pause never becomes a candidate (`isColdStartCandidate`).
  *
+ * The delay alone misses a phone that brings the process back right after a forced stop, stores one
+ * point within `maxGapS` and then stops locating (Galaxy A21s, #247, 30/12): the run looks alive and
+ * the silence would count. So a run this runtime took over (`takenOver`) that has had no point for
+ * longer than `maxGapS` is interrupted too, however long ago the runtime started. An automatic
+ * pause is left alone: its silence adds no time.
+ *
  * It runs at the app's first `active` and not when P-08 opens, because the app opens on «Mapa».
  */
 export type ColdStartDependencies = {
@@ -23,6 +33,8 @@ export type ColdStartDependencies = {
   now: number;
   /** `RECOVERY_COLD_START_MAX_S`. */
   maxDelayS: number;
+  /** `RECOVERY_MAX_GAP_S`. */
+  maxGapS: number;
 };
 
 /**
@@ -30,14 +42,17 @@ export type ColdStartDependencies = {
  * call of a runtime does anything. It never throws: a run it cannot read or write is left as it is.
  */
 export function resolveColdStart(dependencies: ColdStartDependencies): string[] {
-  const { runtime, now, maxDelayS } = dependencies;
+  const { runtime, now, maxDelayS, maxGapS } = dependencies;
   if (runtime.firstActiveAt !== null) {
     return [];
   }
   runtime.firstActiveAt = now;
-  const candidates = [...runtime.coldStartCandidates];
+  const openedByRunner = now - runtime.startedAt <= maxDelayS * 1000;
+  const coldStarts = new Set(openedByRunner ? runtime.coldStartCandidates : []);
+  const candidates = [...new Set([...coldStarts, ...runtime.takenOver])];
   runtime.coldStartCandidates.clear();
-  if (candidates.length === 0 || now - runtime.startedAt > maxDelayS * 1000) {
+  runtime.takenOver.clear();
+  if (candidates.length === 0) {
     return [];
   }
   let store: RecordingStore;
@@ -46,15 +61,27 @@ export function resolveColdStart(dependencies: ColdStartDependencies): string[] 
   } catch {
     return [];
   }
-  return candidates.filter((clientId) => interruptCandidate(store, clientId, now));
+  return candidates.filter((clientId) =>
+    interruptCandidate(
+      store,
+      clientId,
+      now,
+      (run) => coldStarts.has(clientId) || isSilent(run, now, maxGapS),
+    ),
+  );
 }
 
-/** Interrupts one run if it is still recording or auto-paused; retries once on `stale`. */
-function interruptCandidate(store: RecordingStore, clientId: string, now: number): boolean {
+/** Interrupts one run if `applies` and it is still recording or auto-paused; retries once on `stale`. */
+function interruptCandidate(
+  store: RecordingStore,
+  clientId: string,
+  now: number,
+  applies: (run: StoredRecording) => boolean,
+): boolean {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const run = store.get(clientId);
-      if (!run) {
+      if (!run || !applies(run)) {
         return false;
       }
       const { state, pauseReason } = run.session;
