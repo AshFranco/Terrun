@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Terrun.Api.Modules.Clubs.Services;
 using Terrun.Api.Modules.Identity.Contracts;
 using Terrun.Api.Modules.Profiles.Photos;
 using Terrun.Api.Modules.Territory.Services;
@@ -18,6 +19,7 @@ namespace Terrun.Api.Modules.Identity.Services;
 public sealed partial class AccountDeletionService(
     TerrunDbContext db,
     TerritoryLedger territory,
+    ClubService clubs,
     IPhotoStorage photos,
     TimeProvider clock,
     ILogger<AccountDeletionService> logger)
@@ -89,6 +91,8 @@ public sealed partial class AccountDeletionService(
         await db.ZoneEvents.Where(e => e.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.ZoneEvents.Where(e => e.PreviousOwnerId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(e => e.PreviousOwnerId, (Guid?)null), cancellationToken);
+
+        await clubs.RemoveDeletedRunnerAsync(userId, cancellationToken);
 
         // Its points, splits, reviews and visits go with each activity (cascade)
         await db.Activities.Where(a => a.UserId == userId).ExecuteDeleteAsync(cancellationToken);

@@ -10,6 +10,7 @@ using Terrun.Api.Modules.Profiles.Photos;
 using Terrun.Api.Tests.Infrastructure;
 using Terrun.Api.Tests.Persistence;
 using Terrun.Api.Tests.Territory;
+using Terrun.Domain.Clubs;
 using Terrun.Domain.Identity;
 using Terrun.Domain.Notifications;
 using Terrun.Domain.Territory;
@@ -207,6 +208,41 @@ public sealed class AccountDeletionTests(MigratedDatabaseFixture database, S3Fix
         var user = await UserAsync(target.Id);
         Assert.Equal((UserStatus.Active, target.Email), (user.Status, user.Email));
         Assert.Equal(1, await _app.QueryAsync(db => db.Profiles.CountAsync(p => p.UserId == target.Id, Ct)));
+    }
+
+    // The only admin leaves: the active member who has been there the longest takes over (never a pending request, even if
+    // older), and a club with nobody left goes away
+    [Fact]
+    public async Task Purge_TakesTheRunnerOutOfTheirClubs()
+    {
+        var admin = await RunnerAsync();
+        var (pending, first, second) = (await RunnerAsync(), await RunnerAsync(), await RunnerAsync());
+        var shared = await CreateClubAsync(admin);
+        var alone = await CreateClubAsync(admin);
+        foreach (var runner in new[] { pending, first, second })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, $"/api/v1/clubs/{shared}/members", runner.Token)).StatusCode);
+            _app.Clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        await _app.QueryAsync(db => db.ClubMembers.Where(m => m.ClubId == shared && m.UserId == pending.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.Status, ClubMemberStatus.Pending), Ct));
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PostAsync(_adminToken, new { email = admin.Email })).StatusCode);
+        await RunJobAsync();
+
+        var left = await _app.QueryAsync(db => db.ClubMembers.AsNoTracking().Where(m => m.ClubId == shared).ToListAsync(Ct));
+        Assert.DoesNotContain(left, m => m.UserId == admin.Id);
+        Assert.Equal(first.Id, left.Single(m => m.Role == ClubRole.Admin).UserId);
+        Assert.Equal(2, await _app.QueryAsync(db => db.Clubs.Where(c => c.Id == shared).Select(c => c.MemberCount).SingleAsync(Ct)));
+        Assert.False(await _app.QueryAsync(db => db.Clubs.AnyAsync(c => c.Id == alone, Ct)));
+    }
+
+    private async Task<Guid> CreateClubAsync(Runner runner)
+    {
+        var response = await SendAsync(HttpMethod.Post, "/api/v1/clubs", runner.Token, new { name = $"Club {Guid.NewGuid():N}"[..20] });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
     }
 
     private async Task<(Guid Id, string Token)> AccountAsync(UserRole role)
