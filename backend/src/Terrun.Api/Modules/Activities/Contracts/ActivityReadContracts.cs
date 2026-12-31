@@ -37,7 +37,10 @@ public sealed record ActivityResponse(
     string? AppVersion,
     DateTimeOffset CreatedAt,
     DateTimeOffset? ProcessedAt,
-    ActivityTerritoryResponse? Territory);
+    ActivityTerritoryResponse? Territory,
+    int KudosCount,
+    int CommentCount,
+    bool HasMyKudos);
 
 // CTZ-44 (P-09): the zones this activity touched, the sub-cells it visited in each (bit n = sub-cell n) and whether it
 // conquered the zone. Only for the owner: the zones near the start and the end would reveal what the 200 m trim hides

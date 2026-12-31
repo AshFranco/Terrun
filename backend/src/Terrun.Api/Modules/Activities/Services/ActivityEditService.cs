@@ -117,7 +117,7 @@ public sealed class ActivityEditService(
     private async Task<Activity> LoadOwnedAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
         var activity = await db.Activities
-            .Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles))
+            .Where(ActivityVisibility.VisibleTo(viewerId, db))
             .SingleOrDefaultAsync(a => a.Id == activityId, cancellationToken)
             ?? throw new NotFoundException("The activity does not exist or is not visible to you.");
         return activity.UserId == viewerId

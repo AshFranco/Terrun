@@ -1,19 +1,25 @@
 using System.Linq.Expressions;
+using Terrun.Api.Modules.Social.Services;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
-using Terrun.Domain.Profiles;
+using Terrun.Infrastructure.Persistence;
 
 namespace Terrun.Api.Modules.Activities.Services;
 
-// LLD §7.2: the owner sees every activity of their own, in any state. Other runners only see processed public
-// activities of runners whose profile is not private (a private profile shows only name, photo and level to non
-// followers, D-46); "followers" is owner-only until the follow table exists (P2, D-38). The rule goes inside the SQL
-// query, never after it, so nothing leaks (IDOR)
+// LLD §7.2: the owner sees every activity of their own, in any state. Other runners only see processed ones, never those
+// of someone they are separated from by a block: the public ones of a profile that is not private, and the public and
+// "followers" ones of whoever accepted them as a follower (#221). The rule goes inside the SQL query, never after it, so
+// nothing leaks (IDOR)
 internal static class ActivityVisibility
 {
-    public static Expression<Func<Activity, bool>> VisibleTo(Guid viewerId, IQueryable<Profile> profiles) =>
-        a => a.UserId == viewerId
-            || (a.Visibility == Visibility.Public
-                && a.Status == ActivityStatus.Processed
-                && !profiles.Any(p => p.UserId == a.UserId && p.IsPrivate));
+    public static Expression<Func<Activity, bool>> VisibleTo(Guid viewerId, TerrunDbContext db)
+    {
+        var hidden = SocialGraph.HiddenFor(db, viewerId);
+        var followed = SocialGraph.FollowedBy(db, viewerId);
+        return a => a.UserId == viewerId
+            || (a.Status == ActivityStatus.Processed
+                && !hidden.Contains(a.UserId)
+                && ((a.Visibility == Visibility.Public && !db.Profiles.Any(p => p.UserId == a.UserId && p.IsPrivate))
+                    || (a.Visibility != Visibility.Private && followed.Contains(a.UserId))));
+    }
 }

@@ -4,16 +4,16 @@ using Terrun.Api.Modules.Activities.Services;
 using Terrun.Api.Modules.Feed.Contracts;
 using Terrun.Api.Modules.Platform.Services;
 using Terrun.Api.Modules.Profiles.Services;
+using Terrun.Api.Modules.Social.Services;
 using Terrun.Domain.Activities;
-using Terrun.Domain.Common;
 using Terrun.Domain.Territory;
 using Terrun.Engine.Territory;
 using Terrun.Infrastructure.Persistence;
 
 namespace Terrun.Api.Modules.Feed.Services;
 
-// LLD §3.2 (M6, RF-09, CTZ-61, D-46): the community feed while "follow" does not exist (P2). It shows the runner's own
-// processed activities, the processed public activities of runners whose profile is not private, and every conquest,
+// LLD §3.2 (M6, RF-09, CTZ-61, D-46): the community feed. It shows the processed activities the runner can see
+// (ActivityVisibility), and every conquest,
 // dominion gained, steal and neighborhood crown (the territory is public, §7.2). Routes of others never include the first
 // and last privacy.route_trim_m meters nor their privacy zones (RouteView). Newest first, with a keyset cursor over (time, item id)
 public sealed class FeedService(TerrunDbContext db, SystemSettingsReader settings, PrivacyZoneService privacyZones)
@@ -29,11 +29,19 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
         var take = query.Limit + 1;
         var trimM = await settings.GetAsync<int>(SystemSettingsReader.PrivacyRouteTrimM, cancellationToken);
 
+        // Nothing of a runner separated by a block, and with scope=following only the caller and whoever they follow (#221)
+        var hidden = SocialGraph.HiddenFor(db, viewerId);
+        var followed = SocialGraph.FollowedBy(db, viewerId);
+        var isFollowing = query.Scope == FeedScope.Following;
+        var authors = db.Profiles.AsNoTracking()
+            .Where(p => !hidden.Contains(p.UserId) && (!isFollowing || p.UserId == viewerId || followed.Contains(p.UserId)))
+            .Select(p => p.UserId);
+
         var candidates = new List<FeedItem>();
-        candidates.AddRange(await ActivitiesAsync(viewerId, cursor, take, trimM, cancellationToken));
-        candidates.AddRange(await ConquestsAsync(cursor, take, cancellationToken));
-        candidates.AddRange(await ZoneEventsAsync(cursor, take, cancellationToken));
-        candidates.AddRange(await AchievementsAsync(viewerId, cursor, take, cancellationToken));
+        candidates.AddRange(await ActivitiesAsync(viewerId, authors, cursor, take, trimM, cancellationToken));
+        candidates.AddRange(await ConquestsAsync(authors, cursor, take, cancellationToken));
+        candidates.AddRange(await ZoneEventsAsync(authors, hidden, cursor, take, cancellationToken));
+        candidates.AddRange(await AchievementsAsync(viewerId, authors, cursor, take, cancellationToken));
 
         var ordered = candidates
             .Where(i => cursor is not { } c || IsAfter(i, c))
@@ -48,12 +56,13 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
 
     // Each source returns everything at the cursor's instant (ties are few: the conquests of one activity share it) plus
     // the next `take` before it; the exact cut by item id is made in memory
-    private async Task<List<FeedItem>> ActivitiesAsync(Guid viewerId, FeedCursor? cursor, int take, int trimM, CancellationToken cancellationToken)
+    private async Task<List<FeedItem>> ActivitiesAsync(
+        Guid viewerId, IQueryable<Guid> authors, FeedCursor? cursor, int take, int trimM, CancellationToken cancellationToken)
     {
         var visible = db.Activities.AsNoTracking()
-            .Where(a => a.Status == ActivityStatus.Processed)
-            .Where(a => a.UserId == viewerId
-                || (a.Visibility == Visibility.Public && !db.Profiles.Any(p => p.UserId == a.UserId && p.IsPrivate)));
+            .Where(ActivityVisibility.VisibleTo(viewerId, db))
+            .Where(a => a.Status == ActivityStatus.Processed && authors.Contains(a.UserId));
+        var hidden = SocialGraph.HiddenFor(db, viewerId);
         var rows = await Window(visible, a => a.EndedAt, q => q.ThenByDescending(a => a.Id), cursor, take)
             .Join(db.Profiles, a => a.UserId, p => p.UserId, (a, p) => new
             {
@@ -69,6 +78,9 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
                 a.NewZones,
                 a.XpEarned,
                 a.Route,
+                KudosCount = db.Kudos.Count(k => k.ActivityId == a.Id && !hidden.Contains(k.UserId)),
+                CommentCount = db.Comments.Count(c => c.ActivityId == a.Id && c.DeletedAt == null && !hidden.Contains(c.UserId)),
+                HasMyKudos = db.Kudos.Any(k => k.ActivityId == a.Id && k.UserId == viewerId),
             })
             .ToListAsync(cancellationToken);
         var areas = await privacyZones.HiddenAreasAsync([.. rows.Select(a => a.UserId).Distinct()], cancellationToken);
@@ -78,14 +90,14 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
             a.EndedAt,
             new FeedRunner(a.UserId, a.Handle),
             new FeedActivity(a.Id, a.Type, a.Title, a.DistanceM, a.MovingTimeS, a.AvgPaceSPerKm, a.NewZones, a.XpEarned,
-                RouteView.For(a.Route, a.UserId == viewerId, trimM, areas[a.UserId])),
+                RouteView.For(a.Route, a.UserId == viewerId, trimM, areas[a.UserId]), a.KudosCount, a.CommentCount, a.HasMyKudos),
             Zone: null,
             PreviousOwner: null))];
     }
 
-    private async Task<List<FeedItem>> ConquestsAsync(FeedCursor? cursor, int take, CancellationToken cancellationToken)
+    private async Task<List<FeedItem>> ConquestsAsync(IQueryable<Guid> authors, FeedCursor? cursor, int take, CancellationToken cancellationToken)
     {
-        var rows = await Window(db.Conquests.AsNoTracking(), c => c.ConqueredAt, q => q.ThenByDescending(c => c.Id), cursor, take)
+        var rows = await Window(db.Conquests.AsNoTracking().Where(c => authors.Contains(c.UserId)), c => c.ConqueredAt, q => q.ThenByDescending(c => c.Id), cursor, take)
             .Join(db.Profiles, c => c.UserId, p => p.UserId, (c, p) => new { c.Id, c.UserId, p.Handle, c.ZoneH3, c.ConqueredAt })
             .ToListAsync(cancellationToken);
         return [.. rows.Select(c => new FeedItem(
@@ -99,10 +111,12 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
     }
 
     // Dominions gained, steals and neighborhood crowns (CTZ-94: a crown has its neighborhood and the runner who lost it)
-    private async Task<List<FeedItem>> ZoneEventsAsync(FeedCursor? cursor, int take, CancellationToken cancellationToken)
+    private async Task<List<FeedItem>> ZoneEventsAsync(
+        IQueryable<Guid> authors, IQueryable<Guid> hidden, FeedCursor? cursor, int take, CancellationToken cancellationToken)
     {
         var events = db.ZoneEvents.AsNoTracking()
-            .Where(e => e.UserId != null
+            .Where(e => e.UserId != null && authors.Contains(e.UserId.Value)
+                && (e.PreviousOwnerId == null || !hidden.Contains(e.PreviousOwnerId.Value))
                 && (e.Type == ZoneEventType.OwnershipGained || e.Type == ZoneEventType.Stolen || e.Type == ZoneEventType.RulerGained));
         var rows = await (
             from e in Window(events, e => e.OccurredAt, q => q.ThenByDescending(e => e.Id), cursor, take)
@@ -142,11 +156,14 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
             Neighborhood: e.NeighborhoodId is { } n ? new FeedNeighborhood(n, e.NeighborhoodName!, e.NeighborhoodSlug!) : null))];
     }
 
-    // CTZ-70: medals unlocked; the ones of a private profile are shown only to its owner (§7.2, D-46)
-    private async Task<List<FeedItem>> AchievementsAsync(Guid viewerId, FeedCursor? cursor, int take, CancellationToken cancellationToken)
+    // CTZ-70: medals unlocked; the ones of a private profile are shown only to its owner and followers (§7.2, D-46)
+    private async Task<List<FeedItem>> AchievementsAsync(
+        Guid viewerId, IQueryable<Guid> authors, FeedCursor? cursor, int take, CancellationToken cancellationToken)
     {
+        var followed = SocialGraph.FollowedBy(db, viewerId);
         var visible = db.UserAchievements.AsNoTracking()
-            .Where(u => u.UserId == viewerId || !db.Profiles.Any(p => p.UserId == u.UserId && p.IsPrivate));
+            .Where(u => authors.Contains(u.UserId)
+                && (u.UserId == viewerId || followed.Contains(u.UserId) || !db.Profiles.Any(p => p.UserId == u.UserId && p.IsPrivate)));
         var rows = await (
             from u in Window(visible, u => u.EarnedAt, q => q.ThenByDescending(u => u.UserId).ThenByDescending(u => u.AchievementId), cursor, take)
             join a in db.Achievements on u.AchievementId equals a.Id

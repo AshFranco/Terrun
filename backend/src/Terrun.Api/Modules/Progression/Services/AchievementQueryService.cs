@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Progression.Contracts;
+using Terrun.Api.Modules.Social.Services;
 using Terrun.Domain.Activities;
-using Terrun.Domain.Errors;
 using Terrun.Engine.Progression;
 using Terrun.Infrastructure.Persistence;
 
 namespace Terrun.Api.Modules.Progression.Services;
 
-public sealed class AchievementQueryService(TerrunDbContext db, AchievementService achievements)
+public sealed class AchievementQueryService(TerrunDbContext db, AchievementService achievements, RunnerDirectory runners)
 {
     // P-24: the whole active catalog with the runner's state. For "a single activity of N km" the bar shows their longest
     // activity so far
@@ -37,12 +37,11 @@ public sealed class AchievementQueryService(TerrunDbContext db, AchievementServi
         })];
     }
 
-    // P-16: medals of another runner. A private profile shows only name, photo and level to others (§7.2, D-46)
+    // P-16: medals of another runner. A private profile shows them only to its followers (§7.2, D-46)
     public async Task<IReadOnlyList<EarnedAchievementResponse>> EarnedByAsync(Guid viewerId, Guid userId, CancellationToken cancellationToken)
     {
-        var profile = await db.Profiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => new { p.IsPrivate }).SingleOrDefaultAsync(cancellationToken)
-            ?? throw new NotFoundException("The runner does not exist.");
-        if (profile.IsPrivate && viewerId != userId)
+        await runners.EnsureVisibleAsync(viewerId, userId, cancellationToken);
+        if (!await runners.CanSeeDetailsAsync(viewerId, userId, cancellationToken))
         {
             return [];
         }

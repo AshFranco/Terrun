@@ -121,6 +121,10 @@ public sealed partial class AccountDeletionService(
         await db.PersonalRecords.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Shoes.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.PrivacyZones.Where(z => z.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.Follows.Where(f => f.FollowerId == userId || f.FolloweeId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.UserBlocks.Where(b => b.BlockerId == userId || b.BlockedId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.Kudos.Where(k => k.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.Comments.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.XpTransactions.Where(x => x.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.LeaderboardSnapshots.Where(l => l.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.UserAchievements.Where(a => a.UserId == userId).ExecuteDeleteAsync(cancellationToken);

@@ -9,6 +9,33 @@ public static class NotificationTexts
     public static string ZoneStolenBody(string thiefHandle) =>
         $"@{thiefHandle} ahora domina una de tus zonas. ¡Sal a correr y recupérala!";
 
+    public const string NewFollowerTitle = "Nuevo seguidor";
+
+    public static string NewFollowerBody(string handle) => $"@{handle} empezó a seguirte.";
+
+    public const string FollowRequestTitle = "Solicitud de seguimiento";
+
+    public static string FollowRequestBody(string handle) => $"@{handle} quiere seguirte.";
+
+    public const string KudosTitle = "¡Kudos!";
+
+    public static string KudosBody(string handle) => $"@{handle} le dio kudos a tu carrera.";
+
+    public const string CommentTitle = "Nuevo comentario";
+
+    // The column holds 200 characters; the whole comment is in the activity. An emoji is two characters and is not cut in half
+    public static string CommentBody(string handle, string comment)
+    {
+        const int previewLength = 120;
+        if (comment.Length <= previewLength)
+        {
+            return $"@{handle}: {comment}";
+        }
+
+        var end = char.IsHighSurrogate(comment[previewLength - 1]) ? previewLength - 1 : previewLength;
+        return $"@{handle}: {comment[..end].TrimEnd()}…";
+    }
+
     public const string AchievementTitle = "¡Nuevo logro!";
 
     public static string AchievementBody(string name, int xp) => $"Desbloqueaste «{name}» (+{xp} XP).";

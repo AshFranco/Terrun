@@ -63,6 +63,49 @@ public sealed class NotificationWriter(TerrunDbContext db)
             new() { ["type"] = "neighborhood_ruler_lost", ["neighborhoodId"] = neighborhoodId.ToString() }, cancellationToken);
     }
 
+    // #221: someone follows the runner, or asks to if the profile is private (P-16, P-18)
+    public async Task FollowAsync(Guid userId, Guid followerId, bool isRequest, CancellationToken cancellationToken)
+    {
+        var handle = await HandleAsync(followerId, cancellationToken);
+        await AddOnceADayAsync(
+            userId,
+            isRequest ? NotificationType.FollowRequest : NotificationType.NewFollower,
+            isRequest ? NotificationTexts.FollowRequestTitle : NotificationTexts.NewFollowerTitle,
+            isRequest ? NotificationTexts.FollowRequestBody(handle) : NotificationTexts.NewFollowerBody(handle),
+            new() { ["type"] = isRequest ? "follow_request" : "new_follower", ["userId"] = followerId.ToString() },
+            cancellationToken);
+    }
+
+    // #221 (P-11)
+    public async Task KudosAsync(Guid ownerId, Guid userId, Guid activityId, CancellationToken cancellationToken) =>
+        await AddOnceADayAsync(
+            ownerId, NotificationType.Kudos, NotificationTexts.KudosTitle, NotificationTexts.KudosBody(await HandleAsync(userId, cancellationToken)),
+            new() { ["type"] = "kudos", ["activityId"] = activityId.ToString(), ["userId"] = userId.ToString() }, cancellationToken);
+
+    // #221 (P-11)
+    public async Task CommentAsync(Guid ownerId, Guid userId, Guid activityId, Guid commentId, string body, CancellationToken cancellationToken) =>
+        await AddAsync(
+            ownerId, NotificationType.Comment, NotificationTexts.CommentTitle, NotificationTexts.CommentBody(await HandleAsync(userId, cancellationToken), body),
+            new() { ["type"] = "comment", ["activityId"] = activityId.ToString(), ["commentId"] = commentId.ToString(), ["userId"] = userId.ToString() }, cancellationToken);
+
+    private Task<string> HandleAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Profiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.Handle).SingleAsync(cancellationToken);
+
+    // Taking a kudos or a follow back and giving it again must not flood the other phone
+    private Task AddOnceADayAsync(Guid userId, NotificationType type, string title, string body, Dictionary<string, string> data, CancellationToken cancellationToken)
+    {
+        var json = JsonSerializer.Serialize(data);
+        return db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO notification (user_id, type, title, body, data)
+            SELECT {userId}, {type}, {title}, {body}, {json}::jsonb
+            WHERE NOT EXISTS (
+                SELECT 1 FROM notification
+                WHERE user_id = {userId} AND type = {type} AND data = {json}::jsonb AND created_at > now() - interval '1 day')
+            """,
+            cancellationToken);
+    }
+
     private Task AddAsync(Guid userId, NotificationType type, string title, string body, Dictionary<string, string> data, CancellationToken cancellationToken)
     {
         var json = JsonSerializer.Serialize(data);

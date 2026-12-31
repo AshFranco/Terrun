@@ -3,6 +3,7 @@ using Terrun.Api.Modules.Activities.Contracts;
 using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Platform.Services;
 using Terrun.Api.Modules.Profiles.Services;
+using Terrun.Api.Modules.Social.Services;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Errors;
 using Terrun.Engine.Territory;
@@ -17,8 +18,9 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
 {
     public async Task<ActivityResponse> GetAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
+        var hidden = SocialGraph.HiddenFor(db, viewerId);
         var activity = await (
-            from a in db.Activities.AsNoTracking().Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles))
+            from a in db.Activities.AsNoTracking().Where(ActivityVisibility.VisibleTo(viewerId, db))
             join p in db.Profiles.AsNoTracking() on a.UserId equals p.UserId
             where a.Id == activityId
             select new ActivityResponse(
@@ -48,7 +50,10 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
                 a.UserId == viewerId ? a.AppVersion : null,
                 a.CreatedAt,
                 a.ProcessedAt,
-                null))
+                null,
+                db.Kudos.Count(k => k.ActivityId == a.Id && !hidden.Contains(k.UserId)),
+                db.Comments.Count(c => c.ActivityId == a.Id && c.DeletedAt == null && !hidden.Contains(c.UserId)),
+                db.Kudos.Any(k => k.ActivityId == a.Id && k.UserId == viewerId)))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotFound();
         return activity.IsOwner ? activity with { Territory = await TerritoryAsync(activityId, cancellationToken) } : activity;
@@ -81,7 +86,7 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
     public async Task<RouteResponse> GetRouteAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
         var activity = await db.Activities.AsNoTracking()
-            .Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles))
+            .Where(ActivityVisibility.VisibleTo(viewerId, db))
             .Where(a => a.Id == activityId)
             .Select(a => new { a.UserId, a.Route })
             .SingleOrDefaultAsync(cancellationToken)
@@ -95,7 +100,7 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
     public async Task<(byte[] Content, string FileName)> GetGpxAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
         var activity = await db.Activities.AsNoTracking()
-            .Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles))
+            .Where(ActivityVisibility.VisibleTo(viewerId, db))
             .SingleOrDefaultAsync(a => a.Id == activityId, cancellationToken)
             ?? throw NotFound();
         if (activity.UserId != viewerId)
@@ -110,7 +115,7 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
 
     public async Task<IReadOnlyList<SplitResponse>> GetSplitsAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
-        if (!await db.Activities.Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles)).AnyAsync(a => a.Id == activityId, cancellationToken))
+        if (!await db.Activities.Where(ActivityVisibility.VisibleTo(viewerId, db)).AnyAsync(a => a.Id == activityId, cancellationToken))
         {
             throw NotFound();
         }

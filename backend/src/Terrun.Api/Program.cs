@@ -10,6 +10,7 @@ using Terrun.Api.Modules.Notifications;
 using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Profiles;
 using Terrun.Api.Modules.Progression;
+using Terrun.Api.Modules.Social;
 using Terrun.Api.Modules.Territory;
 using Terrun.Api.Web;
 using Terrun.Infrastructure;
@@ -34,6 +35,7 @@ builder.Services.AddClubsModule();
 builder.Services.AddLeaderboardsModule();
 builder.AddNotificationsModule();
 builder.Services.AddFeedModule();
+builder.Services.AddSocialModule();
 builder.Services.AddModerationModule();
 builder.AddJobsModule();
 

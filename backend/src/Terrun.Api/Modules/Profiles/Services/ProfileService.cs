@@ -7,12 +7,13 @@ using Terrun.Api.Modules.Profiles.Photos;
 using Terrun.Api.Modules.Profiles.Validators;
 using Terrun.Domain.Errors;
 using Terrun.Domain.Profiles;
+using Terrun.Domain.Social;
 using Terrun.Infrastructure.Persistence;
 
 namespace Terrun.Api.Modules.Profiles.Services;
 
 // RF-07: the runner reads and edits their own profile. Every query filters by the caller's id, taken from the token
-public sealed class ProfileService(TerrunDbContext db, IPhotoStorage photoStorage)
+public sealed class ProfileService(TerrunDbContext db, IPhotoStorage photoStorage, TimeProvider clock)
 {
     private const string _handleUniqueConstraint = "uk_profile_handle";
 
@@ -85,6 +86,12 @@ public sealed class ProfileService(TerrunDbContext db, IPhotoStorage photoStorag
         await ApplyHandleAsync(profile, request, userId, ip, cancellationToken);
         Apply(profile, request);
         await SaveAsync(cancellationToken);
+        if (request.IsPrivate == false)
+        {
+            // #221: nobody has to be accepted to follow a public profile, so the ones who were waiting come in
+            await db.Follows.Where(f => f.FolloweeId == userId && f.Status == FollowStatus.Pending)
+                .ExecuteUpdateAsync(set => set.SetProperty(f => f.Status, FollowStatus.Accepted).SetProperty(f => f.AcceptedAt, clock.GetUtcNow()), cancellationToken);
+        }
 
         return await GetMeAsync(userId, cancellationToken);
     }

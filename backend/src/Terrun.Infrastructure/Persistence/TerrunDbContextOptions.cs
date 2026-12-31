@@ -9,6 +9,7 @@ using Terrun.Domain.Moderation;
 using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
 using Terrun.Domain.Progression;
+using Terrun.Domain.Social;
 using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence;
@@ -45,7 +46,8 @@ internal static class TerrunDbContextOptions
             .MapEnum<LeaderboardScope>("leaderboard_scope")
             .MapEnum<ClubPrivacy>("club_privacy")
             .MapEnum<ClubRole>("club_role")
-            .MapEnum<ClubMemberStatus>("member_status"))
+            .MapEnum<ClubMemberStatus>("member_status")
+            .MapEnum<FollowStatus>("follow_status"))
         .UseSnakeCaseNamingConvention();
 
     // No environment uses Kerberos, and the runtime image lacks libgssapi: skip the GSS negotiation on every connection

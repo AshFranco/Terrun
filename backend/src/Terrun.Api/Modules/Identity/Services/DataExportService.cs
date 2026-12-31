@@ -133,6 +133,15 @@ public sealed class DataExportService(TerrunDbContext db, TimeProvider clock)
                 .Join(db.Challenges, p => p.ChallengeId, c => c.Id, (p, c) => new { c.Title, p.Progress, p.JoinedAt, p.CompletedAt }).ToListAsync(cancellationToken),
             ["clubs"] = await db.ClubMembers.AsNoTracking().Where(m => m.UserId == userId)
                 .Join(db.Clubs, m => m.ClubId, c => c.Id, (m, c) => new { c.Name, m.Role, m.Status, m.JoinedAt }).ToListAsync(cancellationToken),
+            ["following"] = await db.Follows.AsNoTracking().Where(f => f.FollowerId == userId)
+                .Join(db.Profiles, f => f.FolloweeId, p => p.UserId, (f, p) => new { p.Handle, f.Status, f.CreatedAt }).ToListAsync(cancellationToken),
+            ["followers"] = await db.Follows.AsNoTracking().Where(f => f.FolloweeId == userId)
+                .Join(db.Profiles, f => f.FollowerId, p => p.UserId, (f, p) => new { p.Handle, f.Status, f.CreatedAt }).ToListAsync(cancellationToken),
+            ["blockedUsers"] = await db.UserBlocks.AsNoTracking().Where(b => b.BlockerId == userId)
+                .Join(db.Profiles, b => b.BlockedId, p => p.UserId, (b, p) => new { p.Handle, b.CreatedAt }).ToListAsync(cancellationToken),
+            ["kudos"] = await db.Kudos.AsNoTracking().Where(k => k.UserId == userId).Select(k => new { k.ActivityId, k.CreatedAt }).ToListAsync(cancellationToken),
+            ["comments"] = await db.Comments.AsNoTracking().Where(c => c.UserId == userId).OrderBy(c => c.CreatedAt)
+                .Select(c => new { c.ActivityId, c.Body, c.CreatedAt, c.DeletedAt }).ToListAsync(cancellationToken),
             ["notifications"] = notifications.Select(n => new { n.Type, n.Title, n.Body, Data = JsonNode.Parse(n.Data), n.CreatedAt, n.ReadAt }),
         };
     }

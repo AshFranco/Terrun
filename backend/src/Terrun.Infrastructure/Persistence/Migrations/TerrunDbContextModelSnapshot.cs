@@ -15,6 +15,7 @@ using Terrun.Domain.Moderation;
 using Terrun.Domain.Notifications;
 using Terrun.Domain.Profiles;
 using Terrun.Domain.Progression;
+using Terrun.Domain.Social;
 using Terrun.Domain.Territory;
 using Terrun.Infrastructure.Persistence;
 
@@ -41,6 +42,7 @@ namespace Terrun.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "consent_method", new[] { "registration", "settings" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "device_platform", new[] { "android", "ios" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discard_reason", new[] { "accuracy", "jump", "timestamp" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "follow_status", new[] { "accepted", "pending" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_metric", new[] { "distance_m", "xp", "zones_conquered", "zones_owned" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_period", new[] { "month", "week" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "leaderboard_scope", new[] { "club", "global", "neighborhood" });
@@ -2393,6 +2395,143 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                     b.ToTable("xp_transaction", (string)null);
                 });
 
+            modelBuilder.Entity("Terrun.Domain.Social.Comment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comment");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_comment_user_id");
+
+                    b.HasIndex("ActivityId", "CreatedAt")
+                        .HasDatabaseName("ix_comment_activity_id_created_at");
+
+                    b.ToTable("comment", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Social.Follow", b =>
+                {
+                    b.Property<Guid>("FollowerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("follower_id");
+
+                    b.Property<Guid>("FolloweeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("followee_id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<FollowStatus>("Status")
+                        .HasColumnType("follow_status")
+                        .HasColumnName("status");
+
+                    b.HasKey("FollowerId", "FolloweeId")
+                        .HasName("pk_follow");
+
+                    b.HasIndex("FolloweeId", "Status")
+                        .HasDatabaseName("ix_follow_followee_id_status");
+
+                    b.ToTable("follow", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_follow_not_self", "follower_id <> followee_id");
+                        });
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Social.Kudos", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("ActivityId", "UserId")
+                        .HasName("pk_kudos");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_kudos_user_id");
+
+                    b.ToTable("kudos", (string)null);
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Social.UserBlock", b =>
+                {
+                    b.Property<Guid>("BlockerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocker_id");
+
+                    b.Property<Guid>("BlockedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("BlockerId", "BlockedId")
+                        .HasName("pk_user_block");
+
+                    b.HasIndex("BlockedId")
+                        .HasDatabaseName("ix_user_block_blocked_id");
+
+                    b.ToTable("user_block", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_block_not_self", "blocker_id <> blocked_id");
+                        });
+                });
+
             modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>
                 {
                     b.Property<long>("Id")
@@ -3137,6 +3276,74 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_xp_transaction_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Social.Comment", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_comment_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_comment_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Social.Follow", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("FolloweeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_follow_app_user_followee_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("FollowerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_follow_app_user_follower_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Social.Kudos", b =>
+                {
+                    b.HasOne("Terrun.Domain.Activities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kudos_activity_activity_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kudos_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Terrun.Domain.Social.UserBlock", b =>
+                {
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("BlockedId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_block_app_user_blocked_id");
+
+                    b.HasOne("Terrun.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("BlockerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_block_app_user_blocker_id");
                 });
 
             modelBuilder.Entity("Terrun.Domain.Territory.CellVisit", b =>

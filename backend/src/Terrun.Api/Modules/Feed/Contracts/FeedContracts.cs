@@ -31,7 +31,10 @@ public sealed record FeedActivity(
     int? AvgPaceSPerKm,
     short NewZones,
     int XpEarned,
-    RouteResponse Route);
+    RouteResponse Route,
+    int KudosCount,
+    int CommentCount,
+    bool HasMyKudos);
 
 // CTZ-70: a medal unlocked by the runner
 public sealed record FeedAchievement(string Code, string Name, string Icon, int Xp);
@@ -52,6 +55,13 @@ public sealed record FeedItem(
 
 public sealed record FeedPage(IReadOnlyList<FeedItem> Items, string? NextCursor);
 
+// #221: the whole community (D-46), or only the caller and the runners they follow
+public enum FeedScope
+{
+    Community,
+    Following,
+}
+
 public sealed class FeedQuery
 {
     public const int DefaultLimit = 20;
@@ -62,4 +72,7 @@ public sealed class FeedQuery
 
     [FromQuery(Name = "cursor")]
     public string? Cursor { get; set; }
+
+    [FromQuery(Name = "scope")]
+    public FeedScope Scope { get; set; } = FeedScope.Community;
 }

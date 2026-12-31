@@ -9,6 +9,7 @@ using Terrun.Domain.Notifications;
 using Terrun.Domain.Platform;
 using Terrun.Domain.Profiles;
 using Terrun.Domain.Progression;
+using Terrun.Domain.Social;
 using Terrun.Domain.Territory;
 
 namespace Terrun.Infrastructure.Persistence;
@@ -88,6 +89,14 @@ public sealed class TerrunDbContext(DbContextOptions<TerrunDbContext> options) :
     public DbSet<Club> Clubs => Set<Club>();
 
     public DbSet<ClubMember> ClubMembers => Set<ClubMember>();
+
+    public DbSet<Follow> Follows => Set<Follow>();
+
+    public DbSet<Kudos> Kudos => Set<Kudos>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
+
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
 
     public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => Set<LeaderboardSnapshot>();
 
