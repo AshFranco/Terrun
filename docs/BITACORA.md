@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
+- Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
+- Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
+- Decisiones: D-102 (amplía D-97).
+- Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
+
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
 - Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.
