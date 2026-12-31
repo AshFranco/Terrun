@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
+- Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
+- Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
+- Decisiones: D-102 (amplía D-97).
+- Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
+
 ## 2026-12-31 — Ashley — 🔴 RIESGO ALTO: cerrar el código del P0 antes del lunes 4/1
 - **Riesgo (alto):** el P0 venció el 11/12 y el congelamiento es el 6/1. El 31/12 y el 1/1 son festivos, y casi todo depende de que #247 entre el sábado 2/1. Si no entra, la meta pasa al 4/1 en la noche.
 - **Meta:** el domingo 3/1 en la noche, el código del P0 fusionado, liberado a producción y con APK `prod`. La aceptación de Diana (CTZ-58) sigue el 5/1.
@@ -24,6 +30,11 @@ Formato:
   - **Domingo 3/1:** Jaime prueba en la calle (CTZ-39, CTZ-49 y CTZ-82) y, con Rangelis, el robo de una zona (CTZ-60). Corredores externos prueban el segundo plano (CTZ-29). Rangelis hace la regresión (CTZ-59). Ashley y Diana deciden el suavizado de la distancia (D-100). En la noche, solo defectos altos, segunda liberación y APK `prod`.
 - **Si algo se atrasa, se recorta en este orden:** (1) #298, #296, #286 y la distancia en vivo; (2) el mapa de P-11 y la parte visual de CTZ-54, solo si Diana lo acepta. No se recortan #247, la subida, las dos condiciones, las notificaciones ni las pruebas en la calle.
 - **Por confirmar:** con Diana, adelantar la segunda liberación al 3/1 (propuso el 4/1 en la noche); con Jorge, que Ashley tome las notificaciones y el mapa de P-11; con Jaime y Rangelis, el reparto del domingo.
+- **Cierre del 31/12:**
+  - Hecho: Ashley dejó en ramas sin PR las notificaciones y la subida (CTZ-34), y abrió #309 (mapa de P-11), #310 (cierre de CTZ-48, en revisión) y #314 (cierre de `DEF-001`, probado por Jorge).
+  - #247 no puede entrar todavía: en el A21s (build 14) el hueco sumó tiempo en 2 de 3 cierres forzados. El arreglo está en #313, con el APK `qa` build 15 para repetir la prueba.
+  - Cambios al plan: #298 pasa a después de la entrega. El APK `qa` completo previsto como build 15 será uno posterior.
+  - Sin cerrar: falta decidir quién hace las pruebas de relanzamiento y Doze (Rangelis o Jaime).
 - Siguiente paso: anotar aquí, al cerrar cada día, qué se cumplió y qué no.
 
 ## 2026-12-30 — Ashley — CTZ-33 APK `qa` build 13 y botones de P-08 con letra grande
