@@ -18,6 +18,8 @@ public static class AuditTrail
     public const string HandleChanged = "handle_changed";
     public const string PasswordResetRequested = "password_reset_requested";
     public const string PasswordReset = "password_reset";
+    public const string PasswordChanged = "password_changed";
+    public const string DataExported = "data_exported";
     public const string ActivityReviewApproved = "activity_review_approved";
     public const string ActivityReviewRejected = "activity_review_rejected";
     public const string AccountDeletionRequested = "account_deletion_requested";

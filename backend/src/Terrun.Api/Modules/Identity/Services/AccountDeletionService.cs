@@ -4,11 +4,13 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Clubs.Services;
 using Terrun.Api.Modules.Identity.Contracts;
+using Terrun.Api.Modules.Identity.Validators;
 using Terrun.Api.Modules.Profiles.Photos;
 using Terrun.Api.Modules.Territory.Services;
 using Terrun.Domain.Errors;
 using Terrun.Domain.Identity;
 using Terrun.Infrastructure.Persistence;
+using Terrun.Infrastructure.Security;
 
 namespace Terrun.Api.Modules.Identity.Services;
 
@@ -20,6 +22,7 @@ public sealed partial class AccountDeletionService(
     TerrunDbContext db,
     TerritoryLedger territory,
     ClubService clubs,
+    IPasswordHasher passwordHasher,
     IPhotoStorage photos,
     TimeProvider clock,
     ILogger<AccountDeletionService> logger)
@@ -36,7 +39,26 @@ public sealed partial class AccountDeletionService(
         return new AccountDeletionResponse(user.Id, user.DeletedAt!.Value);
     }
 
-    // Shared with DELETE /me when it comes (CTZ-76). Asking twice changes nothing
+    // DELETE /me (CTZ-76): the same steps, asked by the runner, who types their handle and their password if they have one
+    public async Task<AccountDeletionResponse> RequestOwnAsync(Guid userId, DeleteMyAccountRequest request, IPAddress? ip, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == userId, cancellationToken);
+        var handle = await db.Profiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.Handle).SingleAsync(cancellationToken);
+        if (AuthRules.NormalizeHandle(request.Handle) != handle)
+        {
+            throw new FieldValidationException("handle", "The handle is not the one of this account.");
+        }
+
+        if (user.PasswordHash is { } hash && (string.IsNullOrEmpty(request.Password) || !passwordHasher.Verify(hash, request.Password)))
+        {
+            throw new FieldValidationException("password", "The password is wrong.");
+        }
+
+        await RequestAsync(user, userId, ip, cancellationToken);
+        return new AccountDeletionResponse(user.Id, user.DeletedAt!.Value);
+    }
+
+    // Asking twice changes nothing
     private async Task RequestAsync(AppUser user, Guid requestedBy, IPAddress? ip, CancellationToken cancellationToken)
     {
         if (user.Status == UserStatus.Deleted)

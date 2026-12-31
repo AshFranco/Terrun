@@ -109,6 +109,36 @@ public sealed class AuthService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    // CTZ-76 (LLD §7.1): the new password closes every session, also on this phone, which gets a new one in the answer. A
+    // wrong current password is a 400 of its field and not a 401, which the app reads as an expired session
+    public async Task<AuthResponse> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, IPAddress? ip, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == userId, cancellationToken);
+        if (user.PasswordHash is not { } hash)
+        {
+            throw new BusinessRuleException(ErrorCodes.BusinessRuleViolation, "The account has no password; it signs in with Google.");
+        }
+
+        if (!passwordHasher.Verify(hash, request.CurrentPassword))
+        {
+            throw new FieldValidationException("currentPassword", "The current password is wrong.");
+        }
+
+        user.PasswordHash = passwordHasher.Hash(request.NewPassword);
+        user.SecurityVersion += 1;
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
+        var profile = await db.Profiles.SingleAsync(p => p.UserId == userId, cancellationToken);
+        var response = IssueSession(user, profile, ip, request.Device);
+        db.Record(AuditTrail.PasswordChanged, userId, ip);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return response;
+    }
+
     private AuthResponse IssueSession(AppUser user, Profile profile, IPAddress? ip, string? device)
     {
         var (refreshToken, refreshExpiresAt) = refreshTokens.Issue(user.Id, familyId: Guid.CreateVersion7(), ip, device);

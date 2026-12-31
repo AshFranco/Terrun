@@ -42,6 +42,7 @@ public static class IdentityModule
         services.AddScoped<AuthService>();
         services.AddScoped<GoogleAuthService>();
         services.AddScoped<AccountDeletionService>();
+        services.AddScoped<DataExportService>();
         services.AddScoped<IScheduledJob, AccountDeletionJob>();
 
         return builder;

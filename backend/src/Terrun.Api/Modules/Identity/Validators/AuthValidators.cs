@@ -118,6 +118,32 @@ internal sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPas
     }
 }
 
+internal sealed class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
+{
+    public ChangePasswordRequestValidator(ICommonPasswordList commonPasswords)
+    {
+        RuleFor(r => r.CurrentPassword).NotEmpty().MaximumLength(AuthRules.PasswordMaxLength);
+        RuleFor(r => r.NewPassword)
+            .NotEmpty()
+            .MinimumLength(AuthRules.PasswordMinLength)
+            .MaximumLength(AuthRules.PasswordMaxLength)
+            .NotEqual(r => r.CurrentPassword).WithMessage("The new password must be different from the current one.")
+            .Must(password => !commonPasswords.Contains(password)).WithMessage("The password is too common.");
+        RuleFor(r => r.Device).MaximumLength(AuthRules.DeviceMaxLength);
+    }
+}
+
+internal sealed class DeleteMyAccountRequestValidator : AbstractValidator<DeleteMyAccountRequest>
+{
+    private const int _handleMaxLength = 40;
+
+    public DeleteMyAccountRequestValidator()
+    {
+        RuleFor(r => r.Handle).NotEmpty().MaximumLength(_handleMaxLength);
+        RuleFor(r => r.Password).MaximumLength(AuthRules.PasswordMaxLength);
+    }
+}
+
 internal sealed class AccountDeletionRequestValidator : AbstractValidator<AccountDeletionRequest>
 {
     public AccountDeletionRequestValidator() => RuleFor(r => r.Email).NotEmpty().MaximumLength(AuthRules.EmailMaxLength);
