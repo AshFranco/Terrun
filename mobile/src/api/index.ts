@@ -278,3 +278,20 @@ export {
   usePublicSettingsQuery,
   type PublicSettings,
 } from './settings';
+
+export {
+  fetchPersonalRecords,
+  fetchShoes,
+  personalRecordsQueryKey,
+  shoesQueryKey,
+  useCreateShoeMutation,
+  useDeleteShoeMutation,
+  usePersonalRecordsQuery,
+  useShoesQuery,
+  useUpdateShoeMutation,
+  type CreateShoeRequest,
+  type PersonalRecord,
+  type RecordType,
+  type Shoe,
+  type UpdateShoeRequest,
+} from './equipment';

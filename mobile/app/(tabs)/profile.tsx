@@ -311,6 +311,20 @@ export default function ProfileScreen(): React.JSX.Element {
             testID="my-profile-history-button"
           />
           <Button
+            label={t('myProfile.recordsAction')}
+            variant="secondary"
+            onPress={() => router.push('/profile/records' as Href)}
+            fullWidth
+            testID="my-profile-records-button"
+          />
+          <Button
+            label={t('myProfile.shoesAction')}
+            variant="secondary"
+            onPress={() => router.push('/settings/shoes' as Href)}
+            fullWidth
+            testID="my-profile-shoes-button"
+          />
+          <Button
             label={t('myProfile.editProfileAction')}
             variant="secondary"
             onPress={() => router.push('/settings/profile')}

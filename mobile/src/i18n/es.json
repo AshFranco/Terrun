@@ -266,7 +266,9 @@
     "editProfileAction": "Editar perfil",
     "preferencesAction": "Preferencias",
     "permissionsAction": "Permisos de ubicación",
-    "logoutAction": "Cerrar sesión"
+    "logoutAction": "Cerrar sesión",
+    "recordsAction": "Récords y estadísticas",
+    "shoesAction": "Zapatillas"
   },
   "activityHistory": {
     "backToProfile": "Volver a mi perfil"
@@ -934,6 +936,72 @@
     "errors": {
       "tooFewPoints": "La actividad no tiene suficientes puntos GPS para guardarse.",
       "invalidData": "Los datos de esta actividad no son válidos y no se pueden subir."
+    }
+  },
+  "subScreen": {
+    "back": "Volver",
+    "loading": "Cargando…",
+    "retry": "Reintentar"
+  },
+  "records": {
+    "title": "Récords y estadísticas",
+    "subtitle": "Tu mejor tiempo en cada distancia, dentro de cualquiera de tus carreras.",
+    "empty": "Todavía no tienes récords. Se calculan con cada carrera que completes.",
+    "none": "Sin marca",
+    "openHint": "Abre la carrera de este récord",
+    "types": {
+      "km1": "1 km",
+      "km5": "5 km",
+      "km10": "10 km",
+      "half_marathon": "Media maratón",
+      "marathon": "Maratón",
+      "longest": "Carrera más larga"
+    }
+  },
+  "shoes": {
+    "title": "Zapatillas",
+    "subtitle": "Los kilómetros de cada carrera se suman a la zapatilla en uso.",
+    "add": "Agregar zapatilla",
+    "emptyTitle": "Aún no tienes zapatillas",
+    "emptySubtitle": "Agrega la que usas para correr y verás aquí cuándo conviene cambiarla.",
+    "defaultBadge": "En uso",
+    "wear": "{{distance}} de {{limit}}",
+    "needsReplacement": "Llegó a su límite: conviene cambiarla.",
+    "makeDefault": "Usar esta",
+    "edit": "Editar",
+    "retire": "Retirar",
+    "reactivate": "Volver a usar",
+    "delete": "Eliminar",
+    "retiredTitle": "Retiradas",
+    "deleteWithActivities": "Esta zapatilla ya tiene carreras y no se puede eliminar. Puedes retirarla.",
+    "deleteConfirm": {
+      "title": "¿Eliminar zapatilla?",
+      "message": "Se eliminará «{{name}}». No se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar"
+    },
+    "accessibility": {
+      "makeDefault": "Usar {{name}}",
+      "edit": "Editar {{name}}",
+      "retire": "Retirar {{name}}",
+      "reactivate": "Volver a usar {{name}}",
+      "delete": "Eliminar {{name}}"
+    },
+    "form": {
+      "addTitle": "Nueva zapatilla",
+      "editTitle": "Editar zapatilla",
+      "brand": "Marca",
+      "model": "Modelo",
+      "nickname": "Apodo (opcional)",
+      "initialKm": "Kilómetros que ya tiene",
+      "initialKmHint": "Los que corriste con ella antes de usar Terrun.",
+      "retirementKm": "Límite en kilómetros",
+      "retirementKmHint": "Al llegar aquí verás que conviene cambiarla. Lo habitual es entre 500 y 800.",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "brandError": "Escribe la marca.",
+      "modelError": "Escribe el modelo.",
+      "kmError": "Escribe un número entero entre {{min}} y {{max}}."
     }
   }
 }

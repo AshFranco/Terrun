@@ -1,5 +1,6 @@
 export {
   formatCaloriesKcal,
+  formatClock,
   formatDistanceKm,
   formatDuration,
   formatElevationM,

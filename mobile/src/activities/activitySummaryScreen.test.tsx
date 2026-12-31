@@ -86,6 +86,9 @@ function makeActivity(overrides: Partial<ActivityResponse> & { id: string }): Ac
         { h3: '895f5e716afffff', cellMask: 3, cellsVisited: 2, isNewConquest: false },
       ],
     },
+    kudosCount: 0,
+    commentCount: 0,
+    hasMyKudos: false,
     ...overrides,
   };
 }

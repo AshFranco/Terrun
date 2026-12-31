@@ -6,3 +6,5 @@ export { TabScreenPlaceholder } from './TabScreenPlaceholder';
 export type { TabScreenPlaceholderProps } from './TabScreenPlaceholder';
 export { TextField } from './TextField';
 export type { TextFieldProps } from './TextField';
+export { SubScreen } from './SubScreen';
+export type { SubScreenProps } from './SubScreen';

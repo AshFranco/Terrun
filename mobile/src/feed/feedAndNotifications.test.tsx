@@ -78,6 +78,9 @@ function makeFeedActivity(overrides: Partial<FeedActivity> = {}): FeedActivity {
     avgPaceSPerKm: 309,
     newZones: 2,
     xpEarned: 180,
+    kudosCount: 0,
+    commentCount: 0,
+    hasMyKudos: false,
     route: {
       type: 'Feature',
       geometry: {

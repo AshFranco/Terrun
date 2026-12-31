@@ -109,6 +109,7 @@ function makePublicSettings(routeTrimM = 200): PublicSettings {
       autoPauseSpeedMps: 0.5,
       autoPauseDelayS: 10,
       autoResumeSpeedMps: 1,
+      maxAccuracyM: 30,
     },
     xp: { levelCurve: { base: 100, exponent: 1.5 } },
     privacy: { routeTrimM },

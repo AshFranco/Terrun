@@ -41,6 +41,9 @@ function makeActivity(overrides?: Partial<ActivityResponse>): ActivityResponse {
     createdAt: '2026-12-01T10:31:00Z',
     processedAt: '2026-12-01T10:31:05Z',
     territory: null,
+    kudosCount: 0,
+    commentCount: 0,
+    hasMyKudos: false,
     ...overrides,
   };
 }

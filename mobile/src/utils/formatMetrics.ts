@@ -56,6 +56,19 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 /**
+ * Formats SI seconds as a race clock, with the seconds that a personal record needs
+ * (`265` -> `"4:25"`, `3735` -> `"1:02:15"`).
+ */
+export function formatClock(totalSeconds: number): string {
+  const safeSeconds =
+    Number.isFinite(totalSeconds) && totalSeconds > 0 ? Math.round(totalSeconds) : 0;
+  const hours = Math.floor(safeSeconds / SECONDS_PER_HOUR);
+  const minutes = Math.floor((safeSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  const seconds = padTwoDigits(safeSeconds % SECONDS_PER_MINUTE);
+  return hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${seconds}` : `${minutes}:${seconds}`;
+}
+
+/**
  * Formats pace in seconds per kilometer (`330` -> `"5:30 /km"`, `null` -> `"—"`).
  */
 export function formatPaceMinPerKm(avgPaceSPerKm: number | null): string {
