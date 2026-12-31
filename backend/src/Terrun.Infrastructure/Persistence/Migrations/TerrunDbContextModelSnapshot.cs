@@ -1376,8 +1376,8 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         {
                             Key = "anticheat.max_accuracy_m",
                             Description = "Maximum accepted GPS accuracy, in meters",
-                            IsPublic = false,
-                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "30"
                         },
                         new

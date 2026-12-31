@@ -38,11 +38,13 @@ public sealed class PublicSettingsEndpointTests(MigratedDatabaseFixture database
         Assert.Equal(0.5, settings.GetProperty("activity").GetProperty("autoPauseSpeedMps").GetDouble());
         Assert.Equal(10, settings.GetProperty("activity").GetProperty("autoPauseDelayS").GetInt32());
         Assert.Equal(1.0, settings.GetProperty("activity").GetProperty("autoResumeSpeedMps").GetDouble());
+        Assert.Equal(30, settings.GetProperty("activity").GetProperty("maxAccuracyM").GetDouble());
         Assert.Equal(100, settings.GetProperty("xp").GetProperty("levelCurve").GetProperty("base").GetInt32());
         Assert.Equal(1.5, settings.GetProperty("xp").GetProperty("levelCurve").GetProperty("exponent").GetDouble());
         Assert.Equal(200, settings.GetProperty("privacy").GetProperty("routeTrimM").GetInt32());
         Assert.DoesNotContain("anticheat", raw, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("maxAccuracyM", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("maxJumpM", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("minPace", raw, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("maxSpeedKmh", raw, StringComparison.OrdinalIgnoreCase);
     }
 

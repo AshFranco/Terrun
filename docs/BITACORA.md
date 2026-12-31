@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-30 — Ashley — CTZ-39 Precisión máxima del GPS para la app (#220)
+- Hecho: `GET /settings/public` expone `activity.maxAccuracyM` (30 m, `anticheat.max_accuracy_m`), con la migración `PublishMaxAccuracySetting`. Los demás límites antitrampas siguen privados. LLD v1.53 (§2.4, §3.3 y §5.1).
+- Evidencia: rama local `feat/CTZ-39-public-gps-accuracy-limit`; 606 pruebas del backend en verde (472 de la API y 134 del motor), incluidas la del contrato y la que compara la lista con las filas `is_public`.
+- Decisiones: D-98.
+- Siguiente paso: abrir el PR; cuando esté en `development`, Jorge regenera los tipos y ajusta la distancia en vivo. Diana confirma si esa parte entra antes del 6/1.
+
 ## 2026-12-30 — Rangelis — CTZ-28 Cierre de `DEF-002` a `DEF-005` y actualización de `ESTADO.md`
 - Hecho: cerrados `DEF-002`, `DEF-003`, `DEF-004` y `DEF-005` en `docs/qa/02-REGISTRO-DEFECTOS.md` tras su verificación en teléfono físico (Samsung Galaxy A14 5G, APK `qa` build 12, PR #294), manteniendo `DEF-001` (pendiente en modo 3 botones) y `DEF-006` (corregido en `#292`, por verificar en próximo APK) abiertos. Actualizado `docs/ESTADO.md` reflejando los merges de `#293`, `#294` y `#295` (pasando a ✅ las historias y defectos verificados).
 - Evidencia: `docs/qa/02-REGISTRO-DEFECTOS.md`, `docs/ESTADO.md` (rama `docs/CTZ-28-close-def-002-005`); respaldado en los PRs fusionados `#293`, `#294` y `#295`.
