@@ -22,6 +22,8 @@ internal static class SystemSettingSeed
 
     private static readonly DateTimeOffset _maxAccuracyPublishedAt = new(2026, 12, 30, 0, 0, 0, TimeSpan.Zero);
 
+    private static readonly DateTimeOffset _distanceSmoothingAddedAt = new(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
     public static readonly SystemSetting[] All =
     [
         Setting("territory.zone_resolution", "9", "H3 resolution of a zone", isPublic: true),
@@ -44,6 +46,7 @@ internal static class SystemSettingSeed
         Setting("activity.auto_pause_speed_mps", "0.5", "Auto-pause speed threshold used by the app, in m/s", isPublic: true),
         Setting("activity.auto_pause_delay_s", "10", "Time below activity.auto_pause_speed_mps before the app pauses, in seconds", isPublic: true, updatedAt: _autoPauseTimingAddedAt),
         Setting("activity.auto_resume_speed_mps", "1.0", "Speed above which the app resumes an auto-paused activity, in m/s", isPublic: true, updatedAt: _autoPauseTimingAddedAt),
+        Setting("activity.distance_smoothing_m2s3", "0.0", "Smoothing of the official distance (acceleration noise, in m2/s3): lower smooths more, 0 turns it off", updatedAt: _distanceSmoothingAddedAt),
         Setting("xp.per_km", "10", "XP per kilometer"),
         Setting("xp.conquest", "50", "XP per conquered zone"),
         Setting("xp.ownership", "30", "XP for gaining the ownership of a zone"),

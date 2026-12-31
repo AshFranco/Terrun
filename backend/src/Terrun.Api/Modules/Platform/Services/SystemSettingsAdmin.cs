@@ -50,6 +50,12 @@ public sealed class SystemSettingsAdmin(TerrunDbContext db, TimeProvider clock)
             return "territory.zone_resolution cannot change: every zone already stored is a cell of this resolution.";
         }
 
+        // 0 turns the smoothing off, and going back to a decimal must stay possible
+        if (key == SystemSettingsReader.ActivityDistanceSmoothing)
+        {
+            return value.ValueKind == JsonValueKind.Number && value.GetDouble() >= 0 ? null : $"{key} must be a number, 0 or more.";
+        }
+
         if (ShapeProblem(current, value, key) is { } problem)
         {
             return problem;

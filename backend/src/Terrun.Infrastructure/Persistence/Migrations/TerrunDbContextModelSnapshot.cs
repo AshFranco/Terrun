@@ -1470,6 +1470,14 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Key = "activity.distance_smoothing_m2s3",
+                            Description = "Smoothing of the official distance (acceleration noise, in m2/s3): lower smooths more, 0 turns it off",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "0.0"
+                        },
+                        new
+                        {
                             Key = "xp.per_km",
                             Description = "XP per kilometer",
                             IsPublic = false,
