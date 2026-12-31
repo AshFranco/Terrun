@@ -16,7 +16,7 @@ Formato:
 
 ## 2026-12-30 — Ashley — CTZ-43 Borde de los hexágonos libres más visible de lejos
 - Hecho: en #298, por relevo de Rowlis, subida la opacidad del borde de los hexágonos libres (`FREE_ZONE_LINE_OPACITY_BY_ZOOM`): de 0.18 a 0.35 en zoom 11.5 y de 0.3 a 0.45 en zoom 13.5. De cerca sigue como en D-69.
-- Evidencia: en el emulador, en modo oscuro y zoom 13, el contraste del borde sube de 2.24 a 2.99 (3.35 con el estilo actual; medido sobre el mar). `tsc`, `eslint` y 97 pruebas de `src/map` en verde.
+- Evidencia: en el emulador, en modo oscuro y zoom 13, el contraste del borde sube de 2.24 a 2.99 (3.35 con el estilo actual; medido sobre el mar). **Corrección del 31/12, por una pregunta de Jorge:** esas cifras estaban infladas; las correctas sobre el mar son 1,82, 2,44 y 2,90 (D-99). `tsc`, `eslint` y 97 pruebas de `src/map` en verde.
 - Siguiente paso: Diana revisa las capturas; si las aprueba, se registra en `DECISIONES.md`. La fluidez se prueba en un teléfono con el próximo APK `qa`.
 
 ## 2026-12-30 — Rowlis — CTZ-43 Precarga espacial (*overscan*), caché de sectores/vértices H3 e interpolación por zoom en `P-07`
