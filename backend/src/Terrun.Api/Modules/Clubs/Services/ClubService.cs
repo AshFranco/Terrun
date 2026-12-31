@@ -330,6 +330,38 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
         await transaction.CommitAsync(cancellationToken);
     }
 
+    // LLD §4.5: a deleted account leaves its clubs, inside the transaction of the purge. If it was the only admin, the
+    // member who has been there the longest takes over; a club without members goes away
+    public async Task RemoveDeletedRunnerAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var clubIds = await db.ClubMembers.AsNoTracking().Where(m => m.UserId == userId).Select(m => m.ClubId).Order().ToListAsync(cancellationToken);
+        foreach (var clubId in clubIds)
+        {
+            var club = await LockClubAsync(clubId, cancellationToken);
+            await db.ClubMembers.Where(m => m.ClubId == clubId && m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+            var active = await db.ClubMembers
+                .Where(m => m.ClubId == clubId && m.Status == ClubMemberStatus.Active)
+                .OrderBy(m => m.JoinedAt).ThenBy(m => m.UserId)
+                .ToListAsync(cancellationToken);
+            if (active.Count == 0)
+            {
+                db.Clubs.Remove(club);
+                await db.LeaderboardSnapshots
+                    .Where(s => s.Scope == LeaderboardScope.Club && s.ScopeRef == clubId)
+                    .ExecuteDeleteAsync(cancellationToken);
+                continue;
+            }
+
+            club.MemberCount = active.Count;
+            if (active.All(m => m.Role != ClubRole.Admin))
+            {
+                active[0].Role = ClubRole.Admin;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     // CTZ-69 / CTZ-71 (P-21): distinct zones currently owned by active members of the club
     public async Task<ClubTerritoryResponse> TerritoryAsync(Guid clubId, CancellationToken cancellationToken)
     {

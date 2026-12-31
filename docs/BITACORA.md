@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — #219 y CTZ-69 Salida de los clubes al borrar una cuenta
+- Hecho: la purga de una cuenta dejaba a la persona como miembro de su club, incluso como única administradora. Ahora `AccountDeletionJob` la saca de sus clubes; si era la única administradora, pasa a serlo el miembro activo más antiguo, y un club sin miembros activos se elimina. LLD v1.55 (§4.5), que ya lo pedía.
+- Evidencia: rama `fix/219-club-membership-on-account-purge`; 628 pruebas del backend en verde (476 de la API y 152 del motor). La prueba nueva falla sin el arreglo.
+- Siguiente paso: Jorge revisa el PR. Las cuentas purgadas antes de este cambio no se corrigen solas: Ashley revisa si hay alguna en QA o producción.
+
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
 - Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.
