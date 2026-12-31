@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Terrun.Api.Modules.Activities.Processing;
+using Terrun.Api.Modules.Platform.Services;
 using Terrun.Api.Tests.Identity;
 using Terrun.Api.Tests.Persistence;
 using Terrun.Domain.Activities;
@@ -53,6 +54,30 @@ public sealed class MetricsStepTests(MigratedDatabaseFixture database) : IAsyncL
         Assert.Equal(6, splits.Count);
         Assert.All(splits.Take(5), s => Assert.Equal((1000m, 333), (s.DistanceM, s.DurationS)));
         Assert.Equal((400m, 133, 333), (splits[5].DistanceM, splits[5].DurationS, splits[5].PaceSPerKm));
+    }
+
+    // #220: 1 km at 1 m/s whose points jump 5 m ahead and 5 m back in turn, so the recorded legs (15 m, 5 m) add up to 2 km
+    [Fact]
+    [Trait("Case", "MT-22")]
+    public async Task Upload_NoisyKilometer_IsMeasuredOverTheSmoothedTrackOnlyWhenTheSettingIsOn()
+    {
+        List<RawPoint> noisy = [.. Enumerable.Range(0, 201).Select(i => new RawPoint(i * 5, (i * 5) + (i % 2 == 0 ? 5 : -5)))];
+        var off = await WaitProcessedAsync(await UploadAsync(hoursAgo: 60, noisy));
+        try
+        {
+            await SetSmoothingAsync("0.01");
+            var on = await WaitProcessedAsync(await UploadAsync(hoursAgo: 62, noisy));
+            var splitsM = await _app.QueryAsync(db => db.Splits.Where(s => s.ActivityId == on.Id).SumAsync(s => s.DistanceM, Ct));
+
+            Assert.InRange(off.DistanceM!.Value, 1950m, 2050m);
+            Assert.InRange(on.DistanceM!.Value, 970m, 1030m);
+            Assert.InRange(splitsM - on.DistanceM.Value, -0.02m, 0.02m);
+            Assert.Equal((off.Status, off.Route), (on.Status, on.Route));
+        }
+        finally
+        {
+            await SetSmoothingAsync("0.0");
+        }
     }
 
     // Shorter than anticheat.min_duration_s (180 s): processed, but it will add no territory
@@ -148,6 +173,10 @@ public sealed class MetricsStepTests(MigratedDatabaseFixture database) : IAsyncL
 
     private static List<RawPoint> Run(double speedMps, double intervalS, int points) =>
         [.. Enumerable.Range(0, points).Select(i => new RawPoint(i * intervalS, i * speedMps * intervalS))];
+
+    private Task<int> SetSmoothingAsync(string value) => _app.QueryAsync(db => db.SystemSettings
+        .Where(s => s.Key == SystemSettingsReader.ActivityDistanceSmoothing)
+        .ExecuteUpdateAsync(set => set.SetProperty(s => s.Value, value), Ct));
 
     private Task<Guid> UploadAsync(int hoursAgo, List<RawPoint> points, string type = "run") =>
         UploadAsync(_app, _token, hoursAgo, points, type);

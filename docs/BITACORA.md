@@ -24,6 +24,18 @@ Formato:
 - Evidencia: PR #298 (rama `perf/CTZ-43-zones-prefetch-and-zoom-polish`); `npm run typecheck`, `npm run lint` y `npm test` en verde (incluidas pruebas de carga lenta de `300 ms` y refresco tras `30 s`).
 - Siguiente paso: visto bueno visual de Diana con capturas en modo oscuro (lejos, media distancia y cerca) para registrar la decisión en `DECISIONES.md`, y verificación de fluidez en el próximo APK `qa`.
 
+## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
+- Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
+- Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.
+- Decisiones: D-100.
+- Siguiente paso: abrir el PR; Jaime recorre las rutas medidas de 1 y 5 km (3/1) y Ashley decide el 4/1 si se enciende y con qué valor.
+
+## 2026-12-30 — Ashley — CTZ-39 Precisión máxima del GPS para la app (#220)
+- Hecho: `GET /settings/public` expone `activity.maxAccuracyM` (30 m, `anticheat.max_accuracy_m`), con la migración `PublishMaxAccuracySetting`. Los demás límites antitrampas siguen privados. LLD v1.53 (§2.4, §3.3 y §5.1).
+- Evidencia: rama local `feat/CTZ-39-public-gps-accuracy-limit`; 606 pruebas del backend en verde (472 de la API y 134 del motor), incluidas la del contrato y la que compara la lista con las filas `is_public`.
+- Decisiones: D-98.
+- Siguiente paso: abrir el PR; cuando esté en `development`, Jorge regenera los tipos y ajusta la distancia en vivo. Diana confirma si esa parte entra antes del 6/1.
+
 ## 2026-12-30 — Diana — CTZ-80 Manual de usuario y guía rápida, y CTZ-73 reto en QA
 - Hecho: `manual-usuario.md` (11 secciones) y `guia-rapida.md` (5 pasos) en `docs/producto/`, con sus imágenes en `docs/producto/capturas/`, sin datos personales ni nombres de calles. Agregados al índice de `docs/producto/README.md`. Comprobado en la app que el reto de CTZ-73, «Arranca el año: 10 km a tu ritmo», está en «Activos» con su meta (10 km), fechas (30/12 al 20/1) y premio (200 XP).
 - Evidencia: textos y capturas del APK `qa` build 12; las del detalle y la edición de una actividad son de Rangelis. El usuario aleatorio al entrar con Google (#299) ya funciona en QA, según Ashley. Falta ver en la app el aviso que confirma la eliminación de una actividad: ese texto sale del código.

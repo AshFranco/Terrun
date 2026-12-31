@@ -26,6 +26,8 @@ fecha: 30 de diciembre de 2026
 | 1.48 | 23/12/2026 | §5.2: P-02 suma `/auth/google` («Continuar con Google» también en «Crear cuenta», CTZ-56, aceptado por Diana el 23/12). En la matriz de tablas, P-02 en `external_login` y `/auth/google` en `consent` | Ashley |
 | 1.49 | 23/12/2026 | §7.1: la app desactiva la copia de seguridad de Android (`allowBackup: false`), porque las carreras sin subir guardan la ruta completa en el teléfono (CTZ-33) | Ashley |
 | 1.50 | 26/12/2026 | §5.1: la notificación de Android lleva texto fijo («Grabando carrera»), sin avance, y necesita `POST_NOTIFICATIONS` desde Android 13 (CTZ-33, D-88). §5.2: P-08 se llama «Grabar», P-14 «Muro» y la pestaña de P-20 queda oculta hasta después del 6/1 (decisión de Diana del 26/12, PR #279) | Ashley |
+| 1.53 | 30/12/2026 | Precisión máxima del GPS para la app (#220, D-98): `anticheat.max_accuracy_m` pasa a público y `/settings/public` la expone como `activity.maxAccuracyM`, en metros; regla de la distancia en vivo en §5.1 | Ashley |
+| 1.54 | 30/12/2026 | Distancia oficial sobre el recorrido suavizado (#220, `RNF-01`, D-100): parámetro privado `activity.distance_smoothing_m2s3`, apagado de inicio; §2.4, §4.1 y caso MT-22 | Ashley |
 | 1.52 | 30/12/2026 | §3.3: significado de `points`, `user` y `previousOwner` por tipo de evento en `GET /zones/{h3}/events` (CTZ-54). El contrato no cambia | Ashley |
 | 1.45 | 20/12/2026 | Clubes básicos (CTZ-69): columna única `club.invite_code` (§2.3, visible solo para miembros activos y rotada al expulsar a un miembro), endpoint `POST /clubs/join` (§3.2; total de 121 operaciones), rol `admin` restringido a miembros `active` y nota en `zone_ownership.owner_club_id` (§2.2, diferido a CTZ-100 en P2 porque un corredor puede pertenecer a varios clubes y el territorio del club se calcula sobre `zone_ownership` de sus miembros activos) | Rowlis |
 | 1.44 | 20/12/2026 | `bbox` opcional en `GET /neighborhoods`: sin él vuelven todos los barrios, para el selector de barrio de P-23 (CTZ-45, pedido de Jorge en #232) | Ashley |
@@ -283,7 +285,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `territory.min_zones_for_ruler` | 3 | Zonas dominadas mínimas para ser rey o reina de un barrio |
 | `territory.at_risk_days` | 7 | Una zona dominada está en riesgo si sus puntos empiezan a vencer en estos días (D-43) |
 | `territory.at_risk_margin` | 2 | Una zona dominada está en riesgo si el segundo corredor está a estos puntos o menos (D-43) |
-| `anticheat.max_accuracy_m` | 30 | Precisión GPS máxima aceptada |
+| `anticheat.max_accuracy_m` | 30 | Precisión GPS máxima aceptada, en metros (la usa la app en la distancia en vivo); público (D-98) |
 | `anticheat.max_speed_kmh` | 25 | Velocidad máxima de un tramo |
 | `anticheat.min_pace_s_per_km` | 150 | Ritmo sostenido sospechoso (2:30 min/km) |
 | `anticheat.min_duration_s` | 180 | Duración mínima para sumar territorio |
@@ -295,6 +297,7 @@ Los tipos TypeScript de la API se **generan desde el OpenAPI** del backend (`npm
 | `activity.auto_pause_speed_mps` | 0.5 | Umbral de auto-pausa (lo usa la app) |
 | `activity.auto_pause_delay_s` | 10 | Segundos por debajo de `activity.auto_pause_speed_mps` antes de pausar (lo usa la app); público |
 | `activity.auto_resume_speed_mps` | 1.0 | Velocidad por encima de la cual se reanuda una auto-pausa, en m/s (lo usa la app); público |
+| `activity.distance_smoothing_m2s3` | 0.0 | Suavizado de la distancia oficial, en m²/s³ (D-100): cuánto se admite que cambie la velocidad entre puntos. Más bajo suaviza más; `0` lo apaga. Acepta 0 y decimales |
 | `xp.per_km` | 10 | XP por kilómetro |
 | `xp.conquest` | 50 | XP por zona conquistada |
 | `xp.ownership` | 30 | XP por obtener el dominio |
@@ -591,7 +594,7 @@ Errores: `401 INVALID_CREDENTIALS` (login), `401 INVALID_TOKEN` (refresh vencido
 
 - **GET `/legal/current`** (público): `200` con la versión vigente de cada tipo, ordenada `terms`, `privacy`: `[{ "id", "type", "version", "url", "effectiveFrom" }]`. Vigente = la de `effective_from` más reciente que ya llegó según el reloj del servidor; una versión publicada para el futuro no aparece hasta su fecha. Es el mismo criterio que exige `POST /auth/register`.
 - **POST `/me/consents`** (P-32, con token): `{ "legalDocumentIds": ["..."], "appVersion"? }`, de 1 a 10 ids, `appVersion` hasta 20 caracteres. Solo se aceptan las versiones **vigentes**: un id inexistente, futuro o ya superado por otra versión responde `400 VALIDATION_ERROR` en `errors.legalDocumentIds`. Guarda una fila de `consent` por documento con `method = settings`, la hora del servidor, `appVersion` y la IP. Es idempotente: un documento ya aceptado conserva su evidencia original (método, hora, versión de la app e IP) y no se duplica, también cuando llegan varias peticiones a la vez. `200` con `[{ "legalDocumentId", "type", "version", "acceptedAt", "method", "appVersion" }]` de los documentos pedidos.
-- **GET `/settings/public`** (público, P-08 y la app en general): `200` con los parámetros `is_public` agrupados por dominio: `{ "territory": { "zoneResolution", "conquestThreshold", "ownershipWindowDays" }, "activity": { "maxPoints", "maxDurationH", "autoPauseSpeedMps", "autoPauseDelayS", "autoResumeSpeedMps" }, "xp": { "levelCurve": { "base", "exponent" } }, "privacy": { "routeTrimM" } }`. Nunca expone `anticheat.*` ni otro parámetro privado. Hacer público un parámetro nuevo exige agregarlo a este contrato (una prueba compara la lista con las filas `is_public` de la semilla).
+- **GET `/settings/public`** (público, P-08 y la app en general): `200` con los parámetros `is_public` agrupados por dominio: `{ "territory": { "zoneResolution", "conquestThreshold", "ownershipWindowDays" }, "activity": { "maxPoints", "maxDurationH", "autoPauseSpeedMps", "autoPauseDelayS", "autoResumeSpeedMps", "maxAccuracyM" }, "xp": { "levelCurve": { "base", "exponent" } }, "privacy": { "routeTrimM" } }`. `maxAccuracyM` es `anticheat.max_accuracy_m`, en metros (D-98). Nunca expone los demás `anticheat.*` ni otro parámetro privado. Hacer público un parámetro nuevo exige agregarlo a este contrato (una prueba compara la lista con las filas `is_public` de la semilla).
 
 **GET `/zones?bbox=-69.95,18.44,-69.88,18.50`**
 
@@ -694,6 +697,7 @@ process(activity):
 
   # 2. Metrics (valid points only)
   distanceM      = sum haversine of valid legs within each segment
+                   # if activity.distance_smoothing_m2s3 > 0, legs are measured over the smoothed track (D-100, MT-22)
   movingTimeS    = sum dt of valid legs with speed >= activity.auto_pause_speed_mps
   avgPaceSPerKm  = movingTimeS / (distanceM / 1000)
   elevation      = 5-point moving average of altitude + 3 m hysteresis
@@ -732,6 +736,8 @@ Notas de las métricas (CTZ-31b, D-37):
 - Ruta: Douglas-Peucker con 5 m de tolerancia (en metros, con una proyección local) sobre los puntos conservados de cada segmento; los segmentos se unen en orden en un solo `LineString`.
 - MT-05: si `elapsed_time_s < anticheat.min_duration_s`, la actividad queda `processed` con `status_reason = too_short` y no es elegible para territorio (`ActivityProcessingContext.IsEligibleForTerritory`, que también es falso para una actividad `in_review`).
 - El recorte para terceros (§7.2, MT-21) es `RouteTrimmer.TrimForOthers` del motor; lo aplican los endpoints de lectura de CTZ-32.
+- **Suavizado de la distancia (D-100, MT-22):** el error del GPS hace zigzaguear el recorrido y la suma de tramos cuenta ese zigzag como distancia. Con `activity.distance_smoothing_m2s3 > 0`, `DistanceSmoother` mide los tramos sobre un recorrido suavizado: filtro de Kalman de velocidad constante más una pasada hacia atrás (Rauch-Tung-Striebel), por segmento, donde cada punto pesa según su `accuracyM` (sin ella, la mediana del segmento; si ningún punto la trae, no se suaviza). De esos tramos salen la distancia, el tiempo en movimiento, el ritmo, la velocidad máxima, las calorías y los *splits*, y por tanto el XP por kilómetro y los totales. `anticheat.max_speed_kmh` se aplica al tramo ya suavizado, para que el ruido no quite distancia real y un vehículo siga sin sumar. **No cambia** la limpieza, el veredicto antitrampas, la ruta guardada ni el territorio, que usan los puntos grabados.
+- Cambiar el parámetro solo afecta a las actividades que se procesen después. Excepción: al editar el tipo de una actividad anterior, sus calorías se recalculan con el valor vigente (D-38).
 
 Tabla MET usada para las calorías (carrera): 8 km/h → 8,3; 9,7 km/h → 9,8; 11,3 km/h → 11,0; 12,9 km/h → 11,8; 14,5 km/h → 12,8; 16,1 km/h → 14,5. Caminata: 5 km/h → 3,5; 6,4 km/h → 5,0. Entre valores se interpola linealmente.
 
@@ -875,6 +881,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 ```
 
 - **Auto-pausa:** velocidad por debajo de `activity.auto_pause_speed_mps` (0,5 m/s) durante `activity.auto_pause_delay_s` (10 s) → pausa; por encima de `activity.auto_resume_speed_mps` (1 m/s) → reanuda. La app lee los tres de `/settings/public`. Cada pausa abre un `segment` nuevo.
+- **Distancia en vivo (D-98):** no suma los puntos con precisión peor que `activity.maxAccuracyM` de `/settings/public` (30 m sin red), y mide cada tramo desde el último punto preciso del mismo segmento. Un punto sin precisión se cuenta, como en el servidor (§4.1). Todos los puntos se guardan y se suben: la distancia oficial la decide el servidor.
 - **Frecuencia del GPS:** precisión `BestForNavigation`, intervalo de 2 s o distancia de 5 m.
 - **Android:** servicio en primer plano con permiso de ubicación *mientras se usa* y una notificación persistente de texto fijo: «Grabando carrera» / «Tu recorrido se está guardando.» (D-88). El avance (distancia y tiempo) en la notificación es P1, después del 6/1: `expo-location` no permite actualizar el texto en vivo con la pantalla bloqueada. Desde Android 13, la app declara `POST_NOTIFICATIONS` y lo pide en P-06 con un aviso previo; rechazarlo no impide grabar.
 - **iOS:** `UIBackgroundModes: location`, indicador azul de ubicación y `pausesUpdatesAutomatically = false` durante el trackeo.
@@ -1039,6 +1046,7 @@ Cada caso se calcula a mano y se documenta con su entrada y su resultado esperad
 | MT-19 | A domina 3 zonas de Naco y B le roba una (B queda con 1) | A pierde el título (2 < 3 mínimo): evento `ruler_lost` |
 | MT-20 | Empate de zonas dominadas entre el rey actual y un retador | El rey actual conserva el título |
 | MT-21 | Ruta de 3 km vista por otro usuario, y otra de 350 m | La de 3 km llega sin sus primeros ni sus últimos 200 m (medidos sobre el recorrido) y el dueño la ve completa; la de 350 m no devuelve trazo a terceros |
+| MT-22 | Tres puntos a 0, 10 y 20 s, 0, 30 y 60 m al norte, con el del medio desviado 6 m al este | Sin suavizado: 61,19 m; suavizado con velocidad casi constante: 60 m |
 
 # 10. Matriz de trazabilidad: tabla → endpoint → pantalla
 
