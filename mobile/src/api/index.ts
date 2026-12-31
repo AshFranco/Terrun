@@ -295,3 +295,24 @@ export {
   type Shoe,
   type UpdateShoeRequest,
 } from './equipment';
+
+export {
+  blockedUsersQueryKey,
+  privacyZonesQueryKey,
+  useBlockedUsersQuery,
+  useCreatePrivacyZoneMutation,
+  useDeletePrivacyZoneMutation,
+  usePrivacyZonesQuery,
+  useUnblockUserMutation,
+  type CreatePrivacyZoneRequest,
+  type PrivacyZone,
+  type RunnerSummary,
+} from './privacy';
+
+export {
+  DATA_EXPORT_PATH,
+  useChangePasswordMutation,
+  useDeleteMyAccountMutation,
+  type ChangePasswordInput,
+  type DeleteMyAccountRequest,
+} from './account';

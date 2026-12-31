@@ -27,6 +27,7 @@ export {
   validateForgotPasswordForm,
   validateLoginForm,
   validateRegisterForm,
+  validateNewPassword,
   validateResetPasswordForm,
   validateVerifyEmailForm,
   VERIFICATION_CODE_LENGTH,

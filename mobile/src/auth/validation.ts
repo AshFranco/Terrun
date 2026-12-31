@@ -143,22 +143,12 @@ export type ResetPasswordFieldErrors = Partial<
   Record<'email' | 'code' | 'newPassword' | 'confirmPassword', string>
 >;
 
-export function validateResetPasswordForm(
-  values: ResetPasswordFormValues,
-): ResetPasswordFieldErrors {
-  const errors: ResetPasswordFieldErrors = {};
-  const trimmedEmail = values.email.trim();
-
-  if (trimmedEmail.length === 0) {
-    errors.email = t('auth.validation.emailRequired');
-  } else if (trimmedEmail.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(trimmedEmail)) {
-    errors.email = t('auth.validation.emailInvalid');
-  }
-
-  if (!SIX_DIGIT_CODE_PATTERN.test(values.code.trim())) {
-    errors.code = t('auth.validation.codeInvalidFormat');
-  }
-
+/** Rules of a new password and its repetition, shared by P-05 and P-32. */
+export function validateNewPassword(values: {
+  newPassword: string;
+  confirmPassword: string;
+}): Pick<ResetPasswordFieldErrors, 'newPassword' | 'confirmPassword'> {
+  const errors: Pick<ResetPasswordFieldErrors, 'newPassword' | 'confirmPassword'> = {};
   if (values.newPassword.length === 0) {
     errors.newPassword = t('auth.validation.passwordRequired');
   } else if (
@@ -175,6 +165,25 @@ export function validateResetPasswordForm(
   }
 
   return errors;
+}
+
+export function validateResetPasswordForm(
+  values: ResetPasswordFormValues,
+): ResetPasswordFieldErrors {
+  const errors: ResetPasswordFieldErrors = {};
+  const trimmedEmail = values.email.trim();
+
+  if (trimmedEmail.length === 0) {
+    errors.email = t('auth.validation.emailRequired');
+  } else if (trimmedEmail.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = t('auth.validation.emailInvalid');
+  }
+
+  if (!SIX_DIGIT_CODE_PATTERN.test(values.code.trim())) {
+    errors.code = t('auth.validation.codeInvalidFormat');
+  }
+
+  return { ...errors, ...validateNewPassword(values) };
 }
 
 export type MappedAuthError = {

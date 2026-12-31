@@ -1,0 +1,1 @@
+export { exportMyData } from './exportData';

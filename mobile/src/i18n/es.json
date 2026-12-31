@@ -268,7 +268,9 @@
     "permissionsAction": "Permisos de ubicación",
     "logoutAction": "Cerrar sesión",
     "recordsAction": "Récords y estadísticas",
-    "shoesAction": "Zapatillas"
+    "shoesAction": "Zapatillas",
+    "privacyAction": "Privacidad",
+    "accountAction": "Cuenta"
   },
   "activityHistory": {
     "backToProfile": "Volver a mi perfil"
@@ -1002,6 +1004,72 @@
       "brandError": "Escribe la marca.",
       "modelError": "Escribe el modelo.",
       "kmError": "Escribe un número entero entre {{min}} y {{max}}."
+    }
+  },
+  "privacy": {
+    "title": "Privacidad",
+    "subtitle": "Decide qué partes de tus recorridos no ven los demás.",
+    "zones": {
+      "title": "Zonas de privacidad",
+      "empty": "Marca tu casa o tu trabajo. Los demás no verán la parte de tus recorridos que pase por ahí.",
+      "add": "Agregar zona",
+      "full": "Llegaste al máximo de {{max}} zonas.",
+      "radius": "Radio de {{meters}} m",
+      "meters": "{{meters}} m",
+      "radiusAccessibility": "Radio de {{meters}} metros",
+      "territoryNote": "Las zonas que conquistas siguen siendo públicas en el mapa.",
+      "pickHint": "Mueve el mapa hasta que el marcador quede sobre el lugar.",
+      "zoomHint": "Acerca el mapa para marcar el lugar.",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Casa",
+      "nameError": "Escribe un nombre para la zona.",
+      "save": "Guardar zona",
+      "cancel": "Cancelar",
+      "delete": "Eliminar",
+      "deleteAccessibility": "Eliminar la zona {{name}}",
+      "deleteConfirm": {
+        "title": "¿Eliminar zona?",
+        "message": "Los demás volverán a ver tus recorridos cerca de «{{name}}»."
+      }
+    },
+    "blocked": {
+      "title": "Corredores bloqueados",
+      "empty": "No has bloqueado a nadie.",
+      "retry": "Reintentar",
+      "unblock": "Desbloquear",
+      "unblockAccessibility": "Desbloquear a @{{handle}}"
+    }
+  },
+  "account": {
+    "title": "Cuenta",
+    "password": {
+      "title": "Contraseña",
+      "hint": "Al cambiarla se cierran tus sesiones en otros teléfonos.",
+      "current": "Contraseña actual",
+      "currentRequired": "Escribe tu contraseña actual.",
+      "currentWrong": "La contraseña actual no es correcta.",
+      "action": "Cambiar contraseña",
+      "saved": "Tu contraseña cambió.",
+      "noPassword": "Tu cuenta entra con Google y no tiene contraseña. Para crear una, usa «¿Olvidaste tu contraseña?» al iniciar sesión."
+    },
+    "export": {
+      "title": "Tus datos",
+      "hint": "Descarga una copia de tu perfil y tus carreras. Incluye tus recorridos completos: compártela con cuidado.",
+      "action": "Descargar mis datos",
+      "failed": "No pudimos preparar tus datos. Revisa tu conexión e inténtalo de nuevo."
+    },
+    "delete": {
+      "title": "Eliminar cuenta",
+      "hint": "Se borran tu perfil, tus carreras y tu territorio. No se puede deshacer.",
+      "handleLabel": "Escribe {{handle}} para confirmar",
+      "handleWrong": "Escribe exactamente {{handle}}.",
+      "passwordLabel": "Contraseña",
+      "passwordHint": "Déjala vacía si solo entras con Google.",
+      "passwordWrong": "La contraseña no es correcta.",
+      "action": "Eliminar mi cuenta",
+      "confirmTitle": "¿Eliminar tu cuenta?",
+      "confirmMessage": "Saldrás ahora mismo y borraremos tus datos en un máximo de 24 horas.",
+      "cancel": "Cancelar"
     }
   }
 }
