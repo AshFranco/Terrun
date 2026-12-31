@@ -1,11 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { icon, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export type AuthBannerProps = {
   message: string;
-  tone?: 'error' | 'info';
+  tone?: 'error' | 'info' | 'success';
   testID?: string;
 };
 
@@ -22,8 +23,11 @@ export function AuthBanner({
       testID={testID}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.base, tone === 'error' ? styles.error : styles.info]}
+      style={[styles.base, styles[tone]]}
     >
+      {tone === 'success' ? (
+        <Ionicons name="checkmark-circle" size={icon.size} color={colors.brand.primary} />
+      ) : null}
       <Text style={styles.text}>{message}</Text>
     </View>
   );
@@ -46,8 +50,16 @@ function createStyles(colors: ColorPalette) {
       borderWidth: 1,
       borderColor: colors.brand.primary,
     },
+    // Without a border, so it is not taken for a text field
+    success: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: colors.background.elevated,
+    },
     text: {
       ...typography.scale.label,
+      flexShrink: 1,
       color: colors.text.primary,
     },
   });

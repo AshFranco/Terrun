@@ -40,7 +40,7 @@ export default function AccountScreen(): React.JSX.Element {
   const [passwordErrors, setPasswordErrors] = useState<PasswordErrors>({});
   const [passwordNotice, setPasswordNotice] = useState<{
     message: string;
-    tone: 'error' | 'info';
+    tone: 'error' | 'success';
   } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -75,7 +75,7 @@ export default function AccountScreen(): React.JSX.Element {
         newPassword: passwords.newPassword,
       });
       setPasswords(NO_PASSWORDS);
-      setPasswordNotice({ message: t('account.password.saved'), tone: 'info' });
+      setPasswordNotice({ message: t('account.password.saved'), tone: 'success' });
     } catch (error) {
       const fields = error instanceof ApiError ? error.fieldErrors : {};
       if (fields.currentPassword) {
