@@ -13,6 +13,7 @@ get {
 assert {
   res.status: eq 200
   res.body.territory.conquestThreshold: eq 5
+  res.body.activity.maxAccuracyM: eq 30
   res.body.privacy.routeTrimM: eq 200
 }
 

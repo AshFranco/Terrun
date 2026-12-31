@@ -25,6 +25,8 @@ public sealed class ProcessingSettings(SystemSettingsReader settings, TerrunDbCo
     private static readonly string[] _metricsKeys =
     [
         SystemSettingsReader.ActivityAutoPauseSpeedMps,
+        SystemSettingsReader.ActivityDistanceSmoothing,
+        SystemSettingsReader.AntiCheatMaxSpeedKmh,
         SystemSettingsReader.AntiCheatMinDurationS,
         SystemSettingsReader.CaloriesDefaultWeightKg,
     ];
@@ -66,10 +68,12 @@ public sealed class ProcessingSettings(SystemSettingsReader settings, TerrunDbCo
             .Where(p => p.UserId == activity.UserId)
             .Select(p => p.WeightKg)
             .SingleOrDefaultAsync(cancellationToken);
+        var smoothing = values[SystemSettingsReader.ActivityDistanceSmoothing]; // 0 turns it off
         var options = new MetricsOptions(
             IsWalk: activity.Type == ActivityType.Walk,
             WeightKg: (double?)weightKg ?? values[SystemSettingsReader.CaloriesDefaultWeightKg],
-            MovingSpeedMps: values[SystemSettingsReader.ActivityAutoPauseSpeedMps]);
+            MovingSpeedMps: values[SystemSettingsReader.ActivityAutoPauseSpeedMps],
+            Smoothing: smoothing > 0 ? new SmoothingRules(smoothing, values[SystemSettingsReader.AntiCheatMaxSpeedKmh]) : null);
         return (options, values[SystemSettingsReader.AntiCheatMinDurationS]);
     }
 

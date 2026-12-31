@@ -1376,8 +1376,8 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                         {
                             Key = "anticheat.max_accuracy_m",
                             Description = "Maximum accepted GPS accuracy, in meters",
-                            IsPublic = false,
-                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 11, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsPublic = true,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "30"
                         },
                         new
@@ -1467,6 +1467,14 @@ namespace Terrun.Infrastructure.Persistence.Migrations
                             IsPublic = true,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Value = "1.0"
+                        },
+                        new
+                        {
+                            Key = "activity.distance_smoothing_m2s3",
+                            Description = "Smoothing of the official distance (acceleration noise, in m2/s3): lower smooths more, 0 turns it off",
+                            IsPublic = false,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "0.0"
                         },
                         new
                         {
