@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2026-12-30 — Ashley — CTZ-39 Precisión máxima del GPS para la app (#220)
+- Hecho: `GET /settings/public` expone `activity.maxAccuracyM` (30 m, `anticheat.max_accuracy_m`), con la migración `PublishMaxAccuracySetting`. Los demás límites antitrampas siguen privados. LLD v1.53 (§2.4, §3.3 y §5.1).
+- Evidencia: rama local `feat/CTZ-39-public-gps-accuracy-limit`; 606 pruebas del backend en verde (472 de la API y 134 del motor), incluidas la del contrato y la que compara la lista con las filas `is_public`.
+- Decisiones: D-98.
+- Siguiente paso: abrir el PR; cuando esté en `development`, Jorge regenera los tipos y ajusta la distancia en vivo. Diana confirma si esa parte entra antes del 6/1.
+
 ## 2026-12-30 — Diana — CTZ-80 Manual de usuario y guía rápida, y CTZ-73 reto en QA
 - Hecho: `manual-usuario.md` (11 secciones) y `guia-rapida.md` (5 pasos) en `docs/producto/`, con sus imágenes en `docs/producto/capturas/`, sin datos personales ni nombres de calles. Agregados al índice de `docs/producto/README.md`. Comprobado en la app que el reto de CTZ-73, «Arranca el año: 10 km a tu ritmo», está en «Activos» con su meta (10 km), fechas (30/12 al 20/1) y premio (200 XP).
 - Evidencia: textos y capturas del APK `qa` build 12; las del detalle y la edición de una actividad son de Rangelis. El usuario aleatorio al entrar con Google (#299) ya funciona en QA, según Ashley. Falta ver en la app el aviso que confirma la eliminación de una actividad: ese texto sale del código.
