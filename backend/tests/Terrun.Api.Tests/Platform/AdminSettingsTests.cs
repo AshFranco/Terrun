@@ -91,10 +91,18 @@ public sealed class AdminSettingsTests(MigratedDatabaseFixture database) : IAsyn
     [Fact]
     public async Task Update_DistanceSmoothing_TakesZeroAndDecimals()
     {
-        foreach (var value in new[] { 0.3, 0, 0.1, 0 })
+        try
         {
-            Assert.Equal(HttpStatusCode.OK, (await PutAsync(SystemSettingsReader.ActivityDistanceSmoothing, value)).StatusCode);
-            Assert.Equal(value, await ReadAsync<double>(SystemSettingsReader.ActivityDistanceSmoothing));
+            foreach (var value in new[] { 0.3, 0, 0.1 })
+            {
+                Assert.Equal(HttpStatusCode.OK, (await PutAsync(SystemSettingsReader.ActivityDistanceSmoothing, value)).StatusCode);
+                Assert.Equal(value, await ReadAsync<double>(SystemSettingsReader.ActivityDistanceSmoothing));
+            }
+        }
+        finally
+        {
+            // As the seed writes it: MigrationTests reads the same database
+            await SendAsync(HttpMethod.Put, $"{_url}/{SystemSettingsReader.ActivityDistanceSmoothing}", _admin.Token, "{\"value\":0.0}");
         }
     }
 
