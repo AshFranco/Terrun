@@ -22,6 +22,7 @@ import {
 import { AuthBanner } from '@/auth';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
+import { RouteMap } from '@/map/route';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 import {
   formatActivityDateTime,
@@ -169,7 +170,6 @@ export default function ActivityDetailScreen(): React.JSX.Element {
   const noValue = t('activities.noValue');
   const title = activityDisplayTitle(activity);
   const route = routeQuery.data;
-  const routePoints = route?.geometry?.coordinates.length ?? 0;
 
   const metrics: ReadonlyArray<{ testID: string; label: string; value: string }> = [
     {
@@ -269,7 +269,6 @@ export default function ActivityDetailScreen(): React.JSX.Element {
 
         <Card style={styles.card}>
           <Text style={styles.sectionTitle}>{t('activities.detail.routeTitle')}</Text>
-          {/* Jorge plugs the MapLibre map of the route here (CTZ-35, P-11) */}
           <View testID="activity-route-map-slot" style={styles.routeSlot}>
             {!isProcessed || routeQuery.isPending ? (
               <Text style={styles.secondaryText}>{t('activities.detail.routeUnavailable')}</Text>
@@ -277,9 +276,7 @@ export default function ActivityDetailScreen(): React.JSX.Element {
               <AuthBanner message={t('activities.detail.routeLoadError')} tone="error" />
             ) : route?.geometry ? (
               <>
-                <Text style={styles.secondaryText} testID="activity-route-summary">
-                  {t('activities.detail.routeSummary', { points: routePoints })}
-                </Text>
+                <RouteMap route={route} />
                 {route.properties.isTrimmed ? (
                   <Text style={styles.caption}>{t('activities.detail.routeTrimmed')}</Text>
                 ) : null}

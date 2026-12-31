@@ -373,6 +373,7 @@
       "splitPace": "Ritmo",
       "splitElevation": "Desnivel",
       "routeTitle": "Recorrido",
+      "routeMapLabel": "Mapa del recorrido",
       "routeSummary": "Ruta registrada con {{points}} puntos.",
       "routeTrimmed": "Por privacidad, esta ruta no muestra su inicio ni su final.",
       "routeUnavailable": "Esta actividad todavía no tiene ruta disponible.",
