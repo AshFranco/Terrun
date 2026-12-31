@@ -8,6 +8,7 @@ import { recordingLocationService } from './recordingLocation';
 import { registerRecordingTask, type RecordingTaskOutcome } from './recordingTask';
 import { RECOVERY_COLD_START_MAX_S, RECOVERY_MAX_GAP_S } from './recoveryFallback';
 import { APP_RUNTIME } from './runtimeOrigin';
+import { speakVoiceCue } from './voiceCueSpeaker';
 
 /**
  * Defines the tracker's location task with the real SQLite store (CTZ-33, D-53, D-86). Imported
@@ -32,6 +33,7 @@ registerRecordingTask({
   runtime: APP_RUNTIME,
   isAppActive: () => AppState.currentState === 'active',
   recoveryMaxGapS: RECOVERY_MAX_GAP_S,
+  speakCue: speakVoiceCue,
 });
 
 // The app's first `active` in this runtime, once (D-93): the cold start rule decides about a run

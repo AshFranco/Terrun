@@ -24,8 +24,8 @@ import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-// Product decision on #200 + D-95: only 'metric', defaultVisibility and auto-pause are exposed in P0/P1;
-// voice cues and push notification toggles stay hidden while preserving their server values on PUT /me/preferences
+// Product decision on #200 + D-95: only 'metric', defaultVisibility, auto-pause and voice cues are exposed;
+// push notification toggles stay hidden while preserving their server values on PUT /me/preferences
 const UNIT_OPTIONS: readonly UnitSystem[] = ['metric'];
 const VISIBILITY_OPTIONS: readonly ActivityVisibility[] = ['public', 'followers', 'private'];
 
@@ -225,6 +225,15 @@ export default function PreferencesScreen(): React.JSX.Element {
                 value={draft.isAutoPauseEnabled}
                 onValueChange={(next) => patchDraft('isAutoPauseEnabled', next)}
                 testID="preferences-switch-auto-pause"
+                colors={colors}
+                styles={styles}
+              />
+              <PreferenceToggleRow
+                label={t('preferences.voiceCuesLabel')}
+                hint={t('preferences.voiceCuesHint')}
+                value={draft.isVoiceCuesEnabled}
+                onValueChange={(next) => patchDraft('isVoiceCuesEnabled', next)}
+                testID="preferences-switch-voice-cues"
                 colors={colors}
                 styles={styles}
               />

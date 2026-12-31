@@ -29,6 +29,8 @@ export type UseRecordingScreenOptions = {
   userId: string | null;
   /** Copied into the run when it starts; the task reads that copy (D-86). */
   autoPause: AutoPauseSettings;
+  /** Metres between voice cues, copied into the run when it starts; null with the cues off. */
+  voiceCueIntervalM?: number | null;
   dependencies: RecordScreenDependencies;
 };
 
@@ -58,6 +60,7 @@ export const RECORDING_REFRESH_MS = 1000;
 export function useRecordingScreen({
   userId,
   autoPause,
+  voiceCueIntervalM = null,
   dependencies,
 }: UseRecordingScreenOptions): RecordingScreenState {
   const [permission, setPermission] = useState<LocationPermissionSnapshot>(
@@ -175,12 +178,12 @@ export function useRecordingScreen({
 
   const start = useCallback(() => {
     runAction(async () => {
-      const result = await startRun(dependencies, userId, autoPause);
+      const result = await startRun(dependencies, userId, autoPause, voiceCueIntervalM);
       if (result.kind === 'location_failed') {
         await reloadPermission();
       }
     });
-  }, [autoPause, dependencies, reloadPermission, runAction, userId]);
+  }, [autoPause, dependencies, reloadPermission, runAction, userId, voiceCueIntervalM]);
 
   const pause = useCallback(() => {
     if (clientId) {

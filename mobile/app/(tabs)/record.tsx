@@ -11,6 +11,7 @@ import { RECOVERY_MAX_GAP_S } from '@/recording/recoveryFallback';
 import { APP_RUNTIME } from '@/recording/runtimeOrigin';
 import { useAutoPauseSettings } from '@/recording/useAutoPauseSettings';
 import type { RecordScreenDependencies } from '@/recording/useRecordingScreen';
+import { toVoiceCueIntervalM } from '@/recording/voiceCues';
 import { useSessionStore } from '@/state';
 import { getRecordingStore } from '@/storage/recordingStoreInstance';
 import { newClientId } from '@/utils/clientId';
@@ -52,6 +53,7 @@ export default function RecordRoute(): React.JSX.Element {
     <RecordScreen
       userId={userId}
       autoPause={autoPause}
+      voiceCueIntervalM={toVoiceCueIntervalM(me.data?.preferences)}
       dependencies={appDependencies}
       onOpenPermissions={openPermissions}
     />

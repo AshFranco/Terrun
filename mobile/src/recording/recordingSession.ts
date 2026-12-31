@@ -78,6 +78,11 @@ export type RecordingSession = {
   distanceM: number;
   /** Gaps cut out of the run, oldest first. Absent in runs stored before it existed. */
   gaps?: readonly RecordingGap[];
+  /**
+   * Metres between voice cues (CTZ-78), copied from the runner's preference when the run starts and
+   * fixed for the whole run. Absent with the cues off and in runs stored before it existed.
+   */
+  voiceCueIntervalM?: number;
 };
 
 /** Why a segment was cut without a pause. */

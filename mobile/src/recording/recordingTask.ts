@@ -7,6 +7,7 @@ import type { RecordingStore } from '@/storage/recordingStore';
 import { processLocationBatch, type LocationBatchResult } from './locationBatch';
 import type { LocationFix } from './recordingSession';
 import type { RuntimeOrigin } from './runtimeOrigin';
+import { dueVoiceCue, type VoiceCue } from './voiceCues';
 
 /**
  * Background location task of the tracker (CTZ-33, LLD §5.1, D-53). Android runs it in a
@@ -72,6 +73,8 @@ export type RecordingTaskDependencies = {
   isAppActive: () => boolean;
   /** Longest gap, in seconds, that stays in the same segment after a dead runtime (D-93). */
   recoveryMaxGapS: number;
+  /** Says a voice cue (CTZ-78). A failure loses the cue, never a point. */
+  speakCue?: (cue: VoiceCue) => void;
   now?: () => number;
 };
 
@@ -115,6 +118,16 @@ export function createRecordingTaskHandler(
       },
     );
     dependencies.onOutcome({ kind: 'batch', clientId: run.clientId, result });
+    if (dependencies.speakCue && result.stored > 0) {
+      try {
+        const cue = dueVoiceCue(run, store);
+        if (cue) {
+          dependencies.speakCue(cue);
+        }
+      } catch {
+        // The points are already stored; the run goes on without this cue.
+      }
+    }
   };
 }
 

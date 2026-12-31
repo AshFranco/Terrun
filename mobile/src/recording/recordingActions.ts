@@ -85,6 +85,7 @@ export async function startRun(
   dependencies: RecordingActionDependencies,
   userId: string | null,
   autoPause: AutoPauseSettings,
+  voiceCueIntervalM: number | null = null,
 ): Promise<StartRunResult> {
   if (!userId) {
     return { kind: 'no_user' };
@@ -96,7 +97,14 @@ export async function startRun(
   }
   const now = dependencies.now();
   const clientId = dependencies.newClientId();
-  store.create(clientId, userId, startRecording(createRecordingSession(), now), autoPause, now);
+  const session = startRecording(createRecordingSession(), now);
+  store.create(
+    clientId,
+    userId,
+    voiceCueIntervalM === null ? session : { ...session, voiceCueIntervalM },
+    autoPause,
+    now,
+  );
   noteWrite(dependencies.runtime, clientId);
   try {
     await dependencies.location.start();

@@ -26,6 +26,8 @@ import { useRecordingScreen, type RecordScreenDependencies } from './useRecordin
 export type RecordScreenProps = {
   userId: string | null;
   autoPause: AutoPauseSettings;
+  /** Metres between voice cues; null or absent with the cues off (CTZ-78). */
+  voiceCueIntervalM?: number | null;
   dependencies: RecordScreenDependencies;
   /** Opens P-06 (`from=record`); it explains the permission and sends to Settings if needed. */
   onOpenPermissions: () => void;
@@ -75,12 +77,13 @@ function statusContent(kind: RunViewKind): StatusContent {
 export function RecordScreen({
   userId,
   autoPause,
+  voiceCueIntervalM = null,
   dependencies,
   onOpenPermissions,
 }: RecordScreenProps): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const screen = useRecordingScreen({ userId, autoPause, dependencies });
+  const screen = useRecordingScreen({ userId, autoPause, voiceCueIntervalM, dependencies });
   const { kind } = screen.view;
   const { distanceM, movingTimeS, avgPaceSPerKm } = screen.view.metrics;
 
