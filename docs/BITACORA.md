@@ -22,7 +22,8 @@ Formato:
 ## 2026-12-30 — Ashley — Preparación de la weekly del S7
 - Hecho: resultados, métricas, resumen para el profesor y puntos por decidir en `docs/sprints/S7.md`. En `03-BACKLOG.md`, CTZ-55, CTZ-64, CTZ-68 y la voz de CTZ-78 pasan a P2, como decidió Diana en D-95.
 - Evidencia: #293 y #294 para QA; en la base de QA se comprobó, solo con lectura, que el reto de CTZ-73 está activo y que no quedan clubes ni actividades de prueba de CTZ-74.
-- Siguiente paso: completar acuerdos y demo en la weekly, y después planificar el S8 y rehacer `ESTADO.md`.
+- Decisiones: D-101 (recorte de Diana).
+- Siguiente paso: confirmar las fechas con Jorge, Rangelis y Jaime, completar la demo, y después planificar el S8 y rehacer `ESTADO.md`.
 
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
