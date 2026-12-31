@@ -1,6 +1,6 @@
 # Verificación independiente de los casos matemáticos (`MT`) del motor (`CTZ-48`)
 
-**Historia:** CTZ-48 · **Responsable:** Rangelis (QA) · **Fecha:** 21/12/2026
+**Historia:** CTZ-48 · **Responsable:** Rangelis (QA) · **Fecha:** 21/12/2026 · **Cierre:** 31/12/2026, con Ashley
 **Referencias:** `docs/02-LLD.md` (§4 y §9), `docs/producto/criterios-S2-S3.md` (`CTZ-48`), `docs/qa/04-CASOS/MT-01.md` a `MT-21.md`, `backend/tests/Terrun.Engine.Tests/` y `backend/tests/Terrun.Api.Tests/`.
 
 ---
@@ -19,7 +19,7 @@ Se auditaron de forma independiente los **20 casos del MVP** (`MT-01` a `MT-15` 
 
 | Caso | Criterio núcleo (`CTZ-48` / LLD §9) | Recálculo independiente | Prueba `xUnit` verificada (`[Trait]`) | Verificación en vivo en QA | Estado |
 |---|---|---|---|---|---|
-| **MT-01** | Haversine 1 km = `1000 m ± 0,5 m` | Meridiano: `1000,000000 m`; ecuador: `1000,000000 m` (`Δlat = 0,008993204°`, ver observación §4.1) | `TrackCleanerTests.Haversine_PointsOneKilometerApart_Returns1000Meters` (`[Trait("Case", "MT-01")]`) | Indirecta en distancias exactas de 3000,0 m y 350,0 m | ✅ Coincide |
+| **MT-01** | Haversine 1 km = `1000 m ± 0,5 m` | Meridiano: `1000,000000 m`; ecuador: `1000,000000 m` (`Δlat = 0,008993204°`, ver observación 2 del §3) | `TrackCleanerTests.Haversine_PointsOneKilometerApart_Returns1000Meters` (`[Trait("Case", "MT-01")]`) | Indirecta en distancias exactas de 3000,0 m y 350,0 m | ✅ Coincide |
 | **MT-02** | Precisión 45 m > 30 m descartada | Tramo `0→2`: `50 m / 20 s = 2,5 m/s = 9,0 km/h ≤ 25` → válida `50 m` | `TrackCleanerTests.Clean_PointWithAccuracyOf45Meters_...` + `CleaningStepTests` (`MT-02`) | Cubierta por CI + revisión de aserciones | ✅ Coincide |
 | **MT-03** | Tramo a 40 km/h inválido, sin distancia ni territorio | `100 m / 9 s = 11,111 m/s = 40,0 km/h` (inválido); `30 m / 10 s = 10,8 km/h` (válido); total válido `30 m`, mov. `10 s` | `TrackCleanerTests.Clean_LegAt40KmPerHour_...` + `TerritoryTracerTests.Trace_InvalidLegTooFast_...` (`MT-03`) | Cubierta por CI + revisión de aserciones | ✅ Coincide |
 | **MT-04** | Ritmo 2:10 min/km → `in_review` (`invalid_distance`); 2:26 min/km → `min_pace` | `1000/130 = 7,6923 m/s = 27,69 km/h` → 100 % inválido (`9230,8 m`); `1000/146 = 24,66 km/h` → `146 < 150 s/km` | `AntiCheatJudgeTests.Judge_PaceOf2m10sPerKmFor20Minutes_...` + `Judge_PaceOf2m26sPerKm_...` + `CleaningStepTests` (`MT-04`) | **Probado en QA** (`2:26/km`): `status = in_review`, `statusReason = anticheat`, oculta `404` a terceros | ✅ Coincide |
@@ -46,6 +46,19 @@ Se auditaron de forma independiente los **20 casos del MVP** (`MT-01` a `MT-15` 
 ## 3. Hallazgos y observaciones de la auditoría
 
 1. **Sin discrepancias funcionales ni defectos:** los 20 casos del MVP (`MT-01` a `MT-15`, `MT-17` a `MT-21`) coinciden entre cálculo manual, aserciones `xUnit` y comportamiento observado en QA.
-2. **Observación documental menor en `MT-01.md` (línea 12):** el ejemplo decimal escrito en prosa (`0,008993216…°`) corresponde a dividir por `6.371.000 m`, mientras que con el radio IUGG indicado en la misma fórmula (`6.371.008,8 m`) el resultado exacto es `0,008993204°`. La diferencia equivale a `0,0014 m` (muy por debajo de la tolerancia de `± 0,5 m`) y el código (`Geo.EarthRadiusM = 6_371_008.8`) usa el valor correcto.
+2. **Observación documental menor en `MT-01.md` (línea 12), corregida:** el ejemplo decimal escrito en prosa (`0,008993216…°`) correspondía a dividir por `6.371.000 m`, mientras que con el radio IUGG indicado en la misma fórmula (`6.371.008,8 m`) el resultado exacto es `0,008993204°`. La diferencia equivale a `0,0014 m` (muy por debajo de la tolerancia de `± 0,5 m`) y el código (`Geo.EarthRadiusM = 6_371_008.8`) usa el valor correcto.
 3. **Índice de `docs/qa/04-CASOS/README.md`:** `MT-19.md` y `MT-20.md` existían en la carpeta desde `CTZ-94`, pero faltaban en la tabla índice de `README.md`; se agregaron en esta misma rama.
-4. **Cierre conjunto con Ashley:** todos los cálculos, cruces de pruebas y ejecuciones en QA están listos; solo queda el repaso breve junto con Ashley (requisito de `CTZ-48`) para dar por cerrada la historia como `✅`.
+4. **Cierre conjunto con Ashley (31/12/2026):** repaso hecho por escrito. Rangelis envió los resultados de los seis casos núcleo a partir de este documento y de las hojas `MT`, y Ashley los comparó con su recálculo aparte (Python y `h3-js`). Todo coincide:
+
+| Caso | Dato | Ashley | Rangelis | ¿Coincide? |
+|---|---|---|---|---|
+| `MT-06` | Distancia, tiempo, máscara y zonas nuevas | 512,6 m, 256,3 s, 15 (4 de 7), 0 | 512,6 m, 256,3 s, 15 (4 de 7), 0 | ✅ |
+| `MT-07` | Distancia, tiempo, máscara, zonas nuevas y XP de conquista | 396,4 m, 198,2 s, 31 (5 de 7), 1, +50 | 396,4 m, 198,2 s, 31 (5 de 7), 1, +50 | ✅ |
+| `MT-08` | Máscara y zonas nuevas | 31, 0 | 31, 0 | ✅ |
+| `MT-09` | Primera subida y reenvío del mismo `clientId` | `202` y `200` con el mismo `id`, sin duplicar | `202` y `200` con el mismo `id`, sin duplicar | ✅ |
+| `MT-13` | Máscara y conquista tras borrar la carrera de `MT-07` (caso 1) | 15 (4 de 7), sin conquista, −50 XP | 15 (4 de 7), sin conquista, −50 XP | ✅ |
+| `MT-18` | Sub-celda y zona asignada | `8a5f5e716b8ffff`, `895f5e716bbffff` | `8a5f5e716b8ffff`, `895f5e716bbffff` | ✅ |
+| `MT-01` | Δlat de 1 km | 0,008993204° | 0,008993204° | ✅ |
+
+   - **Pruebas `xUnit` de los seis casos núcleo**, en local sobre `e26d4a4` (31/12): 12 de 12 en verde (4 de `Terrun.Engine.Tests` y 8 de `Terrun.Api.Tests`).
+   - `MT-18` no se ejecutó en vivo en QA: es la asignación de una sub-celda a su zona, y la cubren `H3GridTests` y el recálculo.
