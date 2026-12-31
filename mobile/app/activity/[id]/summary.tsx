@@ -26,6 +26,7 @@ import {
 import { AuthBanner } from '@/auth';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
+import { RouteMap } from '@/map/route';
 import { XpProgressBar } from '@/profile';
 import {
   radius,
@@ -243,7 +244,6 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
   const noValue = t('activities.noValue');
   const visitedZonesCount = activity.territory?.zones.length ?? 0;
   const route = routeQuery.data;
-  const routePoints = route?.geometry?.coordinates.length ?? 0;
 
   const metrics: ReadonlyArray<{ testID: string; label: string; value: string }> = [
     {
@@ -364,16 +364,13 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
         {isProcessed ? (
           <Card style={styles.card}>
             <Text style={styles.sectionTitle}>{t('activities.detail.routeTitle')}</Text>
-            {/* Jorge plugs the MapLibre route preview here (P-09 / P-11) */}
             <View testID="activity-summary-route-slot" style={styles.slotBlock}>
               {routeQuery.isPending ? (
                 <Text style={styles.secondaryText}>{t('activities.detail.routeUnavailable')}</Text>
               ) : routeQuery.isError ? (
                 <AuthBanner message={t('activities.detail.routeLoadError')} tone="error" />
               ) : route?.geometry ? (
-                <Text style={styles.secondaryText} testID="activity-summary-route-summary">
-                  {t('activities.detail.routeSummary', { points: routePoints })}
-                </Text>
+                <RouteMap route={route} />
               ) : (
                 <Text style={styles.secondaryText}>{t('activities.detail.routeUnavailable')}</Text>
               )}

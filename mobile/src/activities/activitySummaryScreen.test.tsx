@@ -307,7 +307,7 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
     expect(screen.getByTestId('activity-summary-visited-zones-count').props.children).toBe(
       'Zonas recorridas en esta actividad: 3',
     );
-    expect(await screen.findByTestId('activity-summary-route-summary')).toBeTruthy();
+    expect(await screen.findByTestId('activity-route-summary')).toBeTruthy();
 
     // Verify polling stops once processed
     const callsAfterProcessed = activityReads;
