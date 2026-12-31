@@ -1123,7 +1123,7 @@
     },
     "empty": {
       "followers": "Todavía no hay seguidores.",
-      "following": "Todavía no sigue a nadie.",
+      "following": "Todavía no hay seguidos.",
       "requests": "No tienes solicitudes pendientes."
     },
     "accept": "Aceptar",
