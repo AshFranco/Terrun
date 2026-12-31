@@ -282,7 +282,13 @@ export default function ActivityDetailScreen(): React.JSX.Element {
                 ) : null}
               </>
             ) : (
-              <Text style={styles.secondaryText}>{t('activities.detail.routeUnavailable')}</Text>
+              <Text style={styles.secondaryText}>
+                {t(
+                  route?.properties.isTrimmed
+                    ? 'activities.detail.routeHidden'
+                    : 'activities.detail.routeUnavailable',
+                )}
+              </Text>
             )}
           </View>
         </Card>
