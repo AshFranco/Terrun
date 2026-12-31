@@ -280,6 +280,75 @@ describe('zoneMapData pure GeoJSON helpers (CTZ-43, D-62)', () => {
   });
 });
 
+describe('free zones close to the 2,000-zone limit (CTZ-43, RNF-05)', () => {
+  type Bounds = [number, number, number, number];
+  const EMPTY: ZoneFeatureCollection = { type: 'FeatureCollection', features: [] };
+
+  /** A portrait view of Santo Domingo that holds about `zones` zones, by the server's estimate. */
+  function viewWith(zones: number, centerLng = -69.94): Bounds {
+    const at = (height: number): Bounds => [
+      centerLng - height / 4,
+      18.47 - height / 2,
+      centerLng + height / 4,
+      18.47 + height / 2,
+    ];
+    let low = 0.001;
+    let high = 0.24;
+    for (let step = 0; step < 40; step += 1) {
+      const middle = (low + high) / 2;
+      if (estimateZonesInBounds(at(middle), 9) < zones) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    return at(low);
+  }
+
+  const freeIn = (boundsList: Bounds[]) =>
+    toZonesGeoJson(EMPTY, { boundsList, resolution: 9 }).features.map((f) => f.properties.h3);
+
+  it('estimates the zones the view really holds, like the server', () => {
+    // With the world average area it gave 25 % fewer in Santo Domingo
+    for (const zones of [1700, 1900]) {
+      const real = freeIn([viewWith(zones)]).length;
+      expect(Math.abs(real - zones) / zones).toBeLessThan(0.1);
+    }
+  });
+
+  it.each([100, 340, 400, 1000, 1500])(
+    'prefetches around a view of %i zones without going over the limit',
+    (zones) => {
+      const overscan = computeOverscanBounds(viewWith(zones), 9) as Bounds;
+
+      expect(estimateZonesInBounds(overscan, 9)).toBeLessThanOrEqual(1551);
+      expect(freeIn([overscan]).length).toBeGreaterThanOrEqual(zones);
+    },
+  );
+
+  it.each([1560, 1700, 1850, 1990])(
+    'draws a view of %i zones without prefetching around it',
+    (zones) => {
+      const view = viewWith(zones);
+
+      expect(computeOverscanBounds(view, 9)).toEqual(view);
+      expect(freeIn([view]).length).toBeGreaterThanOrEqual(zones * 0.99);
+    },
+  );
+
+  it('stops at 2,000 zones with several sectors and keeps the newest one complete', () => {
+    const newest = viewWith(1500);
+    const older = [viewWith(1500, -70.05), viewWith(1500, -70.16)];
+
+    const drawn = freeIn([newest, ...older]);
+
+    expect(drawn).toHaveLength(2000);
+    expect(new Set(drawn).size).toBe(2000);
+    const drawnSet = new Set(drawn);
+    expect(freeIn([newest]).every((h3) => drawnSet.has(h3))).toBe(true);
+  });
+});
+
 describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
   beforeEach(() => {
     jest.restoreAllMocks();

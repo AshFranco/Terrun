@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — CTZ-43 Las zonas desaparecían al alejar el mapa (#298)
+- Hecho: al escribir las pruebas cerca del límite de 2000 zonas que pidió Jorge, apareció un error de la precarga: la app calculaba las zonas con el área promedio mundial de una celda y el servidor usa la de la celda del centro, que en Santo Domingo es cerca de 25 % menor. Con unas 450 zonas a la vista, la precarga pasaba del límite, el servidor respondía `422` y el mapa quedaba sin zonas. `estimateZonesInBounds` usa ahora la misma área que el servidor.
+- Evidencia: 11 pruebas nuevas en `zonesLayer.test.tsx` (10 fallan con el código anterior); `tsc`, `eslint` y 442 pruebas de la app en verde. En el emulador, con la misma vista: antes, sin zonas y con «Acerca el mapa para ver las zonas»; ahora, completas. Diana mantiene la aprobación del aspecto con el contraste corregido (D-99).
+- Siguiente paso: Jorge lee el código; fluidez al alejar el mapa en un teléfono con el próximo APK `qa`.
+
 ## 2026-12-30 — Ashley — CTZ-43 Borde de los hexágonos libres más visible de lejos
 - Hecho: en #298, por relevo de Rowlis, subida la opacidad del borde de los hexágonos libres (`FREE_ZONE_LINE_OPACITY_BY_ZOOM`): de 0.18 a 0.35 en zoom 11.5 y de 0.3 a 0.45 en zoom 13.5. De cerca sigue como en D-69.
 - Evidencia: en el emulador, en modo oscuro y zoom 13, el contraste del borde sube de 2.24 a 2.99 (3.35 con el estilo actual; medido sobre el mar). **Corrección del 31/12, por una pregunta de Jorge:** esas cifras estaban infladas; las correctas sobre el mar son 1,82, 2,44 y 2,90 (D-99). `tsc`, `eslint` y 97 pruebas de `src/map` en verde.

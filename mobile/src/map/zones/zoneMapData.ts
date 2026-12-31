@@ -72,7 +72,6 @@ export const PREFETCH_LOOKAHEAD_RATIO = 0.2;
 const SAFE_OVERSCAN_MAX_ZONES = 1550;
 
 const EARTH_RADIUS_M = 6_371_008.8;
-const RES9_AVG_HEX_AREA_M2 = 105_332.5;
 
 /** Scale factor for the inner outline of `owned_by_me` hexagons (D-62 double border). */
 const OWNED_INNER_RING_SCALE = 0.82;
@@ -87,7 +86,9 @@ function degreesToRadians(degrees: number): number {
 
 /**
  * Mirrors `H3Grid.EstimateZonesInBox` from `Terrun.Engine` (`D-41`, `RNF-05`) to estimate how many
- * H3 zones fit inside `bounds` at `resolution` from spherical surface area.
+ * H3 zones fit inside `bounds` at `resolution` from spherical surface area. Like the server, it uses
+ * the area of the cell at the center: in Santo Domingo cells are ~25 % smaller than the world average,
+ * and with the average the prefetch went over the limit and the map lost its free hexagons.
  */
 export function estimateZonesInBounds(
   bounds: LngLatBounds,
@@ -116,8 +117,9 @@ export function estimateZonesInBounds(
     degreesToRadians(east - west) *
     Math.abs(Math.sin(degreesToRadians(north)) - Math.sin(degreesToRadians(south)));
 
-  const approxCellAreaM2 = RES9_AVG_HEX_AREA_M2 * Math.pow(7, 9 - safeRes);
-  return approxCellAreaM2 > 0 ? boxAreaM2 / approxCellAreaM2 : Number.POSITIVE_INFINITY;
+  const { cellArea, latLngToCell } = getH3();
+  const centerCell = latLngToCell((south + north) / 2, (west + east) / 2, safeRes);
+  return boxAreaM2 / cellArea(centerCell, 'm2');
 }
 
 /**
