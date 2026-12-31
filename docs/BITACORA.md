@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-30 — Ashley — CTZ-43 Borde de los hexágonos libres más visible de lejos
+- Hecho: en #298, por relevo de Rowlis, subida la opacidad del borde de los hexágonos libres (`FREE_ZONE_LINE_OPACITY_BY_ZOOM`): de 0.18 a 0.35 en zoom 11.5 y de 0.3 a 0.45 en zoom 13.5. De cerca sigue como en D-69.
+- Evidencia: en el emulador, en modo oscuro y zoom 13, el contraste del borde sube de 2.24 a 2.99 (3.35 con el estilo actual; medido sobre el mar). `tsc`, `eslint` y 97 pruebas de `src/map` en verde.
+- Siguiente paso: Diana revisa las capturas; si las aprueba, se registra en `DECISIONES.md`. La fluidez se prueba en un teléfono con el próximo APK `qa`.
+
 ## 2026-12-30 — Rowlis — CTZ-43 Precarga espacial (*overscan*), caché de sectores/vértices H3 e interpolación por zoom en `P-07`
 - Hecho: optimizada la carga y presentación visual de la capa de hexágonos H3 en `mobile/src/map/zones/zoneMapData.ts`, `mobile/src/map/zones/useViewportZones.ts`, `mobile/src/map/zones/ZonesLayer.tsx` y `mobile/app/(tabs)/map.tsx`: (1) *overscan* fuera de pantalla (`~2,1× × 2,1×`, acotado dinámicamente con la misma estimación esférica de `H3Grid.EstimateZonesInBox` bajo el tope de `2.000` zonas para no inducir falsos `422 BBOX_TOO_LARGE`); (2) reducción del *debounce* tras el gesto de `350 ms` a `90 ms`, omitiendo consultas redundantes solo mientras una petición en vuelo (`query.isFetching`) o un sector fresco (`< 30 s`) ya cubren la vista y refrescando al vencer los `30 s`; (3) retención en memoria de los últimos sectores confirmados (`200 OK`, TTL `30 s`) y caché de polígonos `cellToBoundary(h3)` manteniendo la invariante anti-parpadeo de `#276`; y (4) curvas GPU `interpolate` sobre `['zoom']` + transiciones de opacidad en MapLibre para celdas `free` (sin relleno gris y con trazo más fino al alejar, y tokens exactos de `D-69` de cerca).
 - Evidencia: PR #298 (rama `perf/CTZ-43-zones-prefetch-and-zoom-polish`); `npm run typecheck`, `npm run lint` y `npm test` en verde (incluidas pruebas de carga lenta de `300 ms` y refresco tras `30 s`).

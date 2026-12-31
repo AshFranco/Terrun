@@ -45,9 +45,10 @@ const IN_PROGRESS_DASH_ARRAY: [number, number] = [
 
 /**
  * Zoom-adaptive GPU curves for untouched `free` H3 cells (`CTZ-43`, `D-69`):
- * - Eliminates the flat gray veil/cloth at city overview (`zoom <= 14`: `0` fill, whisper-thin
- *   strokes) while smoothly reaching the exact `D-69` street-level design tokens (`1.2 px`,
- *   `strokeZoneFree = 0.6`, `fillZoneFree = 0.08`) at `zoom >= 15.5–16` (`radius ~42 pt`).
+ * - Eliminates the flat gray veil/cloth at city overview (`zoom <= 14`: `0` fill, thinner strokes
+ *   whose contrast with the dark map stays near 3 at `zoom 13`) while smoothly reaching the exact
+ *   `D-69` street-level design tokens (`1.2 px`, `strokeZoneFree = 0.6`, `fillZoneFree = 0.08`) at
+ *   `zoom >= 15.5–16` (`radius ~42 pt`).
  */
 export const FREE_ZONE_FILL_OPACITY_BY_ZOOM: ExpressionSpecification = [
   'interpolate',
@@ -78,9 +79,9 @@ export const FREE_ZONE_LINE_OPACITY_BY_ZOOM: ExpressionSpecification = [
   ['linear'],
   ['zoom'],
   11.5,
-  0.18,
+  0.35,
   13.5,
-  0.3,
+  0.45,
   15.5,
   opacity.strokeZoneFree,
 ];
