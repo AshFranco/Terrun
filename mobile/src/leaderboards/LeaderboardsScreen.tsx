@@ -1,3 +1,4 @@
+import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -48,6 +49,7 @@ type ListState = 'loading' | 'error' | 'empty' | 'ready';
  * the skeleton: the screen never reloads.
  */
 export function LeaderboardsScreen(): React.JSX.Element {
+  const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const myUserId = useSessionStore((state) => state.user?.id ?? null);
@@ -67,6 +69,10 @@ export function LeaderboardsScreen(): React.JSX.Element {
         : selection,
     [isNeighborhood, neighborhoods, selection],
   );
+  // The only way into P-34 until the neighborhood layer of the map exists (CTZ-95, D-101).
+  const selectedNeighborhood = isNeighborhood
+    ? neighborhoods.find((item) => item.id === effectiveSelection.neighborhoodId)
+    : undefined;
   const request = toLeaderboardRequest(effectiveSelection);
   const leaderboardQuery = useLeaderboardQuery(request);
   const data = leaderboardQuery.data;
@@ -128,6 +134,18 @@ export function LeaderboardsScreen(): React.JSX.Element {
             setPickerOpen(false);
             setSelection((current) => selectNeighborhood(current, id));
           }}
+        />
+      ) : null}
+      {selectedNeighborhood ? (
+        <Button
+          label={t('ranking.neighborhood.open')}
+          accessibilityLabel={t('ranking.accessibility.openNeighborhood', {
+            name: selectedNeighborhood.name,
+          })}
+          variant="secondary"
+          onPress={() => router.push(`/neighborhood/${selectedNeighborhood.id}` as Href)}
+          fullWidth
+          testID="ranking-open-neighborhood"
         />
       ) : null}
       <MetricChips

@@ -603,7 +603,8 @@
       "neighborhood": "Barrio"
     },
     "neighborhood": {
-      "label": "Barrio"
+      "label": "Barrio",
+      "open": "Ver rey o reina del barrio"
     },
     "metric": {
       "zonesOwned": "Zonas dominadas",
@@ -647,6 +648,7 @@
       "rowMe": "Puesto {{rank}}: tú, {{value}}",
       "me": "Tu puesto: {{rank}}, {{value}}",
       "neighborhoodPicker": "Barrio: {{name}}. Toca para cambiarlo.",
+      "openNeighborhood": "Ver rey o reina de {{name}}",
       "loading": "Cargando el ranking"
     }
   },

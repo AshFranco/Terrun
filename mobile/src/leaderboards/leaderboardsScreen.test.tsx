@@ -1,5 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native';
-import { Slot } from 'expo-router';
+import { Slot, useLocalSearchParams } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
 import { Text } from 'react-native';
@@ -140,6 +140,11 @@ function makeServer(overrides: Partial<FakeServer> = {}): FakeServer {
   };
 }
 
+function NeighborhoodStub(): React.JSX.Element {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <Text>{`Barrio ${id}`}</Text>;
+}
+
 const routes = {
   _layout: RootLayout,
   '(auth)/_layout': AuthLayout,
@@ -148,6 +153,7 @@ const routes = {
   '(tabs)/_layout': () => <Slot />,
   '(tabs)/map': () => <Text>Mapa</Text>,
   leaderboards: LeaderboardsRoute,
+  'neighborhood/[id]': NeighborhoodStub,
 };
 
 async function openRankings(): Promise<void> {
@@ -282,6 +288,20 @@ describe('P-23 rankings with the real router (CTZ-45)', () => {
       ref: NACO.id,
     });
     expect(server.neighborhoodCalls).toHaveLength(1);
+  });
+
+  it('opens P-34 of the chosen neighborhood, and only offers it in a neighborhood ranking', async () => {
+    installFakeServer(makeServer());
+    await openRankings();
+    await screen.findByTestId('ranking-scope');
+    expect(screen.queryByTestId('ranking-open-neighborhood')).toBeNull();
+
+    fireEvent.press(screen.getByTestId('ranking-scope-neighborhood'));
+    const open = await screen.findByTestId('ranking-open-neighborhood');
+    expect(open.props.accessibilityLabel).toBe(`Ver rey o reina de ${NEIGHBORHOODS[0]!.name}`);
+    fireEvent.press(open);
+
+    expect(await screen.findByText(`Barrio ${NEIGHBORHOODS[0]!.id}`)).toBeTruthy();
   });
 
   it('shows the empty state of a neighborhood with no activity', async () => {
