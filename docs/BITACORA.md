@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2026-12-31 — Ashley — DEF-001 cierre de la barra de pestañas (CTZ-08)
+- Hecho: `DEF-001` pasa a «Cerrado». Jorge lo probó en el Galaxy A21s (Android 12, navegación de 3 botones, modo oscuro): Mapa, Muro, Grabar y Perfil se ven completas, ninguna queda tapada y las 4 responden al tocarlas.
+- Evidencia: APK `qa` build 14, que incluye el PR #275; resultado y capturas de Jorge en el chat del equipo (31/12), sin subir al repo.
+- Siguiente paso: Rangelis confirma el cierre como QA. De los defectos registrados queda `DEF-006` (baja), corregido y sin verificar en un APK.
+
 ## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
 - Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
