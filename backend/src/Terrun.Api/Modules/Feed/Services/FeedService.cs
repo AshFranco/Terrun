@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Activities.Services;
 using Terrun.Api.Modules.Feed.Contracts;
 using Terrun.Api.Modules.Platform.Services;
+using Terrun.Api.Modules.Profiles.Services;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Common;
 using Terrun.Domain.Territory;
@@ -14,8 +15,8 @@ namespace Terrun.Api.Modules.Feed.Services;
 // LLD §3.2 (M6, RF-09, CTZ-61, D-46): the community feed while "follow" does not exist (P2). It shows the runner's own
 // processed activities, the processed public activities of runners whose profile is not private, and every conquest,
 // dominion gained, steal and neighborhood crown (the territory is public, §7.2). Routes of others never include the first
-// and last privacy.route_trim_m meters (RouteView). Newest first, with a keyset cursor over (time, item id)
-public sealed class FeedService(TerrunDbContext db, SystemSettingsReader settings)
+// and last privacy.route_trim_m meters nor their privacy zones (RouteView). Newest first, with a keyset cursor over (time, item id)
+public sealed class FeedService(TerrunDbContext db, SystemSettingsReader settings, PrivacyZoneService privacyZones)
 {
     private const string _activityKind = "activity";
     private const string _conquestKind = "conquest";
@@ -70,13 +71,14 @@ public sealed class FeedService(TerrunDbContext db, SystemSettingsReader setting
                 a.Route,
             })
             .ToListAsync(cancellationToken);
+        var areas = await privacyZones.HiddenAreasAsync([.. rows.Select(a => a.UserId).Distinct()], cancellationToken);
         return [.. rows.Select(a => new FeedItem(
             $"{_activityKind}:{a.Id:N}",
             FeedItemKind.Activity,
             a.EndedAt,
             new FeedRunner(a.UserId, a.Handle),
             new FeedActivity(a.Id, a.Type, a.Title, a.DistanceM, a.MovingTimeS, a.AvgPaceSPerKm, a.NewZones, a.XpEarned,
-                RouteView.For(a.Route, a.UserId == viewerId, trimM)),
+                RouteView.For(a.Route, a.UserId == viewerId, trimM, areas[a.UserId])),
             Zone: null,
             PreviousOwner: null))];
     }

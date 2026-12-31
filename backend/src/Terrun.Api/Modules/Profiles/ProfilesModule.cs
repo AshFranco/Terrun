@@ -9,6 +9,7 @@ public static class ProfilesModule
     {
         services.AddScoped<ProfileService>();
         services.AddScoped<ProfilePhotoService>();
+        services.AddScoped<PrivacyZoneService>();
 
         // CTZ-105: R2 when its four keys are set; otherwise the photo endpoints answer 503 (QA until the account exists)
         var r2 = configuration.GetSection(R2Options.SectionName);

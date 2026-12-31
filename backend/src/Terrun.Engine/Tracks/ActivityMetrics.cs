@@ -27,8 +27,7 @@ public static class MetricsCalculator
     {
         var discarded = cleaning.Discarded.Select(d => d.Seq).ToHashSet();
         var kept = points.Where(p => !discarded.Contains(p.Seq)).OrderBy(p => p.Seq).ToList();
-        var legs = options.Smoothing is { } rules ? DistanceSmoother.Smooth(points, cleaning.Legs, rules) : cleaning.Legs;
-        var validLegs = legs.Where(l => l.IsValid).ToList();
+        var validLegs = ValidLegs(points, cleaning, options);
         var distanceM = validLegs.Sum(l => l.DistanceM);
         var movingTimeS = validLegs.Where(l => l.SpeedMps >= options.MovingSpeedMps).Sum(l => l.DurationS);
         var smoothed = ElevationProfile.Smooth(kept);
@@ -45,6 +44,13 @@ public static class MetricsCalculator
             Calories: Calories(validLegs, options),
             Splits: SplitCalculator.Calculate(validLegs, smoothed),
             Route: Route(kept));
+    }
+
+    // The legs every official figure is measured on, also the personal records (MT-16)
+    public static IReadOnlyList<TrackLeg> ValidLegs(IReadOnlyList<TrackPoint> points, CleaningResult cleaning, MetricsOptions options)
+    {
+        var legs = options.Smoothing is { } rules ? DistanceSmoother.Smooth(points, cleaning.Legs, rules) : cleaning.Legs;
+        return [.. legs.Where(l => l.IsValid)];
     }
 
     // calories = Σ MET(leg speed) × weightKg × leg hours, only while moving

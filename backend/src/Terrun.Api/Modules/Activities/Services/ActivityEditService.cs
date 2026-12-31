@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Activities.Contracts;
 using Terrun.Api.Modules.Activities.Processing;
+using Terrun.Api.Modules.Equipment.Services;
 using Terrun.Api.Modules.Progression.Services;
 using Terrun.Api.Modules.Territory.Services;
 using Terrun.Domain.Activities;
@@ -19,11 +20,16 @@ public sealed class ActivityEditService(
     TerritoryLedger territory,
     XpLedger xp,
     StreakService streaks,
-    ChallengeProgressService challenges)
+    ChallengeProgressService challenges,
+    PersonalRecordService records)
 {
     public async Task<ActivityResponse> UpdateAsync(Guid viewerId, Guid activityId, UpdateActivityRequest request, CancellationToken cancellationToken)
     {
+        // The row is locked first, so a processor finishing right now cannot leave its distance on the previous shoe
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM activity WHERE id = {activityId} AND user_id = {viewerId} FOR UPDATE", cancellationToken);
         var activity = await LoadOwnedAsync(viewerId, activityId, cancellationToken);
+        var previousShoeId = activity.ShoeId;
 
         if (request.Has(nameof(UpdateActivityRequest.Title)))
         {
@@ -53,6 +59,13 @@ public sealed class ActivityEditService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        if (activity.ShoeId != previousShoeId)
+        {
+            Guid?[] shoes = [previousShoeId, activity.ShoeId];
+            await ShoeMileage.RecalculateAsync(db, [.. shoes.OfType<Guid>()], cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
         return await queries.GetAsync(viewerId, activityId, cancellationToken);
     }
 
@@ -81,6 +94,8 @@ public sealed class ActivityEditService(
             await xp.RevertActivityAsync(activity.UserId, activity.Id, lostConquests, cancellationToken);
         }
 
+        // Its personal records go with it (cascade), so which ones it held has to be known before
+        var lostRecords = await db.PersonalRecords.Where(r => r.ActivityId == activityId).Select(r => r.Type).ToListAsync(cancellationToken);
         await db.Activities.Where(a => a.Id == activityId).ExecuteDeleteAsync(cancellationToken);
 
         // CTZ-70: the streak and the progress of open challenges are recalculated without it (medals and completed
@@ -89,6 +104,11 @@ public sealed class ActivityEditService(
         {
             await streaks.RecalculateAsync(activity.UserId, current: null, cancellationToken);
             await challenges.RecalculateAsync(activity.UserId, current: null, cancellationToken);
+            await records.RecalculateAsync(activity.UserId, lostRecords, cancellationToken);
+            if (activity.ShoeId is { } shoeId)
+            {
+                await ShoeMileage.RecalculateAsync(db, [shoeId], cancellationToken);
+            }
         }
 
         await transaction.CommitAsync(cancellationToken);

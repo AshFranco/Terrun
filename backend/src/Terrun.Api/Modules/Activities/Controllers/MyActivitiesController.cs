@@ -9,7 +9,7 @@ namespace Terrun.Api.Modules.Activities.Controllers;
 // LLD §3.2 (M3): the caller's own history and period summary
 [ApiController]
 [Route("me")]
-public sealed class MyActivitiesController(ActivityQueryService queries) : ControllerBase
+public sealed class MyActivitiesController(ActivityQueryService queries, PersonalRecordService records) : ControllerBase
 {
     [HttpGet("activities")]
     public Task<ActivityPage> ListAsync([FromQuery] ActivityListQuery query, CancellationToken cancellationToken) =>
@@ -18,6 +18,11 @@ public sealed class MyActivitiesController(ActivityQueryService queries) : Contr
     [HttpGet("summary")]
     public Task<SummaryResponse> SummaryAsync([FromQuery, BindRequired] SummaryPeriod period, CancellationToken cancellationToken) =>
         queries.SummaryAsync(CurrentUserId, period, cancellationToken);
+
+    // CTZ-75 (MT-16): the current records, only the ones the runner already has
+    [HttpGet("personal-records")]
+    public Task<IReadOnlyList<PersonalRecordResponse>> PersonalRecordsAsync(CancellationToken cancellationToken) =>
+        records.ListAsync(CurrentUserId, cancellationToken);
 
     private Guid CurrentUserId => Guid.Parse(User.FindFirst(JwtRegisteredClaimNames.Sub)!.Value);
 }

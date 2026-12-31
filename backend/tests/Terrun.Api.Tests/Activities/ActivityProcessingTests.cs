@@ -128,7 +128,7 @@ public sealed class ActivityProcessingTests(MigratedDatabaseFixture database)
 
         var stages = scope.ServiceProvider.GetServices<IActivityProcessingStep>().OrderBy(s => s.Order).Select(s => s.GetType());
 
-        Assert.Equal([typeof(CleaningStep), typeof(MetricsStep), typeof(TerritoryStep), typeof(ProgressionStep), typeof(StatsStep), typeof(GamificationStep)], stages);
+        Assert.Equal([typeof(CleaningStep), typeof(MetricsStep), typeof(TerritoryStep), typeof(ProgressionStep), typeof(StatsStep), typeof(ShoeStep), typeof(RecordsStep), typeof(GamificationStep)], stages);
     }
 
     private AuthTestApp AppWith(TestStage stage) =>

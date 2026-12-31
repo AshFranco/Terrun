@@ -1,6 +1,7 @@
 using Terrun.Api.Jobs;
 using Terrun.Api.Modules.Activities;
 using Terrun.Api.Modules.Clubs;
+using Terrun.Api.Modules.Equipment;
 using Terrun.Api.Modules.Feed;
 using Terrun.Api.Modules.Identity;
 using Terrun.Api.Modules.Leaderboards;
@@ -26,6 +27,7 @@ builder.Services.AddPlatformModule();
 builder.AddIdentityModule();
 builder.Services.AddProfilesModule(builder.Configuration);
 builder.Services.AddActivitiesModule();
+builder.Services.AddEquipmentModule();
 builder.Services.AddTerritoryModule();
 builder.Services.AddProgressionModule();
 builder.Services.AddClubsModule();

@@ -1,5 +1,8 @@
 namespace Terrun.Engine.Tracks;
 
+// A privacy zone of the runner: a circle whose points are hidden from others (LLD §7.2, CTZ-75)
+public sealed record HiddenArea(double Lat, double Lon, double RadiusM);
+
 // LLD §7.2 and D-29 (MT-21): what other runners see of a route. The first and the last trimM meters, measured along the
 // whole route, are hidden, cutting the route at the exact interpolated points; a route of 2 × trimM or less shows nothing.
 // The owner always gets the complete route, so this is applied on read and a change of privacy.route_trim_m applies to
@@ -31,6 +34,11 @@ public static class RouteTrimmer
         trimmed.Add(PointAt(route, cumulative, to));
         return trimmed;
     }
+
+    // After the trim: drops the points inside the owner's privacy zones. What is left stays one line, so a route that
+    // crosses a zone jumps straight over it
+    public static IReadOnlyList<GeoPoint> HideAreas(IReadOnlyList<GeoPoint> route, IReadOnlyCollection<HiddenArea> areas) =>
+        [.. route.Where(p => !areas.Any(a => Geo.HaversineM(p.Lat, p.Lon, a.Lat, a.Lon) <= a.RadiusM))];
 
     private static GeoPoint PointAt(IReadOnlyList<GeoPoint> route, double[] cumulative, double distanceM)
     {

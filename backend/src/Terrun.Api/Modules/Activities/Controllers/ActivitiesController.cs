@@ -41,6 +41,17 @@ public sealed class ActivitiesController(ActivityUploadService uploads, Activity
     public Task<IReadOnlyList<SplitResponse>> GetSplitsAsync(Guid id, CancellationToken cancellationToken) =>
         queries.GetSplitsAsync(CurrentUserId, id, cancellationToken);
 
+    // CTZ-75: the owner's activity as GPX 1.1
+    [HttpGet("{id:guid}/gpx")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, GpxExporter.ContentType)]
+    [ApiError(StatusCodes.Status403Forbidden, ErrorCodes.Forbidden)]
+    [ApiError(StatusCodes.Status404NotFound, ErrorCodes.NotFound)]
+    public async Task<IActionResult> GetGpxAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var (content, fileName) = await queries.GetGpxAsync(CurrentUserId, id, cancellationToken);
+        return File(content, GpxExporter.ContentType, fileName);
+    }
+
     [HttpPatch("{id:guid}")]
     [ApiError(StatusCodes.Status403Forbidden, ErrorCodes.Forbidden)]
     [ApiError(StatusCodes.Status404NotFound, ErrorCodes.NotFound)]

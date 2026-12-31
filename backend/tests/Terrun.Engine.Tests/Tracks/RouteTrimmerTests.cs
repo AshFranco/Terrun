@@ -46,6 +46,17 @@ public sealed class RouteTrimmerTests
         Assert.Equal([200, 300, 600, 900, 1200, 1300], trimmed.Select(p => Math.Round(MetersNorth(p), 3)));
     }
 
+    // CTZ-75: a zone of 250 m around the kilometer 1 hides 800, 900, 1,000, 1,100 and 1,200
+    [Fact]
+    public void HideAreas_ZoneOnTheRoute_DropsOnlyThePointsInside()
+    {
+        var zone = new HiddenArea(Track.LatAtMetersNorth(1000), Track.OriginLon, 250);
+
+        var shown = RouteTrimmer.HideAreas(Line(lengthM: 1500, stepM: 100), [zone]);
+
+        Assert.Equal([0, 100, 200, 300, 400, 500, 600, 700, 1300, 1400, 1500], shown.Select(p => Math.Round(MetersNorth(p), 3)));
+    }
+
     private static List<GeoPoint> Line(double lengthM, double stepM) =>
         [.. Enumerable.Range(0, (int)(lengthM / stepM) + 1).Select(i => new GeoPoint(Track.LatAtMetersNorth(i * stepM), Track.OriginLon))];
 

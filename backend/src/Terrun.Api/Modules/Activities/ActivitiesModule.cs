@@ -11,6 +11,7 @@ public static class ActivitiesModule
         services.AddScoped<ActivityUploadService>();
         services.AddScoped<ActivityQueryService>();
         services.AddScoped<ActivityEditService>();
+        services.AddScoped<PersonalRecordService>();
 
         // LLD §4.1 and §6. The cleaning and the metrics go live together, so no activity is processed without its
         // metrics (D-36); territory goes live with CTZ-40 (D-40) and the progression adds its stages later
@@ -20,6 +21,8 @@ public static class ActivitiesModule
         services.AddScoped<IActivityProcessingStep, TerritoryStep>();
         services.AddScoped<IActivityProcessingStep, ProgressionStep>();
         services.AddScoped<IActivityProcessingStep, StatsStep>();
+        services.AddScoped<IActivityProcessingStep, ShoeStep>();
+        services.AddScoped<IActivityProcessingStep, RecordsStep>();
         services.AddScoped<IActivityProcessingStep, GamificationStep>();
         services.AddSingleton<ActivityQueue>();
         services.AddScoped<ActivityProcessor>();

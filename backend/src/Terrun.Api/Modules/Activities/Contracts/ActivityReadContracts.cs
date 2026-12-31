@@ -145,3 +145,6 @@ public sealed class UpdateActivityRequest
         _sentFields.Add(fieldName);
     }
 }
+
+// CTZ-75 (P-29): DurationS for a distance record, DistanceM for the longest activity; the other one is null
+public sealed record PersonalRecordResponse(RecordType Type, decimal? DurationS, decimal? DistanceM, Guid ActivityId, DateTimeOffset AchievedAt);

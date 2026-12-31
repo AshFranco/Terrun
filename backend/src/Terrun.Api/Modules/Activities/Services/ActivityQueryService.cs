@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Terrun.Api.Modules.Activities.Contracts;
 using Terrun.Api.Modules.Platform;
 using Terrun.Api.Modules.Platform.Services;
+using Terrun.Api.Modules.Profiles.Services;
 using Terrun.Domain.Activities;
 using Terrun.Domain.Errors;
 using Terrun.Engine.Territory;
@@ -12,7 +13,7 @@ namespace Terrun.Api.Modules.Activities.Services;
 
 // RF-18 (CTZ-32): what P-09, P-10, P-11 and P-15 read. A missing activity and one the caller cannot see answer the same
 // 404, so an id reveals nothing (LLD §3.4)
-public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReader settings, TimeProvider clock)
+public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReader settings, PrivacyZoneService privacyZones, TimeProvider clock)
 {
     public async Task<ActivityResponse> GetAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
@@ -76,7 +77,7 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
     }
 
     // LLD §7.2 and D-29 (MT-21): the owner gets the complete route; anyone else gets it without the first and the last
-    // privacy.route_trim_m meters, or no geometry when it is too short
+    // privacy.route_trim_m meters and without the points in the owner's privacy zones, or no geometry when little is left
     public async Task<RouteResponse> GetRouteAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
     {
         var activity = await db.Activities.AsNoTracking()
@@ -86,7 +87,25 @@ public sealed class ActivityQueryService(TerrunDbContext db, SystemSettingsReade
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotFound();
         var trimM = await settings.GetAsync<int>(SystemSettingsReader.PrivacyRouteTrimM, cancellationToken);
-        return RouteView.For(activity.Route, activity.UserId == viewerId, trimM);
+        var areas = await privacyZones.HiddenAreasAsync([activity.UserId], cancellationToken);
+        return RouteView.For(activity.Route, activity.UserId == viewerId, trimM, areas[activity.UserId]);
+    }
+
+    // CTZ-75: only the owner takes the raw points away; someone who can see the activity gets 403, anyone else 404
+    public async Task<(byte[] Content, string FileName)> GetGpxAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
+    {
+        var activity = await db.Activities.AsNoTracking()
+            .Where(ActivityVisibility.VisibleTo(viewerId, db.Profiles))
+            .SingleOrDefaultAsync(a => a.Id == activityId, cancellationToken)
+            ?? throw NotFound();
+        if (activity.UserId != viewerId)
+        {
+            throw new ForbiddenException(ErrorCodes.Forbidden, "Only the owner can export this activity.");
+        }
+
+        var points = await db.GpsPoints.AsNoTracking().Where(p => p.ActivityId == activityId).ToListAsync(cancellationToken);
+        var day = TimeZoneInfo.ConvertTime(activity.StartedAt, GameCalendar.TimeZone);
+        return (GpxExporter.Write(activity, points), $"terrun-{day:yyyy-MM-dd-HHmm}.gpx");
     }
 
     public async Task<IReadOnlyList<SplitResponse>> GetSplitsAsync(Guid viewerId, Guid activityId, CancellationToken cancellationToken)
