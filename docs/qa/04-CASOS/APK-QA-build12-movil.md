@@ -47,6 +47,6 @@
 ## Pendientes fuera del build 12
 
 1. **Tracker y subida (`CTZ-33` / `P-08`, `CTZ-34` / `P-09` y `P-34`):** aún no incluidos en el build 12 (`#247` en revisión).
-2. **`DEF-001` en modo 3 botones:** confirmar en un dispositivo con barra de 3 botones de Android (Galaxy A21s).
+2. **`DEF-001` en modo 3 botones:** confirmar en un dispositivo con barra de 3 botones de Android (Galaxy A21s). **Hecho el 31/12** con el build 14: las 4 pestañas se ven completas y responden.
 3. **Cierre conjunto de `CTZ-48`:** los 28 casos de administración y moderación (`#284`) ya se ejecutaron en verde y se fusionaron en `#295`; solo queda el repaso de cierre de `CTZ-48` (`VERIFICACION-MT.md`) con Ashley.
 4. **Plan de pruebas de campo (`CTZ-12`, `docs/qa/03-PRUEBAS-CAMPO.md`):** inventario de teléfonos del equipo y rutas medidas de 1 km y 5 km.
