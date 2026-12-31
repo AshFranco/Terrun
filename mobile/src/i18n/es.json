@@ -856,13 +856,13 @@
       "title": "Activa tu ubicación para conquistar zonas",
       "subtitle": "Antes de que tu teléfono te lo pida, te explicamos para qué usamos el GPS.",
       "disclosureTitle": "Aviso sobre tu ubicación GPS",
-      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
-      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
+      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso y, si permites las notificaciones, lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app sin terminar la carrera, puede seguir grabando o interrumpirse. Vuelve a abrir Terrun para continuarla o terminarla. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
+      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso y, si permites las notificaciones, lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app sin terminar la carrera, puede seguir grabando o interrumpirse. Vuelve a abrir Terrun para continuarla o terminarla. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
       "highlights": {
         "activeOnlyTitle": "Fuera de la app, solo al grabar",
         "activeOnlyBody": "Con la app abierta usamos tu ubicación para centrar el mapa. Minimizada o con la pantalla bloqueada, solo mientras grabas una actividad.",
         "backgroundTitle": "Funciona con pantalla bloqueada",
-        "backgroundBody": "Mientras grabas verás una notificación fija de Terrun; así el GPS sigue funcionando con la pantalla bloqueada.",
+        "backgroundBody": "Mientras grabas, Terrun mantiene el registro de tu ruta en segundo plano y, si permites las notificaciones, muestra una notificación fija.",
         "privacyTitle": "Tu privacidad primero",
         "privacyBody": "Nunca mostramos tu posición en tiempo real y recortamos los primeros y los últimos {{trimM}} m al compartir.",
         "privacyBodyNoTrim": "Nunca mostramos tu posición en tiempo real y recortamos el inicio y el final al compartir."
@@ -876,6 +876,18 @@
         "deniedBody": "Sin permiso de ubicación no podrás grabar carreras ni conquistar zonas, pero la app sigue funcionando con normalidad para ver tu perfil, logros, retos y comunidad. Puedes activarlo cuando quieras.",
         "servicesDisabledTitle": "GPS del teléfono apagado",
         "servicesDisabledBody": "Los servicios de ubicación del teléfono están desactivados. Actívalos en los ajustes del sistema para poder grabar carreras, o continúa explorando la app por ahora."
+      },
+      "notifications": {
+        "title": "Activa las notificaciones",
+        "body": "Mientras grabas, Terrun muestra una notificación fija para que veas que tu carrera se sigue grabando con la pantalla bloqueada.",
+        "allow": "Permitir notificaciones",
+        "later": "Más tarde",
+        "grantedTitle": "Notificaciones activadas",
+        "grantedBody": "Verás la notificación fija mientras grabas.",
+        "deniedTitle": "Notificaciones desactivadas",
+        "deniedBody": "Tu carrera se graba igual, pero no verás la notificación fija en el panel.",
+        "blockedTitle": "Activa las notificaciones en Ajustes",
+        "blockedBody": "Tu carrera se graba igual, pero no verás la notificación fija en el panel. Puedes activarlas desde los ajustes del teléfono."
       },
       "actions": {
         "allowLocation": "Permitir ubicación",
@@ -965,6 +977,11 @@
     "time": "Tiempo en movimiento",
     "pace": "Ritmo",
     "start": "Iniciar carrera",
+    "notifications": {
+      "title": "Activa las notificaciones",
+      "help": "Para ver el aviso mientras grabas.",
+      "hint": "Abre los permisos de la app"
+    },
     "pause": "Pausar",
     "resume": "Reanudar",
     "finish": {

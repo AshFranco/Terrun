@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   Button,
@@ -9,7 +10,7 @@ import {
   type StatusHexagonVariant,
 } from '@/components';
 import { t } from '@/i18n';
-import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { icon, layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 import { formatDistanceKm } from '@/utils/formatMetrics';
 import {
   formatRunClock,
@@ -150,6 +151,24 @@ export function RecordScreen({
           <Text style={styles.noticeTitle}>{t('run.recovered.title')}</Text>
           <Text style={styles.noticeBody}>{t('run.recovered.body', summary)}</Text>
         </Card>
+      ) : null}
+
+      {kind === 'ready' && screen.isNotificationPermissionMissing ? (
+        <Pressable
+          onPress={onOpenPermissions}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('run.notifications.title')}. ${t('run.notifications.help')}`}
+          accessibilityHint={t('run.notifications.hint')}
+          style={styles.notificationsRow}
+          testID="record-notifications"
+        >
+          <Ionicons name="notifications-outline" size={icon.size} color={colors.text.primary} />
+          <View style={styles.notificationsText}>
+            <Text style={styles.notificationsTitle}>{t('run.notifications.title')}</Text>
+            <Text style={styles.notificationsHelp}>{t('run.notifications.help')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={icon.size} color={colors.text.secondary} />
+        </Pressable>
       ) : null}
 
       <View style={styles.actions}>{renderActions()}</View>
@@ -299,6 +318,15 @@ function createStyles(colors: ColorPalette) {
     },
     noticeTitle: { ...typography.scale.titleMd, color: colors.text.primary },
     noticeBody: { ...typography.scale.body, color: colors.text.secondary },
+    notificationsRow: {
+      minHeight: layout.minTouchTargetSize,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    notificationsText: { flex: 1 },
+    notificationsTitle: { ...typography.scale.label, color: colors.text.primary },
+    notificationsHelp: { ...typography.scale.caption, color: colors.text.secondary },
     actions: { flexDirection: 'row', gap: spacing.md },
     button: { minHeight: ACTION_HEIGHT, borderRadius: radius.card },
     half: { flex: 1 },
