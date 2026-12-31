@@ -86,6 +86,12 @@ Formato:
 - Decisiones: D-95.
 - Siguiente paso: Jorge responde sobre D-93 y mide en el Galaxy A21s; Diana cambia la prioridad en `03-BACKLOG.md`; al actualizarse #271 se ajustan aquí CTZ-57 y el total de 12.
 
+## 2026-12-29 — Jorge — CTZ-33 permiso de notificaciones y dibujo de la tarjeta de P-06
+- Hecho: `app.json` declara `android.permission.POST_NOTIFICATIONS` (Android 13 o superior), con la prueba nueva `notificationPermission.config.test.ts`. En `docs/producto/wireframes/` quedan los dibujos de la tarjeta del permiso de notificaciones de P-06 en claro y oscuro (PNG y SVG), en la versión que aplica los 3 ajustes que pidió Diana al aprobarla en #247 (29/12, 19:37, https://github.com/AshFranco/Terrun/pull/247#issuecomment-8203586169): Concedido solo con «Notificaciones activadas», la primera frase en «Sin volver a preguntar» y «Más tarde» en lugar de «Ahora no». Fila nueva de P-06 en el README de wireframes.
+- Evidencia: commits 591efe8 (permiso) y 36fcbb8 (dibujos) en `feat/CTZ-33-notification-permission`, sin subir. PNG de 1526×2164.
+- Decisiones: ninguna nueva.
+- Siguiente paso: abrir el PR del permiso contra `development`; la tarjeta de P-06 en código (pantalla de Rowlis, CTZ-46) y el aviso principal con la frase aprobada, también en `docs/producto/legal/README.md`, van aparte.
+
 ## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
 - Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
 - Contexto: el 27/12 el check `backend` de #288 y #289 falló en `AcceptConsents_NewEffectiveVersion_RecordsSettingsConsentWithClockAndAppVersion`, sin relación con esos cambios: la prueba adelanta el reloj 2 horas y en ese lapso entraba en vigor la política v1.1. Pasada esa hora no se repite.
@@ -721,7 +727,6 @@ Formato:
   - `expo-sqlite` va en un PR aparte con su decisión propuesta;
   - el chip «Zona actual» queda fuera de CTZ-33 (falta el OK de Diana, pero no bloquea).
 - Siguiente paso: almacenamiento en SQLite cuando entre `expo-sqlite`; después, la tarea en segundo plano y la pantalla P-08. La rama no se sube todavía.
-
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.
