@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2027-01-01 — Ashley — CTZ-63 Google en el perfil `prod` de EAS
+- Hecho: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en el perfil `prod` de `mobile/eas.json`, con el mismo Client ID web de `qa`. El próximo APK `prod` mostrará «Continuar con Google».
+- Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.
+- Hecho también: Ashley agregó `Google__ClientIds` en Render producción. La versión del 14/12 no la usa; empieza a valer con la próxima liberación.
+- Siguiente paso: liberar, generar el APK `prod` y probar el acceso con Google. El consentimiento de Google sigue en modo de prueba: quien entre con Google en producción debe estar como usuario de prueba.
+
 ## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
 - Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
