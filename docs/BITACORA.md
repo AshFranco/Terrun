@@ -131,6 +131,12 @@ Formato:
 - Decisiones: ninguna nueva; aplica D-88.
 - Siguiente paso: Rangelis usa el criterio nuevo para verificar CTZ-33.
 
+## 2026-12-27 — Ashley — CTZ-33 visto bueno a las escrituras de P-08 y límite de tiempo de Jest
+- Hecho: revisada la fase 1 de P-08 en #247. Aprobada la escritura desde la pantalla y la tarea de GPS con versión esperada y un reintento ante `stale` (D-86), y pasada al LLD §5.1 (v1.51). El límite por prueba de Jest sube de 5 a 30 s en un PR aparte, porque las suites con el router real fallaban a veces en la máquina de Jorge.
+- Evidencia: Jest 621/621 sobre la rama de #247 (`96c30bb`); la prueba más lenta tardó 0,8 s.
+- Por comprobar en un teléfono: si «Carrera recuperada» aparece después de «Forzar detención». `expo-task-manager` guarda la tarea y la restaura al abrir la app, así que `hasStartedLocationUpdatesAsync` puede dar `true` aunque la app haya muerto. Es una lectura del código de la librería; no se ha reproducido.
+- Siguiente paso: Jorge hace esa prueba con un APK de su rama antes del merge de #247; Rowlis conecta la cola de subida después (CTZ-34).
+
 ## 2026-12-27 — Ashley — Barrios de prueba que se encimaban (prueba de rankings inestable)
 - Hecho: el check `backend` de #282 falló una vez en `Neighborhood_TieSharesTheRankAndSuspendedRunnersLeave` y pasó al repetirlo. Las pruebas ubicaban sus barrios y zonas al azar; si dos se encimaban, una zona iba al barrio de otra prueba. Ahora toman lugares de una cuadrícula y no se repiten. Solo cambian pruebas.
 - Evidencia: con dos barrios encimados a propósito, el ranking da 1 corredor en lugar de 2, igual que en la falla. Suite del backend 603/603 y formato en verde.

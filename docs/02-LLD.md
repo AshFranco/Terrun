@@ -2,7 +2,7 @@
 titulo: Terrun
 subtitulo: Documento de Diseño de Bajo Nivel (LLD)
 asignatura: Construcción de Software
-version: 1.52
+version: 1.54
 fecha: 30 de diciembre de 2026
 ---
 
@@ -26,6 +26,7 @@ fecha: 30 de diciembre de 2026
 | 1.48 | 23/12/2026 | §5.2: P-02 suma `/auth/google` («Continuar con Google» también en «Crear cuenta», CTZ-56, aceptado por Diana el 23/12). En la matriz de tablas, P-02 en `external_login` y `/auth/google` en `consent` | Ashley |
 | 1.49 | 23/12/2026 | §7.1: la app desactiva la copia de seguridad de Android (`allowBackup: false`), porque las carreras sin subir guardan la ruta completa en el teléfono (CTZ-33) | Ashley |
 | 1.50 | 26/12/2026 | §5.1: la notificación de Android lleva texto fijo («Grabando carrera»), sin avance, y necesita `POST_NOTIFICATIONS` desde Android 13 (CTZ-33, D-88). §5.2: P-08 se llama «Grabar», P-14 «Muro» y la pestaña de P-20 queda oculta hasta después del 6/1 (decisión de Diana del 26/12, PR #279) | Ashley |
+| 1.51 | 27/12/2026 | §5.1: la pantalla P-08 y la tarea de GPS escriben la misma carrera, cada una con la versión que leyó y un reintento si la otra escribió antes (CTZ-33, D-86) | Ashley |
 | 1.53 | 30/12/2026 | Precisión máxima del GPS para la app (#220, D-98): `anticheat.max_accuracy_m` pasa a público y `/settings/public` la expone como `activity.maxAccuracyM`, en metros; regla de la distancia en vivo en §5.1 | Ashley |
 | 1.54 | 30/12/2026 | Distancia oficial sobre el recorrido suavizado (#220, `RNF-01`, D-100): parámetro privado `activity.distance_smoothing_m2s3`, apagado de inicio; §2.4, §4.1 y caso MT-22 | Ashley |
 | 1.52 | 30/12/2026 | §3.3: significado de `points`, `user` y `previousOwner` por tipo de evento en `GET /zones/{h3}/events` (CTZ-54). El contrato no cambia | Ashley |
@@ -886,6 +887,7 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 - **Android:** servicio en primer plano con permiso de ubicación *mientras se usa* y una notificación persistente de texto fijo: «Grabando carrera» / «Tu recorrido se está guardando.» (D-88). El avance (distancia y tiempo) en la notificación es P1, después del 6/1: `expo-location` no permite actualizar el texto en vivo con la pantalla bloqueada. Desde Android 13, la app declara `POST_NOTIFICATIONS` y lo pide en P-06 con un aviso previo; rechazarlo no impide grabar.
 - **iOS:** `UIBackgroundModes: location`, indicador azul de ubicación y `pausesUpdatesAutomatically = false` durante el trackeo.
 - **Persistencia:** cada punto se escribe en SQLite en cuanto llega. Si el sistema mata la app, al reabrirla se ofrece reanudar o finalizar la actividad.
+- **Escrituras de la carrera (D-86):** la tarea de GPS escribe los puntos y P-08 escribe las acciones (pausar, reanudar, terminar). Cada escritura lleva la versión que leyó; si la otra parte escribió antes, el almacenamiento la rechaza (`stale`) sin guardar nada, y quien escribe vuelve a leer la carrera, reaplica su cambio y reintenta una vez.
 - **Métricas en vivo:** la app las calcula solo para mostrarlas; las oficiales son las del servidor.
 - **Avisos de voz:** cada `voiceCueIntervalKm` se leen la distancia, el tiempo y el ritmo del último km (expo-speech).
 
