@@ -17,23 +17,18 @@ import { APP_RUNTIME } from './runtimeOrigin';
  */
 
 /**
- * Receives what each wake-up of the task did. When a batch interrupts the run, nothing else is
- * stored until the runner resumes, so the location updates stop and their notification goes with
- * them (Diana, #313, 31/12). Where the other outcomes and errors are recorded is still to be
- * decided ("Pendiente" in #247): the batch never throws, so ignoring one loses the report, never a
- * point already stored.
+ * Receives what each wake-up of the task did. Intentionally empty for now: where the outcomes and
+ * errors are recorded is still to be decided ("Pendiente" in #247). The batch never throws, so
+ * ignoring an outcome loses the report, never a point already stored. A batch that interrupts the
+ * run does not stop the location updates either: see `recoverRun`.
  */
-export function handleOutcome(outcome: RecordingTaskOutcome): void {
-  if (outcome.kind === 'batch' && outcome.result.kind === 'interrupted') {
-    recordingLocationService.stop().catch(() => {
-      // Its fixes are ignored until the runner resumes.
-    });
-  }
+function ignoreOutcome(outcome: RecordingTaskOutcome): void {
+  void outcome;
 }
 
 registerRecordingTask({
   openStore: getRecordingStore,
-  onOutcome: handleOutcome,
+  onOutcome: ignoreOutcome,
   runtime: APP_RUNTIME,
   isAppActive: () => AppState.currentState === 'active',
   recoveryMaxGapS: RECOVERY_MAX_GAP_S,

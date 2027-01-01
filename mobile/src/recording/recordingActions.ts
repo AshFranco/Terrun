@@ -156,8 +156,9 @@ export async function finishRun(
  * screen, as after a forced stop. Android restores the task after a forced stop, so a running task
  * alone does not prove the app survived. Then the screen offers to resume or finish. Otherwise the
  * run is left to the task (#247 review), and the foreground service starts again. An interrupted
- * run stores nothing, so its location updates stop, with their notification, until the runner
- * resumes (Diana, #313, 31/12).
+ * run stores nothing and its foreground service waits for «Reanudar» (Diana, #313, 31/12), but its
+ * location updates stay registered: with build 15, which stopped them here, the A21s stored almost
+ * no point after resuming (#313, 1/1).
  */
 export async function recoverRun(
   dependencies: RecordingActionDependencies,
@@ -169,7 +170,6 @@ export async function recoverRun(
   }
   const isRunning = await dependencies.location.isRunning();
   if (run.session.pauseReason === 'interrupted') {
-    await stopUpdates(dependencies, isRunning);
     return { kind: 'already_recovered', clientId: run.clientId };
   }
   // `saveAction` reads the run again and interrupts it if a dead runtime left it running. A run
@@ -179,23 +179,7 @@ export async function recoverRun(
     return { kind: 'task_running', clientId: run.clientId };
   }
   saveAction(dependencies, run.clientId, (session) => interruptRecording(session), false);
-  await stopUpdates(dependencies, isRunning);
   return { kind: 'recovered', clientId: run.clientId };
-}
-
-/** Stops the updates of an interrupted run; if it fails, its fixes are ignored until it resumes. */
-async function stopUpdates(
-  dependencies: RecordingActionDependencies,
-  isRunning: boolean,
-): Promise<void> {
-  if (!isRunning) {
-    return;
-  }
-  try {
-    await dependencies.location.stop();
-  } catch {
-    // Resuming starts them again either way.
-  }
 }
 
 /**
