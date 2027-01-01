@@ -103,8 +103,15 @@ describe('runs left by a dead JS runtime (CTZ-33, #247)', () => {
     // Closed at the last point: the 294 s the app was dead are not moving time.
     expect(session).toMatchObject({ state: 'paused', pauseReason: 'interrupted', pausedAt: at(6) });
     expect(liveMetrics(session, at(300)).movingTimeS).toBe(6);
-    // And the foreground service is started again, the app being in the foreground.
-    expect(reopened.location.starts).toBe(1);
+    // Nothing is stored until Resume, so the service and its notification stay off (Diana, #313).
+    expect(reopened.location).toMatchObject({ starts: 0, running: false });
+    await expect(recoverRun(reopened.deps, runnerId)).resolves.toMatchObject({
+      kind: 'already_recovered',
+    });
+    expect(reopened.location.starts).toBe(0);
+
+    await resumeRun(reopened.deps, id);
+    expect(reopened.location).toMatchObject({ starts: 1, running: true });
   });
 
   it('process alive: a long Doze gap is no false alarm', async () => {
@@ -547,6 +554,7 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
       openStore: () => store,
       now: at(seconds),
       maxDelayS: RECOVERY_COLD_START_MAX_S,
+      maxGapS,
     });
   }
 
@@ -589,6 +597,78 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
     expect(revived.batch(fixAt(312, 6))).toMatchObject({ kind: 'processed', stored: 1 });
   });
 
+  describe('the process came back soon and then went silent (A21s, #247, 30/12)', () => {
+    /** Android brings the process back 1 s after the last point (6 s) and stores one more. */
+    async function relaunchedSoon(): Promise<{ store: RecordingStore; revived: Runtime }> {
+      const store = await runLeftByDeadRuntime();
+      const revived = runtimeAt(store, at(7));
+      revived.app.active = false;
+      expect(revived.batch(fixAt(10, 4))).toMatchObject({ kind: 'processed', stored: 1 });
+      return { store, revived };
+    }
+
+    it('interrupts the run after more than 60 s without points, and the silence adds nothing', async () => {
+      const { store, revived } = await relaunchedSoon();
+
+      expect(firstActive(store, revived, 10 + maxGapS + 1)).toEqual([id]);
+
+      const { session } = store.get(id)!;
+      expect(session).toMatchObject({
+        state: 'paused',
+        pauseReason: 'interrupted',
+        pausedAt: at(10),
+      });
+      expect(liveMetrics(session, at(500)).movingTimeS).toBe(10);
+      expect(store.listPoints(id)).toHaveLength(3);
+      await expect(recoverRun(revived.deps, runnerId)).resolves.toMatchObject({
+        kind: 'already_recovered',
+      });
+    });
+
+    it('goes on without notice up to 60 s', async () => {
+      const { store, revived } = await relaunchedSoon();
+
+      expect(firstActive(store, revived, 10 + maxGapS)).toEqual([]);
+
+      expect(store.get(id)!.session.state).toBe('recording');
+    });
+
+    it('goes on without notice if the points kept coming', async () => {
+      const { store, revived } = await relaunchedSoon();
+      for (let second = 14; second <= 130; second += 4) {
+        revived.batch(fixAt(second, second / 2));
+      }
+
+      expect(firstActive(store, revived, 140)).toEqual([]);
+
+      expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 0 });
+    });
+
+    it('leaves an automatic pause alone: its silence adds no time', async () => {
+      const store = await runAutoPausedByDeadRuntime();
+      const revived = runtimeAt(store, store.get(id)!.updatedAt + 1000);
+      revived.app.active = false;
+      revived.batch({ ...fixAt(0, 1, 0), recordedAt: store.get(id)!.updatedAt + 2000 });
+      expect(revived.origin.takenOver.has(id)).toBe(true);
+
+      expect(firstActive(store, revived, 400)).toEqual([]);
+
+      expect(store.get(id)!.session).toMatchObject({ state: 'paused', pauseReason: 'auto' });
+    });
+
+    it('does not touch a run whose process never died', async () => {
+      const store = await runLeftByDeadRuntime();
+      const alive = runtimeAt(store, at(0));
+      alive.origin.written.add(id);
+      alive.app.active = false;
+      alive.batch(fixAt(10, 4));
+
+      expect(firstActive(store, alive, 300)).toEqual([]);
+
+      expect(store.get(id)!.session.state).toBe('recording');
+    });
+  });
+
   it('an auto-pause left by a dead runtime: within 10 s it is interrupted too', async () => {
     const store = await runAutoPausedByDeadRuntime();
     const revived = runtimeAt(store, at(300));
@@ -623,7 +703,13 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
     const openStore = jest.fn(() => store);
 
     expect(
-      resolveColdStart({ runtime: revived.origin, openStore, now: at(320), maxDelayS: ruleDelayS }),
+      resolveColdStart({
+        runtime: revived.origin,
+        openStore,
+        now: at(320),
+        maxDelayS: ruleDelayS,
+        maxGapS,
+      }),
     ).toEqual([]);
     expect(openStore).not.toHaveBeenCalled();
     expect(store.get(id)!.session.state).toBe('recording');
@@ -635,7 +721,13 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
     const store = await runLeftByDeadRuntime();
     const revived = runtimeAt(store, at(300));
     const openStore = jest.fn(() => store);
-    resolveColdStart({ runtime: revived.origin, openStore, now: at(302), maxDelayS: ruleDelayS });
+    resolveColdStart({
+      runtime: revived.origin,
+      openStore,
+      now: at(302),
+      maxDelayS: ruleDelayS,
+      maxGapS,
+    });
     expect(openStore).not.toHaveBeenCalled();
 
     expect(revived.batch(fixAt(303, 5))).toMatchObject({ kind: 'interrupted' });
@@ -664,5 +756,124 @@ describe('cold start: the first active decides (Ashley, #247, 30/12)', () => {
     const onAlready = jest.fn();
     watchFirstActive(already, onAlready);
     expect(onAlready).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a location from before the runtime started proves nothing (A21s, #247, 31/12)', () => {
+  /** The batch is processed at `now`, later than the time its fixes carry. */
+  function lateBatch(store: RecordingStore, runtime: Runtime, now: number, ...seconds: number[]) {
+    return processLocationBatch(
+      store,
+      id,
+      seconds.map((second) => fixAt(second, second / 4)),
+      () => at(now),
+      { runtime: runtime.origin, isAppActive: () => runtime.app.active, maxGapS },
+    );
+  }
+
+  function firstActive(store: RecordingStore, runtime: Runtime, seconds: number): string[] {
+    return resolveColdStart({
+      runtime: runtime.origin,
+      openStore: () => store,
+      now: at(seconds),
+      maxDelayS: RECOVERY_COLD_START_MAX_S,
+      maxGapS,
+    });
+  }
+
+  function expectInterruptedAt(store: RecordingStore, seconds: number): void {
+    const { session } = store.get(id)!;
+    expect(session).toMatchObject({
+      state: 'paused',
+      pauseReason: 'interrupted',
+      pausedAt: at(seconds),
+    });
+    expect(liveMetrics(session, at(500)).movingTimeS).toBe(seconds);
+  }
+
+  // Last point at 6 s, forced stop, reopened at 100 s; Android first delivers a location of 10 s.
+  it('delivered after the first active: P-08 still interrupts the run', async () => {
+    const store = await runLeftByDeadRuntime();
+    const reopened = runtimeAt(store, at(100));
+    firstActive(store, reopened, 101);
+    lateBatch(store, reopened, 102, 10);
+
+    reopened.clock.now = at(104);
+    await recoverRun(reopened.deps, runnerId);
+
+    expectInterruptedAt(store, 10);
+  });
+
+  it('delivered after the first active: the next new location interrupts the run', async () => {
+    const store = await runLeftByDeadRuntime();
+    const reopened = runtimeAt(store, at(100));
+    firstActive(store, reopened, 101);
+    lateBatch(store, reopened, 102, 10);
+
+    expect(lateBatch(store, reopened, 103, 103)).toMatchObject({ kind: 'interrupted' });
+
+    expectInterruptedAt(store, 10);
+  });
+
+  it.each([
+    ['in one batch', [[10, 101]]],
+    ['in two batches', [[10], [101]]],
+  ])('an old and a new location before the first active, %s: interrupted', async (_, batches) => {
+    const store = await runLeftByDeadRuntime();
+    const reopened = runtimeAt(store, at(100));
+    reopened.app.active = false;
+    batches.forEach((seconds) => lateBatch(store, reopened, 101, ...seconds));
+
+    expect(firstActive(store, reopened, 102)).toEqual([id]);
+
+    const { session } = store.get(id)!;
+    expect(session).toMatchObject({ state: 'paused', pauseReason: 'interrupted' });
+    expect(liveMetrics(session, at(500)).movingTimeS).toBe(10);
+  });
+
+  it('relaunched by Android away from the screen: a new segment, the gap adds nothing', async () => {
+    const store = await runLeftByDeadRuntime();
+    const revived = runtimeAt(store, at(100));
+    revived.app.active = false;
+    lateBatch(store, revived, 101, 10);
+    lateBatch(store, revived, 102, 102);
+
+    const { session } = store.get(id)!;
+    expect(session).toMatchObject({ state: 'recording', segment: 1 });
+    expect(liveMetrics(session, at(110)).movingTimeS).toBe(18);
+  });
+
+  it('just after Resume, before the first point of the segment: interrupted too', async () => {
+    const store = await runLeftByDeadRuntime();
+    const before = runtimeAt(store, at(0));
+    before.origin.written.add(id);
+    before.clock.now = at(20);
+    pauseRun(before.deps, id);
+    before.clock.now = at(30);
+    await resumeRun(before.deps, id);
+    const reopened = runtimeAt(store, at(130));
+    firstActive(store, reopened, 131);
+    lateBatch(store, reopened, 132, 34);
+
+    reopened.clock.now = at(134);
+    await recoverRun(reopened.deps, runnerId);
+
+    const { session } = store.get(id)!;
+    expect(session).toMatchObject({ state: 'paused', pauseReason: 'interrupted' });
+    // 6 s until the auto-pause before the manual one, and 4 s since Resume.
+    expect(liveMetrics(session, at(500)).movingTimeS).toBe(10);
+  });
+
+  it('once a new location is stored, a later silence with the process alive is no false alarm', async () => {
+    const store = await runLeftByDeadRuntime();
+    const revived = runtimeAt(store, at(20));
+    lateBatch(store, revived, 21, 10);
+    lateBatch(store, revived, 24, 24);
+
+    revived.clock.now = at(200);
+    await expect(recoverRun(revived.deps, runnerId)).resolves.toMatchObject({
+      kind: 'task_running',
+    });
+    expect(lateBatch(store, revived, 201, 201)).toMatchObject({ kind: 'processed', stored: 1 });
   });
 });
