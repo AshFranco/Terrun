@@ -1,6 +1,6 @@
 # 07 — Lista para aceptar el Hito P0 (CTZ-58)
 
-**Decide:** Diana, el 5/1 (reserva: 6/1 por la mañana), probando la app. Si no puede, acepta Jorge, y Ashley las partes que hizo él (D-103, guía §3). · **Preparada por:** Ashley, el 1/1/2027. · **Estado: borrador; nada está aceptado todavía.**
+**Decide:** Diana, el 5/1 (reserva: 6/1 por la mañana), probando la app. Si no puede, acepta Jorge, y Ashley las partes que hizo él (D-103, guía §3). · **Preparada por:** Ashley, el 1/1/2027. · **Estado: lista revisada por Diana el 1/1 (#317); nada está aceptado todavía.**
 
 Reúne los requisitos P0 del HLD (`01-HLD.md`) y los criterios ya escritos en `03-BACKLOG.md` y `criterios-S2-S3.md`. No agrega requisitos. El resultado final se copia al acta de `docs/sprints/S4.md`.
 
@@ -24,11 +24,12 @@ Reúne los requisitos P0 del HLD (`01-HLD.md`) y los criterios ya escritos en `0
 | 6 | **Tres pruebas de campo sin fecha:** conquistar 3 zonas (CTZ-49), vehículo (CTZ-82) y robo entre 2 usuarios (CTZ-60) | RF-20, RF-22, RF-28 | Jaime; fechas por acordar |
 | 7 | **Falta 1 hora con la pantalla bloqueada usando «Grabar»** (CTZ-39). La del 13/12 se hizo con la pantalla de prueba, no con P-08 | RNF-02 | Jaime; fecha por acordar |
 | 8 | Precisión menor al 3 %: faltan medir las rutas (2/1) y recorrerlas (3/1) | RNF-01 | Rangelis y Jaime |
-| 9 | La regresión del P0 (CTZ-59) no tiene fecha; necesita el APK completo | Todos | Rangelis; fecha por acordar |
+| 9 | Probar en Android 10 y 11 con el APK `qa` completo, que incluye la subida | RNF-09 | Por asignar, desde el 4/1 |
+| 10 | La regresión del P0 (CTZ-59) no tiene fecha; necesita el APK completo | Todos | Rangelis; fecha por acordar |
 
-**Dudas que decide Diana**
-- **A. Resumen rápido en la pantalla de inicio (RF-08).** La app abre en el mapa, sin ningún dato del corredor; las estadísticas están en «Perfil». ¿Basta con eso o falta el resumen en el mapa?
-- **B. Android 10 y 11 (RNF-09).** La app permite instalarse en esas versiones, pero los teléfonos con pruebas registradas tienen Android 12, 13 y 14. ¿Se acepta así, se prueba en un emulador o se busca un teléfono?
+**Decidido por Diana el 1/1 (D-104)**
+- **RF-08:** en esta entrega, el resumen del corredor puede estar en «Perfil». Falta presentarlo al profesor como ajuste del HLD.
+- **RNF-09:** Android 10 y 11 se prueban en un emulador con el APK `qa`, o en un teléfono si se consigue.
 
 ## Prueba con el teléfono
 
@@ -48,11 +49,11 @@ Usar una sola cuenta de aceptación: en producción no se crean cuentas de prueb
 
 | Requisito | Qué hacer | Debe pasar | Evidencia hoy | Resultado | Quién |
 |---|---|---|---|---|---|
-| RF-08, RNF-10 | Desde el mapa, tocar «Grabar» e «Iniciar carrera» | Empieza en 2 toques; todo en español | 🟡 Pestañas en el build 12; «Grabar», en los builds 13 a 16. Ver duda A | | |
+| RF-08, RNF-10 | Desde el mapa, tocar «Grabar» e «Iniciar carrera» | Empieza en 2 toques; todo en español | 🟡 Pestañas en el build 12; «Grabar», en los builds 13 a 16. El resumen del corredor está en «Perfil» (D-104) | | |
 | RF-13 | Caminar 5 minutos, 2 con la pantalla bloqueada | Tiempo, distancia y ritmo avanzan; con el permiso dado, se ve la notificación «Grabando carrera» | 🟡 Probado con APK `qa`; sin integrar | | |
 | RF-14 | Pausar y reanudar; después, quedarse quieto con la Auto-pausa encendida | En pausa no suma; la automática entra a los 10 s y se reanuda al moverse | 🟡 Igual que RF-13 | | |
-| CTZ-33 | Forzar la detención, esperar más de 60 s, reabrir, «Reanudar» y caminar | Conserva lo grabado, avisa, no suma el hueco y **sigue sumando después de «Reanudar»** | 🔴 En el A21s falló con el build 15; arreglo en el build 16, por probar | | |
-| RF-16 | Terminar en modo avión y después volver a conectar | Queda pendiente, se sube sola y aparece una sola vez | 🟡 Bien en el emulador el 1/1; sin PR | | |
+| CTZ-33 | **3 veces:** forzar la detención, esperar más de 60 s, reabrir, «Reanudar» y caminar | Las 3 veces abre en «Grabar» (D-93), conserva lo grabado, avisa, no suma el hueco y **sigue sumando después de «Reanudar»** | 🔴 En el A21s falló con el build 15; arreglo en el build 16, por probar. Abrir en «Grabar» todavía no está (condición 1 de D-93, Jorge, 3/1) | | |
+| RF-16 | Terminar en modo avión, **cerrar la app**, reabrirla y después volver a conectar | La carrera sigue en cola al reabrir, se sube sola y aparece una sola vez | 🟡 Bien en el emulador el 1/1; sin PR | | |
 
 ### 3. Resultado de la carrera
 
@@ -68,7 +69,7 @@ Usar una sola cuenta de aceptación: en producción no se crean cuentas de prueb
 
 | Requisito | Qué hacer | Debe pasar | Evidencia hoy | Resultado | Quién |
 |---|---|---|---|---|---|
-| RF-19, RNF-05 | Mover y acercar el mapa | Hexágonos en menos de 1 s, con un color o patrón por estado | 🟡 Velocidad bien en el build 12; faltan ver los estados propios | | |
+| RF-19, RNF-05 | Mover y acercar el mapa, y abrir la leyenda | Hexágonos en menos de 1 s, con un color o patrón por estado. La leyenda muestra los cinco estados con los mismos colores del mapa | 🟡 Velocidad bien en el build 12; faltan la leyenda (CTZ-54) y ver los estados propios | | |
 | RF-20 | Recorrer al menos 5 de las 7 partes de una zona | La zona queda conquistada | 🟡 Cálculo y API bien (MT-06 a MT-08, MT-13); falta en la calle (CTZ-49) | | |
 | RF-21 | Tocar una zona, y después abrir «Perfil» | Avance de las 7 partes y dueño; el total de zonas está en «Perfil» | 🟢 Build 12 (CTZ-44) y build 4 (CTZ-36) | | |
 | RF-22 | Abrir una zona robada | Muestra al nuevo dueño y el robo | 🔴 El servidor cumple (MT-10 a MT-12); faltan CTZ-54 y la prueba de campo (CTZ-60) | | |
@@ -83,7 +84,7 @@ Usar una sola cuenta de aceptación: en producción no se crean cuentas de prueb
 | RNF-04 | Mapa y perfil en menos de 500 ms (p95); carrera procesada en menos de 10 s | 🟡 Prueba automática del p95 en territorio; en QA hay mediciones sueltas (393 ms en zonas, 395 ms en territorio) | Medir el p95 en QA (CTZ-59) | | |
 | RNF-06 | HTTPS, contraseñas con hash y sesiones cortas | 🟢 API verificada el 21/12 (CTZ-14) | — | | |
 | RNF-07 | Consentimiento, sin ubicación en vivo y recorte de 200 m para terceros | 🟢 MT-21 y muro con 2.600 m de 3.000 m | — | | |
-| RNF-09 | Android 10 o superior; iOS fuera (D-63) | 🟡 Android 12, 13 y 14 | Duda B | | |
+| RNF-09 | Android 10 o superior; iOS fuera (D-63) | 🟡 Android 12, 13 y 14 | Android 10 y 11, en emulador o teléfono (D-104): instalar, crear la cuenta, dar el permiso, grabar con la pantalla bloqueada, forzar la detención y subir la carrera | | |
 | RNF-11 | 80 % de las reglas del motor con pruebas | 🟢 98,8 % de líneas y 89,8 % de ramas al entregar CTZ-40; 20 casos MT repasados (#310, sin fusionar) | Repetir la medición con el código final | | |
 
 ## Fuera de esta aceptación
