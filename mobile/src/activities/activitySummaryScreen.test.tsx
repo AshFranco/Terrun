@@ -300,6 +300,8 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
     expect(await screen.findByTestId('activity-summary-header')).toBeTruthy();
     expect(await screen.findByTestId('activity-summary-xp')).toBeTruthy();
     expect(screen.getByTestId('activity-summary-xp-earned-badge')).toBeTruthy();
+    expect(screen.getByTestId('activity-summary-zone-list')).toBeTruthy();
+    expect(screen.getByText('6 de 7 celdas en esta actividad')).toBeTruthy();
     expect(screen.getByTestId('activity-summary-new-zones-slot')).toBeTruthy();
     expect(screen.getByTestId('activity-summary-new-zones-count').props.children).toBe(
       'Zonas nuevas conquistadas: 2',
