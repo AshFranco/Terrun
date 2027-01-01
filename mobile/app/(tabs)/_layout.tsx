@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components';
 import { t } from '@/i18n';
 import { layout, typography, useTheme } from '@/theme';
 
@@ -14,11 +14,11 @@ export default function TabsLayout(): React.JSX.Element {
     <Tabs
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.background.surface,
+          backgroundColor: colors.background.primary,
         },
         headerTitleStyle: {
           color: colors.text.primary,
-          fontSize: typography.size.lg,
+          fontSize: typography.scale.titleTab.fontSize,
           ...typography.font.bold,
         },
         headerShadowVisible: false,
@@ -45,10 +45,10 @@ export default function TabsLayout(): React.JSX.Element {
         name="map"
         options={{
           title: t('tabs.map'),
+          // The map fills the screen; its title goes over it.
+          headerShown: false,
           tabBarAccessibilityLabel: t('tabs.accessibility.map'),
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'map' : 'map-outline'} size={size} color={color} />
-          ),
+          tabBarIcon: ({ color }) => <Icon name="map" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -56,13 +56,7 @@ export default function TabsLayout(): React.JSX.Element {
         options={{
           title: t('tabs.feed'),
           tabBarAccessibilityLabel: t('tabs.accessibility.feed'),
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'newspaper' : 'newspaper-outline'}
-              size={size}
-              color={color}
-            />
-          ),
+          tabBarIcon: ({ color }) => <Icon name="news" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -70,13 +64,7 @@ export default function TabsLayout(): React.JSX.Element {
         options={{
           title: t('tabs.record'),
           tabBarAccessibilityLabel: t('tabs.accessibility.record'),
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'radio-button-on' : 'radio-button-on-outline'}
-              size={size}
-              color={color}
-            />
-          ),
+          tabBarIcon: ({ color }) => <Icon name="player-record" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -92,9 +80,7 @@ export default function TabsLayout(): React.JSX.Element {
         options={{
           title: t('tabs.profile'),
           tabBarAccessibilityLabel: t('tabs.accessibility.profile'),
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
-          ),
+          tabBarIcon: ({ color }) => <Icon name="user" color={color} />,
         }}
       />
     </Tabs>

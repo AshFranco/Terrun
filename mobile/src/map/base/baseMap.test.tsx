@@ -18,6 +18,9 @@ import {
   formatBboxParam,
   isNativeMapLibreAvailable,
   isValidCoordinate,
+  hasTerrunMapStyle,
+  MAP_LAYER_ANCHORS,
+  resolveMapStyle,
   resolveMapStyleUrl,
 } from './mapConfig';
 
@@ -232,7 +235,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     render(<BaseMap />);
 
     await waitFor(() => expect(screen.getByTestId('map-location-banner')).toBeTruthy());
-    expect(mockMapProps.current?.mapStyle).toBe(DEFAULT_DARK_MAP_STYLE_URL);
+    expect(mockMapProps.current?.mapStyle).toEqual(expect.objectContaining({ version: 8 }));
     expect(mockCameraProps.current?.initialViewState).toEqual({
       center: DEFAULT_MAP_CENTER,
       zoom: DEFAULT_CITY_ZOOM,
@@ -259,6 +262,36 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
+  it('uses the bundled Terrun style in dark mode unless the build sets another one', () => {
+    expect(hasTerrunMapStyle('dark', undefined)).toBe(true);
+    expect(hasTerrunMapStyle('dark', 'https://tiles.example.org/dark')).toBe(false);
+    expect(hasTerrunMapStyle('light', undefined)).toBe(false);
+    expect(resolveMapStyle('light')).toBe(DEFAULT_LIGHT_MAP_STYLE_URL);
+
+    // The zones are placed between these layers: renaming one in the style breaks the map.
+    const layers = (resolveMapStyle('dark') as { layers: { id: string }[] }).layers;
+    const order = [
+      MAP_LAYER_ANCHORS.zoneFills,
+      MAP_LAYER_ANCHORS.zoneBorders,
+      MAP_LAYER_ANCHORS.zonesFromAfar,
+    ].map((id) => layers.findIndex((layer) => layer.id === id));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order[1]).toBeGreaterThan(order[0]!);
+    expect(order[2]).toBeGreaterThan(order[1]!);
+  });
+
+  it('shows the title only while there is no notice', async () => {
+    setPermission(Location.PermissionStatus.GRANTED);
+    mockedLocation.getCurrentPositionAsync.mockResolvedValue(makePosition(-69.9185, 18.4725));
+    const view = render(<BaseMap title="Mapa" />);
+    await waitFor(() => expect(mockedLocation.getCurrentPositionAsync).toHaveBeenCalled());
+    expect(screen.getByText('Mapa')).toBeTruthy();
+
+    view.rerender(<BaseMap title="Mapa" notices={<Text>aviso</Text>} />);
+    expect(screen.queryByText('Mapa')).toBeNull();
+    expect(screen.getByText('aviso')).toBeTruthy();
+  });
+
   it('distinguishes disabled device location from missing app permission and triggers Android native dialog on tap without routing to P-06 or looping on dismissal', async () => {
     const previousOs = Platform.OS;
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
@@ -272,7 +305,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
         expect(screen.getByText('La ubicación del teléfono está desactivada')).toBeTruthy(),
       );
       expect(screen.getByText('Toca aquí para activarla.')).toBeTruthy();
-      expect(screen.getByTestId('map-location-off-slash')).toBeTruthy();
+      expect(screen.getByText('La ubicación del teléfono está desactivada')).toBeTruthy();
       expect(screen.getByTestId('fake-maplibre-map')).toBeTruthy();
       expect(mockedLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
       expect(mockedLocation.enableNetworkProviderAsync).not.toHaveBeenCalled();
@@ -529,14 +562,14 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     const onViewportChange = jest.fn<void, [MapViewport]>();
 
     render(
-      <BaseMap onViewportChange={onViewportChange} overlay={<Text>overlay-slot</Text>}>
+      <BaseMap onViewportChange={onViewportChange} controls={<Text>controls-slot</Text>}>
         <View testID="zones-layer-slot" />
       </BaseMap>,
     );
 
     await waitFor(() => expect(screen.getByTestId('map-location-banner')).toBeTruthy());
     expect(screen.getByTestId('zones-layer-slot')).toBeTruthy();
-    expect(screen.getByText('overlay-slot')).toBeTruthy();
+    expect(screen.getByText('controls-slot')).toBeTruthy();
 
     const onRegionDidChange = mockMapProps.current?.onRegionDidChange as (event: unknown) => void;
     act(() => {

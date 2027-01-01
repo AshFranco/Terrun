@@ -1,142 +1,114 @@
-import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useMemo } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import type { ZoneStatus } from '@/api';
-import { Card } from '@/components';
+import { BottomSheet, Icon } from '@/components';
 import { t, type TranslationKey } from '@/i18n';
-import { icon, layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { MapButton } from '@/map/base';
+import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-import { ZoneSwatch } from './ZoneSwatch';
-
-const LEGEND_ROWS: readonly { status: ZoneStatus; label: TranslationKey }[] = [
-  { status: 'free', label: 'map.legend.free' },
-  { status: 'in_progress', label: 'map.legend.inProgress' },
-  { status: 'conquered', label: 'map.legend.conquered' },
-  { status: 'owned_by_me', label: 'map.legend.ownedByMe' },
-  { status: 'owned_by_other', label: 'map.legend.ownedByOther' },
-];
-
-/** With large text the rows scroll instead of covering the whole map. */
-const MAX_ROWS_HEIGHT = 300;
-
-/** Three pointy-top hexagons on the 24 grid (approved drawing of P-07; Ionicons has none). */
-const ICON_CENTRES = [
-  { x: 12, y: 6.5 },
-  { x: 6.8, y: 15.5 },
-  { x: 17.2, y: 15.5 },
-];
-
-function iconHexagon({ x, y }: { x: number; y: number }): string {
-  return Array.from({ length: 6 }, (_, side) => {
-    const angle = (side * Math.PI) / 3 - Math.PI / 2;
-    return `${(x + 4.8 * Math.cos(angle)).toFixed(2)},${(y + 4.8 * Math.sin(angle)).toFixed(2)}`;
-  }).join(' ');
-}
+import { ZoneSwatch, type ZoneSwatchState } from './ZoneSwatch';
 
 export type MapLegendButtonProps = { isOpen: boolean; onPress: () => void };
 
-/** Button of P-07 that opens and closes the legend (CTZ-54). */
+/** Button of P-07 that opens the legend (CTZ-54). */
 export function MapLegendButton({ isOpen, onPress }: MapLegendButtonProps): React.JSX.Element {
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
-
   return (
-    <Pressable
+    <MapButton
+      label={t('map.legend.open')}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={isOpen ? t('map.legend.close') : t('map.legend.open')}
-      accessibilityState={{ expanded: isOpen }}
-      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      isExpanded={isOpen}
       testID="map-legend-button"
     >
-      <Svg width={icon.size} height={icon.size}>
-        {ICON_CENTRES.map((centre) => (
-          <Polygon
-            key={`${centre.x}`}
-            points={iconHexagon(centre)}
-            fill="none"
-            stroke={colors.text.primary}
-            strokeWidth={icon.stroke * 0.8}
-            strokeLinejoin="round"
-          />
-        ))}
-      </Svg>
-    </Pressable>
+      <Icon name="info-circle" />
+    </MapButton>
   );
 }
 
-/**
- * Legend of P-07 (CTZ-54, RF-19): the five zone states with the same colors and patterns as the
- * map. It does not block the map, and the Android back button closes it.
- */
-export function MapLegend({ onClose }: { onClose: () => void }): React.JSX.Element {
+export type MapLegendProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  /** From `/settings/public`. Without them the texts do not give a number. */
+  conquestThreshold?: number;
+  ownershipWindowDays?: number;
+};
+
+type LegendRow = { state: ZoneSwatchState; label: TranslationKey; detail: string };
+
+function legendRows(conquestThreshold?: number, ownershipWindowDays?: number): LegendRow[] {
+  return [
+    { state: 'free', label: 'map.legend.free', detail: t('map.legend.freeDetail') },
+    {
+      state: 'in_progress',
+      label: 'map.legend.inProgress',
+      detail:
+        conquestThreshold === undefined
+          ? t('map.legend.inProgressDetailNoNumber')
+          : t('map.legend.inProgressDetail', { count: conquestThreshold }),
+    },
+    { state: 'conquered', label: 'map.legend.conquered', detail: t('map.legend.conqueredDetail') },
+    {
+      state: 'owned_by_me',
+      label: 'map.legend.ownedByMe',
+      detail:
+        ownershipWindowDays === undefined
+          ? t('map.legend.ownedByMeDetailNoNumber')
+          : t('map.legend.ownedByMeDetail', { days: ownershipWindowDays }),
+    },
+    { state: 'at_risk', label: 'map.legend.atRisk', detail: t('map.legend.atRiskDetail') },
+    {
+      state: 'owned_by_other',
+      label: 'map.legend.ownedByOther',
+      detail: t('map.legend.ownedByOtherDetail'),
+    },
+  ];
+}
+
+/** Legend of P-07 (CTZ-54, RF-19): every state with the colors, borders and icons of the map. */
+export function MapLegend({
+  isOpen,
+  onClose,
+  conquestThreshold,
+  ownershipWindowDays,
+}: MapLegendProps): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [onClose]);
-
   return (
-    <Card style={styles.card} testID="map-legend">
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">
-          {t('map.legend.title')}
-        </Text>
-        <Pressable
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel={t('map.legend.close')}
-          style={styles.close}
-          testID="map-legend-close"
-        >
-          <Ionicons name="close" size={icon.size} color={colors.text.primary} />
-        </Pressable>
+    <BottomSheet
+      isOpen={isOpen}
+      title={t('map.legend.title')}
+      onClose={onClose}
+      testID="map-legend"
+    >
+      <View>
+        {legendRows(conquestThreshold, ownershipWindowDays).map(
+          ({ state, label, detail }, index) => (
+            <View key={state} style={[styles.row, index > 0 && styles.divider]} accessible>
+              <ZoneSwatch state={state} />
+              <View style={styles.text}>
+                <Text style={styles.label}>{t(label)}</Text>
+                <Text style={styles.detail}>{detail}</Text>
+              </View>
+            </View>
+          ),
+        )}
       </View>
-      <ScrollView style={styles.rows} contentContainerStyle={styles.rowsContent}>
-        {LEGEND_ROWS.map(({ status, label }) => (
-          <View key={status} style={styles.row} accessible accessibilityLabel={t(label)}>
-            <ZoneSwatch status={status} />
-            <Text style={styles.label}>{t(label)}</Text>
-          </View>
-        ))}
-      </ScrollView>
-    </Card>
+    </BottomSheet>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    button: {
-      width: layout.minTouchTargetSize,
-      height: layout.minTouchTargetSize,
-      borderRadius: radius.md,
-      backgroundColor: colors.background.surface,
-      borderWidth: 1,
-      borderColor: colors.border.strong,
+    row: {
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: spacing.md,
+      minHeight: 60,
+      paddingVertical: spacing.sm,
     },
-    buttonPressed: { backgroundColor: colors.background.elevated },
-    card: { borderColor: colors.border.strong, paddingTop: spacing.sm, gap: 0 },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { ...typography.scale.titleMd, color: colors.text.primary },
-    close: {
-      width: layout.minTouchTargetSize,
-      height: layout.minTouchTargetSize,
-      marginRight: -spacing.sm,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    rows: { flexGrow: 0, maxHeight: MAX_ROWS_HEIGHT },
-    rowsContent: { gap: spacing.sm },
-    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    label: { ...typography.scale.body, color: colors.text.primary, flex: 1 },
+    divider: { borderTopWidth: 1, borderTopColor: colors.border.subtle },
+    text: { flex: 1 },
+    label: { ...typography.scale.titleSm, color: colors.text.primary },
+    detail: { ...typography.scale.bodySm, color: colors.text.secondary },
   });
 }

@@ -14,6 +14,7 @@ export type ZoneStatus = components['schemas']['ZoneStatus'];
 export type ZoneRunner = components['schemas']['ZoneRunnerResponse'];
 export type ZoneSubCell = components['schemas']['SubCellResponse'];
 export type ZoneGeometry = components['schemas']['ZoneGeometry'];
+export type OwnedZone = components['schemas']['OwnedZoneItem'];
 export type ZoneEvent = components['schemas']['ZoneEventResponse'];
 
 /** A zone travels as its H3 index in lowercase hexadecimal (LLD §3.3), 15 characters. */
@@ -103,6 +104,17 @@ export function useZoneEventsQuery(h3: string | undefined) {
     queryKey: zoneEventsQueryKey(safeH3 ?? 'invalid'),
     queryFn: ({ signal }) => fetchZoneEvents(safeH3!, apiClient, signal),
     enabled: isAuthenticated && safeH3 !== undefined,
+  });
+}
+
+/** My owned zones, with the ones I could lose soon (`isAtRisk`, decided by the server). */
+export function useMyOwnedZonesQuery(enabled = true) {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+  return useQuery({
+    queryKey: ['me', 'owned-zones'],
+    queryFn: ({ signal }) => apiClient.get<OwnedZone[]>('/api/v1/me/owned-zones', { signal }),
+    enabled: isAuthenticated && enabled,
+    staleTime: ZONES_BBOX_STALE_MS,
   });
 }
 

@@ -932,18 +932,27 @@
     },
     "zones": {
       "zoomInPrompt": "Acerca el mapa para ver las zonas.",
-      "loadFailed": "No pudimos cargar las zonas. Revisa tu conexión e inténtalo de nuevo.",
-      "retry": "Reintentar"
+      "loadFailed": "Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Reintentar",
+      "loadFailedTitle": "No pudimos cargar las zonas"
     },
     "legend": {
       "open": "Ver leyenda del mapa",
-      "close": "Cerrar leyenda",
-      "title": "Leyenda",
+      "title": "Qué significa cada zona",
       "free": "Libre",
       "inProgress": "En progreso",
-      "conquered": "Conquistada por ti",
+      "conquered": "Conquistada",
       "ownedByMe": "La dominas",
-      "ownedByOther": "La domina otra persona"
+      "ownedByOther": "La domina otra persona",
+      "atRisk": "En riesgo",
+      "freeDetail": "Nadie la domina todavía.",
+      "inProgressDetail": "El anillo cuenta tus celdas. La marca es la número {{count}}: ahí la conquistas.",
+      "inProgressDetailNoNumber": "El anillo cuenta tus celdas. Al llegar a la marca, la conquistas.",
+      "conqueredDetail": "Ya es tuya para siempre. Nadie la domina.",
+      "ownedByMeDetail": "Tienes más puntos que nadie en {{days}} días.",
+      "ownedByMeDetailNoNumber": "Tienes más puntos que nadie.",
+      "atRiskDetail": "La dominas, pero podrías perderla pronto.",
+      "ownedByOtherDetail": "Con borde verde por dentro, tú ya la conquistaste."
     }
   },
   "uploadQueue": {
@@ -963,5 +972,8 @@
       "tooFewPoints": "La actividad no tiene suficientes puntos GPS para guardarse.",
       "invalidData": "Los datos de esta actividad no son válidos y no se pueden subir."
     }
+  },
+  "common": {
+    "close": "Cerrar"
   }
 }

@@ -55,6 +55,19 @@ describe.each(['dark', 'light'] as const)('%s palette', (scheme) => {
     },
   );
 
+  it.each(['primary', 'surface', 'elevated'] as const)(
+    'errors, progress and confirmations are AA on background.%s',
+    (bg) => {
+      expect(contrastRatio(c.danger, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+      expect(contrastRatio(c.progress, c.background[bg])).toBeGreaterThanOrEqual(AA_NON_TEXT);
+      expect(contrastRatio(c.success, c.background[bg])).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    },
+  );
+
+  it('text on a destructive button is AA', () => {
+    expect(contrastRatio(c.onDanger, c.danger)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
   it('the route casing is the base background', () => {
     expect(c.routeCasing).toBe(c.background.primary);
   });

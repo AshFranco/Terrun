@@ -22,21 +22,7 @@ export type ZonesGeoJsonCollection = GeoJSON.FeatureCollection<
   MapZoneFeatureProperties
 >;
 
-export type OwnedInnerBorderCollection = GeoJSON.FeatureCollection<GeoJSON.Polygon, { h3: string }>;
-
-export type OwnedClockPointsCollection = GeoJSON.FeatureCollection<GeoJSON.Point, { h3: string }>;
-
 export const EMPTY_ZONES_GEOJSON: ZonesGeoJsonCollection = {
-  type: 'FeatureCollection',
-  features: [],
-};
-
-export const EMPTY_INNER_BORDER_GEOJSON: OwnedInnerBorderCollection = {
-  type: 'FeatureCollection',
-  features: [],
-};
-
-export const EMPTY_CLOCK_POINTS_GEOJSON: OwnedClockPointsCollection = {
   type: 'FeatureCollection',
   features: [],
 };
@@ -72,9 +58,6 @@ export const PREFETCH_LOOKAHEAD_RATIO = 0.2;
 const SAFE_OVERSCAN_MAX_ZONES = 1550;
 
 const EARTH_RADIUS_M = 6_371_008.8;
-
-/** Scale factor for the inner outline of `owned_by_me` hexagons (D-62 double border). */
-const OWNED_INNER_RING_SCALE = 0.82;
 
 /** Bounded session cache for immutable H3 cell polygon boundaries (`h3:res -> closed ring`). */
 const MAX_CACHED_CELL_BOUNDARIES = 4096;
@@ -239,35 +222,6 @@ function isValidRing(ring: readonly number[][] | undefined): ring is number[][] 
 function getOuterRing(feature: ZoneFeature): number[][] | null {
   const ring = feature.geometry?.coordinates?.[0];
   return isValidRing(ring) ? ring : null;
-}
-
-function computeRingCentroid(ring: readonly number[][]): [number, number] {
-  // GeoJSON polygon rings repeat the first vertex as the closing vertex.
-  const first = ring[0]!;
-  const last = ring[ring.length - 1]!;
-  const isClosed = first[0] === last[0] && first[1] === last[1];
-  const vertexCount = isClosed && ring.length > 1 ? ring.length - 1 : ring.length;
-
-  let sumLng = 0;
-  let sumLat = 0;
-  for (let index = 0; index < vertexCount; index += 1) {
-    const point = ring[index]!;
-    sumLng += point[0]!;
-    sumLat += point[1]!;
-  }
-
-  return [sumLng / vertexCount, sumLat / vertexCount];
-}
-
-function scaleRingTowardCentroid(
-  ring: readonly number[][],
-  centroid: readonly [number, number],
-  scale: number,
-): number[][] {
-  return ring.map((point) => [
-    centroid[0] + (point[0]! - centroid[0]) * scale,
-    centroid[1] + (point[1]! - centroid[1]) * scale,
-  ]);
 }
 
 function closeRing(ring: number[][]): number[][] {
@@ -468,76 +422,6 @@ export function toZonesGeoJson(
   }
 
   return features.length > 0 ? { type: 'FeatureCollection', features } : EMPTY_ZONES_GEOJSON;
-}
-
-/**
- * Builds the inner scaled rings and centroid points needed to draw the D-62 double border and
- * clock icon on `owned_by_me` hexagons regardless of polygon ring winding order.
- */
-export function buildOwnedZoneDecorations(collection: ZoneFeatureCollection | undefined): {
-  innerBorders: OwnedInnerBorderCollection;
-  clockPoints: OwnedClockPointsCollection;
-} {
-  if (!collection?.features?.length) {
-    return {
-      innerBorders: EMPTY_INNER_BORDER_GEOJSON,
-      clockPoints: EMPTY_CLOCK_POINTS_GEOJSON,
-    };
-  }
-
-  const borderFeatures: GeoJSON.Feature<GeoJSON.Polygon, { h3: string }>[] = [];
-  const clockFeatures: GeoJSON.Feature<GeoJSON.Point, { h3: string }>[] = [];
-
-  for (const feature of collection.features) {
-    if (feature.properties?.status !== 'owned_by_me') {
-      continue;
-    }
-
-    const rawH3 = feature.properties.h3;
-    if (!isValidZoneH3(rawH3)) {
-      continue;
-    }
-
-    const outerRing = getOuterRing(feature);
-    if (!outerRing) {
-      continue;
-    }
-
-    const h3 = rawH3.toLowerCase();
-    const centroid = computeRingCentroid(outerRing);
-    const innerRing = scaleRingTowardCentroid(outerRing, centroid, OWNED_INNER_RING_SCALE);
-
-    borderFeatures.push({
-      type: 'Feature',
-      id: `${h3}-inner`,
-      geometry: {
-        type: 'Polygon',
-        coordinates: [innerRing],
-      },
-      properties: { h3 },
-    });
-
-    clockFeatures.push({
-      type: 'Feature',
-      id: `${h3}-clock`,
-      geometry: {
-        type: 'Point',
-        coordinates: centroid,
-      },
-      properties: { h3 },
-    });
-  }
-
-  return {
-    innerBorders:
-      borderFeatures.length > 0
-        ? { type: 'FeatureCollection', features: borderFeatures }
-        : EMPTY_INNER_BORDER_GEOJSON,
-    clockPoints:
-      clockFeatures.length > 0
-        ? { type: 'FeatureCollection', features: clockFeatures }
-        : EMPTY_CLOCK_POINTS_GEOJSON,
-  };
 }
 
 /**

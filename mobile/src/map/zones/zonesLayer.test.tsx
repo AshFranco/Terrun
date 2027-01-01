@@ -16,15 +16,10 @@ import { darkColors, opacity } from '@/theme';
 
 import MapScreen from '../../../app/(tabs)/map';
 import {
-  CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM,
   FREE_ZONE_FILL_OPACITY_BY_ZOOM,
   FREE_ZONE_LINE_OPACITY_BY_ZOOM,
   FREE_ZONE_LINE_WIDTH_BY_ZOOM,
-  OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM,
-  OWNED_ZONE_FILL_OPACITY_BY_ZOOM,
-  OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM,
   ZonesLayer,
-  buildOwnedZoneDecorations,
   computeOverscanBounds,
   estimateZonesInBounds,
   extractPressedZoneH3,
@@ -223,21 +218,6 @@ describe('zoneMapData pure GeoJSON helpers (CTZ-43, D-62)', () => {
     expect(fromOversized.features).toHaveLength(0);
   });
 
-  it('builds inner double-border rings and clock centroids only for owned_by_me zones', () => {
-    const { innerBorders, clockPoints } = buildOwnedZoneDecorations(SAMPLE_COLLECTION);
-
-    expect(innerBorders.features).toHaveLength(1);
-    expect(innerBorders.features[0]?.properties.h3).toBe(H3_OWNED);
-    expect(clockPoints.features).toHaveLength(1);
-    expect(clockPoints.features[0]?.properties.h3).toBe(H3_OWNED);
-
-    const [cx, cy] = clockPoints.features[0]!.geometry.coordinates;
-    expect(cx).toBeGreaterThan(-69.941);
-    expect(cx).toBeLessThan(-69.938);
-    expect(cy).toBeGreaterThan(18.46);
-    expect(cy).toBeLessThan(18.462);
-  });
-
   it('extracts only valid lowercase H3 indexes from pressed features', () => {
     expect(
       extractPressedZoneH3([
@@ -376,7 +356,8 @@ describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
       expect.arrayContaining([
         'terrun-zone-dots-dark',
         'terrun-zone-stripes-dark',
-        'terrun-zone-clock-dark',
+        'terrun-zone-owned-dark',
+        'terrun-zone-atRisk-dark',
       ]),
     );
 
@@ -394,34 +375,34 @@ describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
         'line-opacity': FREE_ZONE_LINE_OPACITY_BY_ZOOM,
       }),
     );
-    expect(capturedLayers['terrun-zones-outline-progress']?.paint).toEqual(
+    expect(capturedLayers['terrun-zones-outline-in_progress']?.paint).toEqual(
       expect.objectContaining({
         'line-color': darkColors.territory.progress,
-        'line-dasharray': [7 / 2.6, 5 / 2.6],
+        'line-dasharray': [4, 4],
       }),
     );
-    expect(capturedLayers['terrun-zones-pattern-conquered']?.paint).toEqual({
-      'fill-pattern': 'terrun-zone-dots-dark',
-    });
-    expect(capturedLayers['terrun-zones-pattern-other']?.paint).toEqual({
-      'fill-pattern': 'terrun-zone-stripes-dark',
-    });
-    expect(capturedLayers['terrun-zones-outline-owned']?.paint).toEqual(
-      expect.objectContaining({
-        'line-color': darkColors.territory.own,
-        'line-width': 3,
-        'line-opacity': opacity.strokeZoneOwned,
-      }),
+    expect(capturedLayers['terrun-zones-pattern-conquered']?.paint).toEqual(
+      expect.objectContaining({ 'fill-pattern': 'terrun-zone-dots-dark' }),
     );
-    expect(capturedLayers['terrun-zones-owned-inner-outline']?.paint).toEqual(
-      expect.objectContaining({
-        'line-color': darkColors.territory.own,
-        'line-width': 1.6,
-      }),
+    expect(capturedLayers['terrun-zones-pattern-owned_by_other']?.paint).toEqual(
+      expect.objectContaining({ 'fill-pattern': 'terrun-zone-stripes-dark' }),
     );
-    expect(capturedLayers['terrun-zones-owned-clock-symbol']?.layout).toEqual(
+    expect(capturedLayers['terrun-zones-pattern-owned_by_me']).toBeUndefined();
+    expect(capturedLayers['terrun-zones-inner-owned']?.paint).toEqual(
+      expect.objectContaining({ 'line-color': darkColors.territory.own }),
+    );
+    expect(capturedLayers['terrun-zones-outline-at_risk']?.paint).toEqual(
+      expect.objectContaining({ 'line-dasharray': [6, 3] }),
+    );
+    expect(capturedLayers['terrun-zones-badges-lead']?.layout).toEqual(
       expect.objectContaining({
-        'icon-image': 'terrun-zone-clock-dark',
+        'icon-image': [
+          'match',
+          ['get', 'state'],
+          'at_risk',
+          'terrun-zone-atRisk-dark',
+          'terrun-zone-owned-dark',
+        ],
       }),
     );
     expect(capturedLayers['terrun-zones-selected-halo']?.paint).toEqual(
@@ -442,6 +423,8 @@ describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
 });
 
 describe('owned and conquered zones from afar (CTZ-54, RF-19)', () => {
+  beforeEach(resetCaptures);
+
   /** Value of a linear `interpolate` curve at a zoom, like MapLibre computes it. */
   function at(curve: unknown, zoom: number): number {
     const stops = (curve as unknown[]).slice(3) as number[];
@@ -454,33 +437,35 @@ describe('owned and conquered zones from afar (CTZ-54, RF-19)', () => {
     return stops[i + 1]! + ratio * (stops[i + 3]! - stops[i + 1]!);
   }
 
+  const paint = (id: string) => capturedLayers[id]?.paint as Record<string, unknown>;
+
   it('differ in fill and border while the dots and the clock are too small to read', () => {
     render(<ZonesLayer collection={SAMPLE_COLLECTION} />);
-    const ownedFill = capturedLayers['terrun-zones-fill-owned']?.paint as Record<string, unknown>;
-    const ownedLine = capturedLayers['terrun-zones-outline-owned']?.paint as Record<
-      string,
-      unknown
-    >;
-    const conqueredLine = capturedLayers['terrun-zones-outline-conquered']?.paint as Record<
-      string,
-      unknown
-    >;
-    for (const zoom of [11.5, 12, 13]) {
-      expect(at(ownedFill['fill-opacity'], zoom)).toBeGreaterThanOrEqual(2 * opacity.fillTerritory);
-      expect(ownedLine['line-width'] as number).toBeGreaterThanOrEqual(
-        2 * at(conqueredLine['line-width'], zoom),
-      );
+    for (const zoom of [11.5, 12, 12.5]) {
+      const ownedFill = at(paint('terrun-zones-afar-fill-owned_by_me')['fill-opacity'], zoom);
+      const conqueredFill = at(paint('terrun-zones-afar-fill-conquered')['fill-opacity'], zoom);
+      expect(ownedFill).toBeGreaterThanOrEqual(2 * conqueredFill);
     }
-    expect(at(OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM, 12)).toBe(0);
-    expect(at(OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM, 12)).toBe(0);
+    expect(paint('terrun-zones-afar-outline-owned_by_me')['line-width']).toBeGreaterThanOrEqual(
+      2 * (paint('terrun-zones-afar-outline-conquered')['line-width'] as number),
+    );
   });
 
-  it('keep the D-69 values at street level', () => {
-    for (const zoom of [14.5, 16]) {
-      expect(at(OWNED_ZONE_FILL_OPACITY_BY_ZOOM, zoom)).toBe(opacity.fillZoneOwned);
-      expect(at(CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM, zoom)).toBe(2.6);
-      expect(at(OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM, zoom)).toBe(1);
-    }
+  it('leave their place to the street view', () => {
+    render(<ZonesLayer collection={SAMPLE_COLLECTION} />);
+    expect(at(paint('terrun-zones-afar-fill-owned_by_me')['fill-opacity'], 13.05)).toBe(0);
+    expect(at(paint('terrun-zones-fill-owned_by_me')['fill-opacity'], 13.05)).toBe(
+      opacity.fillZoneOwned,
+    );
+  });
+
+  it('go under the streets and the water of the Terrun style', () => {
+    render(<ZonesLayer collection={SAMPLE_COLLECTION} />);
+    expect(capturedLayers['terrun-zones-fill-owned_by_me']?.beforeId).toBe('highway_path');
+    expect(capturedLayers['terrun-zones-outline-owned_by_me']?.beforeId).toBe('water');
+    expect(capturedLayers['terrun-zones-afar-fill-owned_by_me']?.beforeId).toBe(
+      'terrun-sea-from-afar',
+    );
   });
 });
 
@@ -547,6 +532,9 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
   it('prefetches the overscanned bbox, skips redundant API requests for micro-pans inside the covered margin, and opens P-13 when tapping a hexagon', async () => {
     let zoneRequests = 0;
     const getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/owned-zones') {
+        return [];
+      }
       if (path === '/api/v1/settings/public') {
         return { territory: { zoneResolution: 9 } };
       }
@@ -588,6 +576,9 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
   it('does not send a duplicate request when panning mid-load during a slow (~300 ms) response', async () => {
     let zoneRequests = 0;
     jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/owned-zones') {
+        return [];
+      }
       if (path === '/api/v1/settings/public') {
         return { territory: { zoneResolution: 9 } };
       }
@@ -623,6 +614,9 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
 
     let zoneRequests = 0;
     const getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/owned-zones') {
+        return [];
+      }
       if (path === '/api/v1/settings/public') {
         return { territory: { zoneResolution: 9 } };
       }
@@ -664,6 +658,9 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
 
   it('renders free H3 hexagons from an empty API response and opens P-13 when tapping one', async () => {
     jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/owned-zones') {
+        return [];
+      }
       if (path === '/api/v1/settings/public') {
         return {
           territory: { zoneResolution: 9, conquestThreshold: 5, ownershipWindowDays: 30 },
@@ -735,6 +732,9 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
   it('shows a non-blocking retry banner when GET /zones fails with a network or server error', async () => {
     let zoneCalls = 0;
     jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/owned-zones') {
+        return [];
+      }
       if (path === '/api/v1/settings/public') {
         return { territory: { zoneResolution: 9 } };
       }
@@ -760,6 +760,9 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
   it('shows a single retry button when both map style and zones fail offline and retries both on tap', async () => {
     let zoneCalls = 0;
     jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/owned-zones') {
+        return [];
+      }
       if (path === '/api/v1/settings/public') {
         return { territory: { zoneResolution: 9 } };
       }
@@ -817,6 +820,9 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
 
     let zoneCallCount = 0;
     jest.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/api/v1/me/owned-zones') {
+        return [];
+      }
       if (path === '/api/v1/settings/public') {
         return { territory: { zoneResolution: 9 } };
       }

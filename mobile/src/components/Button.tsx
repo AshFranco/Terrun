@@ -14,7 +14,8 @@ import { layout, opacity, radius, spacing, typography, useTheme, type ColorPalet
 /** Press feedback that does not depend on color: the button shrinks slightly. */
 const PRESSED_SCALE = 0.97;
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+/** `soft` is the neutral filled button; `danger` is only for what cannot be undone. */
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'danger' | 'ghost';
 
 /**
  * Label color of `ghost`: `accent` (cyan, the default) or `neutral` (`text.primary`), for screens
@@ -55,8 +56,7 @@ export function Button({
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const inactive = disabled || loading;
-  const labelColor =
-    variant === 'primary' ? colors.brand.onPrimary : variantText(variant, tone, colors);
+  const labelColor = textColor(variant, tone, colors);
 
   return (
     <Pressable
@@ -80,7 +80,7 @@ export function Button({
         <ActivityIndicator color={labelColor} testID={testID ? `${testID}-spinner` : undefined} />
       ) : (
         <Text
-          style={[styles.label, { color: labelColor }]}
+          style={[styles.label, variant === 'ghost' && styles.ghostLabel, { color: labelColor }]}
           numberOfLines={variant === 'ghost' ? undefined : 1}
         >
           {label}
@@ -90,22 +90,28 @@ export function Button({
   );
 }
 
-function variantText(
-  variant: Exclude<ButtonVariant, 'primary'>,
-  tone: ButtonTone,
-  colors: ColorPalette,
-): string {
-  return variant === 'secondary' || tone === 'neutral' ? colors.text.primary : colors.brand.primary;
+function textColor(variant: ButtonVariant, tone: ButtonTone, colors: ColorPalette): string {
+  switch (variant) {
+    case 'primary':
+      return colors.brand.onPrimary;
+    case 'danger':
+      return colors.onDanger;
+    case 'ghost':
+      return tone === 'neutral' ? colors.text.primary : colors.brand.primary;
+    case 'secondary':
+    case 'soft':
+      return colors.text.primary;
+  }
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     base: {
-      minHeight: layout.minTouchTargetSize,
+      minHeight: layout.controlHeight,
       minWidth: layout.minTouchTargetSize,
       paddingHorizontal: spacing.xl,
       paddingVertical: spacing.md,
-      borderRadius: radius.md,
+      borderRadius: radius.card,
       alignItems: 'center',
       justifyContent: 'center',
       alignSelf: 'flex-start',
@@ -116,10 +122,17 @@ function createStyles(colors: ColorPalette) {
       borderWidth: 1,
       borderColor: colors.border.strong,
     },
-    ghost: { backgroundColor: 'transparent', paddingHorizontal: spacing.md },
+    soft: { backgroundColor: colors.background.elevated },
+    danger: { backgroundColor: colors.danger },
+    ghost: {
+      backgroundColor: 'transparent',
+      minHeight: layout.minTouchTargetSize,
+      paddingHorizontal: spacing.md,
+    },
     fullWidth: { alignSelf: 'stretch' },
     pressed: { transform: [{ scale: PRESSED_SCALE }] },
     disabled: { opacity: opacity.disabled },
-    label: { ...typography.scale.titleMd, textAlign: 'center' },
+    label: { ...typography.scale.button, textAlign: 'center' },
+    ghostLabel: { ...typography.scale.titleSm, ...typography.font.medium },
   });
 }
