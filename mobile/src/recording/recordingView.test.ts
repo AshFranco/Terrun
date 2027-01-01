@@ -6,6 +6,7 @@ import {
   createRecordingSession,
   interruptRecording,
   pauseRecording,
+  resumeRecording,
   startRecording,
 } from './recordingSession';
 import { deriveRunView } from './recordingView';
@@ -53,6 +54,19 @@ describe('P-08 view from stored data (CTZ-33)', () => {
     expect(view.kind).toBe('recording');
     expect(view.metrics.distanceM).toBeGreaterThan(20);
     expect(view.metrics.avgPaceSPerKm).not.toBeNull();
+  });
+
+  it('searches again after Resume until the new segment has a point (#313, 1/1)', () => {
+    const store = storeWithRun();
+    processLocationBatch(store, id, [fixAt(2, 0), fixAt(6, 1)], () => at(6));
+    const run = store.get(id)!;
+    const resumed = resumeRecording(interruptRecording(run.session), at(100));
+    store.saveSession(id, resumed, run.version, at(100));
+
+    expect(deriveRunView(store.get(id), permission('granted'), at(130)).kind).toBe('searching');
+
+    processLocationBatch(store, id, [fixAt(131, 2)], () => at(131));
+    expect(deriveRunView(store.get(id), permission('granted'), at(131)).kind).toBe('recording');
   });
 
   it('searches again when the phone GPS is turned off mid-run', () => {

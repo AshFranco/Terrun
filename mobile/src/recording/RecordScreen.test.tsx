@@ -233,7 +233,7 @@ describe('P-08 Grabar (CTZ-33)', () => {
 
     fireEvent.press(screen.getByRole('button', { name: t('run.resume') }));
 
-    await expectStatus(t('run.recording'));
+    await expectStatus(t('run.searching'));
     expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 1 });
   });
 
@@ -255,8 +255,8 @@ describe('P-08 Grabar (CTZ-33)', () => {
 
     fireEvent.press(screen.getByRole('button', { name: t('run.resume') }));
 
-    // The run already has points, so it goes back to recording, not to "searching".
-    await expectStatus(t('run.recording'));
+    // The new segment has no point yet: it says so until the first one arrives (#313, 1/1).
+    await expectStatus(t('run.searching'));
     expect(location.starts).toBe(1);
     expect(store.get(id)!.session).toMatchObject({ state: 'recording', segment: 1 });
   });
