@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { useMeQuery } from '@/api';
 import { t } from '@/i18n';
 import { readLocationPermissionsSnapshot } from '@/onboarding/locationPermissions';
+import { readNotificationPermission } from '@/onboarding/notificationPermission';
 import { RecordScreen } from '@/recording/RecordScreen';
 import { recordingLocationService } from '@/recording/recordingLocation';
 import { RECOVERY_MAX_GAP_S } from '@/recording/recoveryFallback';
@@ -33,6 +34,7 @@ const appDependencies: RecordScreenDependencies = {
   runtime: APP_RUNTIME,
   recoveryMaxGapS: RECOVERY_MAX_GAP_S,
   readPermission: readLocationPermissionsSnapshot,
+  readNotificationPermission,
 };
 
 /**

@@ -20,6 +20,7 @@ import {
   CHECKING_PERMISSION_SNAPSHOT,
   enableDeviceLocationServices,
   markPermissionsOnboardingCompleted,
+  NotificationPermissionCard,
   openDeviceSettings,
   readLocationPermissionsSnapshot,
   requestLocationPermissionsFlow,
@@ -100,6 +101,8 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
   const [isRequesting, setIsRequesting] = useState(false);
   const [banner, setBanner] = useState<{ message: string; tone: 'error' | 'info' } | null>(null);
   const requestingRef = useRef(false);
+
+  const showError = useCallback((message: string) => setBanner({ message, tone: 'error' }), []);
 
   const refreshStatus = useCallback(async () => {
     if (sessionStatus !== 'authenticated') {
@@ -312,6 +315,8 @@ export default function PermissionsOnboardingScreen(): React.JSX.Element {
             ) : null}
           </View>
         </Card>
+
+        <NotificationPermissionCard onError={showError} />
 
         <View style={styles.actions}>
           {snapshot.level === 'granted' ? (

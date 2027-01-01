@@ -4,6 +4,7 @@ import { AppState, StyleSheet, Text, type AppStateStatus } from 'react-native';
 
 import { t, type TranslationKey } from '@/i18n';
 import type { LocationPermissionSnapshot } from '@/onboarding/locationPermissions';
+import type { NotificationPermissionLevel } from '@/onboarding/notificationPermission';
 import { createMemoryRecordingStore } from '@/storage/memoryRecordingStore';
 import type { RecordingStore } from '@/storage/recordingStore';
 import { colors, layout } from '@/theme';
@@ -37,6 +38,7 @@ type Setup = {
 function renderScreen(
   options: {
     permission?: LocationPermissionSnapshot;
+    notifications?: NotificationPermissionLevel;
     userId?: string | null;
     prepare?: (setup: Setup) => void;
     /** The JS runtime P-08 opens in; by default it started with the run, at `at(0)`. */
@@ -64,6 +66,7 @@ function renderScreen(
     runtime: options.runtime ?? createRuntimeOrigin(at(0)),
     recoveryMaxGapS: RECOVERY_MAX_GAP_S,
     readPermission: async () => options.permission ?? permission('granted'),
+    readNotificationPermission: async () => options.notifications ?? 'granted',
   };
   setup.unmount = render(
     <RecordScreen
@@ -438,5 +441,45 @@ describe('P-08 texts in es.json', () => {
     expect(t('run.recovered.body', { distance: '3.4 km', time: '24:18' })).toBe(
       'La app se cerró mientras grababas. Llevas 3.4 km en 24:18.',
     );
+  });
+});
+
+describe('P-08 notifications row (CTZ-33, Diana, #247, 26/12)', () => {
+  it.each(['undetermined', 'denied', 'blocked'] as const)(
+    'shows it above «Iniciar carrera» when the permission is %s, and opens P-06',
+    async (notifications) => {
+      const { onOpenPermissions } = renderScreen({ notifications });
+
+      const row = await screen.findByRole('button', { name: /^Activa las notificaciones/ });
+      expect(row.props.accessibilityHint).toBe(t('run.notifications.hint'));
+      expect(StyleSheet.flatten(row.props.style).minHeight).toBeGreaterThanOrEqual(44);
+      fireEvent.press(row);
+
+      expect(onOpenPermissions).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('does not block starting a run, and hides while recording', async () => {
+    const { store } = renderScreen({ notifications: 'denied' });
+    await screen.findByTestId('record-notifications');
+
+    fireEvent.press(screen.getByTestId('record-start'));
+
+    await waitFor(() => expect(store.get(id)).not.toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('record-notifications')).toBeNull());
+  });
+
+  it.each(['granted', 'not_required'] as const)('hides it when %s', async (notifications) => {
+    renderScreen({ notifications });
+    await waitFor(() => expect(screen.getByTestId('record-start')).toBeEnabled());
+
+    expect(screen.queryByTestId('record-notifications')).toBeNull();
+  });
+
+  it('hides it while the location permission is missing', async () => {
+    renderScreen({ notifications: 'denied', permission: permission('denied') });
+    await screen.findByTestId('record-permission');
+
+    expect(screen.queryByTestId('record-notifications')).toBeNull();
   });
 });

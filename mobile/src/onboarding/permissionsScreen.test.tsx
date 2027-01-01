@@ -116,7 +116,7 @@ function makePublicSettings(routeTrimM = 200): PublicSettings {
 }
 
 const EXPECTED_LEGAL_DISCLOSURE_200M =
-  'Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos 200 m.';
+  'Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso y, si permites las notificaciones, lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app sin terminar la carrera, puede seguir grabando o interrumpirse. Vuelve a abrir Terrun para continuarla o terminarla. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos 200 m.';
 
 describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
   const originalFetch = global.fetch;

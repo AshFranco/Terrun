@@ -5,6 +5,7 @@ import {
   CHECKING_PERMISSION_SNAPSHOT,
   type LocationPermissionSnapshot,
 } from '@/onboarding/locationPermissions';
+import type { NotificationPermissionLevel } from '@/onboarding/notificationPermission';
 import type { StoredRecording } from '@/storage/recordingStore';
 
 import {
@@ -22,6 +23,7 @@ import { deriveRunView, type RunView } from './recordingView';
 /** What P-08 needs from the app; the tests pass fakes (memory store, fake location updates). */
 export type RecordScreenDependencies = RecordingActionDependencies & {
   readPermission: () => Promise<LocationPermissionSnapshot>;
+  readNotificationPermission: () => Promise<NotificationPermissionLevel>;
 };
 
 export type UseRecordingScreenOptions = {
@@ -41,6 +43,8 @@ export type RecordingScreenState = {
   /** The local store could not be read; nothing can start. Its text is still to be approved. */
   storeUnavailable: boolean;
   isConfirmingFinish: boolean;
+  /** Android 13+ without the permission: the recording notification would not show (D-88). */
+  isNotificationPermissionMissing: boolean;
   start: () => void;
   pause: () => void;
   resume: () => void;
@@ -70,6 +74,7 @@ export function useRecordingScreen({
   const [storeUnavailable, setStoreUnavailable] = useState(false);
   const [now, setNow] = useState(() => dependencies.now());
   const [busy, setBusy] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationPermissionLevel>('not_required');
   const [isConfirmingFinish, setIsConfirmingFinish] = useState(false);
 
   const reload = useCallback(() => {
@@ -85,6 +90,7 @@ export function useRecordingScreen({
 
   const reloadPermission = useCallback(async () => {
     setPermission(await dependencies.readPermission());
+    setNotifications(await dependencies.readNotificationPermission());
   }, [dependencies]);
 
   useEffect(() => {
@@ -102,8 +108,13 @@ export function useRecordingScreen({
       }
       reload();
       const snapshot = await dependencies.readPermission();
+      if (cancelled) {
+        return;
+      }
+      setPermission(snapshot);
+      const level = await dependencies.readNotificationPermission();
       if (!cancelled) {
-        setPermission(snapshot);
+        setNotifications(level);
       }
     })();
     return () => {
@@ -221,6 +232,8 @@ export function useRecordingScreen({
     busy,
     storeUnavailable,
     isConfirmingFinish,
+    isNotificationPermissionMissing:
+      notifications !== 'granted' && notifications !== 'not_required',
     start,
     pause,
     resume,

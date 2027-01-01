@@ -70,6 +70,11 @@ Formato:
 - Prueba real: emulador con Android 17 contra QA, compilación local. (1) Con conexión, sube y P-09 pasa sola de «Calculando tus resultados…» a las métricas oficiales. (2) En modo avión queda «1 actividad pendiente de subida» y, al volver la red, sube sola en unos 15 s. (3) Con la app cerrada a la fuerza al guardar, sube al reabrir. Fueron carreras de menos de 3 minutos, sin conquista; se borraron de QA al terminar.
 - Siguiente paso: abrir el PR cuando #247 y el de las dos condiciones estén en `development`.
 
+## 2026-12-31 — Ashley — CTZ-33 Permiso de notificaciones en P-06 y P-08
+- Hecho: sobre el permiso y los dibujos de Jorge (`feat/CTZ-33-notification-permission`), la tarjeta de P-06 con sus cuatro estados y la fila «Activa las notificaciones» de P-08, solo en Android 13 o superior. «Más tarde» oculta la tarjeta en esa visita; la fila de P-08 sigue mientras falte el permiso y no bloquea «Iniciar carrera». Cambian el aviso principal de P-06 y «Funciona con pantalla bloqueada», también en `docs/producto/legal/README.md`. Textos y dibujos aprobados por Diana en #247 (26/12 y 29/12).
+- Evidencia: `tsc`, `eslint` y 704 pruebas de la app en verde. En el emulador (Android 17): sin decidir, denegado, sin volver a preguntar y concedido, y la notificación «Grabando carrera» visible durante una carrera.
+- Siguiente paso: abrir el PR cuando entre #247; revisa Jorge. Falta probarlo en un teléfono y confirmar «Tu carrera se graba igual» sin el permiso (Rangelis, A14).
+
 ## 2026-12-30 — Jorge — CTZ-33 arranque en frío de D-93 y keys de los botones de P-08
 - Hecho: commit `c2ee556` con la regla del arranque en frío de Ashley (#247, 30/12): si la primera escritura de un entorno nuevo cortó el tramo fuera de pantalla (o mantuvo la auto-pausa) tras un hueco de más de 60 s, el primer `active` de la app decide una sola vez: hasta 10 s (`<=`) desde el arranque del entorno JS, la carrera queda interrumpida con «Tu carrera quedó en pausa»; más tarde, sigue grabando. Se evalúa en `recordingTaskEntry.ts`, no al abrir P-08. `RECOVERY_COLD_START_MAX_S` = 10 s, provisional y sin medir. Commit `57ab15f`: `key` distintas por estado en «Pausar», «Reanudar» y «Terminar» de P-08, para que React no reutilice el botón al cambiar «Pausar» por «Reanudar» (hipótesis de Ashley sobre «Terminar» cortado con letra grande, sin confirmar). No cambian el relleno, `Button`, la altura ni la escala de fuente.
 - Evidencia: lint, tsc estricto y Prettier en verde; Jest completo 73/73 suites y 682/682 pruebas. Arranque en frío: el bloque nuevo de `runtimeOrigin.test.ts` (8 pruebas) sustituye al `it.todo`; antes del código fallaban las 4 que piden comportamiento nuevo, y cinco mutaciones (el `<=` de los 10 s, no anotar la carrera, quitar el tope de 10 s, quitar la evaluación única y guardar puntos tras la interrupción) las detecta una prueba. Keys: la prueba nueva de `RecordScreen.test.tsx` fallaba antes del cambio (el botón de «Reanudar» era el mismo que el de «Pausar»). Sin probar todavía en el teléfono.
@@ -141,6 +146,12 @@ Formato:
 - Evidencia: tras «Forzar detención», la carrera aparece en pausa con el aviso, el servicio vuelve y el hueco no suma distancia ni tiempo (2 de 2; con el build 10 fallaba). Con la pantalla bloqueada sigue grabando. Si Android cierra la app y la relanza sola, la carrera queda en pausa y el resto no se graba: es el punto (3) de D-93, que se pidió cambiar en #247. La notificación no se ve en Android 13 o superior, porque falta declarar el permiso.
 - Decisiones: D-95.
 - Siguiente paso: Jorge responde sobre D-93 y mide en el Galaxy A21s; Diana cambia la prioridad en `03-BACKLOG.md`; al actualizarse #271 se ajustan aquí CTZ-57 y el total de 12.
+
+## 2026-12-29 — Jorge — CTZ-33 permiso de notificaciones y dibujo de la tarjeta de P-06
+- Hecho: `app.json` declara `android.permission.POST_NOTIFICATIONS` (Android 13 o superior), con la prueba nueva `notificationPermission.config.test.ts`. En `docs/producto/wireframes/` quedan los dibujos de la tarjeta del permiso de notificaciones de P-06 en claro y oscuro (PNG y SVG), en la versión que aplica los 3 ajustes que pidió Diana al aprobarla en #247 (29/12, 19:37, https://github.com/AshFranco/Terrun/pull/247#issuecomment-8203586169): Concedido solo con «Notificaciones activadas», la primera frase en «Sin volver a preguntar» y «Más tarde» en lugar de «Ahora no». Fila nueva de P-06 en el README de wireframes.
+- Evidencia: commits 591efe8 (permiso) y 36fcbb8 (dibujos) en `feat/CTZ-33-notification-permission`, sin subir. PNG de 1526×2164.
+- Decisiones: ninguna nueva.
+- Siguiente paso: abrir el PR del permiso contra `development`; la tarjeta de P-06 en código (pantalla de Rowlis, CTZ-46) y el aviso principal con la frase aprobada, también en `docs/producto/legal/README.md`, van aparte.
 
 ## 2026-12-27 — Ashley — CTZ-27 Términos v1.1 (vigentes desde el 4/1)
 - Hecho: `terminos-v1.1.md` con los textos de Diana para §5.2 y §9.1, semilla, migración `AddTermsV11` y documentos que citan la versión. Las pruebas legales ya no dependen de la fecha en que corren.
@@ -777,7 +788,6 @@ Formato:
   - `expo-sqlite` va en un PR aparte con su decisión propuesta;
   - el chip «Zona actual» queda fuera de CTZ-33 (falta el OK de Diana, pero no bloquea).
 - Siguiente paso: almacenamiento en SQLite cuando entre `expo-sqlite`; después, la tarea en segundo plano y la pantalla P-08. La rama no se sube todavía.
-
 
 ## 2026-12-14 — Ashley — CTZ-20 Resultado de la prueba de GPS en segundo plano
 - Hecho: analizado el archivo de la prueba de 1 hora de Rangelis (13/12, Samsung Galaxy A14 5G con Android 14, build `preview`): 65,3 min, 778 puntos, 0 errores, servicio activo al detener y batería del 95 % al 90 %. Una sola pérdida real en movimiento (~57 s). Además se pasó la traza por el limpiador del servidor: 6,26 km válidos frente a 8,23 km de la suma simple. Fila e informe completos en `docs/qa/06-GPS-SEGUNDO-PLANO.md`.

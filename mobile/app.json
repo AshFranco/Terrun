@@ -17,6 +17,7 @@
       "package": "com.terrun.app",
       "allowBackup": false,
       "edgeToEdgeEnabled": true,
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-foreground.png",
         "backgroundColor": "#0B0D12"

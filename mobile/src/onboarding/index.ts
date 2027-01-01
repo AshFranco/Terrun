@@ -1,3 +1,9 @@
+export { NotificationPermissionCard } from './NotificationPermissionCard';
+export {
+  readNotificationPermission,
+  requestNotificationPermission,
+  type NotificationPermissionLevel,
+} from './notificationPermission';
 export {
   CHECKING_PERMISSION_SNAPSHOT,
   derivePermissionSnapshot,
