@@ -1,10 +1,11 @@
+import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
 import type { LngLatBounds, PressEventWithFeatures } from '@maplibre/maplibre-react-native';
 import React, { useCallback, useMemo } from 'react';
 import type { ImageRequireSource, NativeSyntheticEvent } from 'react-native';
 
 import type { ZoneFeatureCollection } from '@/api';
 import { loadMapLibreModule } from '@/map/base';
-import { opacity, useTheme, type ColorSchemeName } from '@/theme';
+import { motion, opacity, useTheme, type ColorSchemeName } from '@/theme';
 
 import { buildOwnedZoneDecorations, extractPressedZoneH3, toZonesGeoJson } from './zoneMapData';
 
@@ -42,10 +43,57 @@ const IN_PROGRESS_DASH_ARRAY: [number, number] = [
   5 / IN_PROGRESS_LINE_WIDTH,
 ];
 
+/**
+ * Zoom-adaptive GPU curves for untouched `free` H3 cells (`CTZ-43`, `D-69`):
+ * - Eliminates the flat gray veil/cloth at city overview (`zoom <= 14`: `0` fill, thinner strokes
+ *   whose contrast with the dark map stays near 3 at `zoom 13`) while smoothly reaching the exact
+ *   `D-69` street-level design tokens (`1.2 px`, `strokeZoneFree = 0.6`, `fillZoneFree = 0.08`) at
+ *   `zoom >= 15.5–16` (`radius ~42 pt`).
+ */
+export const FREE_ZONE_FILL_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  12,
+  0,
+  14,
+  0,
+  16,
+  opacity.fillZoneFree,
+];
+
+export const FREE_ZONE_LINE_WIDTH_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11.5,
+  0.5,
+  13.5,
+  0.8,
+  16,
+  1.2,
+];
+
+export const FREE_ZONE_LINE_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11.5,
+  0.35,
+  13.5,
+  0.45,
+  15.5,
+  opacity.strokeZoneFree,
+];
+
+const LAYER_FADE_TRANSITION = { duration: motion.base, delay: 0 } as const;
+
 export type ZonesLayerProps = {
   collection: ZoneFeatureCollection | undefined;
-  /** Visible bounds for a `200 OK` response, used to fill missing untouched H3 cells as `free`. */
+  /** Primary confirmed bounds for a `200 OK` response, used to fill untouched H3 cells as `free`. */
   bounds?: LngLatBounds | null;
+  /** Optional list of recent confirmed sector bounds retained across pans (newest first). */
+  boundsList?: readonly LngLatBounds[];
   /** H3 zone resolution from `/settings/public` (defaults to `9`). */
   zoneResolution?: number;
   /** Optional currently selected H3 zone to highlight with a high-contrast halo (`D-69`). */
@@ -68,6 +116,7 @@ export type ZonesLayerProps = {
 export function ZonesLayer({
   collection,
   bounds = null,
+  boundsList,
   zoneResolution,
   selectedH3 = null,
   onSelectZone,
@@ -76,8 +125,8 @@ export function ZonesLayer({
   const { GeoJSONSource, Images, Layer } = loadMapLibreModule();
 
   const zonesGeoJson = useMemo(
-    () => toZonesGeoJson(collection, { bounds, resolution: zoneResolution }),
-    [bounds, collection, zoneResolution],
+    () => toZonesGeoJson(collection, { bounds, boundsList, resolution: zoneResolution }),
+    [bounds, boundsList, collection, zoneResolution],
   );
   const { innerBorders, clockPoints } = useMemo(
     () => buildOwnedZoneDecorations(collection),
@@ -128,7 +177,8 @@ export function ZonesLayer({
           filter={['==', ['get', 'status'], 'free']}
           paint={{
             'fill-color': colors.territory.free,
-            'fill-opacity': opacity.fillZoneFree,
+            'fill-opacity': FREE_ZONE_FILL_OPACITY_BY_ZOOM,
+            'fill-opacity-transition': LAYER_FADE_TRANSITION,
           }}
         />
         <Layer
@@ -138,6 +188,7 @@ export function ZonesLayer({
           paint={{
             'fill-color': colors.background.elevated,
             'fill-opacity': opacity.fillZoneProgress,
+            'fill-opacity-transition': LAYER_FADE_TRANSITION,
           }}
         />
         <Layer
@@ -147,6 +198,7 @@ export function ZonesLayer({
           paint={{
             'fill-color': colors.territory.own,
             'fill-opacity': opacity.fillTerritory,
+            'fill-opacity-transition': LAYER_FADE_TRANSITION,
           }}
         />
         <Layer
@@ -164,6 +216,7 @@ export function ZonesLayer({
           paint={{
             'fill-color': colors.territory.own,
             'fill-opacity': opacity.fillZoneOwned,
+            'fill-opacity-transition': LAYER_FADE_TRANSITION,
           }}
         />
         <Layer
@@ -173,6 +226,7 @@ export function ZonesLayer({
           paint={{
             'fill-color': colors.territory.other,
             'fill-opacity': opacity.fillZoneOther,
+            'fill-opacity-transition': LAYER_FADE_TRANSITION,
           }}
         />
         <Layer
@@ -191,8 +245,9 @@ export function ZonesLayer({
           filter={['==', ['get', 'status'], 'free']}
           paint={{
             'line-color': colors.territory.free,
-            'line-width': 1.2,
-            'line-opacity': opacity.strokeZoneFree,
+            'line-width': FREE_ZONE_LINE_WIDTH_BY_ZOOM,
+            'line-opacity': FREE_ZONE_LINE_OPACITY_BY_ZOOM,
+            'line-opacity-transition': LAYER_FADE_TRANSITION,
           }}
         />
         <Layer
