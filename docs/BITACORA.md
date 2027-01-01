@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2027-01-01 — Ashley — CTZ-58 Lista de aceptación del P0 y plan del S8
+- Hecho: lista con los 17 RF y 9 RNF P0 del HLD, cómo probarlos y la evidencia que hay; plan del S8 con las fechas de #305. Aparecieron pendientes sin dueño o sin fecha: el avance de sub-celdas en P-09 (CTZ-44), CTZ-49, CTZ-82, CTZ-60, CTZ-59 y la hora con pantalla bloqueada usando P-08 (CTZ-39).
+- Evidencia: `docs/qa/07-ACEPTACION-P0.md`, `docs/sprints/S8.md` y `mobile/app/activity/[id]/summary.tsx`. Solo documentación.
+- Decisiones: Diana respondió las dos dudas y pidió tres ajustes a la lista en #317 → D-104.
+- Siguiente paso: acordar esas fechas en el grupo; Diana revisa el P0 el 5/1.
+
 ## 2027-01-01 — Diana — Reparto de las decisiones de producto
 - Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones confirmadas en #315. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
