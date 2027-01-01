@@ -15,7 +15,7 @@ Formato:
 ---
 
 ## 2027-01-01 — Diana — Reparto de las decisiones de producto
-- Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones que se revisan en el PR. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.
+- Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones confirmadas en #315. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
 - Decisiones: D-103 (ajusta D-97 y reemplaza D-102).
 - Siguiente paso: Diana revisa el P0 (CTZ-58) el 5/1.
