@@ -48,17 +48,18 @@ Archivos compartidos (`README.md`, `.gitignore`, `mobile/package.json`, `mobile/
 
 ### Delegación de la Product Owner
 
-Desde el 31/12, **Jorge** valida lo que le toca validar a la Product Owner, sin esperar a Diana (D-102, que amplía D-97). Vale hasta la entrega (20/1).
+Desde el 31/12 y hasta la entrega (20/1), las decisiones de producto se reparten así (D-103, que ajusta D-97 y reemplaza D-102):
 
-- **Qué incluye:** diseños, textos de la app, capturas, criterios y cierre de historias, alcance, prioridades y la aceptación del Hito P0 (CTZ-58).
-- **Con el visto bueno de Ashley antes de aplicarlo:** los textos legales y lo que no se pueda deshacer.
-- **Nadie aprueba lo suyo:** lo de Jorge lo valida Ashley, y lo de Ashley lo valida Jorge. En CTZ-58, Ashley acepta las partes que hizo Jorge.
-- **Cómo se registra:** en el PR y, si cambia una decisión, en `DECISIONES.md`: «Decidido por [nombre] por delegación de Ashley (D-102)». Nunca se anota como aprobado por Diana algo que Diana no aprobó; el acta de CTZ-58 dice quién aceptó.
-- **Si Diana responde:** su opinión se toma en cuenta, y lo ya decidido no se detiene mientras tanto.
-- **Si Diana pide un cambio** y ya está implementado, quien lo hizo estima el tiempo:
+- **Deciden Jorge o Ashley, sin esperar a Diana:** lo que se pueda corregir después: diseños, textos de la app, capturas, cierre de historias y orden de las tareas.
+- **Esperan a Diana, con fecha acordada:** la aceptación del Hito P0 (CTZ-58), los textos legales, quitar o agregar requisitos del HLD, cambiar la prioridad de una historia (P0, P1 o P2) o dejarla fuera de la entrega, y lo que no se pueda deshacer. El P0 lo revisa el 5/1; si no puede ese día ni el 6/1 por la mañana, lo acepta Jorge, y Ashley las partes que hizo él.
+- **Diana decide si un criterio del P0 se cumple**, probando la app. Cerrar una historia no es aceptar el P0.
+- **Nadie aprueba lo suyo:** lo de Jorge lo valida Ashley, y lo de Ashley lo valida Jorge.
+- **Cómo se registra:** en el PR y, si cambia una decisión, en `DECISIONES.md`: «Decidido por [nombre] (D-103); pendiente de la revisión de Diana». El acta de CTZ-58 dice quién aceptó cada parte.
+- **Si Diana pide un cambio al revisar, su decisión vale.** Si ya está implementado, quien lo hizo estima el tiempo:
   - Si cabe antes del congelamiento (6/1) sin retrasar el P0, se corrige.
-  - Si consume mucho tiempo, se queda como está y se abre un issue para corregirlo después de la entrega (20/1).
-  - Los fallos de seguridad, privacidad o pérdida de datos no se dejan para después.
+  - Si consume mucho tiempo, o lo pide después de su revisión del P0 (5/1, o 6/1 por la mañana), se queda como está y se abre un issue para corregirlo después de la entrega (20/1).
+  - No se deja para después un defecto que incumpla un criterio del P0 ya escrito (backlog, `criterios-S2-S3.md`, HLD o `DECISIONES.md`), ni los fallos de seguridad, privacidad o pérdida de datos.
+  - Si falta algo que no estaba escrito, se corrige antes de la entrega solo si impide usar una función del P0 de principio a fin; Diana y Ashley lo acuerdan. Si es una mejora, se abre un issue para después.
 - **Asistentes de código:** pueden aplicar una decisión que Ashley o Jorge hayan dado por escrito. No deciden ni aprueban por su cuenta, ni usan la cuenta de Diana.
 
 ## 4. Protocolo: "¿qué nos toca trabajar?" / "¿qué me toca?"
