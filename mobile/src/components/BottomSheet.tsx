@@ -23,6 +23,8 @@ export type BottomSheetProps = {
   onClose: () => void;
   /** Text button on the right of the title. Without it there is a close button. */
   headerAction?: { label: string; onPress: () => void; testID?: string };
+  /** The content is a `FlatList` that scrolls by itself. */
+  hasOwnList?: boolean;
   children: React.ReactNode;
   testID?: string;
 };
@@ -33,6 +35,7 @@ export function BottomSheet({
   title,
   onClose,
   headerAction,
+  hasOwnList = false,
   children,
   testID,
 }: BottomSheetProps): React.JSX.Element {
@@ -88,13 +91,17 @@ export function BottomSheet({
               </Pressable>
             )}
           </View>
-          <ScrollView
-            style={styles.body}
-            contentContainerStyle={styles.bodyContent}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
+          {hasOwnList ? (
+            <View style={[styles.bodyContent, styles.bodyWithList]}>{children}</View>
+          ) : (
+            <ScrollView
+              style={styles.body}
+              contentContainerStyle={styles.bodyContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -205,6 +212,7 @@ function createStyles(colors: ColorPalette, bottomInset: number) {
       paddingBottom: spacing.xl,
       gap: spacing.md,
     },
+    bodyWithList: { flexShrink: 1, paddingBottom: 0 },
     message: { ...typography.scale.bodyLg, color: colors.text.secondary },
   });
 }

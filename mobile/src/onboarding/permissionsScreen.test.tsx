@@ -15,6 +15,7 @@ import WelcomeScreen from '../../app/(auth)/welcome';
 import RootLayout from '../../app/_layout';
 import OnboardingLayout from '../../app/onboarding/_layout';
 import PermissionsOnboardingScreen from '../../app/onboarding/permissions';
+import CompleteProfileScreen from '../../app/onboarding/profile';
 
 const mockSecureStoreMemory = new Map<string, string>();
 
@@ -80,6 +81,7 @@ const routes = {
   '(auth)/verify-email': VerifyEmailScreen,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/permissions': PermissionsOnboardingScreen,
+  'onboarding/profile': CompleteProfileScreen,
   '(tabs)/_layout': () => <Slot />,
   '(tabs)/map': () => <Text testID="map-destination">Mapa</Text>,
   '(tabs)/record': () => <Text testID="record-destination">Grabar</Text>,
@@ -545,7 +547,7 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     directView.unmount();
   });
 
-  it('routes a newly verified runner from P-04 to P-06 on first completion', async () => {
+  it('routes a newly verified runner from P-04 to the profile step and then to P-06', async () => {
     global.fetch = jest.fn(async () => new Response(null, { status: 204 })) as typeof fetch;
 
     await act(async () => {
@@ -559,6 +561,10 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
       fireEvent.press(screen.getByTestId('verify-email-submit-button'));
     });
 
+    await waitFor(() => {
+      expect(view.getPathname()).toBe('/onboarding/profile');
+    });
+    fireEvent.press(screen.getByTestId('complete-profile-skip-button'));
     await waitFor(() => {
       expect(view.getPathname()).toBe('/onboarding/permissions');
     });

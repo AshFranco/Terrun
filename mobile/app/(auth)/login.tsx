@@ -82,8 +82,8 @@ export default function LoginScreen(): React.JSX.Element {
     }
   };
 
-  const handleGoogleSignedIn = async (session: AuthResponse) => {
-    router.replace(await resolvePostGoogleSignInRoute(session));
+  const handleGoogleSignedIn = async (session: AuthResponse, isNewAccount: boolean) => {
+    router.replace(await resolvePostGoogleSignInRoute(session, isNewAccount));
   };
 
   const handleGoForgotPassword = () => {

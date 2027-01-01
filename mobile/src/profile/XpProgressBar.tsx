@@ -2,8 +2,9 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { XpReason } from '@/api';
+import { Chip, ProgressBar } from '@/components';
 import { t } from '@/i18n';
-import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export type LevelProgressSummary = {
   inLevelXp: number;
@@ -89,30 +90,18 @@ export function XpProgressBar({
 
   return (
     <View style={styles.container} testID={testID}>
-      <View style={styles.headerRow}>
-        <Text style={styles.levelHeading} testID={`${testID}-level`}>
-          {t('myProfile.xp.levelHeading', { level: Math.max(1, Math.floor(level)) })}
-        </Text>
-        <Text style={styles.fractionText} testID={`${testID}-fraction`}>
-          {t('myProfile.xp.progressFraction', {
-            current: progress.inLevelXp,
-            target: progress.levelSpanXp,
-          })}
-        </Text>
-      </View>
+      <LevelHeading level={level} totalXp={totalXp} testID={testID} />
 
       {typeof xpEarned === 'number' && xpEarned > 0 ? (
-        <View style={styles.earnedBadge} testID={`${testID}-earned-badge`}>
-          <Text style={styles.earnedBadgeText}>
-            {t('myProfile.xp.earnedBadge', { amount: xpEarned })}
-          </Text>
-        </View>
+        <Chip
+          icon="sparkles"
+          label={t('myProfile.xp.earnedBadge', { amount: xpEarned })}
+          testID={`${testID}-earned-badge`}
+        />
       ) : null}
 
-      <View
-        style={styles.track}
-        accessible
-        accessibilityRole="progressbar"
+      <ProgressBar
+        ratio={progress.progressRatio}
         accessibilityLabel={t('myProfile.xp.percentAccessibility', {
           nextLevel: progress.nextLevel,
           percent: progress.progressPercent,
@@ -123,18 +112,45 @@ export function XpProgressBar({
           now: Math.min(nextLevelXp, Math.max(currentLevelXp, totalXp)),
         }}
         testID={`${testID}-track`}
-      >
-        <View
-          style={[styles.fill, { width: `${progress.progressPercent}%` }]}
-          testID={`${testID}-fill`}
-        />
-      </View>
+      />
 
-      <Text style={styles.remainingText} testID={`${testID}-remaining`}>
-        {t('myProfile.xp.remainingToNext', {
-          remaining: progress.remainingXp,
-          nextLevel: progress.nextLevel,
-        })}
+      <View style={styles.row}>
+        <Text style={styles.fraction} testID={`${testID}-fraction`}>
+          {t('myProfile.xp.progressFraction', {
+            current: progress.inLevelXp,
+            target: progress.levelSpanXp,
+          })}
+        </Text>
+        <Text style={[styles.fraction, styles.secondary]} testID={`${testID}-remaining`}>
+          {t('myProfile.xp.remainingToNext', {
+            remaining: progress.remainingXp,
+            nextLevel: progress.nextLevel,
+          })}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** Level and total XP, also while the progress is not available. */
+export function LevelHeading({
+  level,
+  totalXp,
+  testID,
+}: {
+  level: number;
+  totalXp: number;
+  testID: string;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  return (
+    <View style={[styles.row, styles.headingRow]}>
+      <Text style={styles.level} testID={`${testID}-level`}>
+        {t('myProfile.xp.levelHeading', { level: Math.max(1, Math.floor(level)) })}
+      </Text>
+      <Text style={styles.total} testID={`${testID}-total`}>
+        {t('myProfile.xp.total', { amount: totalXp })}
       </Text>
     </View>
   );
@@ -142,54 +158,25 @@ export function XpProgressBar({
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    container: {
-      gap: spacing.xs,
-      paddingTop: spacing.xs,
-    },
-    headerRow: {
+    container: { gap: spacing.sm, alignItems: 'stretch' },
+    row: {
       flexDirection: 'row',
-      alignItems: 'center',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
-      gap: spacing.sm,
+      columnGap: spacing.sm,
     },
-    levelHeading: {
-      ...typography.scale.label,
+    headingRow: { alignItems: 'flex-end' },
+    level: { ...typography.scale.headline, color: colors.text.primary },
+    total: {
+      ...typography.scale.body,
+      ...typography.tabularNumbers,
+      color: colors.text.secondary,
+    },
+    fraction: {
+      ...typography.scale.bodySm,
+      ...typography.tabularNumbers,
       color: colors.text.primary,
     },
-    fractionText: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-      fontVariant: ['tabular-nums'],
-    },
-    earnedBadge: {
-      alignSelf: 'flex-start',
-      backgroundColor: colors.brand.primary,
-      borderRadius: radius.full,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-    },
-    earnedBadgeText: {
-      ...typography.scale.caption,
-      color: colors.brand.onPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    track: {
-      height: 10,
-      borderRadius: radius.full,
-      backgroundColor: colors.background.elevated,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-      overflow: 'hidden',
-    },
-    fill: {
-      height: '100%',
-      borderRadius: radius.full,
-      backgroundColor: colors.brand.primary,
-    },
-    remainingText: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-      fontVariant: ['tabular-nums'],
-    },
+    secondary: { color: colors.text.secondary },
   });
 }

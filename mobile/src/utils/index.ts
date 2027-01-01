@@ -7,5 +7,5 @@ export {
   formatSignedCountDelta,
   formatSignedDistanceDeltaKm,
 } from './formatMetrics';
-export { formatActivityDateTime } from './formatDate';
+export { formatActivityDateTime, formatCalendarDate } from './formatDate';
 export { formatWholeNumber } from './formatRanking';

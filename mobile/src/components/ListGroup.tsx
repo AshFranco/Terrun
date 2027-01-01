@@ -24,10 +24,14 @@ export function SectionTitle({ children }: { children: string }): React.JSX.Elem
 export function ListGroup({
   children,
   variant = 'surface',
+  startsWithLine = false,
   testID,
 }: {
   children: React.ReactNode;
-  variant?: 'surface' | 'inset';
+  /** For the rows of a `FlatList`, which are one group each. */
+  startsWithLine?: boolean;
+  /** `plain` is for the choices of a sheet: only the lines. */
+  variant?: 'surface' | 'inset' | 'plain';
   testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -36,7 +40,10 @@ export function ListGroup({
   return (
     <View style={[styles.group, styles[variant]]} testID={testID}>
       {rows.map((row, index) => (
-        <View key={index} style={index > 0 && styles.divider}>
+        <View key={index}>
+          {index > 0 || startsWithLine ? (
+            <View style={[styles.line, variant === 'plain' && styles.linePlain]} />
+          ) : null}
           {row}
         </View>
       ))}
@@ -51,9 +58,13 @@ export type ListRowProps = {
   value?: string;
   /** Second line under the label. */
   detail?: string;
-  /** Replaces the value and the arrow: a switch, a check. */
+  /** Replaces the value and the arrow: a switch, a number. `null` leaves the row without arrow. */
   trailing?: React.ReactNode;
   tone?: 'default' | 'danger';
+  /** The row is one option of several: `true` shows the check, `false` leaves it empty. */
+  selected?: boolean;
+  /** The row turns something on or off (`SwitchRow`). */
+  checked?: boolean;
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -67,6 +78,8 @@ export function ListRow({
   detail,
   trailing,
   tone = 'default',
+  selected,
+  checked,
   onPress,
   disabled = false,
   accessibilityLabel,
@@ -75,6 +88,10 @@ export function ListRow({
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isDanger = tone === 'danger';
+  const isOption = selected !== undefined;
+  const check = selected ? (
+    <Icon name="check" size={ROW_ICON} color={colors.brand.primary} />
+  ) : null;
   const content = (
     <>
       {icon ? (
@@ -88,7 +105,9 @@ export function ListRow({
         <Text style={[styles.rowLabel, isDanger && styles.rowLabelDanger]}>{label}</Text>
         {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
-      {trailing ?? (
+      {trailing !== undefined ? (
+        trailing
+      ) : (
         <>
           {value ? (
             <Text
@@ -99,7 +118,9 @@ export function ListRow({
               {value}
             </Text>
           ) : null}
-          {onPress && !isDanger ? (
+          {isOption ? (
+            check
+          ) : onPress && !isDanger ? (
             <Icon name="chevron-right" size={CHEVRON} color={colors.text.secondary} />
           ) : null}
         </>
@@ -118,9 +139,9 @@ export function ListRow({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
+      accessibilityRole={checked !== undefined ? 'switch' : isOption ? 'radio' : 'button'}
       accessibilityLabel={accessibilityLabel ?? (value ? `${label}: ${value}` : label)}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, selected, checked }}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
       testID={testID}
     >
@@ -140,7 +161,10 @@ function createStyles(colors: ColorPalette) {
     group: { borderRadius: radius.tile, overflow: 'hidden' },
     surface: { backgroundColor: colors.background.surface },
     inset: { backgroundColor: colors.background.primary },
-    divider: { borderTopWidth: 1, borderTopColor: colors.border.subtle },
+    // The rows line up with the title of the sheet, not their touch area.
+    plain: { marginHorizontal: -(spacing.md + 2) },
+    line: { height: 1, backgroundColor: colors.border.subtle },
+    linePlain: { marginHorizontal: spacing.md + 2 },
     row: {
       minHeight: layout.minTouchTargetSize + spacing.xs,
       flexDirection: 'row',

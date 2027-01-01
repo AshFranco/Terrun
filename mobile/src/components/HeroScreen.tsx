@@ -20,6 +20,8 @@ export type HeroScreenProps = {
   drawing: HeroDrawing;
   /** Map that stays visible over the sheet, below the status bar, in dp of a 390 wide screen. */
   visibleHeight: number;
+  /** Moves the credit of the map up when something in the middle of the sheet goes over it. */
+  attributionLift?: number;
   /** Over the map: usually a `ScreenHeader`. */
   header?: React.ReactNode;
   children: React.ReactNode;
@@ -35,6 +37,7 @@ export type HeroScreenProps = {
 export function HeroScreen({
   drawing,
   visibleHeight,
+  attributionLift = 0,
   header,
   children,
   footer,
@@ -69,7 +72,9 @@ export function HeroScreen({
           ]}
         >
           {header}
-          <Text style={styles.attribution}>{t('map.attribution')}</Text>
+          <Text style={[styles.attribution, { bottom: spacing.xs + attributionLift }]}>
+            {t('map.attribution')}
+          </Text>
         </View>
         <View style={[styles.sheet, { paddingBottom: spacing.lg + (isTab ? 0 : insets.bottom) }]}>
           <View style={styles.main}>{children}</View>
@@ -89,7 +94,6 @@ function createStyles(colors: ColorPalette) {
       ...typography.scale.caption,
       position: 'absolute',
       right: spacing.lg,
-      bottom: spacing.xs,
       color: colors.text.secondary,
     },
     sheet: {

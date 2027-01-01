@@ -16,6 +16,8 @@ const CELLS = [
 
 const CELL_RADIUS = 12;
 const BOX = 70;
+/** Width of the lines in dp, the same at any size. */
+const STROKE = 1.6;
 
 function cellPoints(q: number, r: number): string {
   const x = 1.5 * CELL_RADIUS * q;
@@ -30,9 +32,17 @@ function cellPoints(q: number, r: number): string {
 
 const SHAPES = CELLS.map(([q, r]) => cellPoints(q, r));
 
+export type SevenCellsProps = {
+  filled: number;
+  size: number;
+  /** Color of the filled cells. Defaults to the one of the runner's own zones on the map. */
+  color?: string;
+};
+
 /** Decorative drawing of a zone with its seven cells; the text next to it gives the number. */
-export function SevenCells({ filled, size }: { filled: number; size: number }): React.JSX.Element {
+export function SevenCells({ filled, size, color }: SevenCellsProps): React.JSX.Element {
   const { colors } = useTheme();
+  const fill = color ?? colors.territory.own;
   return (
     <Svg
       width={size}
@@ -45,9 +55,9 @@ export function SevenCells({ filled, size }: { filled: number; size: number }): 
         <Polygon
           key={points}
           points={points}
-          fill={index < filled ? colors.territory.own : 'none'}
-          stroke={index < filled ? colors.territory.own : colors.border.strong}
-          strokeWidth={1.5}
+          fill={index < filled ? fill : 'none'}
+          stroke={index < filled ? fill : colors.border.strong}
+          strokeWidth={(STROKE * BOX) / size}
         />
       ))}
     </Svg>

@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import {
   icon,
   layout,
+  motion,
   opacity,
   radius,
   spacing,
@@ -18,6 +19,8 @@ import type { IconName } from './iconPaths';
 export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   /** Visible label, already translated. Also the field's accessibility label. */
   label: string;
+  /** For a search field whose icon and placeholder already say what it is. */
+  isLabelHidden?: boolean;
   icon?: IconName;
   /** Button inside the field, for example to show the password. */
   action?: { icon: IconName; label: string; onPress: () => void; testID?: string };
@@ -33,6 +36,7 @@ const MULTILINE_HEIGHT = 84;
 
 export function TextField({
   label,
+  isLabelHidden = false,
   icon: iconName,
   action,
   helperText,
@@ -40,6 +44,7 @@ export function TextField({
   onFocus,
   onBlur,
   editable = true,
+  autoFocus = false,
   multiline,
   testID,
   ...inputProps
@@ -48,14 +53,27 @@ export function TextField({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [focused, setFocused] = useState(false);
 
+  // By hand and a moment later: inside a sheet the field is not ready for the keyboard when it
+  // appears, and Android ignores the native `autoFocus`.
+  const inputRef = useRef<TextInput>(null);
+  useEffect(() => {
+    if (!autoFocus) {
+      return undefined;
+    }
+    const timer = setTimeout(() => inputRef.current?.focus(), motion.base);
+    return () => clearTimeout(timer);
+  }, [autoFocus]);
+
   const hasError = Boolean(errorText);
   const message = hasError ? errorText : helperText;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label} nativeID={testID ? `${testID}-label` : undefined}>
-        {label}
-      </Text>
+      {isLabelHidden ? null : (
+        <Text style={styles.label} nativeID={testID ? `${testID}-label` : undefined}>
+          {label}
+        </Text>
+      )}
 
       <View
         style={[
@@ -70,6 +88,7 @@ export function TextField({
         {iconName ? <Icon name={iconName} size={SMALL_ICON} color={colors.text.secondary} /> : null}
         <TextInput
           {...inputProps}
+          ref={inputRef}
           multiline={multiline}
           testID={testID}
           editable={editable}
@@ -148,6 +167,8 @@ function createStyles(colors: ColorPalette) {
       flex: 1,
       minHeight: layout.controlHeight - 4,
       paddingVertical: spacing.sm,
+      // Android adds its own and the text would not line up with `SelectField`.
+      paddingHorizontal: 0,
       color: colors.text.primary,
     },
     inputMultiline: { minHeight: MULTILINE_HEIGHT - 4, textAlignVertical: 'top' },

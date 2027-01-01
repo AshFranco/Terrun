@@ -1,525 +1,502 @@
 import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useMemo, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
-import {
-  useDeleteProfilePhotoMutation,
-  useMeQuery,
-  useUpdateProfileMutation,
-  useUploadProfilePhotoMutation,
-} from '@/api';
+import { useMeQuery, useUpdateProfileMutation } from '@/api';
 import { AuthBanner, DISPLAY_NAME_MAX_LENGTH } from '@/auth';
-import { Button, Card, TextField } from '@/components';
+import {
+  BottomSheet,
+  Button,
+  EmptyState,
+  IconButton,
+  ListGroup,
+  ListRow,
+  PageScreen,
+  SectionTitle,
+  SevenCells,
+  Skeleton,
+  StatGrid,
+  StatTile,
+  SwitchRow,
+  TextField,
+} from '@/components';
 import { t } from '@/i18n';
 import {
-  AvatarBadge,
   BIO_MAX_LENGTH,
+  birthDateOrDefault,
+  BirthDateWheels,
   buildUpdateProfilePatch,
   CITY_MAX_LENGTH,
+  COMPLETION_TOTAL,
+  countryName,
+  CountrySheet,
+  EditablePhoto,
+  getProfileCompletion,
   mapProfileApiError,
-  pickAndPrepareProfilePhoto,
   profileToFormValues,
+  useProfilePhoto,
   validateProfileForm,
+  type MeProfile,
   type ProfileFieldErrors,
+  type ProfileFieldName,
   type ProfileFormValues,
   type Sex,
 } from '@/profile';
-import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { formatCalendarDate } from '@/utils';
+
+type SheetName =
+  'identity' | 'bio' | 'city' | 'country' | 'birthDate' | 'sex' | 'weight' | 'height';
+
+/** Fields that each sheet changes: the others keep the value of the server. */
+const SHEET_FIELDS: Readonly<Record<SheetName, readonly ProfileFieldName[]>> = {
+  identity: ['displayName', 'handle'],
+  bio: ['bio'],
+  city: ['city'],
+  country: ['country'],
+  birthDate: ['birthDate'],
+  sex: ['sex'],
+  weight: ['weightKg'],
+  height: ['heightCm'],
+};
 
 const SEX_OPTIONS: readonly Sex[] = ['female', 'male', 'other', 'undisclosed'];
+const AVATAR_SIZE = 104;
+const COMPLETION_CELLS = 70;
 
+/** P-17. Each datum opens a short sheet and is saved on its own. */
 export default function EditProfileScreen(): React.JSX.Element {
   const router = useRouter();
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
-
   const meQuery = useMeQuery();
-  const updateProfile = useUpdateProfileMutation();
-  const uploadPhoto = useUploadProfilePhotoMutation();
-  const deletePhoto = useDeleteProfilePhotoMutation();
+  const profile = meQuery.data?.profile;
 
-  const [values, setValues] = useState<ProfileFormValues | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
-  const [banner, setBanner] = useState<{ message: string; tone: 'error' | 'info' } | null>(null);
-
-  useEffect(() => {
-    if (meQuery.data && values === null) {
-      setValues(profileToFormValues(meQuery.data.profile));
-    }
-  }, [meQuery.data, values]);
-
-  const setField = <K extends keyof ProfileFormValues>(key: K, value: ProfileFormValues[K]) => {
-    setValues((prev) => (prev ? { ...prev, [key]: value } : prev));
-    if (key in fieldErrors) {
-      setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
-    }
-  };
-
-  const handlePickPhoto = async () => {
-    setBanner(null);
-    try {
-      const outcome = await pickAndPrepareProfilePhoto();
-      if (outcome.status === 'canceled') {
-        return;
-      }
-      if (outcome.status === 'permission_denied') {
-        setBanner({ message: t('profileEdit.photoPermissionDenied'), tone: 'error' });
-        return;
-      }
-
-      await uploadPhoto.mutateAsync(outcome.photo);
-      setBanner({ message: t('profileEdit.photoUpdated'), tone: 'info' });
-    } catch (error) {
-      const mapped = mapProfileApiError(error);
-      if (mapped.bannerMessage) {
-        setBanner({ message: mapped.bannerMessage, tone: 'error' });
-      }
-    }
-  };
-
-  const handleRemovePhoto = async () => {
-    setBanner(null);
-    try {
-      await deletePhoto.mutateAsync();
-      setBanner({ message: t('profileEdit.photoRemoved'), tone: 'info' });
-    } catch (error) {
-      const mapped = mapProfileApiError(error);
-      if (mapped.bannerMessage) {
-        setBanner({ message: mapped.bannerMessage, tone: 'error' });
-      }
-    }
-  };
-
-  const handleSave = async () => {
-    if (!meQuery.data || !values) {
-      return;
-    }
-
-    setBanner(null);
-    const errors = validateProfileForm(values);
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) {
-      return;
-    }
-
-    const patch = buildUpdateProfilePatch(meQuery.data.profile, values);
-    if (Object.keys(patch).length === 0) {
-      setBanner({ message: t('profileEdit.noChangesBanner'), tone: 'info' });
-      return;
-    }
-
-    try {
-      const updated = await updateProfile.mutateAsync(patch);
-      setValues(profileToFormValues(updated.profile));
-      setBanner({ message: t('profileEdit.savedBanner'), tone: 'info' });
-    } catch (error) {
-      const mapped = mapProfileApiError(error);
-      setFieldErrors(mapped.fieldErrors);
-      if (mapped.bannerMessage) {
-        setBanner({ message: mapped.bannerMessage, tone: 'error' });
-      }
-    }
-  };
-
-  const photoBusy = uploadPhoto.isPending || deletePhoto.isPending;
-  const formBusy = updateProfile.isPending || photoBusy;
-
-  if (meQuery.isPending) {
-    return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <ActivityIndicator
-          size="large"
-          color={colors.brand.primary}
+  return (
+    <PageScreen
+      title={t('profileEdit.title')}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}
+      backLabel={t('profileEdit.backButton')}
+      backTestID="profile-back-button"
+    >
+      {profile ? (
+        <ProfileEditor profile={profile} />
+      ) : meQuery.isPending ? (
+        <View
+          style={loadingStyle}
+          accessible
+          accessibilityLabel={t('profileEdit.loading')}
           testID="profile-edit-loading"
-        />
-        <Text style={styles.helperText}>{t('profileEdit.loading')}</Text>
-      </SafeAreaView>
-    );
-  }
-
-  if (meQuery.isError || !meQuery.data || !values) {
-    return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.errorCard}>
-          <AuthBanner message={t('profileEdit.loadError')} tone="error" />
+        >
+          <Skeleton height={94} borderRadius={radius.tile} />
+          <Skeleton height={86} borderRadius={radius.tile} />
+          <Skeleton height={148} borderRadius={radius.tile} />
+        </View>
+      ) : (
+        <EmptyState icon="user" title={t('profileEdit.loadError')}>
           <Button
             label={t('profileEdit.retry')}
             onPress={() => void meQuery.refetch()}
             fullWidth
             testID="profile-edit-retry-button"
           />
-          <Button
-            label={t('profileEdit.backButton')}
-            variant="ghost"
-            onPress={() => router.back()}
-            fullWidth
-          />
-        </Card>
-      </SafeAreaView>
-    );
-  }
+        </EmptyState>
+      )}
+    </PageScreen>
+  );
+}
 
-  const currentProfile = meQuery.data.profile;
+const loadingStyle = { gap: spacing.lg };
+
+function ProfileEditor({ profile }: { profile: MeProfile }): React.JSX.Element {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const updateProfile = useUpdateProfileMutation();
+  const photo = useProfilePhoto();
+
+  const [openSheet, setOpenSheet] = useState<SheetName | null>(null);
+  const [draft, setDraft] = useState<ProfileFormValues>(() => profileToFormValues(profile));
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
+  /** An error that is not of a field. It shows where the runner is: in the sheet or the screen. */
+  const [error, setError] = useState<string | null>(null);
+
+  const isSaving = updateProfile.isPending;
+  const savingPrivacy = isSaving ? updateProfile.variables?.isPrivate : undefined;
+  const completion = getProfileCompletion(profile);
+
+  const open = (sheet: SheetName) => {
+    setDraft(profileToFormValues(profile));
+    setFieldErrors({});
+    setError(null);
+    setOpenSheet(sheet);
+  };
+  const close = () => {
+    if (!isSaving) {
+      setOpenSheet(null);
+      setError(null);
+    }
+  };
+
+  const setField = <K extends keyof ProfileFormValues>(key: K, value: ProfileFormValues[K]) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => ({ ...current, [key]: undefined }));
+  };
+
+  const save = async (values: ProfileFormValues, fields: readonly ProfileFieldName[] = []) => {
+    setError(null);
+    const errors = validateProfileForm(values);
+    const ownErrors = Object.fromEntries(
+      fields.filter((field) => errors[field]).map((field) => [field, errors[field]]),
+    ) as ProfileFieldErrors;
+    setFieldErrors(ownErrors);
+    if (Object.keys(ownErrors).length > 0) {
+      return;
+    }
+
+    const patch = buildUpdateProfilePatch(profile, values);
+    if (Object.keys(patch).length === 0) {
+      setOpenSheet(null);
+      return;
+    }
+    try {
+      await updateProfile.mutateAsync(patch);
+      setOpenSheet(null);
+      AccessibilityInfo.announceForAccessibility(t('profileEdit.saved'));
+    } catch (failure) {
+      const mapped = mapProfileApiError(failure);
+      setFieldErrors(mapped.fieldErrors);
+      setError(mapped.bannerMessage);
+    }
+  };
+
+  const saveSheet = (sheet: SheetName, values = draft) => void save(values, SHEET_FIELDS[sheet]);
+
+  /** What every sheet has, with its save button. */
+  const sheetProps = (sheet: SheetName, title: string) => ({
+    isOpen: openSheet === sheet,
+    title,
+    onClose: close,
+    testID: `profile-${sheet}-sheet`,
+  });
+  const sheetError = error ? (
+    <AuthBanner message={error} tone="error" testID="profile-sheet-error" />
+  ) : null;
+  const saveButton = (sheet: SheetName, values?: ProfileFormValues) => (
+    <Button
+      label={t('profileEdit.save')}
+      onPress={() => saveSheet(sheet, values)}
+      loading={isSaving}
+      disabled={SHEET_FIELDS[sheet].some((field) => fieldErrors[field])}
+      fullWidth
+      testID="profile-save-button"
+    />
+  );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Card style={styles.card}>
-            <Text style={styles.title}>{t('profileEdit.title')}</Text>
-            <Text style={styles.subtitle}>{t('profileEdit.subtitle')}</Text>
+    <>
+      <View style={styles.identity}>
+        <EditablePhoto
+          photoUrl={profile.photoUrl}
+          displayName={profile.displayName}
+          size={AVATAR_SIZE}
+          actions={photo}
+        />
+        <View style={styles.names}>
+          <Text style={styles.name}>{profile.displayName}</Text>
+          <Text style={styles.handle}>@{profile.handle}</Text>
+        </View>
+        <IconButton
+          icon="pencil"
+          label={t('profileEdit.editIdentity')}
+          onPress={() => open('identity')}
+          testID="profile-identity-button"
+        />
+      </View>
 
-            {banner ? (
-              <AuthBanner
-                message={banner.message}
-                tone={banner.tone}
-                testID="profile-edit-banner"
-              />
-            ) : null}
+      {photo.error ? (
+        <AuthBanner message={photo.error} tone="error" testID="profile-photo-error" />
+      ) : null}
+      {error && !openSheet ? (
+        <AuthBanner message={error} tone="error" testID="profile-edit-error" />
+      ) : null}
 
-            <View style={styles.photoSection}>
-              <Text style={styles.sectionHeading}>{t('profileEdit.photoSectionTitle')}</Text>
-              <View style={styles.photoRow}>
-                <AvatarBadge
-                  photoUrl={currentProfile.photoUrl}
-                  displayName={values.displayName || currentProfile.displayName}
-                  size={76}
-                  testID="profile-edit-avatar"
-                />
-                <View style={styles.photoButtons}>
-                  <Button
-                    label={t('profileEdit.changePhoto')}
-                    variant="secondary"
-                    onPress={() => void handlePickPhoto()}
-                    loading={uploadPhoto.isPending}
-                    disabled={deletePhoto.isPending || updateProfile.isPending}
-                    testID="profile-change-photo-button"
-                  />
-                  {currentProfile.photoUrl ? (
-                    <Button
-                      label={t('profileEdit.removePhoto')}
-                      variant="ghost"
-                      onPress={() => void handleRemovePhoto()}
-                      loading={deletePhoto.isPending}
-                      disabled={uploadPhoto.isPending || updateProfile.isPending}
-                      testID="profile-remove-photo-button"
-                    />
-                  ) : null}
-                </View>
-              </View>
-              <Text style={styles.caption}>{t('profileEdit.photoHint')}</Text>
-            </View>
+      <View style={styles.completion} testID="profile-completion">
+        <SevenCells filled={completion.done} size={COMPLETION_CELLS} color={colors.progress} />
+        <View style={styles.names}>
+          <Text style={styles.completionTitle}>
+            {t('profileEdit.completion.title', { done: completion.done, total: COMPLETION_TOTAL })}
+          </Text>
+          <Text style={styles.completionText}>{completion.summary}</Text>
+        </View>
+      </View>
 
-            <TextField
-              testID="profile-display-name-input"
-              label={t('auth.register.displayNameLabel')}
-              value={values.displayName}
-              onChangeText={(v) => setField('displayName', v)}
-              maxLength={DISPLAY_NAME_MAX_LENGTH}
-              errorText={fieldErrors.displayName}
-              editable={!formBusy}
+      <SectionTitle>{t('profileEdit.sections.about')}</SectionTitle>
+      <ListGroup>
+        <ListRow
+          icon="align-left"
+          label={t('profileEdit.bioLabel')}
+          value={profile.bio ?? t('profileEdit.add')}
+          onPress={() => open('bio')}
+          testID="profile-bio-row"
+        />
+        <ListRow
+          icon="map-pin"
+          label={t('profileEdit.cityLabel')}
+          value={profile.city ?? t('profileEdit.add')}
+          onPress={() => open('city')}
+          testID="profile-city-row"
+        />
+        <ListRow
+          icon="world"
+          label={t('profileEdit.countryLabel')}
+          value={countryName(profile.country) ?? t('profileEdit.add')}
+          onPress={() => open('country')}
+          testID="profile-country-row"
+        />
+      </ListGroup>
+
+      <SectionTitle>{t('profileEdit.sections.body')}</SectionTitle>
+      <StatGrid>
+        <StatTile
+          icon="calendar"
+          label={t('profileEdit.birthDateShort')}
+          value={profile.birthDate ? formatCalendarDate(profile.birthDate) : null}
+          placeholder={t('profileEdit.add')}
+          onPress={() => open('birthDate')}
+          testID="profile-birth-date-tile"
+        />
+        <StatTile
+          icon="gender-bigender"
+          label={t('profileEdit.sexLabel')}
+          value={profile.sex === 'undisclosed' ? null : t(`profileEdit.sexOptions.${profile.sex}`)}
+          placeholder={t('profileEdit.sexOptions.undisclosed')}
+          onPress={() => open('sex')}
+          testID="profile-sex-tile"
+        />
+        <StatTile
+          icon="weight"
+          label={t('profileEdit.weightShort')}
+          value={
+            profile.weightKg === null
+              ? null
+              : t('profileEdit.weightValue', { value: profile.weightKg })
+          }
+          placeholder={t('profileEdit.add')}
+          onPress={() => open('weight')}
+          testID="profile-weight-tile"
+        />
+        <StatTile
+          icon="ruler-2"
+          label={t('profileEdit.heightShort')}
+          value={
+            profile.heightCm === null
+              ? null
+              : t('profileEdit.heightValue', { value: profile.heightCm })
+          }
+          placeholder={t('profileEdit.add')}
+          onPress={() => open('height')}
+          testID="profile-height-tile"
+        />
+      </StatGrid>
+
+      <ListGroup>
+        <SwitchRow
+          icon="shield-lock"
+          label={t('profileEdit.privacyLabel')}
+          detail={t('profileEdit.privacyHint')}
+          value={savingPrivacy ?? profile.isPrivate}
+          onValueChange={(isPrivate) => void save({ ...profileToFormValues(profile), isPrivate })}
+          disabled={isSaving}
+          testID="profile-private-switch"
+        />
+      </ListGroup>
+
+      <BottomSheet {...sheetProps('identity', t('profileEdit.identityTitle'))}>
+        {sheetError}
+        <TextField
+          testID="profile-display-name-input"
+          label={t('auth.register.displayNameLabel')}
+          icon="user"
+          value={draft.displayName}
+          onChangeText={(value) => setField('displayName', value)}
+          maxLength={DISPLAY_NAME_MAX_LENGTH}
+          autoCapitalize="words"
+          errorText={fieldErrors.displayName}
+          editable={!isSaving}
+        />
+        <TextField
+          testID="profile-handle-input"
+          label={t('auth.register.handleLabel')}
+          helperText={t('auth.register.handleHelper')}
+          icon="at"
+          value={draft.handle}
+          onChangeText={(value) => setField('handle', value)}
+          autoCapitalize="none"
+          autoCorrect={false}
+          errorText={fieldErrors.handle}
+          editable={!isSaving}
+        />
+        {saveButton('identity')}
+      </BottomSheet>
+
+      <BottomSheet {...sheetProps('bio', t('profileEdit.bioLabel'))}>
+        {sheetError}
+        <View>
+          <TextField
+            testID="profile-bio-input"
+            label={t('profileEdit.bioLabel')}
+            isLabelHidden
+            placeholder={t('profileEdit.bioPlaceholder')}
+            value={draft.bio}
+            onChangeText={(value) => setField('bio', value)}
+            maxLength={BIO_MAX_LENGTH}
+            multiline
+            autoFocus
+            errorText={fieldErrors.bio}
+            editable={!isSaving}
+          />
+          <Text style={styles.count} testID="profile-bio-count">
+            {t('profileEdit.bioCount', { count: draft.bio.length, max: BIO_MAX_LENGTH })}
+          </Text>
+        </View>
+        {saveButton('bio')}
+      </BottomSheet>
+
+      <BottomSheet {...sheetProps('city', t('profileEdit.cityLabel'))}>
+        {sheetError}
+        <TextField
+          testID="profile-city-input"
+          label={t('profileEdit.cityLabel')}
+          isLabelHidden
+          placeholder={t('profileEdit.cityPlaceholder')}
+          icon="map-pin"
+          value={draft.city}
+          onChangeText={(value) => setField('city', value)}
+          maxLength={CITY_MAX_LENGTH}
+          autoFocus
+          errorText={fieldErrors.city}
+          editable={!isSaving}
+        />
+        {saveButton('city')}
+      </BottomSheet>
+
+      <CountrySheet
+        isOpen={openSheet === 'country'}
+        value={profile.country}
+        errorMessage={fieldErrors.country ?? error}
+        onSelect={(code) => saveSheet('country', { ...draft, country: code ?? '' })}
+        onClose={close}
+      />
+
+      <BottomSheet {...sheetProps('birthDate', t('profileEdit.birthDateLabel'))}>
+        {sheetError}
+        <BirthDateWheels
+          value={draft.birthDate}
+          onChange={(value) => setField('birthDate', value)}
+        />
+        {fieldErrors.birthDate ? (
+          <AuthBanner message={fieldErrors.birthDate} testID="profile-birth-date-error" />
+        ) : (
+          <Text style={styles.centeredNote}>{t('profileEdit.birthDateHelper')}</Text>
+        )}
+        {saveButton('birthDate', { ...draft, birthDate: birthDateOrDefault(draft.birthDate) })}
+        {profile.birthDate ? (
+          <Button
+            label={t('profileEdit.birthDateRemove')}
+            variant="ghost"
+            tone="neutral"
+            onPress={() => saveSheet('birthDate', { ...draft, birthDate: '' })}
+            disabled={isSaving}
+            fullWidth
+            testID="profile-birth-date-remove"
+          />
+        ) : null}
+      </BottomSheet>
+
+      <BottomSheet {...sheetProps('sex', t('profileEdit.sexLabel'))}>
+        {sheetError}
+        <ListGroup variant="plain">
+          {SEX_OPTIONS.map((option) => (
+            <ListRow
+              key={option}
+              label={t(`profileEdit.sexOptions.${option}`)}
+              selected={draft.sex === option}
+              disabled={isSaving}
+              onPress={() => {
+                setField('sex', option);
+                saveSheet('sex', { ...draft, sex: option });
+              }}
+              testID={`profile-sex-${option}`}
             />
+          ))}
+        </ListGroup>
+      </BottomSheet>
 
-            <TextField
-              testID="profile-handle-input"
-              label={t('auth.register.handleLabel')}
-              helperText={t('auth.register.handleHelper')}
-              value={values.handle}
-              onChangeText={(v) => setField('handle', v)}
-              autoCapitalize="none"
-              autoCorrect={false}
-              errorText={fieldErrors.handle}
-              editable={!formBusy}
-            />
+      <BottomSheet {...sheetProps('weight', t('profileEdit.weightShort'))}>
+        {sheetError}
+        <TextField
+          testID="profile-weight-input"
+          label={t('profileEdit.weightLabel')}
+          placeholder={t('profileEdit.weightPlaceholder')}
+          helperText={t('profileEdit.weightHelper')}
+          value={draft.weightKg}
+          onChangeText={(value) => setField('weightKg', value)}
+          keyboardType="decimal-pad"
+          autoFocus
+          errorText={fieldErrors.weightKg}
+          editable={!isSaving}
+        />
+        {saveButton('weight')}
+      </BottomSheet>
 
-            <TextField
-              testID="profile-bio-input"
-              label={t('profileEdit.bioLabel')}
-              placeholder={t('profileEdit.bioPlaceholder')}
-              value={values.bio}
-              onChangeText={(v) => setField('bio', v)}
-              maxLength={BIO_MAX_LENGTH}
-              multiline
-              errorText={fieldErrors.bio}
-              editable={!formBusy}
-            />
-
-            <TextField
-              testID="profile-city-input"
-              label={t('profileEdit.cityLabel')}
-              placeholder={t('profileEdit.cityPlaceholder')}
-              value={values.city}
-              onChangeText={(v) => setField('city', v)}
-              maxLength={CITY_MAX_LENGTH}
-              errorText={fieldErrors.city}
-              editable={!formBusy}
-            />
-
-            <TextField
-              testID="profile-country-input"
-              label={t('profileEdit.countryLabel')}
-              placeholder={t('profileEdit.countryPlaceholder')}
-              helperText={t('profileEdit.countryHelper')}
-              value={values.country}
-              onChangeText={(v) => setField('country', v)}
-              maxLength={2}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              errorText={fieldErrors.country}
-              editable={!formBusy}
-            />
-
-            <TextField
-              testID="profile-birth-date-input"
-              label={t('profileEdit.birthDateLabel')}
-              placeholder={t('profileEdit.birthDatePlaceholder')}
-              helperText={t('profileEdit.birthDateHelper')}
-              value={values.birthDate}
-              onChangeText={(v) => setField('birthDate', v)}
-              maxLength={10}
-              autoCapitalize="none"
-              autoCorrect={false}
-              errorText={fieldErrors.birthDate}
-              editable={!formBusy}
-            />
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.groupLabel}>{t('profileEdit.sexLabel')}</Text>
-              <View style={styles.sexGrid} accessibilityRole="radiogroup">
-                {SEX_OPTIONS.map((option) => {
-                  const selected = values.sex === option;
-                  return (
-                    <Pressable
-                      key={option}
-                      testID={`profile-sex-${option}`}
-                      onPress={() => setField('sex', option)}
-                      disabled={formBusy}
-                      accessibilityRole="radio"
-                      accessibilityLabel={t(`profileEdit.sexOptions.${option}`)}
-                      accessibilityState={{ selected, disabled: formBusy }}
-                      style={[styles.sexChip, selected && styles.sexChipSelected]}
-                    >
-                      <Text style={[styles.sexChipText, selected && styles.sexChipTextSelected]}>
-                        {t(`profileEdit.sexOptions.${option}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <TextField
-              testID="profile-weight-input"
-              label={t('profileEdit.weightLabel')}
-              placeholder={t('profileEdit.weightPlaceholder')}
-              helperText={t('profileEdit.weightHelper')}
-              value={values.weightKg}
-              onChangeText={(v) => setField('weightKg', v)}
-              keyboardType="decimal-pad"
-              errorText={fieldErrors.weightKg}
-              editable={!formBusy}
-            />
-
-            <TextField
-              testID="profile-height-input"
-              label={t('profileEdit.heightLabel')}
-              placeholder={t('profileEdit.heightPlaceholder')}
-              helperText={t('profileEdit.heightHelper')}
-              value={values.heightCm}
-              onChangeText={(v) => setField('heightCm', v)}
-              keyboardType="number-pad"
-              maxLength={3}
-              errorText={fieldErrors.heightCm}
-              editable={!formBusy}
-            />
-
-            <Pressable
-              testID="profile-private-checkbox"
-              onPress={() => setField('isPrivate', !values.isPrivate)}
-              disabled={formBusy}
-              accessibilityRole="checkbox"
-              accessibilityLabel={t('profileEdit.privacyLabel')}
-              accessibilityState={{ checked: values.isPrivate, disabled: formBusy }}
-              style={styles.privacyRow}
-            >
-              <View style={[styles.checkboxBox, values.isPrivate && styles.checkboxBoxChecked]}>
-                {values.isPrivate ? <Text style={styles.checkGlyph}>✓</Text> : null}
-              </View>
-              <Text style={styles.privacyText}>{t('profileEdit.privacyLabel')}</Text>
-            </Pressable>
-
-            <View style={styles.actions}>
-              <Button
-                label={t('profileEdit.saveButton')}
-                onPress={() => void handleSave()}
-                loading={updateProfile.isPending}
-                disabled={photoBusy}
-                fullWidth
-                testID="profile-save-button"
-              />
-              <Button
-                label={t('profileEdit.backButton')}
-                variant="ghost"
-                onPress={() => router.replace('/(tabs)/profile')}
-                disabled={formBusy}
-                fullWidth
-                testID="profile-back-button"
-              />
-            </View>
-          </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <BottomSheet {...sheetProps('height', t('profileEdit.heightShort'))}>
+        {sheetError}
+        <TextField
+          testID="profile-height-input"
+          label={t('profileEdit.heightLabel')}
+          placeholder={t('profileEdit.heightPlaceholder')}
+          helperText={t('profileEdit.heightHelper')}
+          value={draft.heightCm}
+          onChangeText={(value) => setField('heightCm', value)}
+          keyboardType="number-pad"
+          maxLength={3}
+          autoFocus
+          errorText={fieldErrors.heightCm}
+          editable={!isSaving}
+        />
+        {saveButton('height')}
+      </BottomSheet>
+    </>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
-    centeredScreen: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    errorCard: {
-      width: '100%',
-      gap: spacing.md,
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
-      padding: spacing.xl,
-    },
-    card: {
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    title: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    subtitle: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    helperText: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    photoSection: {
-      gap: spacing.sm,
-      paddingVertical: spacing.xs,
-    },
-    sectionHeading: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    photoRow: {
+    identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+    names: { flex: 1 },
+    name: { ...typography.scale.titleLg, color: colors.text.primary },
+    handle: { ...typography.scale.body, color: colors.text.secondary },
+    completion: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.lg,
-    },
-    photoButtons: {
-      flex: 1,
-      gap: spacing.xs,
-    },
-    caption: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    fieldGroup: {
-      gap: spacing.xs,
-    },
-    groupLabel: {
-      ...typography.scale.label,
-      color: colors.text.primary,
-    },
-    sexGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
-    },
-    sexChip: {
-      minHeight: layout.minTouchTargetSize,
-      paddingHorizontal: spacing.md,
-      borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: colors.border.strong,
+      gap: spacing.md + 2,
+      minHeight: 86,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.tile,
       backgroundColor: colors.background.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
-    sexChipSelected: {
-      borderWidth: 2,
-      borderColor: colors.brand.primary,
-      backgroundColor: colors.brand.primary,
+    completionTitle: { ...typography.scale.titleSm, color: colors.text.primary },
+    completionText: { ...typography.scale.bodySm, color: colors.text.secondary },
+    count: {
+      ...typography.scale.note,
+      ...typography.tabularNumbers,
+      color: colors.text.secondary,
+      textAlign: 'right',
+      marginTop: spacing.xs,
     },
-    sexChipText: {
-      ...typography.scale.label,
-      color: colors.text.primary,
-    },
-    sexChipTextSelected: {
-      color: colors.brand.onPrimary,
-      ...typography.font.bold,
-    },
-    privacyRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-      minHeight: layout.minTouchTargetSize,
-      paddingVertical: spacing.xs,
-    },
-    checkboxBox: {
-      width: 24,
-      height: 24,
-      borderRadius: radius.sm,
-      borderWidth: 2,
-      borderColor: colors.border.strong,
-      backgroundColor: colors.background.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxBoxChecked: {
-      borderColor: colors.brand.primary,
-      backgroundColor: colors.brand.primary,
-    },
-    checkGlyph: {
-      ...typography.scale.label,
-      color: colors.brand.onPrimary,
-      ...typography.font.bold,
-    },
-    privacyText: {
-      ...typography.scale.body,
-      color: colors.text.primary,
-      flex: 1,
-    },
-    actions: {
-      marginTop: spacing.sm,
-      gap: spacing.xs,
+    centeredNote: {
+      ...typography.scale.bodySm,
+      color: colors.text.secondary,
+      textAlign: 'center',
     },
   });
 }

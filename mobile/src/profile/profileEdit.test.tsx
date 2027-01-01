@@ -11,6 +11,7 @@ import { ApiError, createAppQueryClient, type MeResponse } from '@/api';
 import { es } from '@/i18n';
 import { AvatarBadge } from '@/profile/AvatarBadge';
 import * as photoCompressorModule from '@/profile/photoCompressor';
+import { getProfileCompletion } from '@/profile/profileCompletion';
 import {
   buildUpdateProfilePatch,
   profileToFormValues,
@@ -27,6 +28,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({
     replace: mockReplace,
     back: mockBack,
+    canGoBack: () => true,
   }),
 }));
 
@@ -309,33 +311,161 @@ describe('CTZ-24 EditProfileScreen (P-17)', () => {
     await sessionStore.getState().clearSession('none');
   });
 
-  it('loads GET /api/v1/me, submits PATCH /api/v1/me/profile, and shows saved banner', async () => {
+  it('saves each datum on its own with PATCH /api/v1/me/profile', async () => {
     const initial = makeMeFixture();
-    const updated = makeMeFixture({ city: 'La Vega', isPrivate: true });
-
     jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(initial);
-    const patchSpy = jest.spyOn(apiModule.apiClient, 'patch').mockResolvedValue(updated);
+    const patchSpy = jest
+      .spyOn(apiModule.apiClient, 'patch')
+      .mockResolvedValueOnce(makeMeFixture({ city: 'La Vega' }))
+      .mockResolvedValueOnce(makeMeFixture({ city: 'La Vega', isPrivate: true }))
+      .mockResolvedValueOnce(makeMeFixture({ city: 'La Vega', isPrivate: true, sex: 'other' }));
 
-    const view = renderScreen();
+    renderScreen();
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('Rowlis Trinidad')).toBeTruthy();
-    });
-
+    fireEvent.press(await screen.findByTestId('profile-city-row'));
     fireEvent.changeText(screen.getByTestId('profile-city-input'), 'La Vega');
-    fireEvent.press(screen.getByTestId('profile-private-checkbox'));
     fireEvent.press(screen.getByTestId('profile-save-button'));
-
     await waitFor(() => {
-      expect(screen.getByText(es.profileEdit.savedBanner)).toBeTruthy();
+      expect(screen.getByTestId('profile-city-row-value')).toHaveTextContent('La Vega');
     });
+    expect(screen.queryByTestId('profile-city-input')).toBeNull();
+    expect(patchSpy).toHaveBeenLastCalledWith('/api/v1/me/profile', { city: 'La Vega' });
 
-    expect(patchSpy).toHaveBeenCalledWith('/api/v1/me/profile', {
-      city: 'La Vega',
-      isPrivate: true,
+    fireEvent.press(screen.getByTestId('profile-private-switch'));
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-private-switch').props.accessibilityState).toMatchObject({
+        checked: true,
+        disabled: false,
+      });
     });
+    expect(patchSpy).toHaveBeenLastCalledWith('/api/v1/me/profile', { isPrivate: true });
 
-    view.unmount();
+    fireEvent.press(screen.getByTestId('profile-sex-tile'));
+    fireEvent.press(screen.getByTestId('profile-sex-other'));
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-sex-tile-value')).toHaveTextContent('Otro');
+    });
+    expect(patchSpy).toHaveBeenLastCalledWith('/api/v1/me/profile', { sex: 'other' });
+  });
+
+  it('does not call the server without changes and drops what was typed when the sheet closes', async () => {
+    jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(makeMeFixture());
+    const patchSpy = jest.spyOn(apiModule.apiClient, 'patch');
+    renderScreen();
+
+    fireEvent.press(await screen.findByTestId('profile-bio-row'));
+    expect(screen.getByTestId('profile-bio-count')).toHaveTextContent('20 / 300');
+    fireEvent.changeText(screen.getByTestId('profile-bio-input'), 'Otra cosa');
+    fireEvent.press(screen.getByTestId('profile-bio-sheet-close'));
+
+    fireEvent.press(screen.getByTestId('profile-bio-row'));
+    expect(screen.getByTestId('profile-bio-input').props.value).toBe('Corredor en Piantini');
+    fireEvent.press(screen.getByTestId('profile-save-button'));
+    expect(screen.queryByTestId('profile-bio-input')).toBeNull();
+    expect(patchSpy).not.toHaveBeenCalled();
+  });
+
+  it('chooses the country by its name, without accents, and can remove it', async () => {
+    jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(makeMeFixture());
+    const patchSpy = jest
+      .spyOn(apiModule.apiClient, 'patch')
+      .mockResolvedValueOnce(makeMeFixture({ country: 'MX' }))
+      .mockResolvedValueOnce(makeMeFixture({ country: null }));
+    renderScreen();
+
+    expect(await screen.findByText('República Dominicana')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('profile-country-row'));
+    fireEvent.changeText(screen.getByTestId('profile-country-search'), 'mexi');
+    expect(screen.queryByTestId('profile-country-DO')).toBeNull();
+    fireEvent.press(screen.getByTestId('profile-country-MX'));
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-country-row-value')).toHaveTextContent('México');
+    });
+    expect(patchSpy).toHaveBeenLastCalledWith('/api/v1/me/profile', { country: 'MX' });
+
+    fireEvent.press(screen.getByTestId('profile-country-row'));
+    fireEvent.changeText(screen.getByTestId('profile-country-search'), 'zzz');
+    expect(screen.getByText(es.profileEdit.countryNotFound)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('profile-country-remove'));
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-country-row-value')).toHaveTextContent('Añadir');
+    });
+    expect(patchSpy).toHaveBeenLastCalledWith('/api/v1/me/profile', { country: null });
+  });
+
+  it('sets the birth date with the wheels, never offers a day that is not real and can remove it', async () => {
+    jest
+      .spyOn(apiModule.apiClient, 'get')
+      .mockResolvedValue(makeMeFixture({ birthDate: '2001-03-31' }));
+    const patchSpy = jest
+      .spyOn(apiModule.apiClient, 'patch')
+      .mockResolvedValueOnce(makeMeFixture({ birthDate: '2001-04-30' }))
+      .mockResolvedValueOnce(makeMeFixture({ birthDate: null }));
+    renderScreen();
+
+    fireEvent.press(await screen.findByTestId('profile-birth-date-tile'));
+    // The month goes from March to April, which has 30 days.
+    fireEvent.scroll(screen.getByTestId('birth-date-month-scroll'), {
+      nativeEvent: { contentOffset: { x: 0, y: 118 } },
+    });
+    expect(screen.getByTestId('birth-date-day').props.accessibilityValue).toEqual({ text: '30' });
+    fireEvent(screen.getByTestId('birth-date-day'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    expect(screen.getByTestId('birth-date-day').props.accessibilityValue).toEqual({ text: '30' });
+
+    fireEvent.press(screen.getByTestId('profile-save-button'));
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-birth-date-tile-value')).toHaveTextContent('30 abr 2001');
+    });
+    expect(patchSpy).toHaveBeenLastCalledWith('/api/v1/me/profile', { birthDate: '2001-04-30' });
+
+    fireEvent.press(screen.getByTestId('profile-birth-date-tile'));
+    fireEvent.press(screen.getByTestId('profile-birth-date-remove'));
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-birth-date-tile-value')).toHaveTextContent('Añadir');
+    });
+    expect(patchSpy).toHaveBeenLastCalledWith('/api/v1/me/profile', { birthDate: null });
+  });
+
+  it('explains the limit of the weight and blocks saving until it changes', async () => {
+    jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(makeMeFixture());
+    const patchSpy = jest
+      .spyOn(apiModule.apiClient, 'patch')
+      .mockRejectedValue(new Error('SECRET_SERVER_DETAIL'));
+    renderScreen();
+
+    fireEvent.press(await screen.findByTestId('profile-weight-tile'));
+    fireEvent.changeText(screen.getByTestId('profile-weight-input'), '615');
+    fireEvent.press(screen.getByTestId('profile-save-button'));
+    expect(screen.getByText(es.profileEdit.validation.weightRange)).toBeTruthy();
+    expect(screen.getByTestId('profile-save-button')).toBeDisabled();
+    expect(patchSpy).not.toHaveBeenCalled();
+
+    // A failure keeps the sheet open with what was typed.
+    fireEvent.changeText(screen.getByTestId('profile-weight-input'), '61,5');
+    fireEvent.press(screen.getByTestId('profile-save-button'));
+    expect(await screen.findByTestId('profile-sheet-error')).toBeTruthy();
+    expect(screen.queryByText(/SECRET_SERVER_DETAIL/)).toBeNull();
+    expect(screen.getByTestId('profile-weight-input').props.value).toBe('61,5');
+    expect(patchSpy).toHaveBeenCalledWith('/api/v1/me/profile', { weightKg: 61.5 });
+  });
+
+  it('counts the optional data of the profile and names the missing ones', async () => {
+    jest
+      .spyOn(apiModule.apiClient, 'get')
+      .mockResolvedValue(makeMeFixture({ bio: null, heightCm: null }));
+    renderScreen();
+
+    expect(await screen.findByText('Perfil: 4 de 7')).toBeTruthy();
+    expect(screen.getByText('Faltan foto, biografía y estatura')).toBeTruthy();
+
+    const complete = makeMeFixture({ photoUrl: 'https://cdn.terrun.test/a.jpg' }).profile;
+    expect(getProfileCompletion(complete)).toEqual({
+      done: 7,
+      summary: es.profileEdit.completion.full,
+    });
+    expect(getProfileCompletion({ ...complete, city: null }).summary).toBe('Falta ciudad');
   });
 
   it('maps 409 HANDLE_TAKEN to the handle field in Spanish', async () => {
@@ -344,33 +474,23 @@ describe('CTZ-24 EditProfileScreen (P-17)', () => {
       .spyOn(apiModule.apiClient, 'patch')
       .mockRejectedValue(new ApiError({ status: 409, code: 'HANDLE_TAKEN', traceId: 't-handle' }));
 
-    const view = renderScreen();
+    renderScreen();
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('rowlis.run')).toBeTruthy();
-    });
-
+    fireEvent.press(await screen.findByTestId('profile-identity-button'));
     fireEvent.changeText(screen.getByTestId('profile-handle-input'), 'ashley');
     fireEvent.press(screen.getByTestId('profile-save-button'));
 
     await waitFor(() => {
       expect(screen.getByText(es.errors.HANDLE_TAKEN)).toBeTruthy();
     });
-
-    view.unmount();
   });
 
-  it('uploads resized 512x512 photo and deletes existing photo', async () => {
+  it('uploads the resized photo, offers to remove it and deletes it', async () => {
     const withoutPhoto = makeMeFixture({ photoUrl: null });
     const withPhoto = makeMeFixture({
       photoUrl: 'https://cdn.terrun.test/avatars/u1/avatar.jpg',
     });
-
-    jest
-      .spyOn(apiModule.apiClient, 'get')
-      .mockResolvedValueOnce(withoutPhoto)
-      .mockResolvedValueOnce(withoutPhoto);
-
+    jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(withoutPhoto);
     jest.spyOn(photoCompressorModule, 'pickAndPrepareProfilePhoto').mockResolvedValue({
       status: 'ready',
       photo: {
@@ -379,7 +499,6 @@ describe('CTZ-24 EditProfileScreen (P-17)', () => {
         uri: 'file:///cache/avatar-512.jpg',
       },
     });
-
     const uploadSpy = jest.spyOn(apiModule.apiClient, 'post').mockResolvedValue({
       uploadUrl: 'https://r2.cloudflarestorage.example/terrun-avatars/u1/avatar.jpg',
       method: 'PUT',
@@ -393,17 +512,11 @@ describe('CTZ-24 EditProfileScreen (P-17)', () => {
     const putSpy = jest.spyOn(apiModule.apiClient, 'put').mockResolvedValue(withPhoto);
     const deleteSpy = jest.spyOn(apiModule.apiClient, 'delete').mockResolvedValue(undefined);
 
-    const view = renderScreen();
+    renderScreen();
 
-    await waitFor(() => {
-      expect(screen.getByTestId('profile-change-photo-button')).toBeTruthy();
-    });
-
-    fireEvent.press(screen.getByTestId('profile-change-photo-button'));
-
-    await waitFor(() => {
-      expect(screen.getByText(es.profileEdit.photoUpdated)).toBeTruthy();
-    });
+    // Without a photo there is nothing to ask: it goes straight to the gallery.
+    fireEvent.press(await screen.findByTestId('profile-photo-button'));
+    expect(await screen.findByTestId('profile-edit-avatar-image')).toBeTruthy();
     expect(uploadSpy).toHaveBeenCalledWith('/api/v1/me/photo/upload-url', {
       contentType: 'image/jpeg',
       sizeBytes: 128,
@@ -411,77 +524,20 @@ describe('CTZ-24 EditProfileScreen (P-17)', () => {
     expect(globalFetchSpy).toHaveBeenCalledTimes(1);
     expect(putSpy).toHaveBeenCalledWith('/api/v1/me/photo', { key: 'avatars/u1/avatar.jpg' });
 
-    // Once photoUrl is set, remove button appears
-    expect(screen.getByTestId('profile-remove-photo-button')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('profile-photo-button'));
     fireEvent.press(screen.getByTestId('profile-remove-photo-button'));
-
-    await waitFor(() => {
-      expect(screen.getByText(es.profileEdit.photoRemoved)).toBeTruthy();
-    });
+    expect(await screen.findByTestId('profile-edit-avatar-initials')).toBeTruthy();
     expect(deleteSpy).toHaveBeenCalledWith('/api/v1/me/photo');
-
-    view.unmount();
   });
 
-  it('preserves unsaved form edits when changing or removing photo, then saves those edits', async () => {
-    const initial = makeMeFixture({ bio: 'Bio original en el servidor', photoUrl: null });
-    const afterPhotoUpload = makeMeFixture({
-      bio: 'Bio original en el servidor',
-      photoUrl: 'https://cdn.terrun.test/avatars/u1/new.jpg',
-    });
-    const afterSave = makeMeFixture({
-      bio: 'Bio editada sin guardar todavía',
-      photoUrl: 'https://cdn.terrun.test/avatars/u1/new.jpg',
-    });
+  it('says how to allow the photos when the permission is denied', async () => {
+    jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(makeMeFixture());
+    jest
+      .spyOn(photoCompressorModule, 'pickAndPrepareProfilePhoto')
+      .mockResolvedValue({ status: 'permission_denied' });
+    renderScreen();
 
-    jest.spyOn(apiModule.apiClient, 'get').mockResolvedValue(initial);
-    jest.spyOn(photoCompressorModule, 'pickAndPrepareProfilePhoto').mockResolvedValue({
-      status: 'ready',
-      photo: {
-        bytes: new Uint8Array(128).buffer,
-        contentType: 'image/jpeg',
-        uri: 'file:///cache/avatar-512.jpg',
-      },
-    });
-    jest.spyOn(apiModule.apiClient, 'post').mockResolvedValue({
-      uploadUrl: 'https://r2.cloudflarestorage.example/terrun-avatars/u1/new.jpg',
-      method: 'PUT',
-      headers: {},
-      key: 'avatars/u1/new.jpg',
-      expiresAt: '2026-12-02T12:05:00Z',
-    });
-    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
-    jest.spyOn(apiModule.apiClient, 'put').mockResolvedValue(afterPhotoUpload);
-    const patchSpy = jest.spyOn(apiModule.apiClient, 'patch').mockResolvedValue(afterSave);
-
-    const view = renderScreen();
-
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('Bio original en el servidor')).toBeTruthy();
-    });
-
-    // Runner edits bio locally without saving yet, then uploads a new profile photo
-    fireEvent.changeText(
-      screen.getByTestId('profile-bio-input'),
-      'Bio editada sin guardar todavía',
-    );
-    fireEvent.press(screen.getByTestId('profile-change-photo-button'));
-
-    await waitFor(() => {
-      expect(screen.getByText(es.profileEdit.photoUpdated)).toBeTruthy();
-    });
-
-    // Unsaved bio text must still be intact in the form and ready to PATCH
-    expect(screen.getByDisplayValue('Bio editada sin guardar todavía')).toBeTruthy();
-
-    fireEvent.press(screen.getByTestId('profile-save-button'));
-    await waitFor(() => {
-      expect(screen.getByText(es.profileEdit.savedBanner)).toBeTruthy();
-    });
-    expect(patchSpy).toHaveBeenCalledWith('/api/v1/me/profile', {
-      bio: 'Bio editada sin guardar todavía',
-    });
-
-    view.unmount();
+    fireEvent.press(await screen.findByTestId('profile-photo-button'));
+    expect(await screen.findByText(es.profileEdit.photoPermissionDenied)).toBeTruthy();
   });
 });

@@ -26,7 +26,8 @@ export type GoogleSignInSectionProps = {
   disabled?: boolean;
   /** Where the line that separates Google from the email form goes. Defaults to `before`. */
   divider?: 'before' | 'after';
-  onSignedIn: (session: AuthResponse) => void | Promise<void>;
+  /** `isNewAccount` when the runner has just accepted the legal documents to create it. */
+  onSignedIn: (session: AuthResponse, isNewAccount: boolean) => void | Promise<void>;
   onError: (message: string) => void;
   onClearFeedback: () => void;
 };
@@ -78,7 +79,7 @@ export function GoogleSignInSection({
       setAcceptedTerms(false);
       setAcceptedPrivacy(false);
       setConsentError(null);
-      await onSignedIn(session);
+      await onSignedIn(session, acceptedLegalDocumentIds !== undefined);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'CONSENT_REQUIRED') {
         setPendingIdToken(idToken);

@@ -274,7 +274,7 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
     fireEvent.press(screen.getByTestId('verify-email-submit-button'));
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/onboarding/permissions');
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/profile');
     });
     expect(sessionStore.getState().user?.isEmailVerified).toBe(true);
     expect(postSpy).toHaveBeenCalledTimes(3);

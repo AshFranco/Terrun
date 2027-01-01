@@ -106,8 +106,8 @@ export default function RegisterScreen(): React.JSX.Element {
       acceptedPrivacy,
     });
 
-  const handleGoogleSignedIn = async (session: AuthResponse) => {
-    router.replace(await resolvePostGoogleSignInRoute(session));
+  const handleGoogleSignedIn = async (session: AuthResponse, isNewAccount: boolean) => {
+    router.replace(await resolvePostGoogleSignInRoute(session, isNewAccount));
   };
 
   const handleContinue = () => {

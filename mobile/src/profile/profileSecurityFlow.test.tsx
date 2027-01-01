@@ -23,6 +23,7 @@ import ProfileScreen from '../../app/(tabs)/profile';
 import RootLayout from '../../app/_layout';
 import ProfileStackLayout from '../../app/profile/_layout';
 import ActivityHistoryScreen from '../../app/profile/activities';
+import SettingsScreen from '../../app/settings';
 import SettingsLayout from '../../app/settings/_layout';
 import PreferencesScreen from '../../app/settings/preferences';
 import EditProfileScreen from '../../app/settings/profile';
@@ -174,6 +175,7 @@ const routes = {
   'profile/_layout': ProfileStackLayout,
   'profile/activities': ActivityHistoryScreen,
   'settings/_layout': SettingsLayout,
+  'settings/index': SettingsScreen,
   'settings/profile': EditProfileScreen,
   'settings/preferences': PreferencesScreen,
 };
@@ -292,11 +294,19 @@ describe('P-15 & P-17 route protection, logout lifecycle & cross-account cache s
     const view = renderRouter(routes, { initialUrl: '/profile' });
 
     await waitFor(() => {
-      expect(screen.getByText('@ana.run')).toBeTruthy();
+      expect(screen.getByText(/^@ana\.run/)).toBeTruthy();
     });
 
+    // Every tab loads its own data, so all of it is in the cache before signing out.
+    fireEvent.press(screen.getByTestId('my-profile-tab-territory'));
+    await waitFor(() => expect(queryClient.getQueryData(myTerritoryQueryKey)).toBeDefined());
+    fireEvent.press(screen.getByTestId('my-profile-tab-progress'));
+    await waitFor(() => expect(queryClient.getQueryData(myXpQueryKey(5))).toBeDefined());
+    fireEvent.press(screen.getByTestId('my-profile-settings-button'));
+    await screen.findByTestId('settings-logout-button');
+
     await act(async () => {
-      fireEvent.press(screen.getByTestId('my-profile-logout-button'));
+      fireEvent.press(screen.getByTestId('settings-logout-button'));
     });
 
     await waitFor(() => {
@@ -358,7 +368,7 @@ describe('P-15 & P-17 route protection, logout lifecycle & cross-account cache s
     const view = renderRouter(routes, { initialUrl: '/profile' });
 
     await waitFor(() => {
-      expect(screen.getByText('@ana.run')).toBeTruthy();
+      expect(screen.getByText(/^@ana\.run/)).toBeTruthy();
     });
 
     // Navigate to P-10 (/profile/activities), back to /profile, then P-30 (/settings/preferences), back to /profile
@@ -371,18 +381,19 @@ describe('P-15 & P-17 route protection, logout lifecycle & cross-account cache s
       expect(view.getPathname()).toBe('/profile');
     });
 
-    fireEvent.press(screen.getByTestId('my-profile-preferences-button'));
+    fireEvent.press(screen.getByTestId('my-profile-settings-button'));
+    fireEvent.press(await screen.findByTestId('settings-preferences-button'));
     await waitFor(() => {
       expect(view.getPathname()).toBe('/settings/preferences');
     });
     fireEvent.press(screen.getByTestId('preferences-back-button'));
     await waitFor(() => {
-      expect(view.getPathname()).toBe('/profile');
+      expect(view.getPathname()).toBe('/settings');
     });
 
     // Runner A signs out -> Runner B signs in -> Runner A's @ana.run is never leaked
     await act(async () => {
-      fireEvent.press(screen.getByTestId('my-profile-logout-button'));
+      fireEvent.press(screen.getByTestId('settings-logout-button'));
     });
     await waitFor(() => {
       expect(view.getPathname()).toBe('/welcome');
@@ -395,9 +406,9 @@ describe('P-15 & P-17 route protection, logout lifecycle & cross-account cache s
     view.unmount();
 
     const viewBruno = renderRouter(routes, { initialUrl: '/profile' });
-    expect(screen.queryByText('@ana.run')).toBeNull();
+    expect(screen.queryByText(/^@ana\.run/)).toBeNull();
     await waitFor(() => {
-      expect(screen.getByText('@bruno.run')).toBeTruthy();
+      expect(screen.getByText(/^@bruno\.run/)).toBeTruthy();
     });
 
     viewBruno.unmount();

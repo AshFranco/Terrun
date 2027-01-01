@@ -80,7 +80,7 @@ export default function VerifyEmailScreen(): React.JSX.Element {
       }
 
       const seenPermissions = await hasCompletedPermissionsOnboarding();
-      router.replace((seenPermissions ? '/(tabs)/map' : '/onboarding/permissions') as Href);
+      router.replace((seenPermissions ? '/(tabs)/map' : '/onboarding/profile') as Href);
     } catch (error) {
       const mapped = mapAuthApiError(error);
       setFieldErrors({

@@ -79,6 +79,8 @@ export default function TabsLayout(): React.JSX.Element {
         name="profile"
         options={{
           title: t('tabs.profile'),
+          // The map of the profile goes up to the top of the screen.
+          headerShown: false,
           tabBarAccessibilityLabel: t('tabs.accessibility.profile'),
           tabBarIcon: ({ color }) => <Icon name="user" color={color} />,
         }}

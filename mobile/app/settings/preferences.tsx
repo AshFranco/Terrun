@@ -1,33 +1,36 @@
 import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import {
   getUserErrorMessage,
   useMeQuery,
   useUpdatePreferencesMutation,
   type ActivityVisibility,
-  type UnitSystem,
   type UpdatePreferencesRequest,
 } from '@/api';
 import { AuthBanner } from '@/auth';
-import { Button, Card } from '@/components';
+import {
+  Button,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  PageScreen,
+  SectionTitle,
+  Skeleton,
+  SwitchRow,
+  type IconName,
+} from '@/components';
 import { t } from '@/i18n';
-import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { radius } from '@/theme';
 
 // Product decision on #200 + D-95: only 'metric', defaultVisibility and auto-pause are exposed in P0/P1;
 // voice cues and push notification toggles stay hidden while preserving their server values on PUT /me/preferences
-const UNIT_OPTIONS: readonly UnitSystem[] = ['metric'];
-const VISIBILITY_OPTIONS: readonly ActivityVisibility[] = ['public', 'followers', 'private'];
+const VISIBILITY_OPTIONS: readonly { value: ActivityVisibility; icon: IconName }[] = [
+  { value: 'public', icon: 'world' },
+  { value: 'followers', icon: 'users' },
+  { value: 'private', icon: 'lock' },
+];
 
 function arePreferencesEqual(a: UpdatePreferencesRequest, b: UpdatePreferencesRequest): boolean {
   return (
@@ -44,46 +47,8 @@ function arePreferencesEqual(a: UpdatePreferencesRequest, b: UpdatePreferencesRe
   );
 }
 
-type PreferenceToggleRowProps = {
-  label: string;
-  hint?: string;
-  value: boolean;
-  onValueChange: (next: boolean) => void;
-  testID: string;
-  colors: ColorPalette;
-  styles: ReturnType<typeof createStyles>;
-};
-
-function PreferenceToggleRow({
-  label,
-  hint,
-  value,
-  onValueChange,
-  testID,
-  colors,
-  styles,
-}: PreferenceToggleRowProps): React.JSX.Element {
-  return (
-    <View style={styles.toggleRow}>
-      <View style={styles.toggleCopy}>
-        <Text style={styles.toggleLabel}>{label}</Text>
-        {hint ? <Text style={styles.captionText}>{hint}</Text> : null}
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: colors.border.strong, true: colors.brand.primary }}
-        accessibilityLabel={label}
-        testID={testID}
-      />
-    </View>
-  );
-}
-
 export default function PreferencesScreen(): React.JSX.Element {
   const router = useRouter();
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const meQuery = useMeQuery();
   const updateMutation = useUpdatePreferencesMutation();
@@ -132,197 +97,87 @@ export default function PreferencesScreen(): React.JSX.Element {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'));
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Button
-          label={t('preferences.backToProfile')}
-          variant="ghost"
-          onPress={goBack}
-          testID="preferences-back-button"
-        />
-
-        <Text style={styles.title}>{t('preferences.title')}</Text>
-        <Text style={styles.subtitle}>{t('preferences.subtitle')}</Text>
-
-        {meQuery.isPending && !draft ? (
-          <View style={styles.centeredBox} testID="preferences-loading">
-            <ActivityIndicator size="large" color={colors.brand.primary} />
-            <Text style={styles.subtitle}>{t('preferences.loading')}</Text>
-          </View>
-        ) : meQuery.isError && !draft ? (
-          <Card style={styles.card} testID="preferences-error">
-            <AuthBanner message={getUserErrorMessage(meQuery.error)} tone="error" />
-            <Button
-              label={t('preferences.retry')}
-              onPress={() => void meQuery.refetch()}
-              fullWidth
-              testID="preferences-retry-button"
+    <PageScreen
+      title={t('preferences.title')}
+      onBack={goBack}
+      backTestID="preferences-back-button"
+      footer={
+        draft ? (
+          <Button
+            label={t('preferences.saveAction')}
+            onPress={() => void handleSave()}
+            loading={updateMutation.isPending}
+            disabled={!hasChanges || updateMutation.isPending}
+            fullWidth
+            testID="preferences-save-button"
+          />
+        ) : null
+      }
+    >
+      {draft ? (
+        <>
+          {savedNotice ? (
+            <AuthBanner
+              message={t('preferences.savedBanner')}
+              tone="success"
+              testID="preferences-saved-banner"
             />
-          </Card>
-        ) : draft ? (
-          <>
-            {savedNotice ? (
-              <AuthBanner
-                message={t('preferences.savedBanner')}
-                tone="info"
-                testID="preferences-saved-banner"
+          ) : null}
+          {submitError ? (
+            <AuthBanner message={submitError} tone="error" testID="preferences-submit-error" />
+          ) : null}
+
+          <SectionTitle>{t('preferences.visibilityTitle')}</SectionTitle>
+          <ListGroup>
+            {VISIBILITY_OPTIONS.map(({ value, icon }) => (
+              <ListRow
+                key={value}
+                icon={icon}
+                label={t(`activities.visibility.${value}`)}
+                selected={draft.defaultVisibility === value}
+                onPress={() => patchDraft('defaultVisibility', value)}
+                testID={`preferences-visibility-${value}`}
               />
-            ) : null}
+            ))}
+          </ListGroup>
 
-            {submitError ? (
-              <AuthBanner message={submitError} tone="error" testID="preferences-submit-error" />
-            ) : null}
-
-            <Card style={styles.card}>
-              <Text style={styles.sectionTitle}>{t('preferences.unitsTitle')}</Text>
-              <View style={styles.chipRow}>
-                {UNIT_OPTIONS.map((unit) => {
-                  const selected = draft.units === unit;
-                  return (
-                    <Pressable
-                      key={unit}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => patchDraft('units', unit)}
-                      style={[styles.chip, selected ? styles.chipActive : undefined]}
-                      testID={`preferences-unit-${unit}`}
-                    >
-                      <Text style={[styles.chipText, selected ? styles.chipTextActive : undefined]}>
-                        {t(`preferences.units.${unit}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <Text style={styles.sectionTitle}>{t('preferences.visibilityTitle')}</Text>
-              <View style={styles.chipRow}>
-                {VISIBILITY_OPTIONS.map((visibility) => {
-                  const selected = draft.defaultVisibility === visibility;
-                  return (
-                    <Pressable
-                      key={visibility}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => patchDraft('defaultVisibility', visibility)}
-                      style={[styles.chip, selected ? styles.chipActive : undefined]}
-                      testID={`preferences-visibility-${visibility}`}
-                    >
-                      <Text style={[styles.chipText, selected ? styles.chipTextActive : undefined]}>
-                        {t(`activities.visibility.${visibility}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Card>
-
-            <Card style={styles.card}>
-              <Text style={styles.sectionTitle}>{t('preferences.trackingTitle')}</Text>
-              <PreferenceToggleRow
-                label={t('preferences.autoPauseLabel')}
-                hint={t('preferences.autoPauseHint')}
-                value={draft.isAutoPauseEnabled}
-                onValueChange={(next) => patchDraft('isAutoPauseEnabled', next)}
-                testID="preferences-switch-auto-pause"
-                colors={colors}
-                styles={styles}
-              />
-            </Card>
-
-            <Button
-              label={t('preferences.saveAction')}
-              onPress={() => void handleSave()}
-              loading={updateMutation.isPending}
-              disabled={!hasChanges || updateMutation.isPending}
-              fullWidth
-              testID="preferences-save-button"
+          <SectionTitle>{t('preferences.trackingTitle')}</SectionTitle>
+          <ListGroup>
+            <SwitchRow
+              icon="player-pause"
+              label={t('preferences.autoPauseLabel')}
+              detail={t('preferences.autoPauseHint')}
+              value={draft.isAutoPauseEnabled}
+              onValueChange={(next) => patchDraft('isAutoPauseEnabled', next)}
+              testID="preferences-switch-auto-pause"
             />
-          </>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+            {/* Only the metric system for now (#200), so there is nothing to choose. */}
+            <ListRow
+              icon="ruler-2"
+              label={t('preferences.unitsTitle')}
+              value={t(`preferences.units.${draft.units}`)}
+              testID={`preferences-unit-${draft.units}`}
+            />
+          </ListGroup>
+        </>
+      ) : meQuery.isError ? (
+        <EmptyState
+          icon="adjustments"
+          title={getUserErrorMessage(meQuery.error)}
+          testID="preferences-error"
+        >
+          <Button
+            label={t('preferences.retry')}
+            onPress={() => void meQuery.refetch()}
+            fullWidth
+            testID="preferences-retry-button"
+          />
+        </EmptyState>
+      ) : (
+        <View accessible accessibilityLabel={t('preferences.loading')} testID="preferences-loading">
+          <Skeleton height={148} borderRadius={radius.tile} />
+        </View>
+      )}
+    </PageScreen>
   );
-}
-
-function createStyles(colors: ColorPalette) {
-  return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
-    content: {
-      padding: spacing.lg,
-      paddingBottom: spacing.xxl,
-      gap: spacing.md,
-      alignItems: 'flex-start',
-    },
-    title: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    subtitle: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    card: {
-      width: '100%',
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    sectionTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    chipRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.xs,
-    },
-    chip: {
-      minHeight: layout.minTouchTargetSize,
-      paddingHorizontal: spacing.md,
-      borderRadius: radius.full,
-      backgroundColor: colors.background.primary,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-      justifyContent: 'center',
-    },
-    chipActive: {
-      backgroundColor: colors.brand.primary,
-      borderColor: colors.brand.primary,
-    },
-    chipText: {
-      ...typography.scale.label,
-      ...typography.tabularNumbers,
-      color: colors.text.secondary,
-    },
-    chipTextActive: {
-      color: colors.brand.onPrimary,
-    },
-    toggleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.md,
-    },
-    toggleCopy: {
-      flex: 1,
-      gap: 2,
-    },
-    toggleLabel: {
-      ...typography.scale.body,
-      color: colors.text.primary,
-    },
-    captionText: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    centeredBox: {
-      width: '100%',
-      paddingVertical: spacing.xxl,
-      alignItems: 'center',
-      gap: spacing.md,
-    },
-  });
 }

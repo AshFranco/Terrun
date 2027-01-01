@@ -215,7 +215,7 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
     expect(screen.queryByText(/notificaciones/i)).toBeNull();
 
     fireEvent.press(screen.getByTestId('preferences-visibility-private'));
-    fireEvent(screen.getByTestId('preferences-switch-auto-pause'), 'valueChange', false);
+    fireEvent.press(screen.getByTestId('preferences-switch-auto-pause'));
 
     expect(screen.getByTestId('preferences-save-button')).not.toBeDisabled();
 
@@ -265,7 +265,7 @@ describe('P-30 preferences screen security and router flows (CTZ-78)', () => {
       expect(screen.getByTestId('preferences-switch-auto-pause')).toBeTruthy();
     });
 
-    fireEvent(screen.getByTestId('preferences-switch-auto-pause'), 'valueChange', false);
+    fireEvent.press(screen.getByTestId('preferences-switch-auto-pause'));
 
     fireEvent.press(screen.getByTestId('preferences-save-button'));
 
