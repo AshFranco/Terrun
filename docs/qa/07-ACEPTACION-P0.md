@@ -16,7 +16,7 @@ Reúne los requisitos P0 del HLD (`01-HLD.md`) y los criterios ya escritos en `0
 
 | # | Qué falta | Requisito | Quién |
 |---|---|---|---|
-| 1 | El tracker no está integrado: el build 16 falló en el A21s (1/1) y el arreglo va en el build 17. #313 espera esa prueba, y después entra #247 | RF-13, RF-14 | Jorge; prueba Rangelis; fusiona Ashley |
+| 1 | El tracker no está integrado. El arreglo de los puntos perdidos va en el build 17: #313 entra en #247 si pasa en el Galaxy A14 y Jorge revisa el código. Falta además repetirlo en el A21s, a más tardar el 4/1, antes del APK `prod` y de la aceptación | RF-13, RF-14 | Rangelis (A14) y Jorge (A21s y código); fusiona Ashley |
 | 2 | La conexión de la subida con «Grabar» está en una rama local; el PR espera a #247 | RF-16 | Ashley; revisa Jorge |
 | 3 | El mapa del recorrido en P-11 y P-09 está en #309, sin fusionar | RF-18 | Ashley; revisa Rowlis |
 | 4 | Robos en P-13, leyenda y colores de zona propia y ajena (CTZ-54), sin PR | RF-19, RF-22 | Rowlis; revisa Jorge |
@@ -52,7 +52,7 @@ Usar una sola cuenta de aceptación: en producción no se crean cuentas de prueb
 | RF-08, RNF-10 | Desde el mapa, tocar «Grabar» e «Iniciar carrera» | Empieza en 2 toques; todo en español | 🟡 Pestañas en el build 12; «Grabar», en los builds 13 a 16. El resumen del corredor está en «Perfil» (D-104) | | |
 | RF-13 | Caminar 5 minutos, 2 con la pantalla bloqueada | Tiempo, distancia y ritmo avanzan; con el permiso dado, se ve la notificación «Grabando carrera» | 🟡 Probado con APK `qa`; sin integrar | | |
 | RF-14 | Pausar y reanudar; después, quedarse quieto con la Auto-pausa encendida | En pausa no suma; la automática entra a los 10 s y se reanuda al moverse | 🟡 Igual que RF-13 | | |
-| CTZ-33 | **3 veces:** forzar la detención, esperar más de 60 s, reabrir, «Reanudar» y caminar | Las 3 veces abre en «Grabar» (D-93), conserva lo grabado, avisa, no suma el hueco y **sigue sumando después de «Reanudar»** | 🔴 En el A21s falló con el build 15; arreglo en el build 16, por probar. Abrir en «Grabar» todavía no está (condición 1 de D-93, Jorge, 3/1) | | |
+| CTZ-33 | **3 veces:** forzar la detención, esperar más de 60 s, reabrir, «Reanudar» y caminar | Las 3 veces abre en «Grabar» (D-93), conserva lo grabado, avisa, no suma el hueco y **sigue sumando después de «Reanudar»** | 🔴 En el A21s falló con los builds 15 y 16; arreglo en el build 17, comprobado en emulador y por probar en el A14 y el A21s. Abrir en «Grabar» todavía no está (condición 1 de D-93, Jorge, 3/1) | | |
 | RF-16 | Terminar en modo avión, **cerrar la app**, reabrirla y después volver a conectar | La carrera sigue en cola al reabrir, se sube sola y aparece una sola vez | 🟡 Bien en el emulador el 1/1; sin PR | | |
 
 ### 3. Resultado de la carrera
