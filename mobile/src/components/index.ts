@@ -6,6 +6,8 @@ export { Card } from './Card';
 export type { CardProps } from './Card';
 export { Chip } from './Chip';
 export type { ChipProps } from './Chip';
+export { DateWheels } from './DateWheels';
+export type { DateWheelsProps } from './DateWheels';
 export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
 export { HexBadge, hexBadgeHeight } from './HexBadge';

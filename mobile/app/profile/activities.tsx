@@ -1,73 +1,34 @@
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  getUserErrorMessage,
-  useMyActivitiesQuery,
-  type ActivityHistoryFilters,
-  type ActivityType,
-} from '@/api';
+import { getUserErrorMessage, useMyActivitiesQuery } from '@/api';
 import {
   ActivityListItemCard,
   buildHistoryFilters,
-  ChoiceChips,
-  type ChoiceOption,
-  type HistoryFilterErrors,
+  describeHistoryFilters,
+  HistoryFiltersSheet,
+  NO_HISTORY_FILTERS,
 } from '@/activities';
-import { AuthBanner } from '@/auth';
-import { Button, Card, TextField } from '@/components';
+import { Button, EmptyState, IconButton, Notice, PageScreen, Skeleton } from '@/components';
 import { t } from '@/i18n';
-import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
-const TYPE_FILTER_ALL = 'all';
-type TypeFilterValue = ActivityType | typeof TYPE_FILTER_ALL;
+const SKELETON_CARDS = [0, 1, 2, 3];
 
-const ACTIVITY_TYPES: readonly ActivityType[] = ['run', 'jog', 'walk'];
-
+/** P-10. */
 export default function ActivityHistoryScreen(): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const [typeDraft, setTypeDraft] = useState<TypeFilterValue>(TYPE_FILTER_ALL);
-  const [fromDraft, setFromDraft] = useState('');
-  const [toDraft, setToDraft] = useState('');
-  const [filterErrors, setFilterErrors] = useState<HistoryFilterErrors>({});
-  const [appliedFilters, setAppliedFilters] = useState<ActivityHistoryFilters>({});
+  const [filters, setFilters] = useState(NO_HISTORY_FILTERS);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const appliedFilters = useMemo(() => buildHistoryFilters(filters).filters, [filters]);
+  const filtersText = describeHistoryFilters(filters);
 
   const query = useMyActivitiesQuery(appliedFilters);
   const items = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
-  const hasActiveFilters = Object.keys(appliedFilters).length > 0;
-
-  const typeOptions = useMemo<readonly ChoiceOption<TypeFilterValue>[]>(
-    () => [
-      { value: TYPE_FILTER_ALL, label: t('activities.filters.typeAll') },
-      ...ACTIVITY_TYPES.map((type) => ({ value: type, label: t(`activities.types.${type}`) })),
-    ],
-    [],
-  );
-
-  const handleApplyFilters = () => {
-    const built = buildHistoryFilters({
-      type: typeDraft === TYPE_FILTER_ALL ? null : typeDraft,
-      fromText: fromDraft,
-      toText: toDraft,
-    });
-    setFilterErrors(built.errors);
-    if (Object.keys(built.errors).length === 0) {
-      setAppliedFilters(built.filters);
-    }
-  };
-
-  const handleClearFilters = () => {
-    setTypeDraft(TYPE_FILTER_ALL);
-    setFromDraft('');
-    setToDraft('');
-    setFilterErrors({});
-    setAppliedFilters({});
-  };
 
   const handleOpenActivity = useCallback(
     (activityId: string) => {
@@ -82,229 +43,180 @@ export default function ActivityHistoryScreen(): React.JSX.Element {
     }
   };
 
-  const header = (
-    <View style={styles.headerStack}>
-      <Text style={styles.title}>{t('activities.history.title')}</Text>
-      <Text style={styles.secondaryText}>{t('activities.history.subtitle')}</Text>
-      <Card style={styles.filtersCard}>
-        <Text style={styles.sectionTitle}>{t('activities.filters.title')}</Text>
-        <ChoiceChips
-          label={t('activities.filters.typeLabel')}
-          options={typeOptions}
-          value={typeDraft}
-          onChange={setTypeDraft}
-          testIDPrefix="history-type"
-        />
-        <TextField
-          testID="history-from-input"
-          label={t('activities.filters.dateFromLabel')}
-          placeholder={t('activities.filters.datePlaceholder')}
-          value={fromDraft}
-          onChangeText={setFromDraft}
-          maxLength={10}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="numbers-and-punctuation"
-          errorText={filterErrors.from}
-        />
-        <TextField
-          testID="history-to-input"
-          label={t('activities.filters.dateToLabel')}
-          placeholder={t('activities.filters.datePlaceholder')}
-          value={toDraft}
-          onChangeText={setToDraft}
-          maxLength={10}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="numbers-and-punctuation"
-          errorText={filterErrors.to}
-        />
-        <Button
-          label={t('activities.filters.applyButton')}
-          onPress={handleApplyFilters}
-          fullWidth
-          testID="history-apply-button"
-        />
-        <Button
-          label={t('activities.filters.clearButton')}
-          variant="ghost"
-          onPress={handleClearFilters}
-          fullWidth
-          testID="history-clear-button"
-        />
-      </Card>
-    </View>
-  );
-
   const footer = (() => {
     if (query.isFetchNextPageError) {
       return (
-        <View style={styles.footerStack}>
-          <AuthBanner message={t('activities.history.loadMoreError')} tone="error" />
-          <Button
-            label={t('activities.history.retry')}
-            variant="secondary"
-            onPress={() => void query.fetchNextPage()}
-            fullWidth
-            testID="history-load-more-retry"
-          />
-        </View>
+        <Notice
+          icon="alert-circle"
+          tone="error"
+          message={t('activities.history.loadMoreError')}
+          action={{
+            label: t('activities.history.retry'),
+            onPress: () => void query.fetchNextPage(),
+            testID: 'history-load-more-retry',
+          }}
+        />
       );
     }
     if (query.isFetchingNextPage) {
       return (
-        <View style={styles.footerStack} testID="history-loading-more">
-          <ActivityIndicator size="small" color={colors.brand.primary} />
-          <Text style={styles.secondaryText}>{t('activities.history.loadingMore')}</Text>
+        <View
+          style={styles.footer}
+          accessible
+          accessibilityLabel={t('activities.history.loadingMore')}
+          testID="history-loading-more"
+        >
+          <ActivityIndicator color={colors.text.secondary} />
         </View>
       );
     }
     if (query.hasNextPage) {
       return (
-        <View style={styles.footerStack}>
-          <Button
-            label={t('activities.history.loadMore')}
-            variant="secondary"
-            onPress={() => void query.fetchNextPage()}
-            fullWidth
-            testID="history-load-more-button"
-          />
-        </View>
+        <Button
+          label={t('activities.history.loadMore')}
+          variant="secondary"
+          onPress={() => void query.fetchNextPage()}
+          fullWidth
+          testID="history-load-more-button"
+        />
       );
     }
-    if (items.length > 0) {
-      return (
-        <View style={styles.footerStack}>
-          <Text style={styles.secondaryText} testID="history-end-of-list">
-            {t('activities.history.endOfList')}
-          </Text>
-        </View>
-      );
-    }
-    return null;
+    return items.length > 0 ? (
+      <Text style={styles.endText} testID="history-end-of-list">
+        {t('activities.history.endOfList')}
+      </Text>
+    ) : null;
   })();
 
-  const body = (() => {
+  const empty = (() => {
     if (query.isPending) {
       return (
-        <View style={styles.centeredBox} testID="history-loading">
-          <ActivityIndicator size="large" color={colors.brand.primary} />
-          <Text style={styles.secondaryText}>{t('activities.history.loading')}</Text>
+        <View
+          style={styles.loading}
+          accessible
+          accessibilityLabel={t('activities.history.loading')}
+          testID="history-loading"
+        >
+          {SKELETON_CARDS.map((card) => (
+            <Skeleton key={card} height={116} borderRadius={radius.tile} />
+          ))}
         </View>
       );
     }
-    if (query.isError && items.length === 0) {
+    if (query.isError) {
       return (
-        <Card style={styles.messageCard} testID="history-error">
-          <AuthBanner message={getUserErrorMessage(query.error)} tone="error" />
+        <EmptyState
+          icon="alert-circle"
+          title={t('activities.history.loadError')}
+          message={getUserErrorMessage(query.error)}
+          testID="history-error"
+        >
           <Button
             label={t('activities.history.retry')}
             onPress={() => void query.refetch()}
             fullWidth
             testID="history-retry-button"
           />
-        </Card>
+        </EmptyState>
       );
     }
-    return null;
+    return (
+      <EmptyState
+        icon={filtersText ? 'search' : 'run'}
+        title={t(
+          filtersText ? 'activities.history.emptyFilteredTitle' : 'activities.history.emptyTitle',
+        )}
+        message={t(
+          filtersText ? 'activities.history.emptyFiltered' : 'activities.history.emptyAll',
+        )}
+        testID="history-empty"
+      />
+    );
   })();
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <PageScreen
+      title={t('activities.history.title')}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}
+      backLabel={t('activityHistory.backToProfile')}
+      backTestID="history-back-button"
+      headerActions={
+        <IconButton
+          icon="adjustments"
+          label={
+            filtersText
+              ? `${t('activities.filters.openAction')}. ${filtersText}`
+              : t('activities.filters.openAction')
+          }
+          onPress={() => setIsFilterOpen(true)}
+          testID="history-filters-button"
+        />
+      }
+      scrolls={false}
+    >
+      {filtersText ? (
+        <View style={styles.filters}>
+          <Text style={styles.filtersText} testID="history-active-filters">
+            {filtersText}
+          </Text>
+          <Button
+            label={t('activities.filters.clearButton')}
+            variant="ghost"
+            tone="neutral"
+            onPress={() => setFilters(NO_HISTORY_FILTERS)}
+            testID="history-remove-filters"
+          />
+        </View>
+      ) : null}
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <ActivityListItemCard activity={item} onPress={handleOpenActivity} />
         )}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListHeaderComponent={header}
-        ListHeaderComponentStyle={styles.headerWrapper}
-        ListEmptyComponent={
-          query.isSuccess ? (
-            <Card style={styles.messageCard} testID="history-empty">
-              <Text style={styles.secondaryText}>
-                {hasActiveFilters
-                  ? t('activities.history.emptyFiltered')
-                  : t('activities.history.emptyAll')}
-              </Text>
-            </Card>
-          ) : (
-            body
-          )
-        }
+        ListEmptyComponent={empty}
         ListFooterComponent={footer}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.4}
+        style={styles.list}
         contentContainerStyle={styles.listContent}
-        keyboardShouldPersistTaps="handled"
       />
-      <View style={styles.backBar}>
-        <Button
-          label={t('activityHistory.backToProfile')}
-          variant="ghost"
-          onPress={() => router.replace('/(tabs)/profile')}
-          fullWidth
-          testID="history-back-button"
-        />
-      </View>
-    </SafeAreaView>
+      <HistoryFiltersSheet
+        isOpen={isFilterOpen}
+        value={filters}
+        onApply={(next) => {
+          setFilters(next);
+          setIsFilterOpen(false);
+        }}
+        onClose={() => setIsFilterOpen(false)}
+      />
+    </PageScreen>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
+    list: { flex: 1 },
     listContent: {
-      padding: spacing.lg,
-      gap: spacing.sm,
-    },
-    headerWrapper: {
-      marginBottom: spacing.md,
-    },
-    headerStack: {
+      flexGrow: 1,
       gap: spacing.md,
-    },
-    title: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    secondaryText: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    sectionTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    filtersCard: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    separator: {
-      height: spacing.sm,
-    },
-    centeredBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: spacing.xl,
-      gap: spacing.md,
-    },
-    messageCard: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    footerStack: {
-      paddingVertical: spacing.md,
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    backBar: {
       paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.md,
+      paddingBottom: spacing.lg,
     },
+    loading: { gap: spacing.md },
+    footer: { paddingVertical: spacing.md },
+    endText: {
+      ...typography.scale.bodySm,
+      color: colors.text.secondary,
+      textAlign: 'center',
+      paddingVertical: spacing.sm,
+    },
+    filters: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    filtersText: { ...typography.scale.bodySm, color: colors.text.secondary, flex: 1 },
   });
 }

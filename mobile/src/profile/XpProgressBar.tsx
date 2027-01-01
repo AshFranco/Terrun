@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { XpReason } from '@/api';
-import { Chip, ProgressBar } from '@/components';
+import { ProgressBar } from '@/components';
 import { t } from '@/i18n';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
@@ -90,15 +90,20 @@ export function XpProgressBar({
 
   return (
     <View style={styles.container} testID={testID}>
-      <LevelHeading level={level} totalXp={totalXp} testID={testID} />
-
-      {typeof xpEarned === 'number' && xpEarned > 0 ? (
-        <Chip
-          icon="sparkles"
-          label={t('myProfile.xp.earnedBadge', { amount: xpEarned })}
-          testID={`${testID}-earned-badge`}
-        />
-      ) : null}
+      {typeof xpEarned !== 'number' ? (
+        <LevelHeading level={level} totalXp={totalXp} testID={testID} />
+      ) : (
+        <View style={[styles.row, styles.headingRow]}>
+          <Text style={styles.earned} testID={`${testID}-earned-badge`}>
+            {xpEarned > 0
+              ? t('myProfile.xp.earnedTitle', { amount: xpEarned })
+              : t('myProfile.xp.noneEarnedTitle')}
+          </Text>
+          <Text style={[styles.fraction, styles.secondary]} testID={`${testID}-level`}>
+            {t('myProfile.xp.levelShort', { level: Math.max(1, Math.floor(level)) })}
+          </Text>
+        </View>
+      )}
 
       <ProgressBar
         ratio={progress.progressRatio}
@@ -166,6 +171,7 @@ function createStyles(colors: ColorPalette) {
       columnGap: spacing.sm,
     },
     headingRow: { alignItems: 'flex-end' },
+    earned: { ...typography.scale.titleSm, color: colors.text.primary, flexShrink: 1 },
     level: { ...typography.scale.headline, color: colors.text.primary },
     total: {
       ...typography.scale.body,

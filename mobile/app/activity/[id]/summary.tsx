@@ -1,8 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import React, { useEffect, useMemo, useRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   ACTIVITY_SUMMARY_POLL_LIMIT_MS,
@@ -12,40 +11,42 @@ import {
   isValidActivityId,
   useActivityQuery,
   useActivityRouteQuery,
-  useActivitySplitsQuery,
   useMyXpQuery,
   type ActivityResponse,
 } from '@/api';
 import {
   activityDisplayTitle,
-  activityStatusLabel,
   activityStatusReasonMessage,
   activityTypeLabel,
-  SplitsTable,
+  ActivityZonesSheet,
+  routeEmptyText,
+  RouteScreen,
+  sortActivityZones,
 } from '@/activities';
-import { AuthBanner } from '@/auth';
-import { Button, Card } from '@/components';
+import {
+  Button,
+  EmptyState,
+  HexBadge,
+  Icon,
+  PageScreen,
+  SevenCells,
+  Skeleton,
+  StatGrid,
+  StatTile,
+} from '@/components';
 import { t } from '@/i18n';
-import { RouteMap } from '@/map/route';
 import { XpProgressBar } from '@/profile';
+import { opacity, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 import {
-  radius,
-  spacing,
-  typography,
-  uppercaseTracking,
-  useTheme,
-  type ColorPalette,
-} from '@/theme';
-import {
-  formatActivityDateTime,
-  formatCaloriesKcal,
+  formatClock,
   formatDistanceKm,
-  formatDuration,
   formatElevationM,
   formatPaceMinPerKm,
+  formatRecentDateTime,
 } from '@/utils';
 
 const SUMMARY_XP_LIMIT = 5;
+const SKELETON_TILES = [0, 1, 2];
 
 /** P-09 heading by status: it only says "completed" when the server processed the activity. */
 function summaryHeading(status: ActivityResponse['status']): string {
@@ -63,39 +64,11 @@ function summaryHeading(status: ActivityResponse['status']): string {
   }
 }
 
-function SummaryStatusBanner({
-  activity,
-}: {
-  activity: ActivityResponse;
-}): React.JSX.Element | null {
-  switch (activity.status) {
-    case 'in_review':
-      return (
-        <AuthBanner
-          message={`${activityStatusLabel(activity.status)}. ${activityStatusReasonMessage(activity.statusReason)}`}
-          tone="info"
-          testID="activity-summary-status-notice"
-        />
-      );
-    case 'rejected':
-    case 'failed':
-      return (
-        <AuthBanner
-          message={`${activityStatusLabel(activity.status)}. ${activityStatusReasonMessage(activity.statusReason)}`}
-          tone="error"
-          testID="activity-summary-status-notice"
-        />
-      );
-    default:
-      return null;
-  }
-}
-
 /**
  * P-09 (`CTZ-34`, `RF-18`, `LLD §5.1` & `§5.2`): post-run summary screen.
- * Polls `GET /api/v1/activities/{id}` until the activity leaves `pending`/`processing`, displays
- * official metrics, `XpProgressBar` (`CTZ-57`), splits, and reserves the `newZones` slot for
- * Jorge's `CTZ-44` zone hexagon summary.
+ * Polls `GET /api/v1/activities/{id}` until the activity leaves `pending`/`processing`. Then it shows
+ * the route and the distance first, and what the run gave after: XP (`CTZ-57`) and zones. The rest of
+ * the numbers and the splits are in P-11.
  */
 export default function ActivitySummaryScreen(): React.JSX.Element {
   const router = useRouter();
@@ -105,6 +78,7 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
   const params = useLocalSearchParams<{ id?: string }>();
   const activityId = typeof params.id === 'string' ? params.id : undefined;
   const hasValidId = isValidActivityId(activityId);
+  const [areZonesOpen, setAreZonesOpen] = useState(false);
 
   const activityQuery = useActivityQuery(activityId, {
     pollLimitMs: ACTIVITY_SUMMARY_POLL_LIMIT_MS,
@@ -124,7 +98,6 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
   const isProcessed = activity?.status === 'processed' && isOwner;
 
   const xpQuery = useMyXpQuery(SUMMARY_XP_LIMIT, { enabled: hasValidId && isProcessed });
-  const splitsQuery = useActivitySplitsQuery(activityId, isProcessed);
   const routeQuery = useActivityRouteQuery(activityId, isProcessed);
 
   const sawPendingRef = useRef(false);
@@ -145,11 +118,13 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
     }
   }, [activity, queryClient]);
 
-  const backToMapButton = (
+  const backToMap = () => router.replace('/(tabs)/map');
+  const mapButton = (variant: 'primary' | 'secondary' | 'ghost') => (
     <Button
       label={t('activities.summary.backToMapAction')}
-      variant="ghost"
-      onPress={() => router.replace('/(tabs)/map')}
+      variant={variant}
+      tone="neutral"
+      onPress={backToMap}
       fullWidth
       testID="activity-summary-map-button"
     />
@@ -163,349 +138,300 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
 
   if (isNotFoundOrNotOwner) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.messageCard} testID="activity-summary-not-found">
-          <AuthBanner message={t('activities.summary.notFound')} tone="error" />
-          {backToMapButton}
-        </Card>
-      </SafeAreaView>
+      <PageScreen>
+        <EmptyState
+          icon="search"
+          title={t('activities.summary.notFound')}
+          testID="activity-summary-not-found"
+        >
+          {mapButton('primary')}
+        </EmptyState>
+      </PageScreen>
     );
   }
 
+  const placeholder = (
+    <View style={styles.sections}>
+      <Skeleton width="40%" height={42} />
+      <View style={styles.skeletonRow}>
+        {SKELETON_TILES.map((tile) => (
+          <View key={tile} style={styles.skeletonTile}>
+            <Skeleton height={58} borderRadius={radius.md} />
+          </View>
+        ))}
+      </View>
+      <Skeleton height={88} borderRadius={radius.tile} />
+    </View>
+  );
+
   if (activityQuery.isPending) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <ActivityIndicator
-          size="large"
-          color={colors.brand.primary}
+      <PageScreen>
+        <View
+          accessible
+          accessibilityLabel={t('activities.summary.loading')}
           testID="activity-summary-loading"
-        />
-        <Text style={styles.secondaryText}>{t('activities.summary.loading')}</Text>
-      </SafeAreaView>
+        >
+          {placeholder}
+        </View>
+      </PageScreen>
     );
   }
 
   if (activityQuery.isError || !activity) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.messageCard} testID="activity-summary-load-error">
-          <AuthBanner message={t('activities.summary.loadError')} tone="error" />
+      <PageScreen>
+        <EmptyState
+          icon="alert-circle"
+          title={t('activities.summary.loadError')}
+          testID="activity-summary-load-error"
+        >
           <Button
             label={t('activities.summary.retry')}
             onPress={() => void activityQuery.refetch()}
             fullWidth
             testID="activity-summary-retry-button"
           />
-          {backToMapButton}
-        </Card>
-      </SafeAreaView>
+          {mapButton('ghost')}
+        </EmptyState>
+      </PageScreen>
     );
   }
 
-  const title = activityDisplayTitle(activity);
+  const closeButton = {
+    icon: 'x',
+    label: t('activities.summary.close'),
+    onPress: backToMap,
+    testID: 'activity-summary-close-button',
+  } as const;
+  const subtitle = [
+    formatRecentDateTime(activity.startedAt),
+    // Without a title of its own, the type is all there is to say.
+    activity.title?.trim() ? activityDisplayTitle(activity) : activityTypeLabel(activity.type),
+  ].join(' · ');
+  const heading = (
+    <View testID="activity-summary-header">
+      <Text
+        style={styles.heading}
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        testID="activity-summary-heading"
+      >
+        {summaryHeading(activity.status)}
+      </Text>
+      <Text style={styles.secondary} testID="activity-summary-title">
+        {subtitle}
+      </Text>
+    </View>
+  );
 
   if (isWaitingForProcessing) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <View style={styles.headerBlock}>
-            <Text style={styles.eyebrow}>{t('activities.summary.eyebrow')}</Text>
-            <Text style={styles.screenHeading} accessibilityRole="header">
-              {summaryHeading(activity.status)}
-            </Text>
-            <Text style={styles.activityTitle}>{title}</Text>
-            <Text style={styles.caption}>
-              {activityTypeLabel(activity.type)} · {formatActivityDateTime(activity.startedAt)}
-            </Text>
-          </View>
+      <RouteScreen
+        route={undefined}
+        emptyText={t('activities.detail.routeUnavailable')}
+        rightButton={closeButton}
+        footer={mapButton('secondary')}
+      >
+        {heading}
+        <View style={styles.waiting} testID="activity-summary-processing">
+          <Text style={styles.waitingTitle}>
+            {isPollingStopped
+              ? t('activities.summary.pollingStoppedTitle')
+              : t('activities.summary.processingTitle')}
+          </Text>
+          <Text style={styles.secondary} testID="activity-summary-processing-body">
+            {isPollingStopped
+              ? t('activities.summary.pollingStoppedBody')
+              : t('activities.summary.processingBody')}
+          </Text>
+        </View>
+        {isPollingStopped ? null : placeholder}
+      </RouteScreen>
+    );
+  }
 
-          <Card style={styles.processingCard} testID="activity-summary-processing">
-            {isPollingStopped ? null : (
-              <ActivityIndicator size="large" color={colors.brand.primary} />
-            )}
-            <Text style={styles.sectionTitle}>
-              {isPollingStopped
-                ? t('activities.summary.pollingStoppedTitle')
-                : t('activities.summary.processingTitle')}
-            </Text>
-            <Text style={styles.secondaryText} testID="activity-summary-processing-body">
-              {isPollingStopped
-                ? t('activities.summary.pollingStoppedBody')
-                : t('activities.summary.processingBody')}
-            </Text>
-          </Card>
+  const detailButton = (
+    <Button
+      label={t('activities.summary.openDetailAction')}
+      onPress={() => router.push(`/activity/${activity.id}` as Href)}
+      fullWidth
+      testID="activity-summary-detail-button"
+    />
+  );
+  const footer = (
+    <>
+      {detailButton}
+      {mapButton('ghost')}
+    </>
+  );
 
-          <View style={styles.actions}>{backToMapButton}</View>
-        </ScrollView>
-      </SafeAreaView>
+  // Only the owner gets here, so it is not `processed`: under review, rejected or with an error.
+  if (!isProcessed) {
+    return (
+      <RouteScreen
+        route={undefined}
+        emptyText={t('activities.detail.routeUnavailable')}
+        rightButton={closeButton}
+        footer={footer}
+      >
+        <View style={styles.statusIcon}>
+          <HexBadge size={STATUS_ICON} color={colors.border.strong}>
+            <Icon name="alert-circle" />
+          </HexBadge>
+        </View>
+        {heading}
+        <Text style={[styles.secondary, styles.reason]} testID="activity-summary-status-notice">
+          {activityStatusReasonMessage(activity.statusReason)}
+        </Text>
+      </RouteScreen>
     );
   }
 
   const noValue = t('activities.noValue');
-  const visitedZonesCount = activity.territory?.zones.length ?? 0;
-  const route = routeQuery.data;
-
-  const metrics: ReadonlyArray<{ testID: string; label: string; value: string }> = [
-    {
-      testID: 'activity-summary-metric-distance',
-      label: t('activities.detail.distance'),
-      value: activity.distanceM === null ? noValue : formatDistanceKm(activity.distanceM),
-    },
-    {
-      testID: 'activity-summary-metric-moving-time',
-      label: t('activities.detail.movingTime'),
-      value: activity.movingTimeS === null ? noValue : formatDuration(activity.movingTimeS),
-    },
-    {
-      testID: 'activity-summary-metric-elapsed-time',
-      label: t('activities.detail.elapsedTime'),
-      value: activity.elapsedTimeS === null ? noValue : formatDuration(activity.elapsedTimeS),
-    },
-    {
-      testID: 'activity-summary-metric-pace',
-      label: t('activities.detail.avgPace'),
-      value: formatPaceMinPerKm(activity.avgPaceSPerKm),
-    },
-    {
-      testID: 'activity-summary-metric-elevation-gain',
-      label: t('activities.detail.elevationGain'),
-      value: activity.elevationGainM === null ? noValue : formatElevationM(activity.elevationGainM),
-    },
-    {
-      testID: 'activity-summary-metric-calories',
-      label: t('activities.detail.calories'),
-      value: activity.calories === null ? noValue : formatCaloriesKcal(activity.calories),
-    },
-  ];
+  const zones = sortActivityZones(activity.territory?.zones ?? []);
+  const [distance, unit] =
+    activity.distanceM === null ? [noValue] : formatDistanceKm(activity.distanceM).split(' ');
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.headerBlock} testID="activity-summary-header">
-          <Text style={styles.eyebrow}>{t('activities.summary.eyebrow')}</Text>
-          <Text
-            style={styles.screenHeading}
-            accessibilityRole="header"
-            testID="activity-summary-heading"
-          >
-            {summaryHeading(activity.status)}
-          </Text>
-          <Text style={styles.activityTitle} testID="activity-summary-title">
-            {title}
-          </Text>
-          <Text style={styles.caption}>
-            {activityTypeLabel(activity.type)} · {formatActivityDateTime(activity.startedAt)}
-          </Text>
-        </View>
+    <RouteScreen
+      route={routeQuery.data}
+      zones={activity.territory?.zones}
+      emptyText={routeEmptyText(routeQuery, isProcessed)}
+      onRetryRoute={routeQuery.isError ? () => void routeQuery.refetch() : undefined}
+      rightButton={closeButton}
+      footer={footer}
+    >
+      {heading}
+      <Text style={styles.distance} testID="activity-summary-metric-distance">
+        {distance}
+        {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+      </Text>
 
-        <SummaryStatusBanner activity={activity} />
-
-        <Card style={styles.card}>
-          <Text style={styles.sectionTitle}>{t('activities.detail.metricsTitle')}</Text>
-          <View style={styles.metricGrid}>
-            {metrics.map((metric) => (
-              <View key={metric.testID} style={styles.metricTile}>
-                <Text style={styles.metricLabel}>{metric.label}</Text>
-                <Text style={styles.metricValue} testID={metric.testID}>
-                  {metric.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-
-        {isProcessed ? (
-          <Card style={styles.card} testID="activity-summary-xp-card">
-            <Text style={styles.sectionTitle}>{t('activities.summary.xpTitle')}</Text>
-            {xpQuery.isPending ? (
-              <ActivityIndicator
-                size="small"
-                color={colors.brand.primary}
-                testID="activity-summary-xp-loading"
-              />
-            ) : xpQuery.data ? (
-              <XpProgressBar
-                level={xpQuery.data.level}
-                totalXp={xpQuery.data.totalXp}
-                currentLevelXp={xpQuery.data.currentLevelXp}
-                nextLevelXp={xpQuery.data.nextLevelXp}
-                xpEarned={activity.xpEarned}
-                testID="activity-summary-xp"
-              />
-            ) : (
-              <Text style={styles.secondaryText} testID="activity-summary-xp-fallback">
-                {activity.xpEarned > 0
-                  ? t('activities.summary.xpEarnedFallback', { xp: activity.xpEarned })
-                  : t('activities.summary.xpZeroFallback', { xp: activity.xpEarned })}
-              </Text>
-            )}
-          </Card>
-        ) : null}
-
-        {isProcessed ? (
-          <Card style={styles.card} testID="activity-summary-territory-card">
-            <Text style={styles.sectionTitle}>{t('activities.summary.territoryTitle')}</Text>
-            {/* Jorge plugs the CTZ-44 new-zones and 7 sub-cell hexagon drawings here (P-09) */}
-            <View testID="activity-summary-new-zones-slot" style={styles.slotBlock}>
-              <Text style={styles.zoneHighlight} testID="activity-summary-new-zones-count">
-                {activity.newZones > 0
-                  ? t('activities.summary.newZonesCount', { count: activity.newZones })
-                  : t('activities.summary.noNewZones')}
-              </Text>
-              {visitedZonesCount > 0 ? (
-                <Text style={styles.caption} testID="activity-summary-visited-zones-count">
-                  {t('activities.summary.visitedZonesCount', { count: visitedZonesCount })}
-                </Text>
-              ) : null}
-            </View>
-          </Card>
-        ) : null}
-
-        {isProcessed ? (
-          <Card style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('activities.detail.routeTitle')}</Text>
-            <View testID="activity-summary-route-slot" style={styles.slotBlock}>
-              {routeQuery.isPending ? (
-                <Text style={styles.secondaryText}>{t('activities.detail.routeUnavailable')}</Text>
-              ) : routeQuery.isError ? (
-                <AuthBanner message={t('activities.detail.routeLoadError')} tone="error" />
-              ) : route?.geometry ? (
-                <RouteMap route={route} />
-              ) : (
-                <Text style={styles.secondaryText}>{t('activities.detail.routeUnavailable')}</Text>
-              )}
-            </View>
-          </Card>
-        ) : null}
-
-        {isProcessed ? (
-          <Card style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('activities.detail.splitsTitle')}</Text>
-            {splitsQuery.isPending ? (
-              <ActivityIndicator size="small" color={colors.brand.primary} />
-            ) : splitsQuery.isError ? (
-              <AuthBanner message={t('activities.detail.splitsLoadError')} tone="error" />
-            ) : splitsQuery.data.length === 0 ? (
-              <Text style={styles.secondaryText} testID="activity-summary-splits-empty">
-                {t('activities.detail.splitsEmpty')}
-              </Text>
-            ) : (
-              <SplitsTable splits={splitsQuery.data} />
-            )}
-          </Card>
-        ) : null}
-
-        <View style={styles.actions}>
-          <Button
-            label={t('activities.summary.openDetailAction')}
-            onPress={() => router.replace(`/activity/${activity.id}` as Href)}
-            fullWidth
-            testID="activity-summary-detail-button"
+      <View style={styles.sections}>
+        <StatGrid>
+          <StatTile
+            compact
+            variant="inset"
+            label={t('activities.summary.time')}
+            value={activity.movingTimeS === null ? noValue : formatClock(activity.movingTimeS)}
+            testID="activity-summary-metric-moving-time"
           />
-          {backToMapButton}
+          <StatTile
+            compact
+            variant="inset"
+            label={t('activities.summary.pace')}
+            value={formatPaceMinPerKm(activity.avgPaceSPerKm)}
+            testID="activity-summary-metric-pace"
+          />
+          <StatTile
+            compact
+            variant="inset"
+            label={t('activities.detail.elevationGain')}
+            value={
+              activity.elevationGainM === null ? noValue : formatElevationM(activity.elevationGainM)
+            }
+            testID="activity-summary-metric-elevation-gain"
+          />
+        </StatGrid>
+
+        <View style={styles.xpCard} testID="activity-summary-xp-card">
+          {xpQuery.isPending ? (
+            <View testID="activity-summary-xp-loading">
+              <Skeleton height={48} />
+            </View>
+          ) : xpQuery.data ? (
+            <XpProgressBar
+              level={xpQuery.data.level}
+              totalXp={xpQuery.data.totalXp}
+              currentLevelXp={xpQuery.data.currentLevelXp}
+              nextLevelXp={xpQuery.data.nextLevelXp}
+              xpEarned={activity.xpEarned}
+              testID="activity-summary-xp"
+            />
+          ) : (
+            <Text style={styles.body} testID="activity-summary-xp-fallback">
+              {activity.xpEarned > 0
+                ? t('activities.summary.xpEarnedFallback', { xp: activity.xpEarned })
+                : t('activities.summary.xpZeroFallback', { xp: activity.xpEarned })}
+            </Text>
+          )}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+
+        <Pressable
+          onPress={() => setAreZonesOpen(true)}
+          disabled={zones.length === 0}
+          accessibilityRole={zones.length === 0 ? undefined : 'button'}
+          style={({ pressed }) => [styles.zones, pressed && styles.pressed]}
+          testID="activity-summary-territory-card"
+        >
+          <SevenCells filled={zones[0]?.cellsVisited ?? 0} size={ZONE_DRAWING} />
+          <View style={styles.zonesText}>
+            <Text style={styles.zonesTitle} testID="activity-summary-new-zones-count">
+              {activity.newZones > 0
+                ? t('activities.summary.newZonesCount', { count: activity.newZones })
+                : t('activities.summary.noNewZones')}
+            </Text>
+            {zones.length > 0 ? (
+              <Text style={styles.zonesDetail} testID="activity-summary-visited-zones-count">
+                {t('activities.summary.visitedZonesCount', { count: zones.length })}
+              </Text>
+            ) : null}
+          </View>
+          {zones.length > 0 ? <Icon name="chevron-right" color={colors.text.secondary} /> : null}
+        </Pressable>
+      </View>
+
+      <ActivityZonesSheet
+        isOpen={areZonesOpen}
+        zones={zones}
+        onOpenZone={(h3) => {
+          setAreZonesOpen(false);
+          router.push(`/zone/${h3}` as Href);
+        }}
+        onClose={() => setAreZonesOpen(false)}
+      />
+    </RouteScreen>
   );
 }
 
+const DISTANCE_SIZE = { fontSize: 42, lineHeight: 46 } as const;
+const ZONE_DRAWING = 58;
+const STATUS_ICON = 56;
+
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
-    centeredScreen: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    messageCard: {
-      width: '100%',
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    scrollContent: {
-      padding: spacing.lg,
-      paddingBottom: spacing.xxl,
-      gap: spacing.md,
-    },
-    headerBlock: {
-      gap: spacing.xs,
-    },
-    eyebrow: {
-      ...typography.scale.caption,
-      ...typography.font.bold,
-      color: colors.brand.primary,
-      letterSpacing: uppercaseTracking(typography.scale.caption.fontSize),
-    },
-    screenHeading: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    activityTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    card: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    processingCard: {
-      padding: spacing.xl,
-      alignItems: 'center',
-      gap: spacing.md,
-    },
-    sectionTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    secondaryText: {
+    heading: { ...typography.scale.titleXl, color: colors.text.primary },
+    secondary: {
       ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    caption: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    zoneHighlight: {
-      ...typography.scale.label,
-      ...typography.font.bold,
       ...typography.tabularNumbers,
+      color: colors.text.secondary,
+    },
+    body: { ...typography.scale.body, color: colors.text.primary },
+    distance: {
+      ...typography.font.extrabold,
+      ...typography.tabularNumbers,
+      ...DISTANCE_SIZE,
       color: colors.text.primary,
+      marginVertical: spacing.sm + 2,
     },
-    metricGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
-    },
-    metricTile: {
-      width: '48%',
-      flexGrow: 1,
-      padding: spacing.md,
-      borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
+    unit: { ...typography.font.medium, fontSize: 18 },
+    sections: { gap: spacing.md + 2 },
+    skeletonRow: { flexDirection: 'row', gap: spacing.sm },
+    skeletonTile: { flex: 1 },
+    waiting: { gap: spacing.xs, marginVertical: spacing.xl },
+    waitingTitle: { ...typography.scale.titleMd, color: colors.text.primary },
+    statusIcon: { marginBottom: spacing.md, alignItems: 'flex-start' },
+    reason: { marginTop: spacing.md },
+    xpCard: {
+      padding: spacing.md + 2,
+      borderRadius: radius.tile,
       backgroundColor: colors.background.primary,
-      gap: spacing.xs,
     },
-    metricLabel: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    metricValue: {
-      ...typography.scale.titleMd,
-      ...typography.tabularNumbers,
-      color: colors.text.primary,
-    },
-    slotBlock: {
-      gap: spacing.xs,
-    },
-    actions: {
-      gap: spacing.xs,
-    },
+    zones: { flexDirection: 'row', alignItems: 'center', gap: spacing.md + 2 },
+    zonesText: { flex: 1 },
+    zonesTitle: { ...typography.scale.titleSm, color: colors.text.primary },
+    zonesDetail: { ...typography.scale.bodySm, color: colors.text.secondary },
+    pressed: { opacity: opacity.pressed },
   });
 }

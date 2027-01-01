@@ -15,6 +15,8 @@ export type SelectFieldProps = {
   value: string | null;
   /** Opens the sheet with the options. */
   onPress: () => void;
+  /** `false` leaves more room for the value in a narrow field. */
+  hasArrow?: boolean;
   disabled?: boolean;
   testID?: string;
 };
@@ -26,6 +28,7 @@ export function SelectField({
   icon,
   value,
   onPress,
+  hasArrow = true,
   disabled = false,
   testID,
 }: SelectFieldProps): React.JSX.Element {
@@ -47,7 +50,9 @@ export function SelectField({
         <Text style={[styles.value, value === null && styles.placeholder]} numberOfLines={1}>
           {value ?? placeholder}
         </Text>
-        <Icon name="chevron-down" size={SMALL_ICON} color={colors.text.secondary} />
+        {hasArrow ? (
+          <Icon name="chevron-down" size={SMALL_ICON} color={colors.text.secondary} />
+        ) : null}
       </Pressable>
     </View>
   );

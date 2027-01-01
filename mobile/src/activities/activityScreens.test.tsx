@@ -2,7 +2,7 @@ import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { Slot, useRouter } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import {
   queryClient,
@@ -261,6 +261,29 @@ function requestsTo(server: FakeServer, method: string, pathPattern: RegExp): Re
   );
 }
 
+/** Chooses a date with the wheels of the filter sheet, which move one step per action. */
+function pickDate(field: string, year: number, month: string, day: number): void {
+  fireEvent.press(screen.getByTestId(field));
+  const turn = (wheel: string, target: string) => {
+    const shown = () => screen.getByTestId(`history-date-${wheel}`).props.accessibilityValue.text;
+    const step = (actionName: string) =>
+      fireEvent(screen.getByTestId(`history-date-${wheel}`), 'accessibilityAction', {
+        nativeEvent: { actionName },
+      });
+    for (let steps = 0; steps < 31; steps += 1) {
+      step('decrement');
+    }
+    for (let steps = 0; steps < 31 && shown() !== target; steps += 1) {
+      step('increment');
+    }
+    expect(shown()).toBe(target);
+  };
+  turn('year', String(year));
+  turn('month', month);
+  turn('day', String(day));
+  fireEvent.press(screen.getByTestId('history-date-done'));
+}
+
 describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () => {
   const originalFetch = global.fetch;
 
@@ -327,9 +350,10 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
         expect(screen.getByTestId(`activity-item-${RUN_ID}`)).toBeTruthy();
       });
 
+      fireEvent.press(screen.getByTestId('history-filters-button'));
       fireEvent.press(screen.getByTestId('history-type-walk'));
-      fireEvent.changeText(screen.getByTestId('history-from-input'), '2026-11-27');
-      fireEvent.changeText(screen.getByTestId('history-to-input'), '2026-11-28');
+      pickDate('history-from-field', 2026, 'noviembre', 27);
+      pickDate('history-to-field', 2026, 'noviembre', 28);
       await act(async () => {
         fireEvent.press(screen.getByTestId('history-apply-button'));
       });
@@ -343,9 +367,12 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       expect(filtered.query.get('type')).toBe('walk');
       expect(filtered.query.get('from')).toBe('2026-11-27T04:00:00.000Z');
       expect(filtered.query.get('to')).toBe('2026-11-29T04:00:00.000Z');
+      expect(screen.getByTestId('history-active-filters')).toHaveTextContent(
+        'Caminata · desde 27 nov 2026 · hasta 28 nov 2026',
+      );
 
       await act(async () => {
-        fireEvent.press(screen.getByTestId('history-clear-button'));
+        fireEvent.press(screen.getByTestId('history-remove-filters'));
       });
       await waitFor(() => {
         expect(screen.getByTestId(`activity-item-${RUN_ID}`)).toBeTruthy();
@@ -354,7 +381,7 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       view.unmount();
     });
 
-    it('blocks invalid dates with a Spanish message and shows the filtered empty state', async () => {
+    it('blocks a reversed range with a Spanish message and shows the filtered empty state', async () => {
       const server = makeServer();
       installFakeServer(server);
       await signIn();
@@ -365,14 +392,17 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       });
       const callsBefore = server.requests.length;
 
-      fireEvent.changeText(screen.getByTestId('history-from-input'), '12/01/2026');
+      fireEvent.press(screen.getByTestId('history-filters-button'));
+      pickDate('history-from-field', 2026, 'diciembre', 20);
+      pickDate('history-to-field', 2026, 'diciembre', 10);
       await act(async () => {
         fireEvent.press(screen.getByTestId('history-apply-button'));
       });
-      expect(screen.getByText(es.activities.filters.dateFormatError)).toBeTruthy();
+      expect(screen.getByText(es.activities.filters.dateRangeError)).toBeTruthy();
       expect(server.requests.length).toBe(callsBefore);
 
-      fireEvent.changeText(screen.getByTestId('history-from-input'), '2031-01-01');
+      fireEvent.press(screen.getByTestId('history-to-field'));
+      fireEvent.press(screen.getByTestId('history-date-remove'));
       await act(async () => {
         fireEvent.press(screen.getByTestId('history-apply-button'));
       });
@@ -455,15 +485,14 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       expect(screen.getByTestId('activity-title')).toHaveTextContent('Rodaje suave');
       expect(screen.getByTestId('activity-description')).toHaveTextContent('Piernas pesadas');
       expect(screen.getByTestId('activity-metric-distance')).toHaveTextContent('5.2 km');
-      expect(screen.getByTestId('activity-metric-moving-time')).toHaveTextContent('29 min 10 s');
-      expect(screen.getByTestId('activity-metric-elapsed-time')).toHaveTextContent('30 min');
-      expect(screen.getByTestId('activity-metric-pace')).toHaveTextContent('5:35 /km');
-      expect(screen.getByTestId('activity-metric-max-speed')).toHaveTextContent('15.1 km/h');
-      expect(screen.getByTestId('activity-metric-elevation-gain')).toHaveTextContent('31 m');
-      expect(screen.getByTestId('activity-metric-elevation-loss')).toHaveTextContent('28 m');
-      expect(screen.getByTestId('activity-metric-calories')).toHaveTextContent('340 kcal');
-      expect(screen.getByTestId('activity-metric-new-zones')).toHaveTextContent('1');
-      expect(screen.getByTestId('activity-metric-xp')).toHaveTextContent('120');
+      expect(screen.getByTestId('activity-metric-moving-time-value')).toHaveTextContent('29:10');
+      expect(screen.getByTestId('activity-metric-elapsed-time-value')).toHaveTextContent('30:00');
+      expect(screen.getByTestId('activity-metric-pace-value')).toHaveTextContent('5:35 /km');
+      expect(screen.getByTestId('activity-metric-max-speed-value')).toHaveTextContent('15.1 km/h');
+      expect(screen.getByTestId('activity-metric-elevation-gain-value')).toHaveTextContent('31 m');
+      expect(screen.getByTestId('activity-metric-calories-value')).toHaveTextContent('340 kcal');
+      expect(screen.getByTestId('activity-metric-new-zones')).toHaveTextContent('1 zona');
+      expect(screen.getByTestId('activity-metric-xp')).toHaveTextContent('+120 XP');
 
       await waitFor(() => {
         expect(screen.getByTestId('activity-split-3')).toBeTruthy();
@@ -549,8 +578,8 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
         expect(screen.getByTestId('activity-title')).toHaveTextContent('Carrera del muro');
       });
       // Must say «Volver» (not «Volver al historial») and return to /(tabs)/feed instead of empty history
-      expect(screen.getByText('Volver')).toBeTruthy();
-      expect(screen.queryByText('Volver al historial')).toBeNull();
+      expect(screen.getByLabelText('Volver')).toBeTruthy();
+      expect(screen.queryByLabelText('Volver al historial')).toBeNull();
 
       await act(async () => {
         fireEvent.press(screen.getByTestId('activity-back-button'));
@@ -565,7 +594,7 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       const directFeedView = renderRouter(routes, {
         initialUrl: `/activity/${OTHER_ID}?from=feed`,
       });
-      await waitFor(() => expect(screen.getByText('Volver')).toBeTruthy());
+      await waitFor(() => expect(screen.getByLabelText('Volver')).toBeTruthy());
       await act(async () => {
         fireEvent.press(screen.getByTestId('activity-back-button'));
       });
@@ -576,7 +605,7 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       const untrustedFromView = renderRouter(routes, {
         initialUrl: `/activity/${OTHER_ID}?from=https://evil.example`,
       });
-      await waitFor(() => expect(screen.getByText('Volver al historial')).toBeTruthy());
+      await waitFor(() => expect(screen.getByLabelText('Volver al historial')).toBeTruthy());
       await act(async () => {
         fireEvent.press(screen.getByTestId('activity-back-button'));
       });
@@ -797,7 +826,6 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       const server = makeServer();
       installFakeServer(server);
       await signIn();
-      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
       const view = renderRouter(routes, { initialUrl: '/profile/activities' });
       await waitFor(() => {
@@ -817,21 +845,17 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       });
 
       fireEvent.press(screen.getByTestId('activity-edit-delete-button'));
-      expect(alertSpy).toHaveBeenCalledTimes(1);
-      const [title, message, buttons] = alertSpy.mock.calls[0]!;
-      expect(title).toBe(es.activities.edit.deleteConfirmTitle);
-      expect(message).toBe(es.activities.edit.deleteConfirmMessage);
-      const cancel = buttons!.find((button) => button.style === 'cancel')!;
-      const confirm = buttons!.find((button) => button.style === 'destructive')!;
-      expect(cancel.text).toBe(es.activities.edit.deleteCancelAction);
-      expect(confirm.text).toBe(es.activities.edit.deleteConfirmAction);
+      expect(screen.getByText(es.activities.edit.deleteConfirmTitle)).toBeTruthy();
+      expect(screen.getByText(es.activities.edit.deleteConfirmMessage)).toBeTruthy();
 
       // Cancelling never reaches the server
-      cancel.onPress?.();
+      fireEvent.press(screen.getByText(es.activities.edit.deleteCancelAction));
+      expect(screen.queryByText(es.activities.edit.deleteConfirmTitle)).toBeNull();
       expect(requestsTo(server, 'DELETE', /\/activities\//)).toHaveLength(0);
 
+      fireEvent.press(screen.getByTestId('activity-edit-delete-button'));
       await act(async () => {
-        confirm.onPress?.();
+        fireEvent.press(screen.getByText(es.activities.edit.deleteConfirmAction));
       });
       await waitFor(() => {
         expect(view.getPathname()).toBe('/profile/activities');

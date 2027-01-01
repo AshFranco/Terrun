@@ -1,16 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import {
   ApiError,
@@ -34,12 +24,22 @@ import {
   type ChoiceOption,
 } from '@/activities';
 import { AuthBanner } from '@/auth';
-import { Button, Card, TextField } from '@/components';
+import {
+  Button,
+  ConfirmSheet,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  PageScreen,
+  Skeleton,
+  TextField,
+} from '@/components';
 import { t } from '@/i18n';
-import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 const ACTIVITY_TYPES: readonly ActivityType[] = ['run', 'jog', 'walk'];
 
+/** P-12. */
 export default function EditActivityScreen(): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
@@ -55,6 +55,7 @@ export default function EditActivityScreen(): React.JSX.Element {
 
   const [values, setValues] = useState<ActivityEditValues | null>(null);
   const [errors, setErrors] = useState<ActivityEditErrors>({});
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [banner, setBanner] = useState<{ message: string; tone: 'error' | 'info' } | null>(null);
 
   useEffect(() => {
@@ -123,43 +124,24 @@ export default function EditActivityScreen(): React.JSX.Element {
       await deleteActivity.mutateAsync();
       router.replace('/profile/activities');
     } catch (error) {
+      setIsConfirmingDelete(false);
       setBanner({ message: getUserErrorMessage(error), tone: 'error' });
     }
   };
 
-  const handleDeletePress = () => {
-    Alert.alert(
-      t('activities.edit.deleteConfirmTitle'),
-      t('activities.edit.deleteConfirmMessage'),
-      [
-        { text: t('activities.edit.deleteCancelAction'), style: 'cancel' },
-        {
-          text: t('activities.edit.deleteConfirmAction'),
-          style: 'destructive',
-          onPress: () => void handleDelete(),
-        },
-      ],
-      { cancelable: true },
-    );
+  const screen = {
+    title: t('activities.edit.title'),
+    onBack: () => {
+      if (router.canGoBack()) {
+        router.back();
+      } else if (activityId && hasValidId) {
+        router.replace(`/activity/${activityId}`);
+      } else {
+        router.replace('/profile/activities');
+      }
+    },
+    backTestID: 'activity-edit-cancel-button',
   };
-
-  const cancelButton = (
-    <Button
-      label={t('activities.edit.cancelButton')}
-      variant="ghost"
-      onPress={() => {
-        if (router.canGoBack()) {
-          router.back();
-        } else if (activityId && hasValidId) {
-          router.replace(`/activity/${activityId}`);
-        } else {
-          router.replace('/profile/activities');
-        }
-      }}
-      fullWidth
-      testID="activity-edit-cancel-button"
-    />
-  );
 
   const isNotFound =
     !hasValidId ||
@@ -168,201 +150,159 @@ export default function EditActivityScreen(): React.JSX.Element {
 
   if (isNotFound) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.messageCard} testID="activity-edit-not-found">
-          <AuthBanner message={t('activities.edit.notFound')} tone="error" />
-          {cancelButton}
-        </Card>
-      </SafeAreaView>
-    );
-  }
-
-  if (activityQuery.isPending) {
-    return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <ActivityIndicator
-          size="large"
-          color={colors.brand.primary}
-          testID="activity-edit-loading"
+      <PageScreen {...screen}>
+        <EmptyState
+          icon="search"
+          title={t('activities.edit.notFound')}
+          testID="activity-edit-not-found"
         />
-        <Text style={styles.secondaryText}>{t('activities.edit.loading')}</Text>
-      </SafeAreaView>
+      </PageScreen>
     );
   }
 
-  if (activityQuery.isError || !activity) {
+  if (activityQuery.isError) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.messageCard} testID="activity-edit-load-error">
-          <AuthBanner message={t('activities.edit.loadError')} tone="error" />
+      <PageScreen {...screen}>
+        <EmptyState
+          icon="alert-circle"
+          title={t('activities.edit.loadError')}
+          testID="activity-edit-load-error"
+        >
           <Button
             label={t('activities.edit.retry')}
             onPress={() => void activityQuery.refetch()}
             fullWidth
             testID="activity-edit-retry-button"
           />
-          {cancelButton}
-        </Card>
-      </SafeAreaView>
+        </EmptyState>
+      </PageScreen>
     );
   }
 
-  if (!activity.isOwner) {
+  if (activity && !activity.isOwner) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.messageCard} testID="activity-edit-not-owner">
-          <AuthBanner message={t('activities.edit.notOwner')} tone="error" />
-          {cancelButton}
-        </Card>
-      </SafeAreaView>
+      <PageScreen {...screen}>
+        <EmptyState
+          icon="lock"
+          title={t('activities.edit.notOwner')}
+          testID="activity-edit-not-owner"
+        />
+      </PageScreen>
     );
   }
 
-  if (!values) {
+  if (!activity || !values) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <ActivityIndicator size="large" color={colors.brand.primary} />
-      </SafeAreaView>
+      <PageScreen {...screen}>
+        <View
+          style={styles.loading}
+          accessible
+          accessibilityLabel={t('activities.edit.loading')}
+          testID="activity-edit-loading"
+        >
+          <Skeleton height={52} borderRadius={radius.md} />
+          <Skeleton height={84} borderRadius={radius.md} />
+          <Skeleton width="70%" height={36} borderRadius={radius.full} />
+        </View>
+      </PageScreen>
     );
   }
 
   const busy = updateActivity.isPending || deleteActivity.isPending;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Card style={styles.card}>
-            <Text style={styles.title}>{t('activities.edit.title')}</Text>
-            <Text style={styles.secondaryText}>{t('activities.edit.subtitle')}</Text>
-
-            {banner ? (
-              <AuthBanner
-                message={banner.message}
-                tone={banner.tone}
-                testID="activity-edit-banner"
-              />
-            ) : null}
-
-            <TextField
-              testID="activity-edit-title-input"
-              label={t('activities.edit.titleLabel')}
-              placeholder={t('activities.edit.titlePlaceholder')}
-              value={values.title}
-              onChangeText={(value) => setField('title', value)}
-              maxLength={ACTIVITY_TITLE_MAX_LENGTH + 20}
-              errorText={errors.title}
-              editable={!busy}
-            />
-            <TextField
-              testID="activity-edit-description-input"
-              label={t('activities.edit.descriptionLabel')}
-              placeholder={t('activities.edit.descriptionPlaceholder')}
-              value={values.description}
-              onChangeText={(value) => setField('description', value)}
-              maxLength={ACTIVITY_DESCRIPTION_MAX_LENGTH + 50}
-              multiline
-              errorText={errors.description}
-              editable={!busy}
-            />
-            <ChoiceChips
-              label={t('activities.edit.typeLabel')}
-              options={typeOptions}
-              value={values.type}
-              onChange={(value) => setField('type', value)}
-              disabled={busy}
-              testIDPrefix="activity-edit-type"
-            />
-            <ChoiceChips
-              label={t('activities.edit.visibilityLabel')}
-              options={visibilityOptions}
-              value={values.visibility}
-              onChange={(value) => setField('visibility', value)}
-              disabled={busy}
-              testIDPrefix="activity-edit-visibility"
-            />
-
-            <View style={styles.actions}>
-              <Button
-                label={t('activities.edit.saveButton')}
-                onPress={() => void handleSave()}
-                loading={updateActivity.isPending}
-                disabled={deleteActivity.isPending}
-                fullWidth
-                testID="activity-edit-save-button"
-              />
-              {cancelButton}
-            </View>
-          </Card>
-
-          <Card style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('activities.edit.dangerTitle')}</Text>
-            <Button
+    <PageScreen
+      {...screen}
+      backDisabled={busy}
+      footer={
+        <View style={styles.footer}>
+          <ListGroup>
+            <ListRow
+              icon="trash"
+              tone="danger"
               label={t('activities.edit.deleteButton')}
-              variant="secondary"
-              onPress={handleDeletePress}
-              loading={deleteActivity.isPending}
-              disabled={updateActivity.isPending}
-              fullWidth
+              trailing={null}
+              onPress={() => setIsConfirmingDelete(true)}
+              disabled={busy}
               testID="activity-edit-delete-button"
             />
-          </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          </ListGroup>
+          <Button
+            label={t('activities.edit.saveButton')}
+            onPress={() => void handleSave()}
+            loading={updateActivity.isPending}
+            disabled={deleteActivity.isPending}
+            fullWidth
+            testID="activity-edit-save-button"
+          />
+        </View>
+      }
+    >
+      <View style={styles.form}>
+        {banner ? (
+          <AuthBanner message={banner.message} tone={banner.tone} testID="activity-edit-banner" />
+        ) : null}
+        <TextField
+          testID="activity-edit-title-input"
+          label={t('activities.edit.titleLabel')}
+          placeholder={t('activities.edit.titlePlaceholder')}
+          value={values.title}
+          onChangeText={(value) => setField('title', value)}
+          maxLength={ACTIVITY_TITLE_MAX_LENGTH + 20}
+          errorText={errors.title}
+          editable={!busy}
+        />
+        <TextField
+          testID="activity-edit-description-input"
+          label={t('activities.edit.descriptionLabel')}
+          placeholder={t('activities.edit.descriptionPlaceholder')}
+          value={values.description}
+          onChangeText={(value) => setField('description', value)}
+          maxLength={ACTIVITY_DESCRIPTION_MAX_LENGTH + 50}
+          multiline
+          errorText={errors.description}
+          editable={!busy}
+        />
+        <ChoiceChips
+          label={t('activities.edit.typeLabel')}
+          options={typeOptions}
+          value={values.type}
+          onChange={(value) => setField('type', value)}
+          disabled={busy}
+          testIDPrefix="activity-edit-type"
+        />
+        <ChoiceChips
+          label={t('activities.edit.visibilityLabel')}
+          options={visibilityOptions}
+          value={values.visibility}
+          onChange={(value) => setField('visibility', value)}
+          disabled={busy}
+          testIDPrefix="activity-edit-visibility"
+        />
+        <Text style={styles.note}>{t('activities.edit.officialNote')}</Text>
+      </View>
+
+      <ConfirmSheet
+        isOpen={isConfirmingDelete}
+        title={t('activities.edit.deleteConfirmTitle')}
+        message={t('activities.edit.deleteConfirmMessage')}
+        confirmLabel={t('activities.edit.deleteConfirmAction')}
+        cancelLabel={t('activities.edit.deleteCancelAction')}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setIsConfirmingDelete(false)}
+        isDestructive
+        loading={deleteActivity.isPending}
+        testID="activity-delete"
+      />
+    </PageScreen>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    centeredScreen: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    messageCard: {
-      width: '100%',
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    scrollContent: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    card: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    title: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    sectionTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    secondaryText: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    actions: {
-      gap: spacing.xs,
-    },
+    loading: { gap: spacing.lg },
+    form: { gap: spacing.lg },
+    footer: { gap: spacing.md + 2 },
+    note: { ...typography.scale.bodySm, color: colors.text.secondary },
   });
 }

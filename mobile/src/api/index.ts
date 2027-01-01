@@ -97,6 +97,7 @@ export {
   type ActivityType,
   type ActivityUploadResponse,
   type ActivityVisibility,
+  type ActivityZone,
   type CreateActivityRequest,
   type GpsPointRequest,
   type UpdateActivityRequest,

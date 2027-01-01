@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { ActivityRoute } from '@/api';
+import type { ActivityRoute, ActivityZone } from '@/api';
 import { t } from '@/i18n';
 import {
   isNativeMapLibreAvailable,
   loadMapLibreModule,
   MAP_STYLE_LOAD_TIMEOUT_MS,
-  resolveMapStyleUrl,
+  resolveMapStyle,
 } from '@/map/base';
-import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { getH3 } from '@/map/zones/h3Client';
+import { opacity, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 import { toRouteShape } from './routeGeometry';
 
@@ -23,7 +24,36 @@ const FRAME_PADDING = {
   left: spacing.xl,
 };
 
-export type RouteMapProps = { route: ActivityRoute | undefined };
+/** Room for the buttons of the screen above and for its sheet below. */
+const BACKDROP_PADDING = { top: 64, right: 56, bottom: 48, left: 56 };
+
+export type RouteMapProps = {
+  route: ActivityRoute | undefined;
+  /** Zones of the activity, drawn under the route. */
+  zones?: readonly ActivityZone[];
+  /**
+   * Height of a map at the top of a screen, without corners. The screen shows the credit of the
+   * map, and the route is framed below its buttons.
+   */
+  backdropHeight?: number;
+};
+
+const NO_ZONES: readonly ActivityZone[] = [];
+
+/** Hexagons of the zones; an index that is not a zone is left out. */
+function toZonesShape(zones: readonly ActivityZone[]): GeoJSON.FeatureCollection {
+  const { cellToBoundary, isValidCell } = getH3();
+  return {
+    type: 'FeatureCollection',
+    features: zones
+      .filter(({ h3 }) => isValidCell(h3))
+      .map(({ h3, isNewConquest }) => ({
+        type: 'Feature',
+        properties: { isNewConquest },
+        geometry: { type: 'Polygon', coordinates: [cellToBoundary(h3, true)] },
+      })),
+  };
+}
 
 /**
  * Official route of an activity on the base map, for P-11 (CTZ-35) and P-09 (CTZ-34). It is a
@@ -31,7 +61,11 @@ export type RouteMapProps = { route: ActivityRoute | undefined };
  * hollow dot and the end a filled one. Without the native map (Expo Go) it shows the number of
  * points, and if the base map does not load it says so.
  */
-export function RouteMap({ route }: RouteMapProps): React.JSX.Element {
+export function RouteMap({
+  route,
+  zones = NO_ZONES,
+  backdropHeight,
+}: RouteMapProps): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const shape = useMemo(() => toRouteShape(route), [route]);
@@ -75,6 +109,12 @@ export function RouteMap({ route }: RouteMapProps): React.JSX.Element {
     };
   }, [shape]);
 
+  const zonesShape = useMemo(
+    () => (isMapAvailable && zones.length > 0 ? toZonesShape(zones) : null),
+    [isMapAvailable, zones],
+  );
+  const isBackdrop = backdropHeight !== undefined;
+
   if (!shape || !data) {
     return <Text style={styles.text}>{t('activities.detail.routeUnavailable')}</Text>;
   }
@@ -91,7 +131,10 @@ export function RouteMap({ route }: RouteMapProps): React.JSX.Element {
   const lineLayout = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
   return (
-    <View style={styles.frame} testID="activity-route-map">
+    <View
+      style={[styles.frame, isBackdrop && [styles.backdrop, { height: backdropHeight }]]}
+      testID="activity-route-map"
+    >
       <View
         style={styles.map}
         accessible
@@ -101,21 +144,56 @@ export function RouteMap({ route }: RouteMapProps): React.JSX.Element {
         <Map
           style={styles.map}
           androidView="texture"
-          mapStyle={resolveMapStyleUrl(scheme)}
+          mapStyle={resolveMapStyle(scheme)}
           dragPan={false}
           touchZoom={false}
           doubleTapZoom={false}
           doubleTapHoldZoom={false}
           touchRotate={false}
           touchPitch={false}
-          attribution
+          attribution={!isBackdrop}
           logo={false}
           compass={false}
           onDidFinishLoadingStyle={() => setStatus('ready')}
           onDidFinishLoadingMap={() => setStatus('ready')}
           onDidFailLoadingMap={() => setStatus('failed')}
         >
-          <Camera initialViewState={{ bounds: shape.bounds, padding: FRAME_PADDING }} />
+          <Camera
+            initialViewState={{
+              bounds: shape.bounds,
+              padding: isBackdrop ? BACKDROP_PADDING : FRAME_PADDING,
+            }}
+          />
+          {zonesShape ? (
+            <GeoJSONSource id="terrun-activity-zones" data={zonesShape}>
+              <Layer
+                id="terrun-activity-zones-fill"
+                type="fill"
+                filter={['==', ['get', 'isNewConquest'], true]}
+                paint={{
+                  'fill-color': colors.territory.own,
+                  'fill-opacity': opacity.fillHeaderZone,
+                }}
+              />
+              <Layer
+                id="terrun-activity-zones-conquered"
+                type="line"
+                filter={['==', ['get', 'isNewConquest'], true]}
+                paint={{ 'line-color': colors.territory.own, 'line-width': 2 }}
+              />
+              <Layer
+                id="terrun-activity-zones-visited"
+                type="line"
+                filter={['==', ['get', 'isNewConquest'], false]}
+                paint={{
+                  'line-color': colors.territory.progress,
+                  'line-width': 1.5,
+                  'line-opacity': opacity.strokeZoneFree,
+                  'line-dasharray': [3, 2],
+                }}
+              />
+            </GeoJSONSource>
+          ) : null}
           <GeoJSONSource id="terrun-activity-route" data={data}>
             <Layer
               id="terrun-activity-route-border"
@@ -175,6 +253,7 @@ function createStyles(colors: ColorPalette) {
       overflow: 'hidden',
       backgroundColor: colors.background.primary,
     },
+    backdrop: { borderRadius: 0 },
     map: { flex: 1 },
     cover: {
       ...StyleSheet.absoluteFillObject,

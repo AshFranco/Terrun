@@ -1,5 +1,6 @@
 const METERS_PER_KILOMETER = 1000;
 const SECONDS_PER_MINUTE = 60;
+const METERS_PER_SECOND_TO_KMH = 3.6;
 const SECONDS_PER_HOUR = 3600;
 const DISTANCE_DECIMALS = 1;
 const ZERO_DISTANCE_DELTA_THRESHOLD_KM = 0.05;
@@ -53,6 +54,21 @@ export function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(safeSeconds / SECONDS_PER_HOUR);
   const remainingMinutes = Math.floor((safeSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
   return `${hours} h ${padTwoDigits(remainingMinutes)} min`;
+}
+
+/** Time of a run as on a watch: `24:22`, `1:35:10`. */
+export function formatClock(totalSeconds: number): string {
+  const safeSeconds =
+    Number.isFinite(totalSeconds) && totalSeconds > 0 ? Math.floor(totalSeconds) : 0;
+  const hours = Math.floor(safeSeconds / SECONDS_PER_HOUR);
+  const minutes = Math.floor((safeSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  const seconds = padTwoDigits(safeSeconds % SECONDS_PER_MINUTE);
+  return hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${seconds}` : `${minutes}:${seconds}`;
+}
+
+export function formatSpeedKmh(speedMps: number): string {
+  const safeSpeed = Number.isFinite(speedMps) && speedMps > 0 ? speedMps : 0;
+  return `${formatEsDoNumber(safeSpeed * METERS_PER_SECOND_TO_KMH, DISTANCE_DECIMALS)} km/h`;
 }
 
 /**

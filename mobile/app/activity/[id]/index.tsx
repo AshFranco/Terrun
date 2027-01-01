@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import React, { useMemo } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import {
   ApiError,
@@ -17,61 +16,57 @@ import {
   activityStatusReasonMessage,
   activityTypeLabel,
   activityVisibilityLabel,
+  ActivityZonesSheet,
+  routeEmptyText,
+  RouteScreen,
   SplitsTable,
 } from '@/activities';
-import { AuthBanner } from '@/auth';
-import { Button, Card } from '@/components';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  Notice,
+  PageScreen,
+  SectionTitle,
+  Skeleton,
+  StatGrid,
+  StatTile,
+} from '@/components';
 import { t } from '@/i18n';
-import { RouteMap } from '@/map/route';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 import {
   formatActivityDateTime,
   formatCaloriesKcal,
+  formatClock,
   formatDistanceKm,
-  formatDuration,
   formatElevationM,
   formatPaceMinPerKm,
+  formatSpeedKmh,
 } from '@/utils';
 
-const METERS_PER_SECOND_TO_KMH = 3.6;
-
-function formatMaxSpeed(maxSpeedMps: number): string {
-  return `${(maxSpeedMps * METERS_PER_SECOND_TO_KMH).toFixed(1)} km/h`;
-}
-
 function StatusNotice({ activity }: { activity: ActivityResponse }): React.JSX.Element | null {
-  switch (activity.status) {
-    case 'pending':
-    case 'processing':
-      return (
-        <AuthBanner
-          message={t('activities.detail.processingNotice')}
-          tone="info"
-          testID="activity-status-notice"
-        />
-      );
-    case 'in_review':
-      return (
-        <AuthBanner
-          message={`${activityStatusLabel(activity.status)}. ${activityStatusReasonMessage(activity.statusReason)}`}
-          tone="info"
-          testID="activity-status-notice"
-        />
-      );
-    case 'rejected':
-    case 'failed':
-      return (
-        <AuthBanner
-          message={`${activityStatusLabel(activity.status)}. ${activityStatusReasonMessage(activity.statusReason)}`}
-          tone="error"
-          testID="activity-status-notice"
-        />
-      );
-    default:
-      return null;
+  if (activity.status === 'processed') {
+    return null;
   }
+  const isWaiting = activity.status === 'pending' || activity.status === 'processing';
+  return (
+    <Notice
+      icon={isWaiting ? 'clock' : 'alert-circle'}
+      tone={activity.status === 'rejected' || activity.status === 'failed' ? 'error' : 'neutral'}
+      variant="inset"
+      message={
+        isWaiting
+          ? t('activities.detail.processingNotice')
+          : `${activityStatusLabel(activity.status)}. ${activityStatusReasonMessage(activity.statusReason)}`
+      }
+      testID="activity-status-notice"
+    />
+  );
 }
 
+/** P-11. */
 export default function ActivityDetailScreen(): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
@@ -83,6 +78,7 @@ export default function ActivityDetailScreen(): React.JSX.Element {
   const openedFromHistory = params.from === 'history';
   const openedFromNotifications = params.from === 'notifications';
   const canGoBack = router.canGoBack();
+  const [areZonesOpen, setAreZonesOpen] = useState(false);
 
   const activityQuery = useActivityQuery(activityId);
   const activity = activityQuery.data;
@@ -93,37 +89,22 @@ export default function ActivityDetailScreen(): React.JSX.Element {
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
-      return;
-    }
-
-    if (openedFromFeed) {
+    } else if (openedFromFeed) {
       router.replace('/(tabs)/feed');
-      return;
-    }
-
-    if (openedFromNotifications) {
+    } else if (openedFromNotifications) {
       router.replace('/notifications' as Href);
-      return;
+    } else {
+      router.replace('/profile/activities');
     }
-
-    router.replace('/profile/activities');
   };
-
-  const backLabel =
-    openedFromHistory || (!openedFromFeed && !openedFromNotifications && !canGoBack)
-      ? t('activities.detail.backToHistory')
-      : t('activities.detail.back');
-
-  const backButton = (
-    <Button
-      label={backLabel}
-      variant="ghost"
-      tone="neutral"
-      onPress={handleBack}
-      fullWidth
-      testID="activity-back-button"
-    />
-  );
+  const back = {
+    onBack: handleBack,
+    backLabel:
+      openedFromHistory || (!openedFromFeed && !openedFromNotifications && !canGoBack)
+        ? t('activities.detail.backToHistory')
+        : t('activities.detail.back'),
+    backTestID: 'activity-back-button',
+  };
 
   const isNotFound =
     !hasValidId ||
@@ -132,60 +113,64 @@ export default function ActivityDetailScreen(): React.JSX.Element {
 
   if (isNotFound) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.messageCard} testID="activity-not-found">
-          <AuthBanner message={t('activities.detail.notFound')} tone="error" />
-          {backButton}
-        </Card>
-      </SafeAreaView>
+      <PageScreen {...back}>
+        <EmptyState
+          icon="search"
+          title={t('activities.detail.notFound')}
+          testID="activity-not-found"
+        />
+      </PageScreen>
     );
   }
 
   if (activityQuery.isPending) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <ActivityIndicator size="large" color={colors.brand.primary} testID="activity-loading" />
-        <Text style={styles.secondaryText}>{t('activities.detail.loading')}</Text>
-      </SafeAreaView>
+      <PageScreen {...back}>
+        <View
+          style={styles.loading}
+          accessible
+          accessibilityLabel={t('activities.detail.loading')}
+          testID="activity-loading"
+        >
+          <Skeleton height={180} borderRadius={radius.tile} />
+          <Skeleton width="70%" height={30} />
+          <Skeleton width="40%" height={46} />
+          <Skeleton height={130} borderRadius={radius.tile} />
+        </View>
+      </PageScreen>
     );
   }
 
   if (activityQuery.isError || !activity) {
     return (
-      <SafeAreaView style={styles.centeredScreen}>
-        <Card style={styles.messageCard} testID="activity-load-error">
-          <AuthBanner message={t('activities.detail.loadError')} tone="error" />
+      <PageScreen {...back}>
+        <EmptyState
+          icon="alert-circle"
+          title={t('activities.detail.loadError')}
+          testID="activity-load-error"
+        >
           <Button
             label={t('activities.detail.retry')}
             onPress={() => void activityQuery.refetch()}
             fullWidth
             testID="activity-retry-button"
           />
-          {backButton}
-        </Card>
-      </SafeAreaView>
+        </EmptyState>
+      </PageScreen>
     );
   }
 
   const noValue = t('activities.noValue');
-  const title = activityDisplayTitle(activity);
   const route = routeQuery.data;
+  const zones = activity.territory?.zones ?? [];
+  const [distance, unit] =
+    activity.distanceM === null ? [noValue] : formatDistanceKm(activity.distanceM).split(' ');
 
-  const metrics: ReadonlyArray<{ testID: string; label: string; value: string }> = [
-    {
-      testID: 'activity-metric-distance',
-      label: t('activities.detail.distance'),
-      value: activity.distanceM === null ? noValue : formatDistanceKm(activity.distanceM),
-    },
+  const metrics: readonly { testID: string; label: string; value: string }[] = [
     {
       testID: 'activity-metric-moving-time',
       label: t('activities.detail.movingTime'),
-      value: activity.movingTimeS === null ? noValue : formatDuration(activity.movingTimeS),
-    },
-    {
-      testID: 'activity-metric-elapsed-time',
-      label: t('activities.detail.elapsedTime'),
-      value: activity.elapsedTimeS === null ? noValue : formatDuration(activity.elapsedTimeS),
+      value: activity.movingTimeS === null ? noValue : formatClock(activity.movingTimeS),
     },
     {
       testID: 'activity-metric-pace',
@@ -193,9 +178,14 @@ export default function ActivityDetailScreen(): React.JSX.Element {
       value: formatPaceMinPerKm(activity.avgPaceSPerKm),
     },
     {
+      testID: 'activity-metric-elapsed-time',
+      label: t('activities.detail.elapsedTime'),
+      value: activity.elapsedTimeS === null ? noValue : formatClock(activity.elapsedTimeS),
+    },
+    {
       testID: 'activity-metric-max-speed',
       label: t('activities.detail.maxSpeed'),
-      value: activity.maxSpeedMps === null ? noValue : formatMaxSpeed(activity.maxSpeedMps),
+      value: activity.maxSpeedMps === null ? noValue : formatSpeedKmh(activity.maxSpeedMps),
     },
     {
       testID: 'activity-metric-elevation-gain',
@@ -203,205 +193,187 @@ export default function ActivityDetailScreen(): React.JSX.Element {
       value: activity.elevationGainM === null ? noValue : formatElevationM(activity.elevationGainM),
     },
     {
-      testID: 'activity-metric-elevation-loss',
-      label: t('activities.detail.elevationLoss'),
-      value: activity.elevationLossM === null ? noValue : formatElevationM(activity.elevationLossM),
-    },
-    {
       testID: 'activity-metric-calories',
       label: t('activities.detail.calories'),
       value: activity.calories === null ? noValue : formatCaloriesKcal(activity.calories),
     },
-    {
-      testID: 'activity-metric-new-zones',
-      label: t('activities.detail.newZones'),
-      value: String(activity.newZones),
-    },
-    {
-      testID: 'activity-metric-xp',
-      label: t('activities.detail.xpEarned'),
-      value: String(activity.xpEarned),
-    },
   ];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.screenHeading}>{t('activities.detail.title')}</Text>
+    <RouteScreen
+      key={activity.id}
+      route={route}
+      zones={zones}
+      emptyText={routeEmptyText(routeQuery, isProcessed)}
+      onRetryRoute={routeQuery.isError ? () => void routeQuery.refetch() : undefined}
+      leftButton={{
+        icon: 'arrow-left',
+        label: back.backLabel,
+        onPress: handleBack,
+        testID: back.backTestID,
+      }}
+      rightButton={
+        activity.isOwner
+          ? {
+              icon: 'pencil',
+              label: t('activities.detail.editAction'),
+              onPress: () => router.push(`/activity/${activity.id}/edit`),
+              testID: 'activity-edit-button',
+            }
+          : undefined
+      }
+    >
+      <Text style={styles.title} accessibilityRole="header" testID="activity-title">
+        {activityDisplayTitle(activity)}
+      </Text>
+      <Text style={styles.secondary}>
+        {[
+          formatActivityDateTime(activity.startedAt),
+          activityTypeLabel(activity.type),
+          activityVisibilityLabel(activity.visibility),
+        ].join(' · ')}
+      </Text>
 
-        <Card style={styles.card}>
-          <Text style={styles.title} testID="activity-title">
-            {title}
-          </Text>
-          <Text style={styles.caption}>
-            {activityTypeLabel(activity.type)} · {formatActivityDateTime(activity.startedAt)}
-          </Text>
-          <Text style={styles.caption}>
-            {t('activities.detail.visibilityLine', {
-              visibility: activityVisibilityLabel(activity.visibility),
-            })}
-          </Text>
-          <StatusNotice activity={activity} />
-        </Card>
+      <View style={styles.distanceRow}>
+        <Text style={styles.distance} testID="activity-metric-distance">
+          {distance}
+          {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+        </Text>
+        <View style={styles.chips}>
+          {activity.newZones > 0 ? (
+            <Chip
+              icon="flag"
+              label={
+                activity.newZones === 1
+                  ? t('activities.detail.zoneChip')
+                  : t('activities.detail.zonesChip', { count: activity.newZones })
+              }
+              testID="activity-metric-new-zones"
+            />
+          ) : null}
+          {activity.xpEarned > 0 ? (
+            <Chip
+              label={t('feed.xpBadge', { xp: activity.xpEarned })}
+              testID="activity-metric-xp"
+            />
+          ) : null}
+        </View>
+      </View>
 
-        <Card style={styles.card}>
-          <Text style={styles.sectionTitle}>{t('activities.detail.metricsTitle')}</Text>
-          <View style={styles.metricGrid}>
-            {metrics.map((metric) => (
-              <View key={metric.testID} style={styles.metricTile}>
-                <Text style={styles.metricLabel}>{metric.label}</Text>
-                <Text style={styles.metricValue} testID={metric.testID}>
-                  {metric.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Card>
+      <View style={styles.sections}>
+        <StatusNotice activity={activity} />
+        <StatGrid>
+          {metrics.map((metric) => (
+            <StatTile
+              key={metric.testID}
+              compact
+              variant="inset"
+              label={metric.label}
+              value={metric.value}
+              testID={metric.testID}
+            />
+          ))}
+        </StatGrid>
 
-        {activity.description ? (
-          <Card style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('activities.detail.descriptionTitle')}</Text>
-            <Text style={styles.secondaryText} testID="activity-description">
-              {activity.description}
-            </Text>
-          </Card>
+        {route?.geometry && route.properties.isTrimmed ? (
+          <Notice
+            icon="shield-lock"
+            variant="inset"
+            message={t('activities.detail.routeTrimmed')}
+          />
         ) : null}
 
-        <Card style={styles.card}>
-          <Text style={styles.sectionTitle}>{t('activities.detail.routeTitle')}</Text>
-          <View testID="activity-route-map-slot" style={styles.routeSlot}>
-            {!isProcessed || routeQuery.isPending ? (
-              <Text style={styles.secondaryText}>{t('activities.detail.routeUnavailable')}</Text>
-            ) : routeQuery.isError ? (
-              <AuthBanner message={t('activities.detail.routeLoadError')} tone="error" />
-            ) : route?.geometry ? (
-              <>
-                <RouteMap route={route} />
-                {route.properties.isTrimmed ? (
-                  <Text style={styles.caption}>{t('activities.detail.routeTrimmed')}</Text>
-                ) : null}
-              </>
-            ) : (
-              <Text style={styles.secondaryText}>
-                {t(
-                  route?.properties.isTrimmed
-                    ? 'activities.detail.routeHidden'
-                    : 'activities.detail.routeUnavailable',
-                )}
-              </Text>
-            )}
+        {activity.description ? (
+          <View style={styles.section}>
+            <SectionTitle>{t('activities.detail.descriptionTitle')}</SectionTitle>
+            <Text style={styles.body} testID="activity-description">
+              {activity.description}
+            </Text>
           </View>
-        </Card>
+        ) : null}
+
+        {zones.length > 0 ? (
+          <ListGroup variant="inset">
+            <ListRow
+              icon="hexagon"
+              label={t('activities.summary.territoryTitle')}
+              value={String(zones.length)}
+              onPress={() => setAreZonesOpen(true)}
+              testID="activity-zones-button"
+            />
+          </ListGroup>
+        ) : null}
 
         {isProcessed ? (
-          <Card style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('activities.detail.splitsTitle')}</Text>
+          <View style={styles.section}>
+            <SectionTitle>{t('activities.detail.splitsTitle')}</SectionTitle>
             {splitsQuery.isPending ? (
-              <ActivityIndicator size="small" color={colors.brand.primary} />
+              <Skeleton height={120} borderRadius={radius.md} />
             ) : splitsQuery.isError ? (
-              <AuthBanner message={t('activities.detail.splitsLoadError')} tone="error" />
+              <Notice
+                icon="alert-circle"
+                tone="error"
+                variant="inset"
+                message={t('activities.detail.splitsLoadError')}
+                action={{
+                  label: t('activities.detail.retry'),
+                  onPress: () => void splitsQuery.refetch(),
+                  testID: 'activity-splits-retry',
+                }}
+              />
             ) : splitsQuery.data.length === 0 ? (
-              <Text style={styles.secondaryText} testID="activity-splits-empty">
+              <Text style={styles.secondary} testID="activity-splits-empty">
                 {t('activities.detail.splitsEmpty')}
               </Text>
             ) : (
               <SplitsTable splits={splitsQuery.data} />
             )}
-          </Card>
+          </View>
         ) : null}
+      </View>
 
-        <View style={styles.actions}>
-          {activity.isOwner ? (
-            <Button
-              label={t('activities.detail.editAction')}
-              onPress={() => router.push(`/activity/${activity.id}/edit`)}
-              fullWidth
-              testID="activity-edit-button"
-            />
-          ) : null}
-          {backButton}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      <ActivityZonesSheet
+        isOpen={areZonesOpen}
+        zones={zones}
+        onOpenZone={(h3) => {
+          setAreZonesOpen(false);
+          router.push(`/zone/${h3}` as Href);
+        }}
+        onClose={() => setAreZonesOpen(false)}
+      />
+    </RouteScreen>
   );
 }
 
+const DISTANCE_SIZE = { fontSize: 42, lineHeight: 46 } as const;
+
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
-    centeredScreen: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    messageCard: {
-      width: '100%',
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    scrollContent: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    screenHeading: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    card: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    title: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    sectionTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    secondaryText: {
+    loading: { gap: spacing.lg },
+    title: { ...typography.scale.titleXl, color: colors.text.primary },
+    secondary: {
       ...typography.scale.body,
+      ...typography.tabularNumbers,
       color: colors.text.secondary,
     },
-    caption: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    metricGrid: {
+    body: { ...typography.scale.body, color: colors.text.primary },
+    distanceRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: spacing.sm,
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      columnGap: spacing.sm,
+      marginVertical: spacing.sm + 2,
     },
-    metricTile: {
-      width: '48%',
-      flexGrow: 1,
-      padding: spacing.md,
-      borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-      backgroundColor: colors.background.primary,
-      gap: spacing.xs,
-    },
-    metricLabel: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    metricValue: {
-      ...typography.scale.titleMd,
+    distance: {
+      ...typography.font.extrabold,
       ...typography.tabularNumbers,
+      ...DISTANCE_SIZE,
       color: colors.text.primary,
     },
-    routeSlot: {
-      gap: spacing.xs,
-    },
-    actions: {
-      gap: spacing.xs,
-    },
+    unit: { ...typography.font.medium, fontSize: 18 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    sections: { gap: spacing.lg },
+    section: { gap: spacing.sm },
   });
 }

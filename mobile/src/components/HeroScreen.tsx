@@ -17,9 +17,14 @@ import { radius, spacing, typography, useTheme, type ColorPalette } from '@/them
 import { HERO_DESIGN_WIDTH, MapHero, type HeroDrawing } from './MapHero';
 
 export type HeroScreenProps = {
-  drawing: HeroDrawing;
+  /** Decorative map with a few zones. */
+  drawing?: HeroDrawing;
+  /** Real map instead of the drawing. It gets the height it has to fill, a bit under the sheet. */
+  renderMap?: (height: number) => React.ReactNode;
   /** Map that stays visible over the sheet, below the status bar, in dp of a 390 wide screen. */
   visibleHeight: number;
+  /** `false` when there is no map to credit. */
+  hasMapCredit?: boolean;
   /** Moves the credit of the map up when something in the middle of the sheet goes over it. */
   attributionLift?: number;
   /** Over the map: usually a `ScreenHeader`. */
@@ -36,7 +41,9 @@ export type HeroScreenProps = {
 /** Screen with a map at the top and its content in a sheet over it. */
 export function HeroScreen({
   drawing,
+  renderMap,
   visibleHeight,
+  hasMapCredit = true,
   attributionLift = 0,
   header,
   children,
@@ -50,6 +57,8 @@ export function HeroScreen({
   const { width } = useWindowDimensions();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const topHeight = insets.top + visibleHeight * (width / HERO_DESIGN_WIDTH);
+
   return (
     <KeyboardAvoidingView
       style={styles.screen}
@@ -61,20 +70,30 @@ export function HeroScreen({
         refreshControl={refreshControl}
         testID={testID}
       >
-        <MapHero drawing={drawing} topInset={insets.top} />
+        {drawing ? <MapHero drawing={drawing} topInset={insets.top} /> : null}
+        {renderMap ? (
+          <View style={[styles.map, { height: topHeight + radius.sheet }]}>
+            {renderMap(topHeight + radius.sheet)}
+          </View>
+        ) : null}
         <View
           style={[
             styles.top,
             {
               paddingTop: insets.top,
-              height: insets.top + visibleHeight * (width / HERO_DESIGN_WIDTH),
+              height: topHeight,
             },
           ]}
         >
           {header}
-          <Text style={[styles.attribution, { bottom: spacing.xs + attributionLift }]}>
-            {t('map.attribution')}
-          </Text>
+          {hasMapCredit ? (
+            <Text
+              pointerEvents="none"
+              style={[styles.attribution, { bottom: spacing.xs + attributionLift }]}
+            >
+              {t('map.attribution')}
+            </Text>
+          ) : null}
         </View>
         <View style={[styles.sheet, { paddingBottom: spacing.lg + (isTab ? 0 : insets.bottom) }]}>
           <View style={styles.main}>{children}</View>
@@ -89,6 +108,7 @@ function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background.primary },
     content: { flexGrow: 1, backgroundColor: colors.background.primary },
+    map: { position: 'absolute', top: 0, left: 0, right: 0 },
     top: { paddingHorizontal: spacing.xl },
     attribution: {
       ...typography.scale.caption,
