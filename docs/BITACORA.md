@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2027-01-01 — Ashley — CTZ-63 Google en el perfil `prod` de EAS
+- Hecho: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en el perfil `prod` de `mobile/eas.json`, con el mismo Client ID web de `qa`. El próximo APK `prod` mostrará «Continuar con Google».
+- Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.
+- Hecho también: Ashley agregó `Google__ClientIds` en Render producción. La versión del 14/12 no la usa; empieza a valer con la próxima liberación.
+- Siguiente paso: liberar, generar el APK `prod` y probar el acceso con Google. El consentimiento de Google sigue en modo de prueba: quien entre con Google en producción debe estar como usuario de prueba.
+
 ## 2027-01-01 — Ashley — CTZ-58 Lista de aceptación del P0 y plan del S8
 - Hecho: lista con los 17 RF y 9 RNF P0 del HLD, cómo probarlos y la evidencia que hay; plan del S8 con las fechas de #305. Aparecieron pendientes sin dueño o sin fecha: el avance de sub-celdas en P-09 (CTZ-44), CTZ-49, CTZ-82, CTZ-60, CTZ-59 y la hora con pantalla bloqueada usando P-08 (CTZ-39).
 - Evidencia: `docs/qa/07-ACEPTACION-P0.md`, `docs/sprints/S8.md` y `mobile/app/activity/[id]/summary.tsx`. Solo documentación.
