@@ -60,6 +60,8 @@ export type BaseMapProps = {
   children?: React.ReactNode;
   /** React Native UI overlays rendered above the map canvas (e.g. bottom cards or filter chips). */
   overlay?: React.ReactNode;
+  /** Space (dp) the screen uses at the top for its own controls: banners and compass go below. */
+  topInset?: number;
   /** Whether the Map tab is currently focused; disables native GPS tracking on other tabs. */
   isFocused?: boolean;
   /** Bumped when the screen regains focus so passive GPS permissions refresh after P-06. */
@@ -114,6 +116,7 @@ function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
 export function BaseMap({
   children,
   overlay,
+  topInset = 0,
   isFocused = true,
   refreshTrigger = 0,
   locationTimeoutMs,
@@ -129,7 +132,7 @@ export function BaseMap({
 }: BaseMapProps): React.JSX.Element {
   const router = useRouter();
   const { colors, scheme } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const styles = useMemo(() => createStyles(colors, topInset), [colors, topInset]);
 
   const nativeAvailable = isNativeMapLibreAvailable();
 
@@ -466,6 +469,7 @@ export function BaseMap({
         logo={false}
         compass
         compassHiddenFacingNorth
+        compassPosition={{ top: topInset + spacing.md, right: spacing.md }}
         tintColor={colors.brand.primary}
         onRegionDidChange={handleRegionDidChange}
         onPress={handleMapPress}
@@ -613,7 +617,7 @@ export function BaseMap({
   );
 }
 
-function createStyles(colors: ColorPalette) {
+function createStyles(colors: ColorPalette, topInset: number) {
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -629,7 +633,7 @@ function createStyles(colors: ColorPalette) {
     },
     topOverlay: {
       position: 'absolute',
-      top: spacing.md,
+      top: topInset + spacing.md,
       left: spacing.md,
       right: spacing.md,
     },

@@ -5,12 +5,21 @@ import { StyleSheet, Text, View } from 'react-native';
 import { isValidZoneH3, usePublicSettingsQuery } from '@/api';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
-import { BaseMap, type MapViewport } from '@/map/base';
-import { ZonesLayer, useViewportZones, type ViewportBbox } from '@/map/zones';
-import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { BaseMap, isNativeMapLibreAvailable, type MapViewport } from '@/map/base';
+import {
+  MapLegend,
+  MapLegendButton,
+  ZonesLayer,
+  useViewportZones,
+  type ViewportBbox,
+} from '@/map/zones';
+import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+
+/** Height of the legend button row, so banners and compass start below it. */
+const LEGEND_ROW_HEIGHT = spacing.md + layout.minTouchTargetSize;
 
 /**
- * P-07 (`CTZ-21`, `CTZ-43`, `RF-19`, `D-62`, `D-87`): base MapLibre map + interactive H3
+ * P-07 (`CTZ-21`, `CTZ-43`, `CTZ-54`, `RF-19`, `D-62`, `D-87`): base MapLibre map + interactive H3
  * territory layer. Tapping any zone opens its `P-13` detail screen (`/zone/[h3]`).
  */
 export default function MapScreen(): React.JSX.Element {
@@ -22,6 +31,8 @@ export default function MapScreen(): React.JSX.Element {
   const [focusGeneration, setFocusGeneration] = useState(0);
   const [viewport, setViewport] = useState<ViewportBbox | null>(null);
   const [hasMapStyleError, setHasMapStyleError] = useState(false);
+  const [isLegendOpen, setIsLegendOpen] = useState(false);
+  const hasNativeMap = isNativeMapLibreAvailable();
   const publicSettingsQuery = usePublicSettingsQuery();
 
   useFocusEffect(
@@ -37,6 +48,9 @@ export default function MapScreen(): React.JSX.Element {
   const handleViewportChange = useCallback((nextViewport: MapViewport) => {
     setViewport({ bboxParam: nextViewport.bboxParam, bounds: nextViewport.bounds });
   }, []);
+
+  const closeLegend = useCallback(() => setIsLegendOpen(false), []);
+  const toggleLegend = useCallback(() => setIsLegendOpen((current) => !current), []);
 
   const zones = useViewportZones(viewport, isFocused);
   const zoneResolution = publicSettingsQuery.data?.territory.zoneResolution;
@@ -75,26 +89,51 @@ export default function MapScreen(): React.JSX.Element {
   );
 
   return (
-    <BaseMap
-      isFocused={isFocused}
-      refreshTrigger={focusGeneration}
-      onViewportChange={handleViewportChange}
-      onStyleErrorChange={setHasMapStyleError}
-      onRetryStyle={zones.refetch}
-      overlay={overlay}
-    >
-      <ZonesLayer
-        collection={zones.collection}
-        bounds={zones.bounds}
-        zoneResolution={zoneResolution}
-        onSelectZone={handleSelectZone}
-      />
-    </BaseMap>
+    <View style={styles.screen}>
+      <BaseMap
+        isFocused={isFocused}
+        refreshTrigger={focusGeneration}
+        onViewportChange={handleViewportChange}
+        onStyleErrorChange={setHasMapStyleError}
+        onRetryStyle={zones.refetch}
+        overlay={overlay}
+        topInset={LEGEND_ROW_HEIGHT}
+      >
+        <ZonesLayer
+          collection={zones.collection}
+          bounds={zones.bounds}
+          zoneResolution={zoneResolution}
+          onSelectZone={handleSelectZone}
+        />
+      </BaseMap>
+
+      {hasNativeMap ? (
+        <View style={styles.legendButton}>
+          <MapLegendButton isOpen={isLegendOpen} onPress={toggleLegend} />
+        </View>
+      ) : null}
+
+      {/* Above the whole map, recenter button included. Only while the tab is focused, so its
+          back-button handler never acts on another screen. */}
+      {hasNativeMap && isLegendOpen && isFocused ? (
+        <View style={styles.legend} pointerEvents="box-none">
+          <MapLegend onClose={closeLegend} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
+    screen: { flex: 1 },
+    legendButton: { position: 'absolute', top: spacing.md, right: spacing.lg },
+    legend: {
+      position: 'absolute',
+      left: spacing.lg,
+      right: spacing.lg,
+      bottom: spacing.lg,
+    },
     bottomOverlay: {
       position: 'absolute',
       left: spacing.md,
