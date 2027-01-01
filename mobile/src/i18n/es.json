@@ -892,6 +892,12 @@
       }
     }
   },
+  "recording": {
+    "notification": {
+      "title": "Grabando carrera",
+      "body": "Tu recorrido se está guardando."
+    }
+  },
   "map": {
     "recenterLabel": "Centrar el mapa en mi ubicación",
     "recentering": "Buscando tu ubicación…",
@@ -934,6 +940,45 @@
     "errors": {
       "tooFewPoints": "La actividad no tiene suficientes puntos GPS para guardarse.",
       "invalidData": "Los datos de esta actividad no son válidos y no se pueden subir."
+    }
+  },
+  "run": {
+    "title": "Grabar",
+    "ready": "Listo para grabar",
+    "searching": "Buscando señal…",
+    "noPermission": {
+      "title": "Sin permiso de ubicación",
+      "help": "Sin este permiso no podemos grabar tu carrera.",
+      "action": "Permitir ubicación"
+    },
+    "servicesDisabled": {
+      "title": "GPS del teléfono apagado",
+      "help": "Enciéndelo para grabar tu carrera."
+    },
+    "recording": "Grabando",
+    "paused": "En pausa",
+    "autoPaused": {
+      "title": "Pausa automática",
+      "help": "Se reanuda sola al moverte."
+    },
+    "distance": "Distancia",
+    "time": "Tiempo en movimiento",
+    "pace": "Ritmo",
+    "start": "Iniciar carrera",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "finish": {
+      "action": "Terminar",
+      "confirm": {
+        "title": "¿Terminar la carrera?",
+        "body": "Se guarda lo que llevas: {{distance}} en {{time}}.",
+        "ok": "Terminar y guardar",
+        "cancel": "Seguir grabando"
+      }
+    },
+    "recovered": {
+      "title": "Tu carrera quedó en pausa",
+      "body": "La app se cerró mientras grababas. Llevas {{distance}} en {{time}}."
     }
   }
 }
