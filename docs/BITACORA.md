@@ -33,7 +33,7 @@ Formato:
 - **Cierre del 31/12:**
   - Hecho: Ashley dejó en ramas sin PR las notificaciones y la subida (CTZ-34), y abrió #309 (mapa de P-11), #310 (cierre de CTZ-48, en revisión) y #314 (cierre de `DEF-001`, probado por Jorge).
   - #247 no puede entrar todavía: en el A21s (build 14) el hueco sumó tiempo en 2 de 3 cierres forzados. El arreglo está en #313, con el APK `qa` build 15 para repetir la prueba.
-  - Cambios al plan: #298 pasa a después de la entrega. El APK `qa` completo previsto como build 15 será uno posterior.
+  - Cambios al plan: #298 y las 8 pantallas P2 (CTZ-79) pasan a después de la entrega. El APK `qa` completo previsto como build 15 será uno posterior.
   - Las pruebas de relanzamiento y Doze las hace Rangelis, con el build 15.
 - Siguiente paso: anotar aquí, al cerrar cada día, qué se cumplió y qué no.
 
