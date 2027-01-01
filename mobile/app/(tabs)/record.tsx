@@ -10,6 +10,12 @@ import { recordingLocationService } from '@/recording/recordingLocation';
 import { RECOVERY_MAX_GAP_S } from '@/recording/recoveryFallback';
 import { APP_RUNTIME } from '@/recording/runtimeOrigin';
 import { useAutoPauseSettings } from '@/recording/useAutoPauseSettings';
+import {
+  DEFAULT_ACTIVITY_TYPE,
+  getActivityUploadQueue,
+  PendingUploadsCard,
+  usePendingUploads,
+} from '@/recording/upload';
 import type { RecordScreenDependencies } from '@/recording/useRecordingScreen';
 import { useSessionStore } from '@/state';
 import { getRecordingStore } from '@/storage/recordingStoreInstance';
@@ -40,6 +46,9 @@ export default function RecordRoute(): React.JSX.Element {
   const me = useMeQuery();
   const autoPause = useAutoPauseSettings(me.data?.preferences.isAutoPauseEnabled ?? true);
 
+  const queue = getActivityUploadQueue();
+  const uploads = usePendingUploads(queue);
+
   useLayoutEffect(() => {
     navigation.setOptions({ headerTitle: t('run.title') });
   }, [navigation]);
@@ -48,12 +57,49 @@ export default function RecordRoute(): React.JSX.Element {
     router.push({ pathname: '/onboarding/permissions', params: { from: 'record' } });
   }, [router]);
 
+  // The queue keeps the run on the phone before trying to upload it. With connection, the runner goes
+  // to P-09; without it, or if the runner already left P-08 or started another run, the run
+  // uploads on its own later.
+  const uploadFinishedRun = useCallback(
+    (clientId: string) => {
+      if (!queue || !userId) {
+        return;
+      }
+      queue
+        .enqueueFinishedRecording({ clientId, userId, activityType: DEFAULT_ACTIVITY_TYPE })
+        .then((result) => {
+          if (
+            result.outcome === 'uploaded' &&
+            navigation.isFocused() &&
+            !appDependencies.store.findUnfinished(userId)
+          ) {
+            router.push({
+              pathname: '/activity/[id]/summary',
+              params: { id: result.activityId },
+            });
+          }
+        })
+        .catch(() => {
+          // The run is saved as finished: the next pass of the queue picks it up.
+        });
+    },
+    [navigation, queue, router, userId],
+  );
+
   return (
     <RecordScreen
       userId={userId}
       autoPause={autoPause}
       dependencies={appDependencies}
       onOpenPermissions={openPermissions}
+      onFinished={uploadFinishedRun}
+      idleNotice={
+        <PendingUploadsCard
+          entries={uploads.entries}
+          onRetryNow={uploads.retryNow}
+          onDiscardFailed={uploads.discardFailed}
+        />
+      }
     />
   );
 }

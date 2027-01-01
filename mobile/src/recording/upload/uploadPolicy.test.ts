@@ -117,7 +117,7 @@ describe('uploadPolicy (CTZ-34, LLD §5.1, D-34)', () => {
     expect(localTooFew).toEqual({
       kind: 'permanent',
       code: 'LOCAL_TOO_FEW_POINTS',
-      message: 'La actividad no tiene suficientes puntos GPS para guardarse.',
+      message: 'No se grabó ningún recorrido. Puede que no hubiera señal GPS.',
       retryAfterSeconds: null,
     });
 
@@ -152,7 +152,7 @@ describe('uploadPolicy (CTZ-34, LLD §5.1, D-34)', () => {
       'Esta actividad se superpone en horario con otra carrera tuya.',
     );
     expect(resolveUploadErrorMessage(null)).toBe(
-      'El servidor rechazó esta actividad y no se puede reintentar automáticamente.',
+      'Esta actividad no se puede subir. Seguirá en este teléfono hasta que la descartes.',
     );
   });
 

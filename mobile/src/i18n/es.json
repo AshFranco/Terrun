@@ -927,18 +927,18 @@
   "uploadQueue": {
     "pendingTitleOne": "1 actividad pendiente de subida",
     "pendingTitleMany": "{{count}} actividades pendientes de subida",
-    "waitingConnectionBody": "Guardada en este teléfono. Se subirá automáticamente al volver la conexión.",
-    "uploadingBody": "Subiendo tu actividad al servidor…",
+    "waitingConnectionBody": "Tus datos están a salvo en este teléfono. Reintentaremos subirlos automáticamente.",
+    "uploadingBody": "Subiendo…",
     "retryNow": "Reintentar ahora",
     "failedTitle": "No pudimos subir una actividad",
-    "failedDefaultReason": "El servidor rechazó esta actividad y no se puede reintentar automáticamente.",
+    "failedDefaultReason": "Esta actividad no se puede subir. Seguirá en este teléfono hasta que la descartes.",
     "discard": "Descartar",
     "discardConfirmTitle": "¿Descartar esta actividad?",
     "discardConfirmMessage": "Se eliminará de este teléfono de forma permanente y no se subirá a tu perfil.",
     "discardCancelAction": "Cancelar",
     "discardConfirmAction": "Descartar",
     "errors": {
-      "tooFewPoints": "La actividad no tiene suficientes puntos GPS para guardarse.",
+      "tooFewPoints": "No se grabó ningún recorrido. Puede que no hubiera señal GPS.",
       "invalidData": "Los datos de esta actividad no son válidos y no se pueden subir."
     }
   },

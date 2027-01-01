@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { queryClient } from '@/api';
 import { AuthNavigationGate } from '@/navigation';
+import { UploadQueueLifecycle } from '@/recording/upload';
 import { useBrandFonts, useTheme } from '@/theme';
 
 // Keep the native splash screen up until the Saira fonts finish loading (D-67).
@@ -36,6 +37,7 @@ export default function RootLayout(): React.JSX.Element | null {
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <UploadQueueLifecycle />
         <AuthNavigationGate>
           <Stack
             screenOptions={{

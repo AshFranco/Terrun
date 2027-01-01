@@ -56,20 +56,35 @@ describe('recording database schema', () => {
     expect(sql.indexOf('busy_timeout')).toBeLessThan(sql.indexOf('journal_mode'));
   });
 
-  it('creates the v1 tables on an empty database and records the schema version', () => {
+  it('creates every table on an empty database and records the schema version', () => {
     expect(migrateRecordingDatabase(driver)).toBe(RECORDING_MIGRATIONS.length);
-    expect(tableNames(driver)).toEqual(['recording', 'recording_point']);
+    expect(tableNames(driver)).toEqual(['recording', 'recording_point', 'recording_upload']);
     expect(recordingColumns(driver)).toEqual(V1_RECORDING_COLUMNS);
-    expect(userVersion(driver)).toBe(1);
+    expect(userVersion(driver)).toBe(2);
   });
 
   it('does nothing when the schema is already up to date', () => {
     migrateRecordingDatabase(driver);
     driver.run("INSERT INTO recording VALUES ('a', 'u', 'recording', '{}', '{}', 0, 1, 1)");
     expect(() => prepareRecordingDatabase(driver)).not.toThrow();
-    expect(userVersion(driver)).toBe(1);
+    expect(userVersion(driver)).toBe(2);
     expect(recordingColumns(driver)).toEqual(V1_RECORDING_COLUMNS);
     expect(driver.all('SELECT client_id FROM recording')).toEqual([{ client_id: 'a' }]);
+  });
+
+  it('adds the upload queue to a v1 database and keeps its runs (CTZ-34)', () => {
+    migrateRecordingDatabase(driver, RECORDING_MIGRATIONS.slice(0, 1));
+    expect(userVersion(driver)).toBe(1);
+    driver.run("INSERT INTO recording VALUES ('a', 'u', 'finished', '{}', '{}', 0, 1, 1)");
+    driver.run(
+      "INSERT INTO recording_point VALUES ('a', 0, 0, 1, 18.47, -69.94, NULL, NULL, NULL)",
+    );
+
+    expect(migrateRecordingDatabase(driver)).toBe(2);
+
+    expect(driver.all('SELECT client_id FROM recording')).toEqual([{ client_id: 'a' }]);
+    expect(driver.all('SELECT seq FROM recording_point')).toEqual([{ seq: 0 }]);
+    expect(driver.all('SELECT client_id FROM recording_upload')).toEqual([]);
   });
 
   it('refuses a database written by a newer app and leaves it untouched', () => {

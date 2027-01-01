@@ -30,6 +30,8 @@ export type UseRecordingScreenOptions = {
   /** Copied into the run when it starts; the task reads that copy (D-86). */
   autoPause: AutoPauseSettings;
   dependencies: RecordScreenDependencies;
+  /** The run was saved as finished (CTZ-34 uploads it). */
+  onFinished?: (clientId: string) => void;
 };
 
 export type RecordingScreenState = {
@@ -59,6 +61,7 @@ export function useRecordingScreen({
   userId,
   autoPause,
   dependencies,
+  onFinished,
 }: UseRecordingScreenOptions): RecordingScreenState {
   const [permission, setPermission] = useState<LocationPermissionSnapshot>(
     CHECKING_PERMISSION_SNAPSHOT,
@@ -204,11 +207,14 @@ export function useRecordingScreen({
   const confirmFinish = useCallback(() => {
     if (clientId) {
       runAction(async () => {
-        await finishRun(dependencies, clientId);
+        const result = await finishRun(dependencies, clientId);
         setIsConfirmingFinish(false);
+        if (result.kind === 'saved') {
+          onFinished?.(clientId);
+        }
       });
     }
-  }, [clientId, dependencies, runAction]);
+  }, [clientId, dependencies, onFinished, runAction]);
 
   return {
     view,

@@ -92,7 +92,7 @@ describe('SQLite recording store on a database file', () => {
 
     const reopened = open();
     const store = createSqliteRecordingStore(reopened);
-    expect(reopened.get('PRAGMA user_version')).toEqual({ user_version: 1 });
+    expect(reopened.get('PRAGMA user_version')).toEqual({ user_version: 2 });
     expect(store.findUnfinished(userId)).toEqual(before);
     expect(store.get(id)!.version).toBe(3);
     expect(store.listPoints(id).map((point) => point.seq)).toEqual([0, 1, 2]);

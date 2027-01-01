@@ -125,8 +125,9 @@ function toPoint(row: PointRow): RecordedPoint {
 }
 
 /**
- * Builds the store on an open connection, first bringing its schema up to date. The same driver
- * must not be shared with other code that opens transactions.
+ * Builds the store on an open connection, first bringing its schema up to date. The upload queue
+ * (CTZ-34) uses the same driver: every transaction of both is synchronous, so in one JS runtime
+ * they can never overlap.
  */
 export function createSqliteRecordingStore(driver: SqlDriver): RecordingStore {
   prepareRecordingDatabase(driver);

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
+import { AppState, StyleSheet, Text, type AppStateStatus } from 'react-native';
 
 import { t, type TranslationKey } from '@/i18n';
 import type { LocationPermissionSnapshot } from '@/onboarding/locationPermissions';
@@ -43,6 +43,8 @@ function renderScreen(
     runtime?: RuntimeOrigin;
     /** Whether the app is in the foreground; by default it is. */
     isAppActive?: () => boolean;
+    onFinished?: (clientId: string) => void;
+    idleNotice?: React.ReactNode;
   } = {},
 ): Setup {
   const setup: Setup = {
@@ -69,6 +71,8 @@ function renderScreen(
       autoPause={autoPause}
       dependencies={dependencies}
       onOpenPermissions={setup.onOpenPermissions}
+      onFinished={options.onFinished}
+      idleNotice={options.idleNotice}
     />,
   ).unmount;
   return setup;
@@ -356,6 +360,34 @@ describe('P-08 Grabar (CTZ-33)', () => {
     await expectStatus(t('run.ready'));
     expect(store.get(id)!.session.state).toBe('finished');
     expect(location.running).toBe(false);
+  });
+
+  it('reports the finished run once, and only after it is saved (CTZ-34)', async () => {
+    const onFinished = jest.fn();
+    const { store } = renderScreen({ prepare: withRecordingRun, onFinished });
+    await expectStatus(t('run.recording'));
+
+    fireEvent.press(screen.getByRole('button', { name: t('run.finish.action') }));
+    expect(onFinished).not.toHaveBeenCalled();
+    onFinished.mockImplementation((clientId: string) => {
+      expect(store.get(clientId)?.session.state).toBe('finished');
+    });
+    fireEvent.press(await screen.findByRole('button', { name: t('run.finish.confirm.ok') }));
+
+    await expectStatus(t('run.ready'));
+    expect(onFinished.mock.calls).toEqual([[id]]);
+  });
+
+  it('shows the idle notice when there is no run (CTZ-34)', async () => {
+    renderScreen({ idleNotice: <Text>pending uploads</Text> });
+    await expectStatus(t('run.ready'));
+    expect(screen.getByText('pending uploads')).toBeTruthy();
+  });
+
+  it('hides the idle notice while a run is in progress (CTZ-34)', async () => {
+    renderScreen({ prepare: withRecordingRun, idleNotice: <Text>pending uploads</Text> });
+    await expectStatus(t('run.recording'));
+    expect(screen.queryByText('pending uploads')).toBeNull();
   });
 
   it('keeps every action at least 44 pt tall', async () => {

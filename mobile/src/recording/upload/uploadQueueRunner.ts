@@ -2,6 +2,7 @@ import {
   getAppVersion,
   getDefaultDeviceLabel,
   uploadActivity,
+  type ActivityType,
   type ActivityUploadResponse,
   type CreateActivityRequest,
 } from '@/api';
@@ -23,6 +24,9 @@ import {
   type UploadQueueEntry,
   type UploadRecordingSource,
 } from './uploadTypes';
+
+/** P-08 does not ask for the type: a run is uploaded as `run`, and P-12 can change it later. */
+export const DEFAULT_ACTIVITY_TYPE: ActivityType = 'run';
 
 export type ActivityUploadQueueDeps = {
   uploadStore: UploadQueueStore;
@@ -369,11 +373,37 @@ export function createActivityUploadQueue(deps: ActivityUploadQueueDeps): Activi
     }
   }
 
+  /**
+   * Queues the runner's finished runs that never reached the queue, because the app died between
+   * saving `finished` and `enqueueFinishedRecording`. A damaged database is left untouched (D-86).
+   */
+  function enqueueMissingFinished(userId: string): void {
+    try {
+      const queued = uploadStore.enqueueMissingFinished(
+        {
+          userId,
+          activityType: DEFAULT_ACTIVITY_TYPE,
+          device: defaultDevice(),
+          appVersion: defaultAppVersion(),
+        },
+        now(),
+      );
+      if (queued > 0) {
+        notify();
+      }
+    } catch (error) {
+      if (!isRecordingDatabaseError(error)) {
+        throw error;
+      }
+    }
+  }
+
   async function drainDueEntries(userId: string): Promise<UploadAttemptOutcome[]> {
     ensureRecovered();
     if (!isSessionActiveFor(userId)) {
       return [];
     }
+    enqueueMissingFinished(userId);
 
     const outcomes: UploadAttemptOutcome[] = [];
     const processedInPass = new Set<string>();
