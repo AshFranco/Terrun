@@ -86,6 +86,68 @@ export const FREE_ZONE_LINE_OPACITY_BY_ZOOM: ExpressionSpecification = [
   opacity.strokeZoneFree,
 ];
 
+/**
+ * Curves that tell `owned_by_me` from `conquered` at city zoom (`CTZ-54`, `RF-19`). Both are green,
+ * and below `zoom ~14` the hexagons are too small for the dots, the inner border and the clock to
+ * read. From afar, owned zones are solid with a thick border and conquered ones stay light with a
+ * thin border. At street level (`zoom >= 14.5`) both keep the exact `D-69` values.
+ */
+export const CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11.5,
+  0.8,
+  13,
+  1.4,
+  14.5,
+  2.6,
+];
+
+export const OWNED_ZONE_FILL_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11.5,
+  0.75,
+  13,
+  0.6,
+  14.5,
+  opacity.fillZoneOwned,
+];
+
+/** The inner border would merge with the outer one while the hexagon is small. */
+export const OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  12.5,
+  0,
+  13.5,
+  opacity.strokeZoneOwned,
+];
+
+/** The clock is a fixed-size icon: it shows only once it fits inside the hexagon. */
+export const OWNED_ZONE_CLOCK_SIZE_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  12.5,
+  0.5,
+  14,
+  0.85,
+];
+
+export const OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  12.5,
+  0,
+  13,
+  1,
+];
+
 const LAYER_FADE_TRANSITION = { duration: motion.base, delay: 0 } as const;
 
 export type ZonesLayerProps = {
@@ -112,6 +174,9 @@ export type ZonesLayerProps = {
  * - `conquered`: own green fill (24 %) + dots pattern + outline (2.6).
  * - `owned_by_me`: own green fill (30 %) + outer border (3 @ 100 %) + inner border (1.6) + clock.
  * - `owned_by_other`: other violet fill (22 %) + 45° diagonal stripes + outline (2.6).
+ *
+ * These are the street-level values: the `*_BY_ZOOM` curves adapt free, conquered and owned zones
+ * to the city zoom.
  */
 export function ZonesLayer({
   collection,
@@ -215,7 +280,7 @@ export function ZonesLayer({
           filter={['==', ['get', 'status'], 'owned_by_me']}
           paint={{
             'fill-color': colors.territory.own,
-            'fill-opacity': opacity.fillZoneOwned,
+            'fill-opacity': OWNED_ZONE_FILL_OPACITY_BY_ZOOM,
             'fill-opacity-transition': LAYER_FADE_TRANSITION,
           }}
         />
@@ -267,7 +332,7 @@ export function ZonesLayer({
           filter={['==', ['get', 'status'], 'conquered']}
           paint={{
             'line-color': colors.territory.own,
-            'line-width': 2.6,
+            'line-width': CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM,
             'line-opacity': opacity.strokeTerritory,
           }}
         />
@@ -319,7 +384,7 @@ export function ZonesLayer({
           paint={{
             'line-color': colors.territory.own,
             'line-width': 1.6,
-            'line-opacity': opacity.strokeZoneOwned,
+            'line-opacity': OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM,
           }}
         />
       </GeoJSONSource>
@@ -335,9 +400,10 @@ export function ZonesLayer({
           type="symbol"
           layout={{
             'icon-image': clockImageName,
-            'icon-size': 0.85,
+            'icon-size': OWNED_ZONE_CLOCK_SIZE_BY_ZOOM,
             'icon-allow-overlap': true,
           }}
+          paint={{ 'icon-opacity': OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM }}
         />
       </GeoJSONSource>
     </>

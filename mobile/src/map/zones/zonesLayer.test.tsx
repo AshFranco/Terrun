@@ -16,9 +16,13 @@ import { darkColors, opacity } from '@/theme';
 
 import MapScreen from '../../../app/(tabs)/map';
 import {
+  CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM,
   FREE_ZONE_FILL_OPACITY_BY_ZOOM,
   FREE_ZONE_LINE_OPACITY_BY_ZOOM,
   FREE_ZONE_LINE_WIDTH_BY_ZOOM,
+  OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM,
+  OWNED_ZONE_FILL_OPACITY_BY_ZOOM,
+  OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM,
   ZonesLayer,
   buildOwnedZoneDecorations,
   computeOverscanBounds,
@@ -437,6 +441,49 @@ describe('ZonesLayer D-62 visual patterns and interaction (CTZ-43)', () => {
   });
 });
 
+describe('owned and conquered zones from afar (CTZ-54, RF-19)', () => {
+  /** Value of a linear `interpolate` curve at a zoom, like MapLibre computes it. */
+  function at(curve: unknown, zoom: number): number {
+    const stops = (curve as unknown[]).slice(3) as number[];
+    const last = stops.length - 2;
+    if (zoom <= stops[0]!) return stops[1]!;
+    if (zoom >= stops[last]!) return stops[last + 1]!;
+    let i = 0;
+    while (zoom > stops[i + 2]!) i += 2;
+    const ratio = (zoom - stops[i]!) / (stops[i + 2]! - stops[i]!);
+    return stops[i + 1]! + ratio * (stops[i + 3]! - stops[i + 1]!);
+  }
+
+  it('differ in fill and border while the dots and the clock are too small to read', () => {
+    render(<ZonesLayer collection={SAMPLE_COLLECTION} />);
+    const ownedFill = capturedLayers['terrun-zones-fill-owned']?.paint as Record<string, unknown>;
+    const ownedLine = capturedLayers['terrun-zones-outline-owned']?.paint as Record<
+      string,
+      unknown
+    >;
+    const conqueredLine = capturedLayers['terrun-zones-outline-conquered']?.paint as Record<
+      string,
+      unknown
+    >;
+    for (const zoom of [11.5, 12, 13]) {
+      expect(at(ownedFill['fill-opacity'], zoom)).toBeGreaterThanOrEqual(2 * opacity.fillTerritory);
+      expect(ownedLine['line-width'] as number).toBeGreaterThanOrEqual(
+        2 * at(conqueredLine['line-width'], zoom),
+      );
+    }
+    expect(at(OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM, 12)).toBe(0);
+    expect(at(OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM, 12)).toBe(0);
+  });
+
+  it('keep the D-69 values at street level', () => {
+    for (const zoom of [14.5, 16]) {
+      expect(at(OWNED_ZONE_FILL_OPACITY_BY_ZOOM, zoom)).toBe(opacity.fillZoneOwned);
+      expect(at(CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM, zoom)).toBe(2.6);
+      expect(at(OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM, zoom)).toBe(1);
+    }
+  });
+});
+
 describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
@@ -651,6 +698,21 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
       onPress({ nativeEvent: { features: [{ properties: { h3: freeH3 } }] } });
     });
     expect(mockPush).toHaveBeenCalledWith(`/zone/${freeH3}`);
+    qc.clear();
+  });
+
+  it('opens and closes the legend without leaving the map (CTZ-54)', async () => {
+    jest.spyOn(apiClient, 'get').mockResolvedValue(SAMPLE_COLLECTION);
+    const { qc } = renderMapScreen();
+
+    expect(screen.queryByTestId('map-legend')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Ver leyenda del mapa'));
+    expect(screen.getByTestId('map-legend')).toBeTruthy();
+    expect(screen.getByTestId('fake-maplibre-map')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('map-legend-close'));
+    expect(screen.queryByTestId('map-legend')).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
     qc.clear();
   });
 
