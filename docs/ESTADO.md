@@ -1,7 +1,7 @@
 # Estado actual del proyecto
 
-> **Sprint en curso: S7 — Cierre del P0, validación de P1 y preparación de pilotos** · del sábado 26 al miércoles 30 de diciembre de 2026 (compromiso propuesto en `docs/sprints/S7.md`)
-> **Weekly:** miércoles 30 de diciembre · **Siguiente sprint:** S8 — Cierre y congelamiento, del 31 de diciembre al 6 de enero
+> **Sprint en curso: S8 — Cierre y congelamiento** · del jueves 31 de diciembre de 2026 al miércoles 6 de enero de 2027 (compromiso propuesto en `docs/sprints/S8.md`)
+> **Siguiente etapa:** QA 1 y QA 2, del 7 al 19 de enero · **Aceptación del P0:** 5/1, con reserva el 6/1 por la mañana (`docs/qa/07-ACEPTACION-P0.md`)
 > **Próximo hito de control:** Hito P0 completo (producción + instalador + aceptación de la Product Owner), **vencido el viernes 11 de diciembre**: producción liberada el 14/12 (D-60); faltan el tracker y la cola de subida (CTZ-33, CTZ-34 2/2), el mapa de zonas (CTZ-21, CTZ-43, CTZ-54), el instalador con esas piezas (CTZ-63) y la aceptación de Diana (CTZ-58) · **Congelamiento de código:** miércoles 6 de enero de 2027
 > **Última actualización:** 30/12/2026 — Rangelis (cierre de `DEF-002` a `DEF-005` y actualización tras `#293`, `#294` y `#295`)
 
@@ -127,6 +127,6 @@ Compromiso completo, decisiones pendientes y riesgos en `docs/sprints/S7.md`. El
 | Rangelis | CTZ-28, CTZ-12 (#220), CTZ-48, CTZ-59 | CTZ-74 |
 | Jaime | Las pruebas de campo que esperan el tracker | CTZ-74 |
 
-## Próximo sprint (S8 — 31 de diciembre al 6 de enero)
+## Sprint S8 (31 de diciembre al 6 de enero)
 
-Cierre y congelamiento (`docs/03-BACKLOG.md`): defectos altos y medios (CTZ-83), versión candidata en producción con su instalador (CTZ-84) y congelamiento de código el 6 de enero (CTZ-86). Lo que quede del P0 va primero.
+Compromiso, fechas y riesgos en `docs/sprints/S8.md`. Primero va lo que queda del P0: integrar el tracker (#313 y #247), conectar la subida, CTZ-54, las pruebas de campo, la regresión y la aceptación. Ashley toma CTZ-34 y CTZ-29 por relevo de Rowlis (30/12).

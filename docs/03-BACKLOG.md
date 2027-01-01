@@ -69,7 +69,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-36 | P-15 mi perfil con estadísticas propias (`RF-07`) | Rowlis | P0 | CTZ-32 | Totales iguales a `/me/summary` |
 | CTZ-37 | Catálogo inicial: hasta 20 logros y 3 retos iniciales (nombres, reglas, XP; `RF-25`, `RF-26`) | Diana | P1 | — | Tabla en `docs/producto/` lista para el seed |
 | CTZ-38 | Pruebas de API de actividades (idempotencia, validaciones, permisos y recorte de 200 m) | Rangelis | P0 | CTZ-31b, CTZ-32 | Casos ejecutados y defectos registrados |
-| CTZ-39 | Campo: precisión (`RNF-01`), segundo plano ≥ 1 h (`RNF-02`) y guardado sin conexión (`S-01`) | Jaime | P0 | CTZ-34 | Error de distancia < 3 % en la ruta medida, o defecto registrado |
+| CTZ-39 | Campo: precisión (`RNF-01`), segundo plano ≥ 1 h (`RNF-02`) y guardado sin conexión (`S-01`) | Jaime | P0 | CTZ-34 | Error de distancia < 3 % en la ruta medida |
 
 ## S3 — 28 de noviembre al 4 de diciembre · Territorio H3 y calibración antitrampas
 
