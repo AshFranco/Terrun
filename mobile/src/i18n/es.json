@@ -431,6 +431,12 @@
       "newZonesCount": "Zonas nuevas conquistadas: {{count}}",
       "visitedZonesCount": "Zonas recorridas en esta actividad: {{count}}",
       "noNewZones": "Sin zonas nuevas conquistadas en esta actividad.",
+      "zoneConquered": "Zona conquistada",
+      "zoneVisited": "Zona recorrida",
+      "zoneCells": "{{visited}} de {{total}} celdas en esta actividad",
+      "zoneOpenHint": "Abre el detalle de la zona",
+      "showAllZones": "Ver las {{count}} zonas",
+      "showFewerZones": "Ver menos zonas",
       "openDetailAction": "Ver detalle completo",
       "backToMapAction": "Volver al mapa"
     }

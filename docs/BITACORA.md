@@ -19,6 +19,10 @@ Formato:
 - Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.
 - Hecho también: Ashley agregó `Google__ClientIds` en Render producción. La versión del 14/12 no la usa; empieza a valer con la próxima liberación.
 - Siguiente paso: liberar, generar el APK `prod` y probar el acceso con Google. El consentimiento de Google sigue en modo de prueba: quien entre con Google en producción debe estar como usuario de prueba.
+## 2027-01-01 — Ashley — CTZ-44 Celdas por zona en el resumen de la carrera (P-09)
+- Hecho: P-09 lista las zonas de la carrera con las celdas que visitó en cada una («5 de 7 celdas en esta actividad»), primero las conquistadas; al tocar una se abre P-13. Con más de 5 zonas, el resto sale con «Ver las N zonas». Cumple el criterio de `criterios-S2-S3.md` que faltaba en CTZ-44. Textos y diseño decididos por Ashley (D-103), por validar con Jorge.
+- Evidencia: `TerritoryZoneList.tsx` y sus pruebas; `tsc`, `eslint` y la suite de la app en verde, en local. Sin probar en un teléfono.
+- Siguiente paso: Jorge revisa el diseño; verlo en el APK completo.
 
 ## 2027-01-01 — Diana — Reparto de las decisiones de producto
 - Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones confirmadas en #315. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.

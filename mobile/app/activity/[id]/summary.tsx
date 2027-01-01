@@ -22,6 +22,7 @@ import {
   activityStatusReasonMessage,
   activityTypeLabel,
   SplitsTable,
+  TerritoryZoneList,
 } from '@/activities';
 import { AuthBanner } from '@/auth';
 import { Button, Card } from '@/components';
@@ -94,8 +95,8 @@ function SummaryStatusBanner({
 /**
  * P-09 (`CTZ-34`, `RF-18`, `LLD §5.1` & `§5.2`): post-run summary screen.
  * Polls `GET /api/v1/activities/{id}` until the activity leaves `pending`/`processing`, displays
- * official metrics, `XpProgressBar` (`CTZ-57`), splits, and reserves the `newZones` slot for
- * Jorge's `CTZ-44` zone hexagon summary.
+ * official metrics, `XpProgressBar` (`CTZ-57`), splits, and the zones of the run with the
+ * cells it visited in each one (`CTZ-44`).
  */
 export default function ActivitySummaryScreen(): React.JSX.Element {
   const router = useRouter();
@@ -242,7 +243,7 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
   }
 
   const noValue = t('activities.noValue');
-  const visitedZonesCount = activity.territory?.zones.length ?? 0;
+  const visitedZones = activity.territory?.zones ?? [];
   const route = routeQuery.data;
 
   const metrics: ReadonlyArray<{ testID: string; label: string; value: string }> = [
@@ -345,19 +346,19 @@ export default function ActivitySummaryScreen(): React.JSX.Element {
         {isProcessed ? (
           <Card style={styles.card} testID="activity-summary-territory-card">
             <Text style={styles.sectionTitle}>{t('activities.summary.territoryTitle')}</Text>
-            {/* Jorge plugs the CTZ-44 new-zones and 7 sub-cell hexagon drawings here (P-09) */}
             <View testID="activity-summary-new-zones-slot" style={styles.slotBlock}>
               <Text style={styles.zoneHighlight} testID="activity-summary-new-zones-count">
                 {activity.newZones > 0
                   ? t('activities.summary.newZonesCount', { count: activity.newZones })
                   : t('activities.summary.noNewZones')}
               </Text>
-              {visitedZonesCount > 0 ? (
+              {visitedZones.length > 0 ? (
                 <Text style={styles.caption} testID="activity-summary-visited-zones-count">
-                  {t('activities.summary.visitedZonesCount', { count: visitedZonesCount })}
+                  {t('activities.summary.visitedZonesCount', { count: visitedZones.length })}
                 </Text>
               ) : null}
             </View>
+            {visitedZones.length > 0 ? <TerritoryZoneList zones={visitedZones} /> : null}
           </Card>
         ) : null}
 
