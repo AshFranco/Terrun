@@ -373,8 +373,10 @@
       "splitPace": "Ritmo",
       "splitElevation": "Desnivel",
       "routeTitle": "Recorrido",
+      "routeMapLabel": "Mapa del recorrido",
       "routeSummary": "Ruta registrada con {{points}} puntos.",
       "routeTrimmed": "Por privacidad, esta ruta no muestra su inicio ni su final.",
+      "routeHidden": "Esta ruta está oculta por privacidad.",
       "routeUnavailable": "Esta actividad todavía no tiene ruta disponible.",
       "routeLoadError": "No pudimos cargar la ruta.",
       "editAction": "Editar actividad"

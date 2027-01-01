@@ -26,6 +26,11 @@ Formato:
 - Decisiones: D-102 (amplía D-97).
 - Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
 
+## 2026-12-31 — Ashley — CTZ-35 y CTZ-34 Mapa del recorrido en P-11 y P-09
+- Hecho: `RouteMap` dibuja la ruta oficial sobre el mapa base, encuadrada, con el inicio (punto hueco) y el final (punto lleno). Es una imagen fija: los gestos están apagados para que la página se desplace. La usan P-11 (detalle) y P-09 (resumen), porque los criterios de las dos la piden. Sin conexión muestra «No pudimos cargar el mapa…» y, sin el mapa nativo, el número de puntos.
+- Evidencia: `tsc`, `eslint` y 438 pruebas de la app en verde. En el emulador, con tres recorridos inventados: una vuelta de varios km, una recta de 60 m y un trazo de norte a sur.
+- Siguiente paso: revisa Jorge, que tenía asignado el mapa de P-11. Falta verlo con una carrera real en un teléfono.
+
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
 - Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.

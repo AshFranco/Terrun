@@ -136,6 +136,7 @@ type FakeServer = {
   activities: ActivityResponse[];
   requests: RecordedRequest[];
   failHistory: boolean;
+  route?: ActivityRoute;
 };
 
 function json(status: number, body: unknown): Response {
@@ -184,7 +185,7 @@ function installFakeServer(server: FakeServer): void {
         return json(200, SPLITS);
       }
       if (detailMatch[2] === '/route') {
-        return json(200, ROUTE);
+        return json(200, server.route ?? ROUTE);
       }
       if (method === 'PATCH') {
         Object.assign(activity, body as Partial<ActivityResponse>);
@@ -581,6 +582,16 @@ describe('CTZ-35 activity screens with the real router (P-10, P-11, P-12)', () =
       });
       await waitFor(() => expect(untrustedFromView.getPathname()).toBe('/profile/activities'));
       untrustedFromView.unmount();
+    });
+
+    it('says that a short route of someone else is hidden, not missing (D-29)', async () => {
+      const server = makeServer([makeActivity({ id: OTHER_ID, isOwner: false })]);
+      server.route = { ...ROUTE, geometry: null, properties: { isTrimmed: true, trimM: 200 } };
+      installFakeServer(server);
+      await signIn();
+      renderRouter(routes, { initialUrl: `/activity/${OTHER_ID}` });
+
+      expect(await screen.findByText('Esta ruta está oculta por privacidad.')).toBeTruthy();
     });
 
     it('explains an activity that is still processing and does not ask for splits or route yet', async () => {
