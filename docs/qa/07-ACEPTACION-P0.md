@@ -16,11 +16,11 @@ Reúne los requisitos P0 del HLD (`01-HLD.md`) y los criterios ya escritos en `0
 
 | # | Qué falta | Requisito | Quién |
 |---|---|---|---|
-| 1 | El tracker no está integrado: #313 espera los cierres en el A21s con el build 16, y después entra #247 | RF-13, RF-14 | Jorge; fusiona Ashley |
+| 1 | El tracker no está integrado: el build 16 falló en el A21s (1/1) y el arreglo va en el build 17. #313 espera esa prueba, y después entra #247 | RF-13, RF-14 | Jorge; prueba Rangelis; fusiona Ashley |
 | 2 | La conexión de la subida con «Grabar» está en una rama local; el PR espera a #247 | RF-16 | Ashley; revisa Jorge |
-| 3 | El mapa del recorrido en P-11 y P-09 está en #309, sin fusionar | RF-18 | Ashley; revisa Jorge |
-| 4 | Robos en P-13 y colores de zona propia y ajena (CTZ-54), sin PR | RF-19, RF-22 | Jorge |
-| 5 | **P-09 no muestra el avance de sub-celdas de la carrera.** Lo pide `criterios-S2-S3.md` (CTZ-44). Solo salen las zonas nuevas y cuántas se recorrieron; la API ya entrega el dato | RF-18, RF-21 | Por asignar |
+| 3 | El mapa del recorrido en P-11 y P-09 está en #309, sin fusionar | RF-18 | Ashley; revisa Rowlis |
+| 4 | Robos en P-13, leyenda y colores de zona propia y ajena (CTZ-54), sin PR | RF-19, RF-22 | Rowlis; revisa Jorge |
+| 5 | El avance de sub-celdas de la carrera en P-09 (CTZ-44) está en #318, sin fusionar | RF-18, RF-21 | Ashley; revisa Rowlis |
 | 6 | **Tres pruebas de campo sin fecha:** conquistar 3 zonas (CTZ-49), vehículo (CTZ-82) y robo entre 2 usuarios (CTZ-60) | RF-20, RF-22, RF-28 | Jaime; fechas por acordar |
 | 7 | **Falta 1 hora con la pantalla bloqueada usando «Grabar»** (CTZ-39). La del 13/12 se hizo con la pantalla de prueba, no con P-08 | RNF-02 | Jaime; fecha por acordar |
 | 8 | Precisión menor al 3 %: faltan medir las rutas (2/1) y recorrerlas (3/1) | RNF-01 | Rangelis y Jaime |

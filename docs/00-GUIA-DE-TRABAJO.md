@@ -44,6 +44,8 @@ Cambio de asignaciones (D-16, 13/11): Rowlis toma CTZ-08 y CTZ-09, Jorge toma CT
 
 Cambio de asignaciones (D-84, 24/12): Rowlis toma el mapa base (CTZ-09 y CTZ-21), en `mobile/src/map` y P-07; Jorge sigue ahí después con la capa de zonas (CTZ-43 y CTZ-54).
 
+Cambio de asignaciones (D-105, 1/1): Rowlis toma CTZ-54, en `mobile/src/map` y P-13; Jorge lo revisa.
+
 Archivos compartidos (`README.md`, `.gitignore`, `mobile/package.json`, `mobile/app/_layout.tsx`): se cambian en un PR propio y se avisa en el grupo.
 
 ### Delegación de la Product Owner
