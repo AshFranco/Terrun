@@ -86,7 +86,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-93 | Conseguir los límites de los 6 barrios iniciales del Distrito Nacional en GeoJSON (`D-04`) | Diana | P1 | — | Archivo en `docs/producto/barrios/` con Piantini, Naco, Evaristo Morales, Serrallés, Paraíso y Bella Vista |
 | CTZ-48 | Verificar a mano los casos MT del motor junto con Ashley | Rangelis | P0 | CTZ-40 | Los cálculos a mano coinciden con las pruebas |
 | CTZ-49 | Campo: conquistar 3 zonas reales y comparar con el mapa | Jaime | P0 | CTZ-43 | Evidencia con capturas en `docs/qa/` |
-| CTZ-82 | Campo: prueba antitrampas en bicicleta y vehículo (`RF-28`) | Jaime | P0 | CTZ-31a, CTZ-34 | Recorridos en vehículo quedan descartados o sin otorgar territorio |
+| CTZ-82 | Campo: prueba antitrampas en bicicleta y vehículo (`RF-28`) | Jaime | P0 | CTZ-31a, CTZ-34 | Los tramos en vehículo de más de 25 km/h quedan descartados, sin sumar distancia ni territorio (D-106) |
 
 ## S4 — 5 al 11 de diciembre · Hito P0 completo (Dominio de 30 días + Producción + Build EAS) y primeros P1
 
@@ -188,3 +188,4 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-103 | Panel web de administración: dashboard visual para moderación de rutas, barrios y retos | Rowlis + Ashley | P2 | CTZ-77 | Interfaz web conectada a los módulos de administración (M12 y M13) |
 | CTZ-107 | «Completa tu perfil»: paso opcional después de verificar el correo (D-105) | Rowlis | P2 | CTZ-23, CTZ-24 | Se puede omitir y completar después desde el perfil; diseño y textos aprobados por Diana |
 | CTZ-108 | «Ajustes»: reúne editar perfil, permisos, preferencias y cerrar sesión (D-105) | Rowlis | P2 | CTZ-36, CTZ-78 | Ninguna opción actual se pierde; diseño y textos aprobados por Diana |
+| CTZ-109 | Detectar recorridos en vehículo a menos de 25 km/h (D-106) | Ashley | P2 | CTZ-82 | Un recorrido lento en vehículo no da territorio, sin mandar a revisión a quien corre rápido |

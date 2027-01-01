@@ -345,7 +345,7 @@
 - **Descripción:**
   - **Como:** integrante de QA de campo.
   - **Quiero:** registrar recorridos reales desplazándome en bicicleta (> 25 km/h) y en automóvil para observar cómo los procesa el servidor.
-  - **Para:** comprobar que el filtro antitrampas impide conquistar zonas haciendo trampa en vehículos.
+  - **Para:** comprobar que el filtro antitrampas impide conquistar zonas haciendo trampa en vehículos a más de `25 km/h` (D-106).
 - **Criterios de aceptación:**
   - [ ] Grabados y subidos al menos un recorrido en bicicleta rápida / vehículo superando `25 km/h` y otro mixto (tramo a pie + tramo en vehículo `> 20 %` de la distancia).
   - [ ] Verificado en QA que los tramos `> 25 km/h` se marcan inválidos y no otorgan distancia ni conquistas/territorio, y que la actividad con `> 20 %` inválido pasa a `in_review`.
