@@ -151,7 +151,7 @@ export const typography = {
     /** Visited-cell count in the P-13 progress card (v2 proposal, D-69): Saira 800 at 40. */
     heroNumber: textStyle('extrabold', 40, 44),
     /** Headline of the welcome screen. */
-    headline: textStyle('extrabold', 36, 39),
+    headline: textStyle('extrabold', 30, 34),
     /** Title of a screen or a sheet. */
     titleXl: textStyle('bold', 26, 31),
     /** Title of a tab. */
@@ -217,6 +217,8 @@ export const opacity = {
   strokeZoneOwned: 1,
   disabled: 0.4,
   pressed: 0.8,
+  /** A field that only receives touches and text; something else draws its value. */
+  touchOnly: 0.02,
   /** Zones drawn over the header map. */
   fillHeaderZone: 0.34,
 } as const;

@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useForgotPasswordMutation, useResetPasswordMutation } from '@/api';
 import {
@@ -18,9 +17,39 @@ import {
   VERIFICATION_CODE_LENGTH,
   type ResetPasswordFieldErrors,
 } from '@/auth';
-import { Button, Card, TextField } from '@/components';
+import {
+  Button,
+  CodeField,
+  HeroScreen,
+  ScreenHeader,
+  TextField,
+  type HeroDrawing,
+} from '@/components';
 import { t } from '@/i18n';
+import { useBackPress } from '@/navigation';
 import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
+
+const REQUEST_DRAWING: HeroDrawing = {
+  height: 288,
+  mapOffset: 150,
+  origin: [150, 110],
+  cells: [
+    [0, 0, 'done'],
+    [1, 0, 'done'],
+    [1, -1, 'done'],
+    [2, -1, 'next'],
+  ],
+};
+const RESET_DRAWING: HeroDrawing = {
+  height: 240,
+  mapOffset: 150,
+  origin: [160, 76],
+  cells: [
+    [0, 0, 'done'],
+    [1, -1, 'done'],
+    [1, 0, 'next'],
+  ],
+};
 
 export default function ForgotPasswordScreen(): React.JSX.Element {
   const router = useRouter();
@@ -34,10 +63,10 @@ export default function ForgotPasswordScreen(): React.JSX.Element {
   const [email, setEmail] = useState(() => sanitizeEmailParam(params.email));
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [hasRequestedCode, setHasRequestedCode] = useState(false);
+  const [step, setStep] = useState<'request' | 'reset'>('request');
+  const [isCodeSent, setIsCodeSent] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ResetPasswordFieldErrors>({});
-  const [banner, setBanner] = useState<{ message: string; tone: 'error' | 'info' } | null>(null);
+  const [banner, setBanner] = useState<{ message: string; tone: 'error' | 'success' } | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   useEffect(() => {
@@ -62,9 +91,12 @@ export default function ForgotPasswordScreen(): React.JSX.Element {
 
     try {
       await forgotMutation.mutateAsync({ email: email.trim() });
-      setHasRequestedCode(true);
+      if (step === 'reset') {
+        setBanner({ message: t('auth.forgotPassword.codeSentInfo'), tone: 'success' });
+      }
+      setIsCodeSent(true);
+      setStep('reset');
       setCooldownSeconds(RESEND_COOLDOWN_SECONDS);
-      setBanner({ message: t('auth.forgotPassword.codeSentInfo'), tone: 'info' });
     } catch (error) {
       const mapped = mapAuthApiError(error);
       setFieldErrors({ email: mapped.fieldErrors.email });
@@ -80,7 +112,6 @@ export default function ForgotPasswordScreen(): React.JSX.Element {
       email,
       code,
       newPassword,
-      confirmPassword,
     });
     setFieldErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
@@ -97,7 +128,6 @@ export default function ForgotPasswordScreen(): React.JSX.Element {
       });
       setCode('');
       setNewPassword('');
-      setConfirmPassword('');
       router.replace({
         pathname: '/(auth)/login',
         params: { email: normalizedEmail, reset: '1' },
@@ -112,208 +142,197 @@ export default function ForgotPasswordScreen(): React.JSX.Element {
       if (mapped.bannerMessage) {
         setBanner({ message: mapped.bannerMessage, tone: 'error' });
       }
+      // The email is only in the first step.
+      if (mapped.fieldErrors.email) {
+        setStep('request');
+      }
+    }
+  };
+
+  const handleHaveCode = () => {
+    setBanner(null);
+    const validationErrors = validateForgotPasswordForm(email);
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length === 0) {
+      setStep('reset');
     }
   };
 
   const busy = forgotMutation.isPending || resetMutation.isPending;
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+  const goToRequest = useCallback(() => {
+    if (!busy) {
+      setBanner(null);
+      setFieldErrors({});
+      setStep('request');
+    }
+  }, [busy]);
+  useBackPress(step === 'reset' ? goToRequest : null);
+
+  const bannerNotice = banner ? (
+    <AuthBanner message={banner.message} tone={banner.tone} testID="forgot-password-banner" />
+  ) : null;
+
+  if (step === 'request') {
+    return (
+      <HeroScreen
+        key="request"
+        drawing={REQUEST_DRAWING}
+        visibleHeight={160}
+        header={
+          <ScreenHeader
+            onBack={() => router.replace('/(auth)/login')}
+            backLabel={t('auth.forgotPassword.backToLogin')}
+            backDisabled={busy}
+            backTestID="forgot-password-back-button"
+          />
+        }
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Card style={styles.card}>
-            <Text style={styles.title}>{t('auth.forgotPassword.title')}</Text>
-            <Text style={styles.subtitle}>
-              {hasRequestedCode
-                ? t('auth.forgotPassword.resetSubtitle')
-                : t('auth.forgotPassword.requestSubtitle')}
-            </Text>
+        <Text style={styles.title} accessibilityRole="header">
+          {t('auth.forgotPassword.title')}
+        </Text>
+        <Text style={styles.subtitle}>{t('auth.forgotPassword.requestSubtitle')}</Text>
 
-            {banner ? (
-              <AuthBanner
-                message={banner.message}
-                tone={banner.tone}
-                testID="forgot-password-banner"
-              />
-            ) : null}
+        <View style={styles.form}>
+          {bannerNotice}
+          <TextField
+            testID="forgot-password-email-input"
+            label={t('auth.forgotPassword.emailLabel')}
+            placeholder={t('auth.forgotPassword.emailPlaceholder')}
+            icon="mail"
+            value={email}
+            onChangeText={(value) => {
+              setEmail(value);
+              if (fieldErrors.email) {
+                setFieldErrors((prev) => ({ ...prev, email: undefined }));
+              }
+            }}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={EMAIL_MAX_LENGTH}
+            errorText={fieldErrors.email}
+            editable={!busy}
+          />
+        </View>
 
-            <TextField
-              testID="forgot-password-email-input"
-              label={t('auth.forgotPassword.emailLabel')}
-              placeholder={t('auth.forgotPassword.emailPlaceholder')}
-              value={email}
-              onChangeText={(value) => {
-                setEmail(value);
-                if (fieldErrors.email) {
-                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                }
-              }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={EMAIL_MAX_LENGTH}
-              errorText={fieldErrors.email}
-              editable={!busy}
-            />
+        <View style={styles.actions}>
+          <Button
+            label={
+              cooldownSeconds > 0
+                ? t('auth.forgotPassword.resendCooldown', { seconds: cooldownSeconds })
+                : t('auth.forgotPassword.sendCodeButton')
+            }
+            onPress={() => void handleRequestCode()}
+            loading={forgotMutation.isPending}
+            disabled={cooldownSeconds > 0}
+            fullWidth
+            testID="forgot-password-send-button"
+          />
+          <Button
+            label={t('auth.forgotPassword.alreadyHaveCode')}
+            variant="ghost"
+            tone="neutral"
+            onPress={handleHaveCode}
+            disabled={busy}
+            fullWidth
+            testID="forgot-password-have-code-button"
+          />
+        </View>
+      </HeroScreen>
+    );
+  }
 
-            {hasRequestedCode ? (
-              <>
-                <TextField
-                  testID="forgot-password-code-input"
-                  label={t('auth.forgotPassword.codeLabel')}
-                  placeholder={t('auth.forgotPassword.codePlaceholder')}
-                  helperText={t('auth.forgotPassword.codeHelper')}
-                  value={code}
-                  onChangeText={(value) => {
-                    setCode(sanitizeVerificationCode(value));
-                    if (fieldErrors.code) {
-                      setFieldErrors((prev) => ({ ...prev, code: undefined }));
-                    }
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={VERIFICATION_CODE_LENGTH}
-                  errorText={fieldErrors.code}
-                  editable={!busy}
-                />
+  return (
+    <HeroScreen
+      key="reset"
+      drawing={RESET_DRAWING}
+      visibleHeight={112}
+      header={
+        <ScreenHeader
+          onBack={goToRequest}
+          backDisabled={busy}
+          backTestID="forgot-password-back-button"
+        />
+      }
+    >
+      <Text style={styles.title} accessibilityRole="header">
+        {t('auth.forgotPassword.resetTitle')}
+      </Text>
+      <Text style={styles.subtitle}>
+        {isCodeSent
+          ? t('auth.forgotPassword.codeSentInfo')
+          : t('auth.forgotPassword.resetSubtitle')}
+      </Text>
 
-                <PasswordField
-                  testID="forgot-password-new-password-input"
-                  label={t('auth.forgotPassword.newPasswordLabel')}
-                  placeholder={t('auth.forgotPassword.newPasswordPlaceholder')}
-                  helperText={t('auth.forgotPassword.newPasswordHelper')}
-                  value={newPassword}
-                  onChangeText={(value) => {
-                    setNewPassword(value);
-                    if (fieldErrors.newPassword) {
-                      setFieldErrors((prev) => ({ ...prev, newPassword: undefined }));
-                    }
-                  }}
-                  maxLength={PASSWORD_MAX_LENGTH}
-                  errorText={fieldErrors.newPassword}
-                  editable={!busy}
-                />
+      <View style={styles.form}>
+        {bannerNotice}
+        <CodeField
+          testID="forgot-password-code-input"
+          label={t('auth.forgotPassword.codeLabel')}
+          helperText={t('auth.forgotPassword.codeHelper')}
+          length={VERIFICATION_CODE_LENGTH}
+          value={code}
+          onChangeText={(value) => {
+            setCode(sanitizeVerificationCode(value));
+            if (fieldErrors.code) {
+              setFieldErrors((prev) => ({ ...prev, code: undefined }));
+            }
+          }}
+          errorText={fieldErrors.code}
+          editable={!busy}
+        />
+        <PasswordField
+          testID="forgot-password-new-password-input"
+          label={t('auth.forgotPassword.newPasswordLabel')}
+          placeholder={t('auth.forgotPassword.newPasswordPlaceholder')}
+          helperText={t('auth.forgotPassword.newPasswordHelper')}
+          value={newPassword}
+          onChangeText={(value) => {
+            setNewPassword(value);
+            if (fieldErrors.newPassword) {
+              setFieldErrors((prev) => ({ ...prev, newPassword: undefined }));
+            }
+          }}
+          maxLength={PASSWORD_MAX_LENGTH}
+          errorText={fieldErrors.newPassword}
+          editable={!busy}
+        />
+      </View>
 
-                <PasswordField
-                  testID="forgot-password-confirm-password-input"
-                  label={t('auth.forgotPassword.confirmPasswordLabel')}
-                  placeholder={t('auth.forgotPassword.confirmPasswordPlaceholder')}
-                  value={confirmPassword}
-                  onChangeText={(value) => {
-                    setConfirmPassword(value);
-                    if (fieldErrors.confirmPassword) {
-                      setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
-                    }
-                  }}
-                  maxLength={PASSWORD_MAX_LENGTH}
-                  errorText={fieldErrors.confirmPassword}
-                  editable={!busy}
-                />
-
-                <View style={styles.actions}>
-                  <Button
-                    label={t('auth.forgotPassword.resetSubmitButton')}
-                    onPress={() => void handleResetPassword()}
-                    loading={resetMutation.isPending}
-                    disabled={forgotMutation.isPending}
-                    fullWidth
-                    testID="forgot-password-reset-button"
-                  />
-                  <Button
-                    label={
-                      cooldownSeconds > 0
-                        ? t('auth.forgotPassword.resendCooldown', { seconds: cooldownSeconds })
-                        : t('auth.forgotPassword.resendCodeButton')
-                    }
-                    variant="secondary"
-                    onPress={() => void handleRequestCode()}
-                    loading={forgotMutation.isPending}
-                    disabled={cooldownSeconds > 0 || resetMutation.isPending}
-                    fullWidth
-                    testID="forgot-password-send-button"
-                  />
-                  <Button
-                    label={t('auth.forgotPassword.backToLogin')}
-                    variant="ghost"
-                    onPress={() => router.replace('/(auth)/login')}
-                    disabled={busy}
-                    fullWidth
-                    testID="forgot-password-back-button"
-                  />
-                </View>
-              </>
-            ) : (
-              <View style={styles.actions}>
-                <Button
-                  label={t('auth.forgotPassword.sendCodeButton')}
-                  onPress={() => void handleRequestCode()}
-                  loading={forgotMutation.isPending}
-                  disabled={cooldownSeconds > 0}
-                  fullWidth
-                  testID="forgot-password-send-button"
-                />
-                <Button
-                  label={t('auth.forgotPassword.alreadyHaveCode')}
-                  variant="secondary"
-                  onPress={() => {
-                    setBanner(null);
-                    setHasRequestedCode(true);
-                  }}
-                  disabled={busy}
-                  fullWidth
-                  testID="forgot-password-have-code-button"
-                />
-                <Button
-                  label={t('auth.forgotPassword.backToLogin')}
-                  variant="ghost"
-                  onPress={() => router.replace('/(auth)/login')}
-                  disabled={busy}
-                  fullWidth
-                  testID="forgot-password-back-button"
-                />
-              </View>
-            )}
-          </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <View style={styles.actions}>
+        <Button
+          label={t('auth.forgotPassword.resetSubmitButton')}
+          onPress={() => void handleResetPassword()}
+          loading={resetMutation.isPending}
+          disabled={forgotMutation.isPending}
+          fullWidth
+          testID="forgot-password-reset-button"
+        />
+        <Button
+          label={
+            cooldownSeconds > 0
+              ? t('auth.forgotPassword.resendCooldown', { seconds: cooldownSeconds })
+              : t('auth.forgotPassword.resendCodeButton')
+          }
+          variant="ghost"
+          tone="neutral"
+          onPress={() => void handleRequestCode()}
+          loading={forgotMutation.isPending}
+          disabled={cooldownSeconds > 0 || resetMutation.isPending}
+          fullWidth
+          testID="forgot-password-send-button"
+        />
+      </View>
+    </HeroScreen>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
-      justifyContent: 'center',
-      padding: spacing.xl,
-    },
-    card: {
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    title: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    subtitle: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    actions: {
-      marginTop: spacing.sm,
-      gap: spacing.xs,
-    },
+    title: { ...typography.scale.titleXl, color: colors.text.primary },
+    subtitle: { ...typography.scale.body, color: colors.text.secondary, marginTop: spacing.sm },
+    form: { marginTop: spacing.xl - 2, gap: spacing.lg + 2 },
+    actions: { marginTop: spacing.xl, gap: spacing.xs },
   });
 }

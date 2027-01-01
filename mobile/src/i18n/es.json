@@ -20,27 +20,22 @@
   "auth": {
     "loadingSession": "Cargando tu sesión…",
     "passwordVisibility": {
-      "show": "Mostrar",
-      "hide": "Ocultar",
       "showAccessibility": "Mostrar contraseña",
       "hideAccessibility": "Ocultar contraseña"
     },
     "welcome": {
-      "badge": "Territorio en juego",
       "title": "Cada carrera suma territorio",
       "subtitle": "Recorre tu ciudad, conquista zonas y defiende tu dominio.",
       "registerButton": "Crear cuenta",
       "loginButton": "Iniciar sesión",
-      "legalNotice": "Documentos legales vigentes:",
       "termsLink": "Términos v{{version}}",
       "privacyLink": "Privacidad v{{version}}"
     },
     "register": {
       "title": "Crear cuenta",
-      "subtitle": "Empieza a conquistar hexágonos y registrar tus carreras.",
       "displayNameLabel": "Nombre visible",
       "displayNamePlaceholder": "Ej. Rowlis Trinidad",
-      "handleLabel": "Usuario (@handle)",
+      "handleLabel": "Usuario",
       "handlePlaceholder": "ej. rowlis.run",
       "handleHelper": "De 3 a 30 letras minúsculas, números, guion bajo o punto.",
       "emailLabel": "Correo electrónico",
@@ -48,7 +43,6 @@
       "passwordLabel": "Contraseña",
       "passwordPlaceholder": "Mínimo 10 caracteres",
       "passwordHelper": "Al menos 10 caracteres. Evita contraseñas comunes.",
-      "legalSectionTitle": "Consentimiento legal (Ley 172-13)",
       "loadingLegal": "Cargando documentos legales vigentes…",
       "legalLoadError": "No pudimos cargar los documentos legales vigentes. Verifica tu conexión.",
       "retryLegal": "Reintentar carga",
@@ -57,12 +51,15 @@
       "openTerms": "Leer Términos",
       "openPrivacy": "Leer Privacidad",
       "submitButton": "Crear cuenta",
-      "alreadyHaveAccount": "¿Ya tienes cuenta? Inicia sesión",
-      "backToWelcome": "Volver al inicio"
+      "backToWelcome": "Volver al inicio",
+      "emailDivider": "o con tu correo",
+      "haveAccountQuestion": "¿Ya tienes cuenta?",
+      "haveAccountAction": "Inicia sesión",
+      "continueButton": "Continuar",
+      "stepCount": "{{step}} de {{total}}"
     },
     "login": {
       "title": "Iniciar sesión",
-      "subtitle": "Accede con tu correo y contraseña para sincronizar tus carreras y zonas.",
       "emailLabel": "Correo electrónico",
       "emailPlaceholder": "tu@correo.com",
       "passwordLabel": "Contraseña",
@@ -70,7 +67,6 @@
       "submitButton": "Entrar",
       "forgotPassword": "¿Olvidaste tu contraseña?",
       "passwordResetSuccess": "Tu contraseña se actualizó y cerramos las demás sesiones. Inicia sesión con tu nueva contraseña.",
-      "noAccountYet": "¿Aún no tienes cuenta? Crear cuenta",
       "backToWelcome": "Volver al inicio",
       "googleDivider": "o",
       "googleButton": "Continuar con Google",
@@ -79,7 +75,9 @@
       "googleConsentTitle": "Antes de crear tu cuenta con Google",
       "googleConsentSubtitle": "Para terminar de crear tu cuenta, acepta los términos y la política de privacidad.",
       "googleConsentSubmit": "Aceptar y crear cuenta",
-      "googleConsentCancel": "Cancelar"
+      "googleConsentCancel": "Cancelar",
+      "noAccountQuestion": "¿Aún no tienes cuenta?",
+      "noAccountAction": "Crear cuenta"
     },
     "forgotPassword": {
       "title": "Recuperar contraseña",
@@ -93,30 +91,27 @@
       "codeSentInfo": "Si el correo pertenece a una cuenta activa, enviamos un código de 6 dígitos (vigente por 1 hora).",
       "alreadyHaveCode": "Ya tengo un código de 6 dígitos",
       "codeLabel": "Código de 6 dígitos",
-      "codePlaceholder": "000000",
-      "codeHelper": "Vigente por 1 hora y de un solo uso (máximo 5 intentos).",
+      "codeHelper": "De un solo uso (máximo 5 intentos).",
       "newPasswordLabel": "Nueva contraseña",
       "newPasswordPlaceholder": "Mínimo 10 caracteres",
       "newPasswordHelper": "Al menos 10 caracteres. Evita contraseñas comunes.",
-      "confirmPasswordLabel": "Confirmar nueva contraseña",
-      "confirmPasswordPlaceholder": "Repite tu nueva contraseña",
       "resetSubmitButton": "Restablecer contraseña",
-      "backToLogin": "Volver a iniciar sesión"
+      "backToLogin": "Volver a iniciar sesión",
+      "resetTitle": "Crea una contraseña nueva"
     },
     "verifyEmail": {
       "title": "Verifica tu correo",
-      "subtitleWithEmail": "Enviamos un código de 6 dígitos a {{email}}. Escríbelo abajo para confirmar tu cuenta.",
+      "subtitleWithEmail": "Enviamos un código de 6 dígitos a",
       "subtitleGeneric": "Escribe tu correo y el código de 6 dígitos que recibiste.",
       "emailLabel": "Correo electrónico",
       "emailPlaceholder": "tu@correo.com",
       "codeLabel": "Código de 6 dígitos",
-      "codePlaceholder": "000000",
       "codeHelper": "Vigente por 24 horas (máximo 5 intentos).",
       "submitButton": "Confirmar correo",
       "resendButton": "Reenviar código",
       "resendCooldown": "Reenviar código ({{seconds}} s)",
       "resendSuccess": "Si la cuenta existe, enviamos un código nuevo a tu correo.",
-      "continueLater": "Continuar a la app por ahora",
+      "continueLater": "Continuar por ahora",
       "signOutAndChange": "Usar otra cuenta"
     },
     "validation": {
@@ -129,9 +124,7 @@
       "passwordLength": "La contraseña debe tener entre 10 y 128 caracteres.",
       "passwordRejected": "Elige una contraseña menos común de al menos 10 caracteres.",
       "consentsRequired": "Debes marcar por separado la aceptación de los términos y de la privacidad vigentes.",
-      "codeInvalidFormat": "Escribe exactamente los 6 dígitos numéricos del código.",
-      "confirmPasswordRequired": "Repite tu nueva contraseña para confirmarla.",
-      "passwordsDoNotMatch": "Las contraseñas no coinciden."
+      "codeInvalidFormat": "Escribe exactamente los 6 dígitos numéricos del código."
     }
   },
   "profileEdit": {
@@ -870,24 +863,10 @@
   },
   "onboarding": {
     "permissions": {
-      "eyebrow": "Permiso de ubicación",
       "title": "Activa tu ubicación para conquistar zonas",
-      "subtitle": "Antes de que tu teléfono te lo pida, te explicamos para qué usamos el GPS.",
-      "disclosureTitle": "Aviso sobre tu ubicación GPS",
       "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
       "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
-      "highlights": {
-        "activeOnlyTitle": "Fuera de la app, solo al grabar",
-        "activeOnlyBody": "Con la app abierta usamos tu ubicación para centrar el mapa. Minimizada o con la pantalla bloqueada, solo mientras grabas una actividad.",
-        "backgroundTitle": "Funciona con pantalla bloqueada",
-        "backgroundBody": "Mientras grabas verás una notificación fija de Terrun; así el GPS sigue funcionando con la pantalla bloqueada.",
-        "privacyTitle": "Tu privacidad primero",
-        "privacyBody": "Nunca mostramos tu posición en tiempo real y recortamos los primeros y los últimos {{trimM}} m al compartir.",
-        "privacyBodyNoTrim": "Nunca mostramos tu posición en tiempo real y recortamos el inicio y el final al compartir."
-      },
       "status": {
-        "checking": "Comprobando el estado actual de los permisos…",
-        "undetermined": "Aún no has concedido el permiso de ubicación.",
         "grantedTitle": "Ubicación activada, también con la pantalla bloqueada",
         "grantedBody": "Ya puedes grabar tus carreras y conquistar zonas aunque bloquees la pantalla.",
         "deniedTitle": "Permiso de ubicación desactivado",
@@ -953,7 +932,8 @@
       "ownedByMeDetailNoNumber": "Tienes más puntos que nadie.",
       "atRiskDetail": "La dominas, pero podrías perderla pronto.",
       "ownedByOtherDetail": "Con borde verde por dentro, tú ya la conquistaste."
-    }
+    },
+    "attribution": "© OpenMapTiles · OpenStreetMap"
   },
   "uploadQueue": {
     "pendingTitleOne": "1 actividad pendiente de subida",
@@ -974,6 +954,7 @@
     }
   },
   "common": {
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "back": "Volver"
   }
 }

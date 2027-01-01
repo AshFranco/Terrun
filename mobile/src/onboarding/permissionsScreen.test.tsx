@@ -164,20 +164,11 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
         EXPECTED_LEGAL_DISCLOSURE_200M,
       );
     });
-    expect(screen.getByText('Fuera de la app, solo al grabar')).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Con la app abierta usamos tu ubicación para centrar el mapa. Minimizada o con la pantalla bloqueada, solo mientras grabas una actividad.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByTestId('permissions-highlight-privacy-body').props.children).toBe(
-      t('onboarding.permissions.highlights.privacyBody', { trimM: 200 }),
-    );
     expect(getSpy).toHaveBeenCalledWith(
       '/api/v1/settings/public',
       expect.objectContaining({ auth: false }),
     );
-    expect(await screen.findByTestId('permissions-status-undetermined')).toBeTruthy();
+    expect(await screen.findByText('Permitir ubicación')).toBeTruthy();
     expect(screen.queryByTestId('permissions-notifications-slot')).toBeNull();
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
     expect(mockedLocation.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
@@ -190,9 +181,6 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('permissions-disclosure-text').props.children).toContain('350 m.');
     });
-    expect(screen.getByTestId('permissions-highlight-privacy-body').props.children).toContain(
-      '350 m',
-    );
     secondView.unmount();
   });
 
@@ -211,10 +199,10 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     expect(disclosure.props.children).toBe(t('onboarding.permissions.disclosureBodyNoTrim'));
     expect(disclosure.props.children).not.toContain('{{trimM}}');
     expect(disclosure.props.children).not.toContain('200');
-    expect(screen.getByTestId('permissions-highlight-privacy-body').props.children).toBe(
-      t('onboarding.permissions.highlights.privacyBodyNoTrim'),
-    );
     expect(await screen.findByText('Reintentar')).toBeTruthy();
+    // The phone would ask again, so the disclosure stays on screen next to the status.
+    expect(screen.getByTestId('permissions-status-denied')).toBeTruthy();
+    expect(screen.getByTestId('permissions-disclosure-text')).toBeTruthy();
   });
 
   it('reaches granted and navigates to /(tabs)/map even when getBackgroundPermissionsAsync throws NoPermissionInManifestException (D-53)', async () => {
@@ -236,7 +224,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     });
 
     const view = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
 
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-allow-button'));
@@ -278,7 +271,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     });
 
     const view = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
 
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-allow-button'));
@@ -361,7 +359,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     mockedLocation.requestForegroundPermissionsAsync.mockRejectedValue(new Error('OS unavailable'));
 
     const view = renderRouter(routes, { initialUrl: '/onboarding/permissions' });
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
 
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-allow-button'));
@@ -385,7 +388,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     const fromProfileView = renderRouter(routes, {
       initialUrl: '/onboarding/permissions?from=profile',
     });
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-skip-button'));
     });
@@ -396,7 +404,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     const untrustedView = renderRouter(routes, {
       initialUrl: '/onboarding/permissions?from=https://evil.example',
     });
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-skip-button'));
     });
@@ -443,7 +456,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
       fireEvent.press(openBtn);
     });
 
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
 
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-skip-button'));
@@ -493,7 +511,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
       fireEvent.press(openBtn);
     });
 
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
 
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-skip-button'));
@@ -508,7 +531,12 @@ describe('P-06 PermissionsOnboardingScreen (CTZ-46, RF-06, D-53)', () => {
     const directView = renderRouter(routes, {
       initialUrl: '/onboarding/permissions?from=record',
     });
-    await screen.findByTestId('permissions-status-undetermined');
+    await screen.findByText('Permitir ubicación');
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-allow-button').props.accessibilityState.disabled).toBe(
+        false,
+      ),
+    );
     await act(async () => {
       fireEvent.press(screen.getByTestId('permissions-skip-button'));
     });

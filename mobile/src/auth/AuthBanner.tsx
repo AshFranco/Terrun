@@ -1,54 +1,24 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React from 'react';
 
-import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { Notice } from '@/components';
 
 export type AuthBannerProps = {
   message: string;
-  tone?: 'error' | 'info';
+  tone?: 'error' | 'info' | 'success';
   testID?: string;
 };
 
+const LOOK = {
+  error: { icon: 'alert-circle', tone: 'error' },
+  info: { icon: 'info-circle', tone: 'neutral' },
+  success: { icon: 'circle-check', tone: 'success' },
+} as const;
+
+/** Answer to what the runner just did in an access screen. The icon tells an error from a note. */
 export function AuthBanner({
   message,
   tone = 'error',
   testID,
 }: AuthBannerProps): React.JSX.Element {
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
-
-  return (
-    <View
-      testID={testID}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={[styles.base, tone === 'error' ? styles.error : styles.info]}
-    >
-      <Text style={styles.text}>{message}</Text>
-    </View>
-  );
-}
-
-function createStyles(colors: ColorPalette) {
-  return StyleSheet.create({
-    base: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderRadius: radius.sm,
-      backgroundColor: colors.background.surface,
-    },
-    // Border thickness distinguishes alerts from neutral notes without relying solely on color (CTZ-10).
-    error: {
-      borderWidth: 2,
-      borderColor: colors.text.primary,
-    },
-    info: {
-      borderWidth: 1,
-      borderColor: colors.brand.primary,
-    },
-    text: {
-      ...typography.scale.label,
-      color: colors.text.primary,
-    },
-  });
+  return <Notice {...LOOK[tone]} message={message} isAlert testID={testID} />;
 }

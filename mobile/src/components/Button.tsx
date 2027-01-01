@@ -36,6 +36,8 @@ export type ButtonProps = {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   fullWidth?: boolean;
+  /** Mark before the label, e.g. the Google logo. */
+  leading?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -50,6 +52,7 @@ export function Button({
   accessibilityLabel,
   accessibilityHint,
   fullWidth = false,
+  leading,
   style,
   testID,
 }: ButtonProps): React.JSX.Element {
@@ -79,12 +82,15 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={labelColor} testID={testID ? `${testID}-spinner` : undefined} />
       ) : (
-        <Text
-          style={[styles.label, variant === 'ghost' && styles.ghostLabel, { color: labelColor }]}
-          numberOfLines={variant === 'ghost' ? undefined : 1}
-        >
-          {label}
-        </Text>
+        <>
+          {leading}
+          <Text
+            style={[styles.label, variant === 'ghost' && styles.ghostLabel, { color: labelColor }]}
+            numberOfLines={variant === 'ghost' ? undefined : 1}
+          >
+            {label}
+          </Text>
+        </>
       )}
     </Pressable>
   );
@@ -112,6 +118,8 @@ function createStyles(colors: ColorPalette) {
       paddingHorizontal: spacing.xl,
       paddingVertical: spacing.md,
       borderRadius: radius.card,
+      flexDirection: 'row',
+      gap: spacing.sm + 2,
       alignItems: 'center',
       justifyContent: 'center',
       alignSelf: 'flex-start',
@@ -132,7 +140,7 @@ function createStyles(colors: ColorPalette) {
     fullWidth: { alignSelf: 'stretch' },
     pressed: { transform: [{ scale: PRESSED_SCALE }] },
     disabled: { opacity: opacity.disabled },
-    label: { ...typography.scale.button, textAlign: 'center' },
+    label: { ...typography.scale.button, textAlign: 'center', flexShrink: 1 },
     ghostLabel: { ...typography.scale.titleSm, ...typography.font.medium },
   });
 }

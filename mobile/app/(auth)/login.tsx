@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useLoginMutation } from '@/api';
 import {
@@ -18,10 +17,30 @@ import {
   validateLoginForm,
   type LoginFieldErrors,
 } from '@/auth';
-import { Button, Card, TextField } from '@/components';
+import {
+  Button,
+  HeroScreen,
+  LinkLine,
+  ScreenHeader,
+  TextField,
+  type HeroDrawing,
+} from '@/components';
 import { t } from '@/i18n';
 import type { AuthResponse } from '@/state';
-import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { layout, opacity, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+
+const DRAWING: HeroDrawing = {
+  height: 300,
+  mapOffset: 120,
+  origin: [140, 110],
+  cells: [
+    [0, 0, 'done'],
+    [1, 0, 'done'],
+    [1, -1, 'done'],
+    [2, -1, 'joined'],
+    [3, -2, 'next'],
+  ],
+};
 
 export default function LoginScreen(): React.JSX.Element {
   const router = useRouter();
@@ -77,145 +96,131 @@ export default function LoginScreen(): React.JSX.Element {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <HeroScreen
+      drawing={DRAWING}
+      visibleHeight={160}
+      header={
+        <ScreenHeader
+          onBack={() => router.replace('/(auth)/welcome')}
+          backLabel={t('auth.login.backToWelcome')}
+          backDisabled={loginMutation.isPending}
+          backTestID="login-back-button"
+        />
+      }
+      footer={
+        <LinkLine
+          question={t('auth.login.noAccountQuestion')}
+          action={t('auth.login.noAccountAction')}
+          onPress={() => router.replace('/(auth)/register')}
+          disabled={loginMutation.isPending}
+          testID="login-go-register-button"
+        />
+      }
+    >
+      <Text style={styles.title} accessibilityRole="header">
+        {t('auth.login.title')}
+      </Text>
+
+      <View style={styles.form}>
+        {bannerError ? (
+          <AuthBanner message={bannerError} tone="error" testID="login-banner-error" />
+        ) : showResetNotice ? (
+          <AuthBanner
+            message={t('auth.login.passwordResetSuccess')}
+            tone="success"
+            testID="login-banner-info"
+          />
+        ) : null}
+
+        <TextField
+          testID="login-email-input"
+          label={t('auth.login.emailLabel')}
+          placeholder={t('auth.login.emailPlaceholder')}
+          value={email}
+          onChangeText={(value) => {
+            setEmail(value);
+            if (fieldErrors.email) {
+              setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }
+          }}
+          icon="mail"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={EMAIL_MAX_LENGTH}
+          errorText={fieldErrors.email}
+          editable={!loginMutation.isPending}
+        />
+
+        <PasswordField
+          testID="login-password-input"
+          label={t('auth.login.passwordLabel')}
+          placeholder={t('auth.login.passwordPlaceholder')}
+          value={password}
+          onChangeText={(value) => {
+            setPassword(value);
+            if (fieldErrors.password) {
+              setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            }
+          }}
+          maxLength={PASSWORD_MAX_LENGTH}
+          errorText={fieldErrors.password}
+          editable={!loginMutation.isPending}
+        />
+      </View>
+
+      <Pressable
+        onPress={handleGoForgotPassword}
+        disabled={loginMutation.isPending}
+        accessibilityRole="button"
+        accessibilityLabel={t('auth.login.forgotPassword')}
+        accessibilityState={{ disabled: loginMutation.isPending }}
+        style={[styles.forgot, loginMutation.isPending && styles.forgotDisabled]}
+        testID="login-forgot-password-button"
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Card style={styles.card}>
-            <Text style={styles.title}>{t('auth.login.title')}</Text>
-            <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
+        <Text style={styles.forgotText}>{t('auth.login.forgotPassword')}</Text>
+      </Pressable>
 
-            {bannerError ? (
-              <AuthBanner message={bannerError} tone="error" testID="login-banner-error" />
-            ) : showResetNotice ? (
-              <AuthBanner
-                message={t('auth.login.passwordResetSuccess')}
-                tone="info"
-                testID="login-banner-info"
-              />
-            ) : null}
-
-            <TextField
-              testID="login-email-input"
-              label={t('auth.login.emailLabel')}
-              placeholder={t('auth.login.emailPlaceholder')}
-              value={email}
-              onChangeText={(value) => {
-                setEmail(value);
-                if (fieldErrors.email) {
-                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                }
-              }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={EMAIL_MAX_LENGTH}
-              errorText={fieldErrors.email}
-              editable={!loginMutation.isPending}
-            />
-
-            <PasswordField
-              testID="login-password-input"
-              label={t('auth.login.passwordLabel')}
-              placeholder={t('auth.login.passwordPlaceholder')}
-              value={password}
-              onChangeText={(value) => {
-                setPassword(value);
-                if (fieldErrors.password) {
-                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                }
-              }}
-              maxLength={PASSWORD_MAX_LENGTH}
-              errorText={fieldErrors.password}
-              editable={!loginMutation.isPending}
-            />
-
-            <View style={styles.actions}>
-              <Button
-                label={t('auth.login.submitButton')}
-                onPress={() => void handleSubmit()}
-                loading={loginMutation.isPending}
-                fullWidth
-                testID="login-submit-button"
-              />
-              {showGoogleSignIn ? (
-                <GoogleSignInSection
-                  config={googleConfig}
-                  disabled={loginMutation.isPending}
-                  onSignedIn={handleGoogleSignedIn}
-                  onError={(message) => setBannerError(message)}
-                  onClearFeedback={() => {
-                    setBannerError(null);
-                    setShowResetNotice(false);
-                  }}
-                />
-              ) : null}
-              <Button
-                label={t('auth.login.forgotPassword')}
-                variant="ghost"
-                onPress={handleGoForgotPassword}
-                disabled={loginMutation.isPending}
-                fullWidth
-                testID="login-forgot-password-button"
-              />
-              <Button
-                label={t('auth.login.noAccountYet')}
-                variant="ghost"
-                onPress={() => router.replace('/(auth)/register')}
-                disabled={loginMutation.isPending}
-                fullWidth
-                testID="login-go-register-button"
-              />
-              <Button
-                label={t('auth.login.backToWelcome')}
-                variant="ghost"
-                onPress={() => router.replace('/(auth)/welcome')}
-                disabled={loginMutation.isPending}
-                fullWidth
-                testID="login-back-button"
-              />
-            </View>
-          </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <View style={styles.actions}>
+        <Button
+          label={t('auth.login.submitButton')}
+          onPress={() => void handleSubmit()}
+          loading={loginMutation.isPending}
+          fullWidth
+          testID="login-submit-button"
+        />
+        {showGoogleSignIn ? (
+          <GoogleSignInSection
+            config={googleConfig}
+            disabled={loginMutation.isPending}
+            onSignedIn={handleGoogleSignedIn}
+            onError={(message) => setBannerError(message)}
+            onClearFeedback={() => {
+              setBannerError(null);
+              setShowResetNotice(false);
+            }}
+          />
+        ) : null}
+      </View>
+    </HeroScreen>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
+    title: { ...typography.scale.titleXl, color: colors.text.primary },
+    form: { marginTop: spacing.lg, gap: spacing.md + 2 },
+    forgot: {
+      alignSelf: 'flex-end',
+      minHeight: layout.minTouchTargetSize,
       justifyContent: 'center',
-      padding: spacing.xl,
     },
-    card: {
-      padding: spacing.xl,
-      gap: spacing.md,
-    },
-    title: {
-      ...typography.scale.titleLg,
+    forgotDisabled: { opacity: opacity.disabled },
+    forgotText: {
+      ...typography.scale.body,
+      ...typography.font.medium,
       color: colors.text.primary,
     },
-    subtitle: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    actions: {
-      marginTop: spacing.sm,
-      gap: spacing.xs,
-    },
+    actions: { gap: spacing.md + 2 },
   });
 }
