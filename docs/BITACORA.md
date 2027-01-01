@@ -20,6 +20,12 @@ Formato:
 - Hecho también: Ashley agregó `Google__ClientIds` en Render producción. La versión del 14/12 no la usa; empieza a valer con la próxima liberación.
 - Siguiente paso: liberar, generar el APK `prod` y probar el acceso con Google. El consentimiento de Google sigue en modo de prueba: quien entre con Google en producción debe estar como usuario de prueba.
 
+## 2027-01-01 — Diana — Reparto de las decisiones de producto
+- Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones confirmadas en #315. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.
+- Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
+- Decisiones: D-103 (ajusta D-97 y reemplaza D-102).
+- Siguiente paso: Diana revisa el P0 (CTZ-58) el 5/1.
+
 ## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
 - Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
