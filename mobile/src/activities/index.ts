@@ -23,3 +23,4 @@ export {
   activityVisibilityLabel,
 } from './labels';
 export { SplitsTable, type SplitsTableProps } from './SplitsTable';
+export { TerritoryZoneList, type TerritoryZoneListProps } from './TerritoryZoneList';
