@@ -16,9 +16,9 @@ Formato:
 
 ## 2027-01-01 — Ashley — CTZ-82 Vehículo a menos de 25 km/h, límite conocido
 - Hecho: el límite queda escrito en las decisiones, el backlog y los criterios. CTZ-109 (P2) lo mejora después de la entrega. Fechas nuevas de las pruebas de campo de Jaime. Solo documentación.
-- Evidencia: puntos GPS en QA de la carrera de Jaime del 1/1 (18:25): entre 6 y 20 km/h, 0,7 km, 37 XP, sin zonas nuevas.
+- Evidencia: puntos GPS en QA de la carrera de Jaime del 1/1 (18:25): velocidad máxima oficial de 22,1 km/h (calculada entre puntos; el GPS del teléfono marcó hasta 20,4), 0,7 km y 37 XP (7 por distancia y 30 por dominio). De los 2 hexágonos dominados que vio Jaime, uno ya era suyo desde el 31/12 y pasó de 11 a 13 puntos; el otro lo ganó con esta carrera, con 4 puntos. No conquistó ninguna zona (hacen falta 5 de 7 partes).
 - Decisiones: D-106.
-- Siguiente paso: comprobar en QA la carrera rápida de Jorge y el recorrido mixto de Jaime; confirmar que Rowlis acompaña a Jaime en CTZ-60.
+- Siguiente paso: comprobar en QA la carrera rápida de Jorge y el recorrido mixto de Jaime; confirmar que Rangelis acompaña a Jaime en CTZ-60 (Rowlis, de reserva).
 
 ## 2027-01-01 — Ashley — Solo P0 hasta el 5/1 y CTZ-54 pasa a Rowlis
 - Hecho: plan del S8 al día con lo que Diana decidió en el grupo. El rediseño espera a después del 20/1, CTZ-54 pasa a Rowlis y «Completa tu perfil» (CTZ-107) y «Ajustes» (CTZ-108) entran al backlog como P2. Solo documentación.

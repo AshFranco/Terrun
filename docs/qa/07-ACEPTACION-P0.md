@@ -21,7 +21,7 @@ Reúne los requisitos P0 del HLD (`01-HLD.md`) y los criterios ya escritos en `0
 | 3 | El mapa del recorrido en P-11 y P-09 está en #309, sin fusionar | RF-18 | Ashley; revisa Rowlis |
 | 4 | Robos en P-13, leyenda y colores de zona propia y ajena (CTZ-54), sin PR | RF-19, RF-22 | Rowlis; revisa Jorge |
 | 5 | El avance de sub-celdas de la carrera en P-09 (CTZ-44) está en #318, sin fusionar | RF-18, RF-21 | Ashley; revisa Rowlis |
-| 6 | **Tres pruebas de campo:** conquistar 3 zonas (CTZ-49) y recorrido mixto (CTZ-82), el 2/1; robo entre 2 usuarios (CTZ-60), el 3/1 o el 4/1, con Rowlis (por confirmar) | RF-20, RF-22, RF-28 | Jaime; la carrera rápida en vehículo, Jorge |
+| 6 | **Tres pruebas de campo:** conquistar 3 zonas (CTZ-49) y recorrido mixto (CTZ-82), el 2/1; robo entre 2 usuarios (CTZ-60), el 3/1 o el 4/1, con Rangelis (por confirmar; Rowlis, de reserva) | RF-20, RF-22, RF-28 | Jaime; la carrera rápida en vehículo, Jorge |
 | 7 | **Falta 1 hora con la pantalla bloqueada usando «Grabar»** (CTZ-39). La del 13/12 se hizo con la pantalla de prueba, no con P-08 | RNF-02 | Jaime, 2/1 |
 | 8 | Precisión menor al 3 %: faltan medir las rutas (2/1) y recorrerlas (3/1) | RNF-01 | Rangelis y Jaime |
 | 9 | Probar en Android 10 y 11 con el APK `qa` completo, que incluye la subida | RNF-09 | Por asignar, desde el 4/1 |
