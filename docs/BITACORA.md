@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2027-01-01 — Ashley — CTZ-33 puntos perdidos tras «Reanudar»
+- Hecho: encontrada la causa de que la carrera se quedara en «Buscando señal…» después de un cierre forzado (Jorge, Galaxy A21s, build 16: unos 4 min sin un solo punto). Si un punto llega mientras la app todavía está abriendo, `expo-task-manager` 14.0.9 borra 2 s después el receptor de la app: Android sigue entregando puntos y ninguno llega a la carrera hasta que el proceso muere. Es un defecto conocido de Expo (expo/expo#50060), corregido en expo/expo#47958 solo para versiones posteriores al SDK 54. Se aplica ese mismo cambio con `patch-package` (`mobile/patches/`) y se compilan desde el código `expo-task-manager` y `unimodules-app-loader` (`buildFromSource`), porque Android usaría la versión ya compilada, sin el parche.
+- Evidencia: emulador con Android 11, forzando un punto antes de abrir la app. Sin el parche, 5 de 5 intentos pierden los puntos (18 a 21 entregados, 1 o 2 procesados de la apertura) y «Reanudar» no lo arregla. Con el parche, 3 de 3 los procesan todos, y el recorrido cierre de más de 60 s, aviso y «Reanudar» llega a «Grabando». Al matar el proceso en segundo plano, la carrera sigue (20 de 20). 722 pruebas en verde.
+- Siguiente paso: APK nuevo y repetir en el A21s; hasta entonces no está confirmado en ese teléfono.
+
 ## 2027-01-01 — Ashley — CTZ-33 Puntos perdidos después de «Reanudar» (#313)
 - Hecho: en el A21s con el build 15, Jorge perdió lo caminado después de «Reanudar» en 3 de 3 cierres; en dos no quedó ningún punto y en el otro, solo los primeros 22 s. Causa probable: la regla 9 detenía las ubicaciones al interrumpir la carrera y las volvía a registrar al reanudar. Ahora no se detienen. Además, después de «Reanudar» P-08 muestra «Buscando señal…» hasta que llega el primer punto; antes decía «Grabando» aunque no llegara ninguno.
 - Evidencia: 719 pruebas de la app, `tsc`, `eslint` y `prettier` en verde. En el emulador (Android 17, Auto-pausa encendida, este cambio junto con CTZ-34, notificaciones y #309): tres cierres forzados de unos 70 s y uno de unos 20 s, corriendo después de cada «Reanudar»; se conservaron tiempo y distancia en los cuatro, el aviso salió en los tres largos y no en el corto. El emulador nunca repitió el fallo, así que no confirma la causa: falta el A21s.
