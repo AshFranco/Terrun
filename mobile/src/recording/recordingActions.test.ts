@@ -297,6 +297,28 @@ describe('P-08 actions on the stored run (CTZ-33)', () => {
       await expect(recoverRun(deps, 'another-runner')).resolves.toEqual({ kind: 'none' });
     });
 
+    it('never stops the updates of an interrupted run, and Resume keeps storing points', async () => {
+      const { store, location, deps, clock } = setup();
+      await startRun(deps, runnerId, autoPause);
+      processLocationBatch(store, id, [fixAt(2, 0), fixAt(6, 1)], () => at(6));
+      // A forced stop: a new runtime, with the location task restored by Android.
+      const reopened = { ...deps, runtime: createRuntimeOrigin(at(100)) };
+      clock.now = at(101);
+
+      await expect(recoverRun(reopened, runnerId)).resolves.toMatchObject({ kind: 'recovered' });
+      await expect(recoverRun(reopened, runnerId)).resolves.toMatchObject({
+        kind: 'already_recovered',
+      });
+      expect(location).toMatchObject({ stops: 0, running: true, starts: 1 });
+
+      clock.now = at(110);
+      await resumeRun(reopened, id);
+      processLocationBatch(store, id, [fixAt(112, 2), fixAt(140, 9)], () => at(140));
+
+      expect(location).toMatchObject({ stops: 0, starts: 2 });
+      expect(store.get(id)!.session).toMatchObject({ segment: 1, nextSeq: 4 });
+    });
+
     it('resumes a recovered run by starting the location updates again', async () => {
       const { store, location, deps, clock } = setup();
       await startRun(deps, runnerId, autoPause);

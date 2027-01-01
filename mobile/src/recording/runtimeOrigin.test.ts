@@ -103,8 +103,9 @@ describe('runs left by a dead JS runtime (CTZ-33, #247)', () => {
     // Closed at the last point: the 294 s the app was dead are not moving time.
     expect(session).toMatchObject({ state: 'paused', pauseReason: 'interrupted', pausedAt: at(6) });
     expect(liveMetrics(session, at(300)).movingTimeS).toBe(6);
-    // Nothing is stored until Resume, so the service and its notification stay off (Diana, #313).
-    expect(reopened.location).toMatchObject({ starts: 0, running: false });
+    // The service waits for Resume (Diana, #313), but the updates stay registered: stopping them
+    // lost what the A21s recorded after resuming (#313, 1/1).
+    expect(reopened.location).toMatchObject({ starts: 0, stops: 0, running: true });
     await expect(recoverRun(reopened.deps, runnerId)).resolves.toMatchObject({
       kind: 'already_recovered',
     });

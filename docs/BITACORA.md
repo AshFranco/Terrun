@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2027-01-01 — Ashley — CTZ-33 Puntos perdidos después de «Reanudar» (#313)
+- Hecho: en el A21s con el build 15, Jorge perdió lo caminado después de «Reanudar» en 3 de 3 cierres; en dos no quedó ningún punto y en el otro, solo los primeros 22 s. Causa probable: la regla 9 detenía las ubicaciones al interrumpir la carrera y las volvía a registrar al reanudar. Ahora no se detienen. Además, después de «Reanudar» P-08 muestra «Buscando señal…» hasta que llega el primer punto; antes decía «Grabando» aunque no llegara ninguno.
+- Evidencia: 719 pruebas de la app, `tsc`, `eslint` y `prettier` en verde. En el emulador (Android 17, Auto-pausa encendida, este cambio junto con CTZ-34, notificaciones y #309): tres cierres forzados de unos 70 s y uno de unos 20 s, corriendo después de cada «Reanudar»; se conservaron tiempo y distancia en los cuatro, el aviso salió en los tres largos y no en el corto. El emulador nunca repitió el fallo, así que no confirma la causa: falta el A21s.
+- Decisiones: D-93, regla 9 ajustada. Diana acepta que la notificación pueda seguir visible durante la interrupción (#313, 1/1).
+- Siguiente paso: APK `qa` nuevo y repetir en el A21s los tres cierres de más de 60 s y el de 30 s, caminando después de cada «Reanudar».
+
 ## 2026-12-31 — Ashley — CTZ-33 La notificación espera a «Reanudar» (#313)
 - Hecho: con la carrera interrumpida, el servicio y su notificación ya no vuelven al abrir la app ni «Grabar»; vuelven al pulsar «Reanudar» (Diana, #313). Si un lote de ubicaciones interrumpe la carrera con la app abierta, también se detienen.
 - Evidencia: `tsc`, `eslint` y 718 pruebas de la app en verde; 6 de `src/recording` fallaban antes del cambio.
