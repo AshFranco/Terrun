@@ -13,20 +13,28 @@ import { icon, layout, spacing, typography, useTheme, type ColorPalette } from '
 export const TERRITORY_ZONES_PREVIEW = 5;
 
 export type TerritoryZoneListProps = {
-  /** In the order of the API: the zones conquered by this run come first (LLD §3.2 M3). */
   zones: NonNullable<ActivityResponse['territory']>['zones'];
 };
 
 /**
  * P-09 (CTZ-44): cells of each zone visited **by this run**, not the runner's total. A zone can
- * read «Conquistada» with fewer than 5 cells when earlier runs had visited the others (MT-07).
+ * read «Conquista nueva» with fewer than 5 cells when earlier runs had visited the others (MT-07).
  */
 export function TerritoryZoneList({ zones }: TerritoryZoneListProps): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [isExpanded, setIsExpanded] = useState(false);
-  const visibleZones = isExpanded ? zones : zones.slice(0, TERRITORY_ZONES_PREVIEW);
+  // New conquests first, then the zones with more cells; ties keep the order of the API.
+  const sortedZones = useMemo(
+    () =>
+      [...zones].sort(
+        (a, b) =>
+          Number(b.isNewConquest) - Number(a.isNewConquest) || b.cellsVisited - a.cellsVisited,
+      ),
+    [zones],
+  );
+  const visibleZones = isExpanded ? sortedZones : sortedZones.slice(0, TERRITORY_ZONES_PREVIEW);
 
   return (
     <View testID="activity-summary-zone-list">

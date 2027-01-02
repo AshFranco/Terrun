@@ -25,7 +25,7 @@ describe('TerritoryZoneList (P-09, CTZ-44)', () => {
 
     expect(
       screen.getByTestId('activity-summary-zone-895f5e716bbffff').props.accessibilityLabel,
-    ).toBe('Zona conquistada. 2 de 7 celdas en esta actividad');
+    ).toBe('Conquista nueva. 2 de 7 celdas en esta actividad');
     expect(
       screen.getByTestId('activity-summary-zone-895f5e716afffff').props.accessibilityLabel,
     ).toBe('Zona recorrida. 3 de 7 celdas en esta actividad');
@@ -38,7 +38,15 @@ describe('TerritoryZoneList (P-09, CTZ-44)', () => {
     expect(mockPush).toHaveBeenCalledWith('/zone/895f5e716bbffff');
   });
 
-  it('shows 5 zones in the order of the API and the rest on demand', () => {
+  it('lists the new conquests first and, in each group, the zones with more cells first', () => {
+    renderList([zone('a', 3), zone('b', 5, true), zone('c', 7), zone('d', 6, true)]);
+
+    expect(
+      screen.getAllByTestId(/^activity-summary-zone-[a-d]$/).map((row) => row.props.testID),
+    ).toEqual(['d', 'b', 'c', 'a'].map((h3) => `activity-summary-zone-${h3}`));
+  });
+
+  it('shows 5 zones and the rest on demand', () => {
     renderList(Array.from({ length: 7 }, (_, index) => zone(`zone-${index}`, 1)));
     const rows = () => screen.getAllByTestId(/^activity-summary-zone-zone-/);
 

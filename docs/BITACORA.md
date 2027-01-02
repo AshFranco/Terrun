@@ -15,9 +15,9 @@ Formato:
 ---
 
 ## 2027-01-01 — Ashley — CTZ-44 Celdas por zona en el resumen de la carrera (P-09)
-- Hecho: P-09 lista las zonas de la carrera con las celdas que visitó en cada una («5 de 7 celdas en esta actividad»), primero las conquistadas; al tocar una se abre P-13. Con más de 5 zonas, el resto sale con «Ver las N zonas». Cumple el criterio de `criterios-S2-S3.md` que faltaba en CTZ-44. Textos y diseño decididos por Ashley (D-103), por validar con Jorge.
-- Evidencia: `TerritoryZoneList.tsx` y sus pruebas; `tsc`, `eslint` y la suite de la app en verde, en local (431 pruebas). Emulador (Android 17, API local, junto con #309): carrera sintética de 6 km con 18 zonas, 5 conquistadas; lista, «Ver las 18 zonas», salto a P-13 y vuelta, y letra a 1,3 y 2,0. Sin probar en un teléfono.
-- Siguiente paso: Jorge revisa el diseño; verlo en el APK completo.
+- Hecho: P-09 lista las zonas de la carrera con las celdas que visitó en cada una («5 de 7 celdas en esta actividad»), primero las conquistas nuevas y, en cada grupo, las de más celdas; al tocar una se abre P-13. Con más de 5 zonas, el resto sale con «Ver las N zonas». Cumple el criterio de `criterios-S2-S3.md` que faltaba en CTZ-44. Diseño validado por Jorge y textos aprobados por Diana («Conquista nueva» y «Zona recorrida», 1/1, #318).
+- Evidencia: `TerritoryZoneList.tsx` y sus pruebas; `tsc`, `eslint` y la suite de la app en verde, en local (432 pruebas). Emulador (Android 17, API local, junto con #309): carrera sintética de 6 km con 18 zonas, 5 conquistadas; lista, «Ver las 18 zonas», salto a P-13 y vuelta, y letra a 1,3 y 2,0. Sin probar en un teléfono.
+- Siguiente paso: Rowlis revisa el código; verlo en el APK completo.
 
 ## 2027-01-01 — Diana — Reparto de las decisiones de producto
 - Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones confirmadas en #315. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.
