@@ -4,11 +4,14 @@ import { createApiClient, type FetchLike } from './client';
 import { ApiError } from './errors';
 import { fetchPublicSettings } from './settings';
 import {
+  ZONE_EVENTS_LIMIT,
   fetchZoneDetail,
+  fetchZoneEvents,
   fetchZonesByBbox,
   isBboxTooLargeError,
   isValidZoneH3,
   zoneDetailQueryKey,
+  zoneEventsQueryKey,
   zonesByBboxQueryKey,
 } from './zones';
 
@@ -79,6 +82,18 @@ describe('zones API helpers (CTZ-44)', () => {
     await fetchZoneDetail(ZONE_H3.toUpperCase(), client);
 
     expect(calls[0]?.url).toBe(`https://api.terrun.test/api/v1/zones/${ZONE_H3}`);
+  });
+
+  it('requests the history with the maximum page, under the zones cache key (CTZ-54)', async () => {
+    const calls: Captured[] = [];
+    const client = await makeClient(capture(calls, []));
+
+    await fetchZoneEvents(ZONE_H3.toUpperCase(), client);
+
+    expect(calls[0]?.url).toBe(
+      `https://api.terrun.test/api/v1/zones/${ZONE_H3}/events?limit=${ZONE_EVENTS_LIMIT}`,
+    );
+    expect(zoneEventsQueryKey(ZONE_H3)).toEqual(['zones', ZONE_H3, 'events']);
   });
 
   it('accepts only 15-character hexadecimal H3 indexes from a route', () => {

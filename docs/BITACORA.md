@@ -21,16 +21,29 @@ Formato:
 - Siguiente paso: después del 20/1, aprobar los textos nuevos, integrar CTZ-54 y #298 como queden en `development`, ajustar el LLD §10 (los parciales dejan de mostrarse en P-09) y abrir un PR por pantalla.
 
 ## 2027-01-01 — Rowlis — CTZ-54 Leyenda, historial de la zona y estados que se distinguen de lejos
-- Hecho: (1) **leyenda** en P-07 con los cinco estados, los mismos colores y patrones del mapa; se cierra con su botón o con el de atrás de Android; (2) **historial** en P-13 con `GET /zones/{h3}/events`: robos, defensas, dominios y pérdidas; muestra hasta 5 movimientos, agrupa las defensas seguidas de la misma persona y, si falla, el resto de la ficha sigue a la vista; (3) al alejar el mapa, «La dominas» se ve más llena y con el borde grueso, y «Conquistada por ti», tenue y con el borde fino. De cerca no cambia nada (D-69) y las zonas libres quedan como en D-99. Textos y dibujos: los aprobados en `docs/CTZ-54-p13-historial-p07-leyenda`.
-- Evidencia: rama `feat/CTZ-54-zone-legend-and-history`, encima de #298; `tsc` y `eslint` limpios y 467 pruebas de la app en verde. Visto en el emulador (Android, modo oscuro) con datos inventados alrededor del Centro Olímpico: mapa de lejos, a media distancia y de cerca, leyenda, historial con robos e historial con error. Las capturas van en el PR.
+- Hecho: (1) **leyenda** en P-07 con los cinco estados, los mismos colores y patrones del mapa; se cierra con su botón o con el de atrás de Android; (2) **historial** en P-13 con `GET /zones/{h3}/events`: robos, defensas, dominios y pérdidas; muestra hasta 5 movimientos, agrupa las defensas seguidas de la misma persona y, si falla, el resto de la ficha sigue a la vista; (3) al alejar el mapa, «La dominas» se ve más llena y con el borde grueso, y «Conquistada por ti», tenue y con el borde fino. De cerca no cambia nada (D-69) y las zonas libres quedan como estaban: su ajuste va con #298, después de la entrega. Textos y dibujos: los aprobados en #322; las muestras de la leyenda usan las medidas del dibujo.
+- También: por acuerdo del equipo (1/1) esta rama es la base y suma lo que tenía la de Ashley (#323): las medidas de los cinco estados viven en `zoneMapStyle.ts` y las usan el mapa y la leyenda, el botón usa el icono del dibujo, la leyenda se adapta al alto de la pantalla y «Reintentar» muestra que está cargando.
+- Evidencia: rama `feat/CTZ-54-zone-legend`, sobre `development` y sin #298, como pidió Diana en #319; `tsc` y `eslint` limpios y 461 pruebas de la app en verde. Visto en el emulador (Android, API falsa local) con datos inventados alrededor del Centro Olímpico: de lejos, a media distancia y de cerca, leyenda e historial, en oscuro y en claro, y la leyenda con letra a 2,0. Capturas en `docs/producto/capturas/05-*`. Sin probar en un teléfono.
 - Revisión de completitud (D-23): los seis tipos de `zone_event` tienen texto, salvo `ruler_gained` y `ruler_lost`, que son del barrio y el endpoint no los devuelve; umbral y días salen de `/settings/public`; los robos entre dos personas reales los prueba CTZ-60. «En riesgo» en el mapa queda fuera: va con el rediseño, después del 20/1.
-- Siguiente paso: abrir el PR, revisión de Jorge y visto bueno de Diana a las capturas.
+- Siguiente paso: revisión de Jorge (4/1) y visto bueno de Diana a las capturas; verlo en un teléfono con el APK completo.
 
-## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
-- Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
+## 2027-01-01 — Ashley — CTZ-63 Google en el perfil `prod` de EAS
+- Hecho: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en el perfil `prod` de `mobile/eas.json`, con el mismo Client ID web de `qa`. El próximo APK `prod` mostrará «Continuar con Google».
+- Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.
+- Hecho también: Ashley agregó `Google__ClientIds` en Render producción. La versión del 14/12 no la usa; empieza a valer con la próxima liberación.
+- Siguiente paso: liberar, generar el APK `prod` y probar el acceso con Google. El consentimiento de Google sigue en modo de prueba: quien entre con Google en producción debe estar como usuario de prueba.
+
+## 2027-01-01 — Ashley — CTZ-58 Lista de aceptación del P0 y plan del S8
+- Hecho: lista con los 17 RF y 9 RNF P0 del HLD, cómo probarlos y la evidencia que hay; plan del S8 con las fechas de #305. Aparecieron pendientes sin dueño o sin fecha: el avance de sub-celdas en P-09 (CTZ-44), CTZ-49, CTZ-82, CTZ-60, CTZ-59 y la hora con pantalla bloqueada usando P-08 (CTZ-39).
+- Evidencia: `docs/qa/07-ACEPTACION-P0.md`, `docs/sprints/S8.md` y `mobile/app/activity/[id]/summary.tsx`. Solo documentación.
+- Decisiones: Diana respondió las dos dudas y pidió tres ajustes a la lista en #317 → D-104.
+- Siguiente paso: acordar esas fechas en el grupo; Diana revisa el P0 el 5/1.
+
+## 2027-01-01 — Diana — Reparto de las decisiones de producto
+- Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones confirmadas en #315. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
-- Decisiones: D-102 (amplía D-97).
-- Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
+- Decisiones: D-103 (ajusta D-97 y reemplaza D-102).
+- Siguiente paso: Diana revisa el P0 (CTZ-58) el 5/1.
 
 ## 2026-12-31 — Ashley — CTZ-43 Las zonas desaparecían al alejar el mapa (#298)
 - Hecho: al escribir las pruebas cerca del límite de 2000 zonas que pidió Jorge, apareció un error de la precarga: la app calculaba las zonas con el área promedio mundial de una celda y el servidor usa la de la celda del centro, que en Santo Domingo es cerca de 25 % menor. Con unas 450 zonas a la vista, la precarga pasaba del límite, el servidor respondía `422` y el mapa quedaba sin zonas. `estimateZonesInBounds` usa ahora la misma área que el servidor.
@@ -51,6 +64,12 @@ Formato:
 - Hecho: `RouteMap` dibuja la ruta oficial sobre el mapa base, encuadrada, con el inicio (punto hueco) y el final (punto lleno). Es una imagen fija: los gestos están apagados para que la página se desplace. La usan P-11 (detalle) y P-09 (resumen), porque los criterios de las dos la piden. Sin conexión muestra «No pudimos cargar el mapa…» y, sin el mapa nativo, el número de puntos.
 - Evidencia: `tsc`, `eslint` y 438 pruebas de la app en verde. En el emulador, con tres recorridos inventados: una vuelta de varios km, una recta de 60 m y un trazo de norte a sur.
 - Siguiente paso: revisa Jorge, que tenía asignado el mapa de P-11. Falta verlo con una carrera real en un teléfono.
+
+## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
+- Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
+- Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
+- Decisiones: D-102 (amplía D-97).
+- Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
 
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
