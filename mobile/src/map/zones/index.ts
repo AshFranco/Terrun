@@ -1,3 +1,4 @@
+export { ZoneLegend, type ZoneLegendProps } from './ZoneLegend';
 export { ZonesLayer, type ZonesLayerProps } from './ZonesLayer';
 export {
   ZONES_BBOX_DEBOUNCE_MS,

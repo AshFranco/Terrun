@@ -1,10 +1,10 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
 import { Text } from 'react-native';
 
-import { queryClient, type PublicSettings, type ZoneDetail } from '@/api';
+import { queryClient, type PublicSettings, type ZoneDetail, type ZoneEvent } from '@/api';
 import { sessionStore, type AuthResponse } from '@/state';
 import { colorPalettes } from '@/theme';
 
@@ -79,6 +79,8 @@ type FakeServer = {
   zone: ZoneDetail;
   zoneStatus: number;
   settingsStatus: number;
+  events: ZoneEvent[];
+  eventsStatus: number;
   paths: string[];
 };
 
@@ -98,6 +100,11 @@ function installFakeServer(server: FakeServer): void {
         ? json(200, SETTINGS)
         : json(server.settingsStatus, { status: server.settingsStatus, code: 'INTERNAL_ERROR' });
     }
+    if (url.pathname === `/api/v1/zones/${ZONE_H3}/events`) {
+      return server.eventsStatus === 200
+        ? json(200, server.events)
+        : json(server.eventsStatus, { status: server.eventsStatus, code: 'INTERNAL_ERROR' });
+    }
     if (url.pathname === `/api/v1/zones/${ZONE_H3}`) {
       return server.zoneStatus === 200
         ? json(200, server.zone)
@@ -112,7 +119,15 @@ function installFakeServer(server: FakeServer): void {
 }
 
 function makeServer(overrides: Partial<FakeServer> = {}): FakeServer {
-  return { zone: makeZone(), zoneStatus: 200, settingsStatus: 200, paths: [], ...overrides };
+  return {
+    zone: makeZone(),
+    zoneStatus: 200,
+    settingsStatus: 200,
+    events: [],
+    eventsStatus: 200,
+    paths: [],
+    ...overrides,
+  };
 }
 
 const routes = {
@@ -370,5 +385,92 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
 
     expect(await screen.findByTestId('zone-progress')).toBeTruthy();
     expect(await screen.findByText('Quienes más corren aquí')).toBeTruthy();
+  });
+
+  it('shows the new owner and the theft of a stolen zone (RF-22, CTZ-54)', async () => {
+    const ana = { id: 'u-ana', handle: 'ana_corre' };
+    const me = { id: ME, handle: 'jorge' };
+    installFakeServer(
+      makeServer({
+        zone: makeZone({
+          status: 'owned_by_other',
+          owner: { id: 'u-ana', handle: 'ana_corre', points: 42 },
+        }),
+        events: [
+          {
+            type: 'stolen',
+            user: ana,
+            previousOwner: me,
+            points: 42,
+            occurredAt: '2026-12-28T15:00:00Z',
+          },
+          {
+            type: 'defended',
+            user: me,
+            previousOwner: null,
+            points: 31,
+            occurredAt: '2026-12-21T15:00:00Z',
+          },
+          {
+            type: 'defended',
+            user: me,
+            previousOwner: null,
+            points: 25,
+            occurredAt: '2026-12-20T15:00:00Z',
+          },
+          {
+            type: 'ownership_gained',
+            user: me,
+            previousOwner: null,
+            points: 18,
+            occurredAt: '2026-12-14T15:00:00Z',
+          },
+        ],
+      }),
+    );
+    await openZone();
+
+    expect(await screen.findByTestId('zone-status-label')).toHaveTextContent(
+      'La domina @ana_corre',
+    );
+    const theft = await screen.findByTestId('zone-history-row-1');
+    expect(theft).toHaveTextContent(/@ana_corre te robó la zona\.28 dic 202642 pts$/);
+    expect(theft.props.accessibilityLabel).toBe('@ana_corre te robó la zona. 42 pts 28 dic 2026');
+    expect(screen.getByTestId('zone-history-row-2')).toHaveTextContent(/Defendiste la zona/);
+    expect(screen.getByTestId('zone-history-row-3')).toHaveTextContent(/Tomaste el dominio/);
+    expect(screen.queryByTestId('zone-history-row-4')).toBeNull();
+  });
+
+  it('hides the history of a zone without changes', async () => {
+    const server = makeServer();
+    installFakeServer(server);
+    await openZone();
+
+    await screen.findByTestId('zone-top');
+    await waitFor(() => expect(server.paths).toContain(`/api/v1/zones/${ZONE_H3}/events`));
+    await waitFor(() => expect(screen.queryByTestId('zone-history')).toBeNull());
+  });
+
+  it('keeps the zone on screen when only the history fails, and retries it', async () => {
+    const server = makeServer({ eventsStatus: 500 });
+    installFakeServer(server);
+    await openZone();
+
+    expect(await screen.findByText('No pudimos cargar el historial.')).toBeTruthy();
+    expect(screen.getByTestId('zone-progress')).toBeTruthy();
+
+    server.eventsStatus = 200;
+    server.events = [
+      {
+        type: 'ownership_gained',
+        user: { id: 'u-ana', handle: 'ana_corre' },
+        previousOwner: null,
+        points: 5,
+        occurredAt: '2026-12-14T15:00:00Z',
+      },
+    ];
+    fireEvent.press(screen.getByTestId('zone-history-retry'));
+    expect(await screen.findByText('@ana_corre tomó el dominio.')).toBeTruthy();
+    expect(screen.queryByTestId('zone-history-error')).toBeNull();
   });
 });

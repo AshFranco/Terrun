@@ -46,6 +46,12 @@ import {
 } from './mapConfig';
 import { useMapLocation } from './useMapLocation';
 
+/**
+ * Space kept at the top of the map for its control (the legend button of P-07, CTZ-54). The
+ * banners and the compass go below it, as in the approved P-07 design.
+ */
+const TOP_CONTROLS_HEIGHT = spacing.md + layout.minTouchTargetSize + spacing.md;
+
 export type MapViewport = {
   center: LngLat;
   zoom: number;
@@ -466,6 +472,7 @@ export function BaseMap({
         logo={false}
         compass
         compassHiddenFacingNorth
+        compassPosition={{ top: TOP_CONTROLS_HEIGHT, right: spacing.md }}
         tintColor={colors.brand.primary}
         onRegionDidChange={handleRegionDidChange}
         onPress={handleMapPress}
@@ -629,7 +636,7 @@ function createStyles(colors: ColorPalette) {
     },
     topOverlay: {
       position: 'absolute',
-      top: spacing.md,
+      top: TOP_CONTROLS_HEIGHT,
       left: spacing.md,
       right: spacing.md,
     },

@@ -25,6 +25,7 @@ import {
   type ColorPalette,
 } from '@/theme';
 
+import { ZoneHistory } from './ZoneHistory';
 import { ZoneProgress } from './ZoneProgress';
 import { toSvgPoints } from './zoneGeometry';
 import { pointyHexagon } from './zoneProgressLayout';
@@ -53,7 +54,7 @@ type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
  * (`docs/producto/wireframes/P-13-alta-fidelidad.md`, D-69; v2 pending Diana's approval): full
  * screen at `zone/[h3]`, without the map and without «Correr aquí» (it waits for CTZ-33). The
  * progress card leads: 7 cells and the visited count, large. Data: `GET /zones/{h3}`; the top's
- * window comes from `GET /settings/public`.
+ * window comes from `GET /settings/public` and the history (CTZ-54) from `GET /zones/{h3}/events`.
  */
 export function ZoneDetailScreen(): React.JSX.Element {
   const router = useRouter();
@@ -254,6 +255,8 @@ export function ZoneDetailScreen(): React.JSX.Element {
             })
           )}
         </View>
+
+        <ZoneHistory h3={zone.h3} />
       </ScrollView>
     </SafeAreaView>
   );

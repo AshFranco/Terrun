@@ -798,6 +798,24 @@
       "empty": "Nadie ha corrido aquí en {{days}} días. Corre una calle de esta zona.",
       "emptyNoWindow": "Nadie ha corrido aquí todavía. Corre una calle de esta zona."
     },
+    "history": {
+      "title": "Historial de la zona",
+      "loading": "Cargando el historial…",
+      "loadFailed": "No pudimos cargar el historial.",
+      "retry": "Reintentar",
+      "handle": "@{{handle}}",
+      "someoneStart": "Un corredor",
+      "someone": "un corredor",
+      "stolenFromMe": "{{actor}} te robó la zona.",
+      "stolenByMe": "Le robaste la zona a {{previous}}.",
+      "stolen": "{{actor}} le robó la zona a {{previous}}.",
+      "defendedByMe": "Defendiste la zona.",
+      "defended": "{{actor}} defendió la zona.",
+      "gainedByMe": "Tomaste el dominio.",
+      "gained": "{{actor}} tomó el dominio.",
+      "lostByMe": "Perdiste el dominio.",
+      "lost": "{{actor}} perdió el dominio."
+    },
     "drawing": "{{visited}} de {{total}} celdas visitadas. Estado: {{status}}.",
     "date": "{{day}} {{month}} {{year}}"
   },
@@ -916,6 +934,16 @@
       "zoomInPrompt": "Acerca el mapa para ver las zonas.",
       "loadFailed": "No pudimos cargar las zonas. Revisa tu conexión e inténtalo de nuevo.",
       "retry": "Reintentar"
+    },
+    "legend": {
+      "open": "Ver leyenda del mapa",
+      "close": "Cerrar leyenda",
+      "title": "Leyenda",
+      "free": "Libre",
+      "inProgress": "En progreso",
+      "conquered": "Conquistada por ti",
+      "ownedByMe": "La dominas",
+      "ownedByOther": "La domina otra persona"
     }
   },
   "uploadQueue": {

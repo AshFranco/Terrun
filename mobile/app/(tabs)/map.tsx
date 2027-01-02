@@ -6,12 +6,13 @@ import { isValidZoneH3, usePublicSettingsQuery } from '@/api';
 import { Button, Card } from '@/components';
 import { t } from '@/i18n';
 import { BaseMap, type MapViewport } from '@/map/base';
-import { ZonesLayer, useViewportZones, type ViewportBbox } from '@/map/zones';
+import { ZoneLegend, ZonesLayer, useViewportZones, type ViewportBbox } from '@/map/zones';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 /**
  * P-07 (`CTZ-21`, `CTZ-43`, `RF-19`, `D-62`, `D-87`): base MapLibre map + interactive H3
- * territory layer. Tapping any zone opens its `P-13` detail screen (`/zone/[h3]`).
+ * territory layer. Tapping any zone opens its `P-13` detail screen (`/zone/[h3]`). The legend
+ * (`CTZ-54`) names the five states.
  */
 export default function MapScreen(): React.JSX.Element {
   const router = useRouter();
@@ -75,26 +76,31 @@ export default function MapScreen(): React.JSX.Element {
   );
 
   return (
-    <BaseMap
-      isFocused={isFocused}
-      refreshTrigger={focusGeneration}
-      onViewportChange={handleViewportChange}
-      onStyleErrorChange={setHasMapStyleError}
-      onRetryStyle={zones.refetch}
-      overlay={overlay}
-    >
-      <ZonesLayer
-        collection={zones.collection}
-        bounds={zones.bounds}
-        zoneResolution={zoneResolution}
-        onSelectZone={handleSelectZone}
-      />
-    </BaseMap>
+    <View style={styles.screen}>
+      <BaseMap
+        isFocused={isFocused}
+        refreshTrigger={focusGeneration}
+        onViewportChange={handleViewportChange}
+        onStyleErrorChange={setHasMapStyleError}
+        onRetryStyle={zones.refetch}
+        overlay={overlay}
+      >
+        <ZonesLayer
+          collection={zones.collection}
+          bounds={zones.bounds}
+          zoneResolution={zoneResolution}
+          onSelectZone={handleSelectZone}
+        />
+      </BaseMap>
+      {/* Outside the map, so the open card also covers the recenter button (P-07 design). */}
+      <ZoneLegend isFocused={isFocused} />
+    </View>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
+    screen: { flex: 1 },
     bottomOverlay: {
       position: 'absolute',
       left: spacing.md,
