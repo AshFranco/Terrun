@@ -23,6 +23,11 @@ export type HeroScreenProps = {
   renderMap?: (height: number) => React.ReactNode;
   /** Map that stays visible over the sheet, below the status bar, in dp of a 390 wide screen. */
   visibleHeight: number;
+  /**
+   * With it, the map of the drawing gives up height, down to this one, before the content of the
+   * sheet goes off the screen. Same unit as `visibleHeight`.
+   */
+  minVisibleHeight?: number;
   /** `false` when there is no map to credit. */
   hasMapCredit?: boolean;
   /** Moves the credit of the map up when something in the middle of the sheet goes over it. */
@@ -38,11 +43,17 @@ export type HeroScreenProps = {
   testID?: string;
 };
 
+/** The map takes the free height first, up to its maximum; the sheet gets what is left. */
+const TOP_GROW = 1000;
+/** One line at the corner of the map: with the largest text it would go over the header. */
+const ATTRIBUTION_MAX_SCALE = 1.2;
+
 /** Screen with a map at the top and its content in a sheet over it. */
 export function HeroScreen({
   drawing,
   renderMap,
   visibleHeight,
+  minVisibleHeight = visibleHeight,
   hasMapCredit = true,
   attributionLift = 0,
   header,
@@ -57,7 +68,9 @@ export function HeroScreen({
   const { width } = useWindowDimensions();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const topHeight = insets.top + visibleHeight * (width / HERO_DESIGN_WIDTH);
+  const scale = width / HERO_DESIGN_WIDTH;
+  const topHeight = insets.top + visibleHeight * scale;
+  const minTopHeight = insets.top + minVisibleHeight * scale;
 
   return (
     <KeyboardAvoidingView
@@ -81,14 +94,17 @@ export function HeroScreen({
             styles.top,
             {
               paddingTop: insets.top,
-              height: topHeight,
+              minHeight: minTopHeight,
+              maxHeight: topHeight,
             },
           ]}
+          testID={testID ? `${testID}-top` : undefined}
         >
           {header}
           {hasMapCredit ? (
             <Text
               pointerEvents="none"
+              maxFontSizeMultiplier={ATTRIBUTION_MAX_SCALE}
               style={[styles.attribution, { bottom: spacing.xs + attributionLift }]}
             >
               {t('map.attribution')}
@@ -109,7 +125,7 @@ function createStyles(colors: ColorPalette) {
     screen: { flex: 1, backgroundColor: colors.background.primary },
     content: { flexGrow: 1, backgroundColor: colors.background.primary },
     map: { position: 'absolute', top: 0, left: 0, right: 0 },
-    top: { paddingHorizontal: spacing.xl },
+    top: { paddingHorizontal: spacing.xl, flexGrow: TOP_GROW, flexShrink: 0 },
     attribution: {
       ...typography.scale.caption,
       position: 'absolute',

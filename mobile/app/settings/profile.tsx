@@ -238,18 +238,18 @@ function ProfileEditor({ profile }: { profile: MeProfile }): React.JSX.Element {
           testID="profile-bio-row"
         />
         <ListRow
-          icon="map-pin"
-          label={t('profileEdit.cityLabel')}
-          value={profile.city ?? t('profileEdit.add')}
-          onPress={() => open('city')}
-          testID="profile-city-row"
-        />
-        <ListRow
           icon="world"
           label={t('profileEdit.countryLabel')}
           value={countryName(profile.country) ?? t('profileEdit.add')}
           onPress={() => open('country')}
           testID="profile-country-row"
+        />
+        <ListRow
+          icon="map-pin"
+          label={t('profileEdit.cityLabel')}
+          value={profile.city ?? t('profileEdit.add')}
+          onPress={() => open('city')}
+          testID="profile-city-row"
         />
       </ListGroup>
 

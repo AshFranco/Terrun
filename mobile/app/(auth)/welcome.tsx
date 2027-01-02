@@ -24,6 +24,9 @@ const LOGOS = {
 /** Official file: 800 x 260. */
 const LOGO_SIZE = { width: 132, height: 43 } as const;
 
+/** Room for the logo: on a short screen the legal links matter more than the map (RF-12). */
+const MIN_MAP_HEIGHT = 98;
+
 const DRAWING: HeroDrawing = {
   height: 560,
   mapOffset: 70,
@@ -56,6 +59,8 @@ export default function WelcomeScreen(): React.JSX.Element {
     <HeroScreen
       drawing={DRAWING}
       visibleHeight={464}
+      minVisibleHeight={MIN_MAP_HEIGHT}
+      testID="welcome-screen"
       header={
         <Image
           source={LOGOS[scheme]}

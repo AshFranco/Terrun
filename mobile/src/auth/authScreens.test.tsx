@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import * as apiModule from '@/api';
 import {
@@ -102,6 +102,16 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
 
     fireEvent.press(screen.getByTestId('welcome-privacy-link'));
     expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_DOCS[1]!.url);
+  });
+
+  it('P-01 WelcomeScreen gives up map height before pushing the legal links off the screen', () => {
+    renderWithQuery(<WelcomeScreen />);
+
+    const top = StyleSheet.flatten(screen.getByTestId('welcome-screen-top').props.style);
+    expect(top.flexShrink).toBe(0);
+    expect(top.flexGrow).toBeGreaterThan(1);
+    expect(top.height).toBeUndefined();
+    expect(top.minHeight).toBeLessThan(top.maxHeight / 2);
   });
 
   it('P-02 RegisterScreen requires both separate legal checkboxes and registers into P-04', async () => {

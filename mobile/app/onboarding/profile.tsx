@@ -151,6 +151,15 @@ export default function CompleteProfileScreen(): React.JSX.Element {
         {banner ? (
           <AuthBanner message={banner} tone="error" testID="complete-profile-banner" />
         ) : null}
+        <SelectField
+          testID="complete-profile-country-field"
+          label={t('profileEdit.countryLabel')}
+          placeholder={t('profileEdit.countryPlaceholder')}
+          icon="world"
+          value={countryName(shownCountry)}
+          onPress={() => setIsCountryOpen(true)}
+          disabled={isBusy}
+        />
         <TextField
           testID="complete-profile-city-input"
           label={t('profileEdit.cityLabel')}
@@ -161,15 +170,6 @@ export default function CompleteProfileScreen(): React.JSX.Element {
           maxLength={CITY_MAX_LENGTH}
           errorText={fieldErrors.city}
           editable={!isBusy}
-        />
-        <SelectField
-          testID="complete-profile-country-field"
-          label={t('profileEdit.countryLabel')}
-          placeholder={t('profileEdit.countryPlaceholder')}
-          icon="world"
-          value={countryName(shownCountry)}
-          onPress={() => setIsCountryOpen(true)}
-          disabled={isBusy}
         />
         <TextField
           testID="complete-profile-bio-input"
