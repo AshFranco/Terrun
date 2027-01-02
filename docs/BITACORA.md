@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2027-01-02 — Rowlis — Rediseño: condiciones de Diana para fusionar (D-109)
+- Hecho: (1) **enlaces de Términos y Política de la bienvenida** (`RF-12`): en una pantalla baja el mapa cede alto y los enlaces quedan a la vista; con letra grande, la atribución del mapa ya no crece hasta tapar el logo; (2) en «Completa tu perfil» y «Editar perfil» va primero el país y después la ciudad, que sigue como texto; (3) D-109 con la fecha, las condiciones y lo de «Repetir contraseña».
+- Evidencia: PR #326; `tsc` y `eslint` limpios y 522 pruebas de la app en verde, una nueva. En el emulador, a 360 × 640 dp con la navegación de 3 botones y letra a 1,0, 1,3 y 2,0, los dos enlaces quedan enteros por encima de la barra: `docs/producto/capturas/rediseno/p01-bienvenida-pantalla-pequena.jpg`. Las capturas de los dos perfiles son de antes de cambiar el orden de país y ciudad. Sin probar en un teléfono.
+- Siguiente paso: Ashley une el rediseño con el grabador y CTZ-34 en una rama de prueba y conserva la tarjeta de carreras pendientes en el historial; falta su respuesta sobre la lista de ciudades. Jorge revisa el código y las capturas.
+
 ## 2027-01-02 — Rowlis — Rediseño y modo claro
 - Hecho: (1) rediseño de mapa, acceso, permiso de ubicación, perfil, historial, actividad, resumen, Muro, notificaciones, logros, retos y barrio, con las piezas comunes en `mobile/src/components`; (2) **modo claro**: la app sigue el tema del teléfono y el mapa tiene su propio estilo claro (`terrun-light-style.json`), generado con el mismo script y las mismas capas que el oscuro; (3) pantallas nuevas «Completa tu perfil» (CTZ-107) y «Ajustes» (CTZ-108). Sin cambios en la API.
 - También: al cambiar el tema con el mapa abierto se perdían los puntos y las rayas de las zonas; ahora el mapa se crea de nuevo y conserva la vista. De paso se corrigieron dos fallos: el aviso «No pudimos cargar el mapa» podía quedarse puesto con el mapa ya cargado, y las zonas libres podían no volver a dibujarse. El ejemplo de nombre y usuario del registro ya no es el de una persona del equipo.
