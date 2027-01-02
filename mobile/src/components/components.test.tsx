@@ -71,17 +71,18 @@ describe('Button', () => {
     expect(flatStyle(labelNode).textAlign).toBe('center');
   });
 
-  // The system scheme is ignored until the shared layouts follow it (followSystemScheme).
   it.each(['dark', 'light'] as const)(
-    'uses the dark accent with onPrimary text when the system is %s',
+    'uses the accent of the scheme with onPrimary text when the system is %s',
     (scheme) => {
       useScheme(scheme);
       render(<Button label="Correr" onPress={jest.fn()} testID="run" />);
 
       expect(flatStyle(screen.getByTestId('run')).backgroundColor).toBe(
-        colorPalettes.dark.brand.primary,
+        colorPalettes[scheme].brand.primary,
       );
-      expect(flatStyle(screen.getByText('Correr')).color).toBe(colorPalettes.dark.brand.onPrimary);
+      expect(flatStyle(screen.getByText('Correr')).color).toBe(
+        colorPalettes[scheme].brand.onPrimary,
+      );
     },
   );
 });

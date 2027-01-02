@@ -319,7 +319,7 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
     // Zones of the activity, the conquered ones first, and each one opens its detail
     fireEvent.press(screen.getByTestId('activity-summary-territory-card'));
     expect(screen.getByTestId('activity-zones-sheet')).toBeTruthy();
-    expect(screen.getByTestId('activity-zone-1')).toHaveTextContent(/^Zona conquistada/);
+    expect(screen.getByTestId('activity-zone-1')).toHaveTextContent(/^Conquista nueva/);
     fireEvent.press(screen.getByTestId('activity-zones-sheet-close'));
 
     // Navigate to full P-11 detail

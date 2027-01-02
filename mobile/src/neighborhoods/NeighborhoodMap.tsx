@@ -123,6 +123,7 @@ function ZonesMap({
   return (
     <>
       <Map
+        key={scheme}
         style={styles.map}
         androidView="texture"
         mapStyle={resolveMapStyle(scheme)}

@@ -171,9 +171,17 @@ export function BaseMap({
     [cameraRef],
   );
 
-  const [isMapReady, setIsMapReady] = useState(false);
+  const [readyMapKey, setReadyMapKey] = useState<string | null>(null);
   const [styleLoadError, setStyleLoadError] = useState(false);
   const [styleReloadKey, setStyleReloadKey] = useState(0);
+  // A new map for each scheme: changing the style of a mounted one drops the zone patterns and puts
+  // the location under the zones.
+  const mapKey = `${scheme}-${styleReloadKey}`;
+  const isMapReady = readyMapKey === mapKey;
+  const lastViewRef = useRef<{ center: LngLat; zoom: number }>({
+    center: DEFAULT_MAP_CENTER,
+    zoom: DEFAULT_CITY_ZOOM,
+  });
 
   useEffect(() => {
     onStyleErrorChange?.(styleLoadError);
@@ -356,12 +364,13 @@ export function BaseMap({
         hasUserInteractedRef.current = true;
       }
 
+      const { center, zoom, bearing, pitch, bounds } = event.nativeEvent;
+      lastViewRef.current = { center, zoom };
       if (!onViewportChange) {
         return;
       }
 
       hasEmittedInitialViewportRef.current = true;
-      const { center, zoom, bearing, pitch, bounds } = event.nativeEvent;
       onViewportChange({
         center,
         zoom,
@@ -387,7 +396,7 @@ export function BaseMap({
 
   const handleStyleLoaded = useCallback(() => {
     setStyleLoadError(false);
-    setIsMapReady(true);
+    setReadyMapKey(mapKey);
 
     if (!onViewportChange || hasEmittedInitialViewportRef.current) {
       return;
@@ -417,7 +426,7 @@ export function BaseMap({
       .catch(() => {
         // Ignore if native view is still attaching; subsequent onRegionDidChange will emit.
       });
-  }, [onViewportChange]);
+  }, [mapKey, onViewportChange]);
 
   const handleStyleFailed = useCallback(() => {
     setStyleLoadError(true);
@@ -428,7 +437,8 @@ export function BaseMap({
     hasUserInteractedRef.current = false;
     hasEmittedInitialViewportRef.current = false;
     setStyleLoadError(false);
-    setIsMapReady(false);
+    setReadyMapKey(null);
+    lastViewRef.current = { center: DEFAULT_MAP_CENTER, zoom: DEFAULT_CITY_ZOOM };
     setStyleReloadKey((current) => current + 1);
     onRetryStyle?.();
   }, [onRetryStyle]);
@@ -466,7 +476,7 @@ export function BaseMap({
   return (
     <View style={styles.container} testID="map-screen-root">
       <Map
-        key={styleReloadKey}
+        key={mapKey}
         ref={handleMapRef}
         testID="map-native-view"
         style={styles.map}
@@ -490,10 +500,7 @@ export function BaseMap({
         <Camera
           ref={handleCameraRef}
           testID="map-camera"
-          initialViewState={{
-            center: DEFAULT_MAP_CENTER,
-            zoom: DEFAULT_CITY_ZOOM,
-          }}
+          initialViewState={lastViewRef.current}
           minZoom={MIN_MAP_ZOOM}
           maxZoom={MAX_MAP_ZOOM}
         />

@@ -142,6 +142,7 @@ export function RouteMap({
         accessibilityLabel={t('activities.detail.routeMapLabel')}
       >
         <Map
+          key={scheme}
           style={styles.map}
           androidView="texture"
           mapStyle={resolveMapStyle(scheme)}

@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 import React from 'react';
 import { Platform, Text, TurboModuleRegistry, View } from 'react-native';
 
-import { lightColors } from '@/theme';
+import { darkColors, lightColors } from '@/theme';
 import * as useThemeModule from '@/theme/useTheme';
 
 import { BaseMap, type MapViewport } from './BaseMap';
@@ -262,14 +262,47 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     expect(mockedLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it('uses the bundled Terrun style in dark mode unless the build sets another one', () => {
-    expect(hasTerrunMapStyle('dark', undefined)).toBe(true);
-    expect(hasTerrunMapStyle('dark', 'https://tiles.example.org/dark')).toBe(false);
-    expect(hasTerrunMapStyle('light', undefined)).toBe(false);
-    expect(resolveMapStyle('light')).toBe(DEFAULT_LIGHT_MAP_STYLE_URL);
+  it('mounts a new map when the phone changes its scheme and keeps the view', async () => {
+    const schemeSpy = jest
+      .spyOn(useThemeModule, 'useTheme')
+      .mockReturnValue({ scheme: 'dark', colors: darkColors });
+    const view = render(<BaseMap />);
+    await waitFor(() => expect(screen.getByTestId('map-location-banner')).toBeTruthy());
+    emitStyleLoaded();
+    expect(screen.queryByTestId('map-loading-backdrop')).toBeNull();
+    const onRegionDidChange = mockMapProps.current?.onRegionDidChange as (event: unknown) => void;
+    act(() =>
+      onRegionDidChange({
+        nativeEvent: {
+          center: [-69.92, 18.47],
+          zoom: 14.2,
+          bearing: 0,
+          pitch: 0,
+          bounds: [-69.93, 18.46, -69.91, 18.48],
+          userInteraction: true,
+        },
+      }),
+    );
+
+    schemeSpy.mockReturnValue({ scheme: 'light', colors: lightColors });
+    view.rerender(<BaseMap />);
+
+    expect(screen.getByTestId('map-loading-backdrop')).toBeTruthy();
+    expect(mockCameraProps.current?.initialViewState).toEqual({
+      center: [-69.92, 18.47],
+      zoom: 14.2,
+    });
+    schemeSpy.mockRestore();
+  });
+
+  it.each(['dark', 'light'] as const)('uses the bundled Terrun style in %s mode', (scheme) => {
+    const other = 'https://tiles.example.org/style';
+    expect(hasTerrunMapStyle(scheme, undefined, undefined)).toBe(true);
+    expect(hasTerrunMapStyle(scheme, other, undefined)).toBe(scheme === 'light');
+    expect(hasTerrunMapStyle(scheme, undefined, other)).toBe(scheme === 'dark');
 
     // The zones are placed between these layers: renaming one in the style breaks the map.
-    const layers = (resolveMapStyle('dark') as { layers: { id: string }[] }).layers;
+    const layers = (resolveMapStyle(scheme) as { layers: { id: string }[] }).layers;
     const order = [
       MAP_LAYER_ANCHORS.zoneFills,
       MAP_LAYER_ANCHORS.zoneBorders,
@@ -620,7 +653,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     );
   });
 
-  it('uses the light OpenFreeMap style when the active color scheme is light', async () => {
+  it('uses the light Terrun style when the active color scheme is light', async () => {
     jest.spyOn(useThemeModule, 'useTheme').mockReturnValue({
       scheme: 'light',
       colors: lightColors,
@@ -630,7 +663,7 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     render(<BaseMap />);
     await waitFor(() => expect(screen.getByTestId('map-location-banner')).toBeTruthy());
 
-    expect(mockMapProps.current?.mapStyle).toBe(DEFAULT_LIGHT_MAP_STYLE_URL);
+    expect(mockMapProps.current?.mapStyle).toBe(resolveMapStyle('light'));
   });
 
   it('forwards onUserLocationChange, onMapPress, mapRef, cameraRef, and initial viewport on style load', async () => {
