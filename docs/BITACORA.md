@@ -14,6 +14,12 @@ Formato:
 
 ---
 
+## 2027-01-01 — Rowlis — Rediseño de sus pantallas, guardado para después del 20/1
+- Hecho: programado en local el rediseño de mapa, acceso, permiso de ubicación, perfil, historial, actividad, resumen, Muro, notificaciones, logros, retos y barrio, con las piezas comunes en `mobile/src/components`. El texto principal del aviso de ubicación queda igual, palabra por palabra, y las zonas libres respetan D-99. Sin cambios en la API.
+- Evidencia: ramas locales `feat/redesign-map`, `feat/redesign-access`, `feat/redesign-profile` y `feat/redesign-activities`, una encima de otra; `tsc` y `eslint` limpios y 515 pruebas de la app en verde. Visto en el emulador (Android, modo oscuro) con datos inventados. Sin probar en iOS ni en un teléfono; sin ver en pantalla: perfil sin carreras, foto de perfil real, carrera «calculando» y algunos errores de carga.
+- Decisiones: ninguna nueva. D-105 deja el rediseño para después de la entrega.
+- Siguiente paso: después del 20/1, aprobar los textos nuevos, integrar CTZ-54 y #298 como queden en `development`, ajustar el LLD §10 (los parciales dejan de mostrarse en P-09) y abrir un PR por pantalla.
+
 ## 2027-01-01 — Rowlis — CTZ-54 Leyenda, historial de la zona y estados que se distinguen de lejos
 - Hecho: (1) **leyenda** en P-07 con los cinco estados, los mismos colores y patrones del mapa; se cierra con su botón o con el de atrás de Android; (2) **historial** en P-13 con `GET /zones/{h3}/events`: robos, defensas, dominios y pérdidas; muestra hasta 5 movimientos, agrupa las defensas seguidas de la misma persona y, si falla, el resto de la ficha sigue a la vista; (3) al alejar el mapa, «La dominas» se ve más llena y con el borde grueso, y «Conquistada por ti», tenue y con el borde fino. De cerca no cambia nada (D-69) y las zonas libres quedan como en D-99. Textos y dibujos: los aprobados en `docs/CTZ-54-p13-historial-p07-leyenda`.
 - Evidencia: rama `feat/CTZ-54-zone-legend-and-history`, encima de #298; `tsc` y `eslint` limpios y 467 pruebas de la app en verde. Visto en el emulador (Android, modo oscuro) con datos inventados alrededor del Centro Olímpico: mapa de lejos, a media distancia y de cerca, leyenda, historial con robos e historial con error. Las capturas van en el PR.
