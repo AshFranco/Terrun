@@ -155,8 +155,10 @@ export async function finishRun(
  * left it running, more than the threshold has passed since its last point and the app is on
  * screen, as after a forced stop. Android restores the task after a forced stop, so a running task
  * alone does not prove the app survived. Then the screen offers to resume or finish. Otherwise the
- * run is left to the task (#247 review). With the task running, the foreground service starts
- * again.
+ * run is left to the task (#247 review), and the foreground service starts again. An interrupted
+ * run stores nothing and its foreground service waits for «Reanudar» (Diana, #313, 31/12), but its
+ * location updates stay registered: with build 15, which stopped them here, the A21s stored almost
+ * no point after resuming (#313, 1/1).
  */
 export async function recoverRun(
   dependencies: RecordingActionDependencies,
@@ -167,15 +169,13 @@ export async function recoverRun(
     return { kind: 'none' };
   }
   const isRunning = await dependencies.location.isRunning();
-  if (isRunning) {
-    await ensureForegroundService(dependencies);
-  }
   if (run.session.pauseReason === 'interrupted') {
     return { kind: 'already_recovered', clientId: run.clientId };
   }
   // `saveAction` reads the run again and interrupts it if a dead runtime left it running. A run
   // the decision lets go on, or cuts at the task's next fix, is left to the task.
   if (isRunning && firstWriteDecision(dependencies, run) !== 'interrupt') {
+    await ensureForegroundService(dependencies);
     return { kind: 'task_running', clientId: run.clientId };
   }
   saveAction(dependencies, run.clientId, (session) => interruptRecording(session), false);
@@ -184,14 +184,19 @@ export async function recoverRun(
 
 /**
  * What `recoverRun` does to the foreground service, for when P-08 opened before the app was
- * active (a cold start) and so could not start it: with an unfinished run and the location task
- * running, the updates start again. The screen calls it on the first change to active.
+ * active (a cold start) and so could not start it: with an unfinished run that is not interrupted
+ * and the location task running, the updates start again. The screen calls it on the first change to active.
  */
 export async function restartForegroundService(
   dependencies: RecordingActionDependencies,
   userId: string,
 ): Promise<void> {
-  if (!dependencies.store.findUnfinished(userId) || !(await dependencies.location.isRunning())) {
+  const run = dependencies.store.findUnfinished(userId);
+  if (
+    !run ||
+    run.session.pauseReason === 'interrupted' ||
+    !(await dependencies.location.isRunning())
+  ) {
     return;
   }
   await ensureForegroundService(dependencies);

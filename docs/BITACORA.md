@@ -14,6 +14,33 @@ Formato:
 
 ---
 
+## 2027-01-01 — Ashley — CTZ-33 puntos perdidos tras «Reanudar»
+- Hecho: encontrada la causa de que la carrera se quedara en «Buscando señal…» después de un cierre forzado (Jorge, Galaxy A21s, build 16: unos 4 min sin un solo punto). Si un punto llega mientras la app todavía está abriendo, `expo-task-manager` 14.0.9 borra 2 s después el receptor de la app: Android sigue entregando puntos y ninguno llega a la carrera hasta que el proceso muere. Es un defecto conocido de Expo (expo/expo#50060), corregido en expo/expo#47958 solo para versiones posteriores al SDK 54. Se aplica ese mismo cambio con `patch-package` (`mobile/patches/`) y se compilan desde el código `expo-task-manager` y `unimodules-app-loader` (`buildFromSource`), porque Android usaría la versión ya compilada, sin el parche.
+- Evidencia: emulador con Android 11, forzando un punto antes de abrir la app. Sin el parche, 5 de 5 intentos pierden los puntos (18 a 21 entregados, 1 o 2 procesados de la apertura) y «Reanudar» no lo arregla. Con el parche, 3 de 3 los procesan todos, y el recorrido cierre de más de 60 s, aviso y «Reanudar» llega a «Grabando». Al matar el proceso en segundo plano, la carrera sigue (20 de 20). 722 pruebas en verde.
+- Siguiente paso: repetir en el A21s con el build 18, que ya incluye el parche (D-107); hasta entonces no está confirmado en ese teléfono.
+
+## 2027-01-01 — Ashley — CTZ-33 Puntos perdidos después de «Reanudar» (#313)
+- Hecho: en el A21s con el build 15, Jorge perdió lo caminado después de «Reanudar» en 3 de 3 cierres; en dos no quedó ningún punto y en el otro, solo los primeros 22 s. Causa probable: la regla 9 detenía las ubicaciones al interrumpir la carrera y las volvía a registrar al reanudar. Ahora no se detienen. Además, después de «Reanudar» P-08 muestra «Buscando señal…» hasta que llega el primer punto; antes decía «Grabando» aunque no llegara ninguno.
+- Evidencia: 719 pruebas de la app, `tsc`, `eslint` y `prettier` en verde. En el emulador (Android 17, Auto-pausa encendida, este cambio junto con CTZ-34, notificaciones y #309): tres cierres forzados de unos 70 s y uno de unos 20 s, corriendo después de cada «Reanudar»; se conservaron tiempo y distancia en los cuatro, el aviso salió en los tres largos y no en el corto. El emulador nunca repitió el fallo, así que no confirma la causa: falta el A21s.
+- Decisiones: D-93, regla 9 ajustada. Diana acepta que la notificación pueda seguir visible durante la interrupción (#313, 1/1).
+- Siguiente paso: APK `qa` nuevo y repetir en el A21s los tres cierres de más de 60 s y el de 30 s, caminando después de cada «Reanudar».
+
+## 2026-12-31 — Ashley — CTZ-33 La notificación espera a «Reanudar» (#313)
+- Hecho: con la carrera interrumpida, el servicio y su notificación ya no vuelven al abrir la app ni «Grabar»; vuelven al pulsar «Reanudar» (Diana, #313). Si un lote de ubicaciones interrumpe la carrera con la app abierta, también se detienen.
+- Evidencia: `tsc`, `eslint` y 718 pruebas de la app en verde; 6 de `src/recording` fallaban antes del cambio.
+- Decisiones: D-93, regla 9.
+- Siguiente paso: tres cierres forzados de más de 60 s en el A21s con un APK de esta rama, antes de llevarla a #247.
+
+## 2026-12-31 — Ashley — CTZ-33 Hueco contado tras un cierre forzado en el A21s
+- Hecho: Jorge repitió el cierre forzado en el A21s (build 14, Auto-pausa apagada): en 2 de 3 intentos (esperas de ~3:00 y 1:30) no salió el aviso y el hueco se sumó al contador; en el otro salió y no se sumó. Causa probable: al reabrir, Android entrega primero una ubicación del proceso anterior, de menos de 60 s después del último punto; con ella la app daba la carrera por viva. Ahora un punto anterior al arranque no cuenta como prueba (D-93, regla 8).
+- Evidencia: 7 pruebas nuevas en `runtimeOrigin.test.ts`; 6 fallaban antes del cambio, también con la regla 7. `tsc`, `eslint` y 714 pruebas de la app en verde.
+- Siguiente paso: repetir los tres cierres en el A21s con un APK que lleve el arreglo. La causa sale del código y de las pruebas; no está confirmada en el teléfono.
+
+## 2026-12-31 — Ashley — CTZ-33 Aviso tras un cierre forzado seguido de silencio (reserva para #247)
+- Hecho: arreglo de reserva para lo que Jorge vio en el A21s (3 de 5 cierres de más de 60 s sin aviso y con el hueco contado). Si Android relanza la app, guarda un punto pronto y luego deja de recibir ubicaciones, la carrera parecía viva. Ahora, al abrir la app, se interrumpe si lleva más de 60 s sin puntos (D-93, regla 7). Va sobre `feat/CTZ-33-open-record` de Jorge.
+- Evidencia: `tsc`, `eslint` y 707 pruebas de la app; la del caso falla sin la regla. En el emulador (`am crash`, 14 s de movimiento y 72 s sin moverse): sale el aviso y el silencio no se cuenta.
+- Siguiente paso: usarlo solo si las pruebas de Jaime repiten el fallo; no está demostrado que sea la causa en el A21s.
+
 ## 2026-12-30 — Jorge — CTZ-33 arranque en frío de D-93 y keys de los botones de P-08
 - Hecho: commit `c2ee556` con la regla del arranque en frío de Ashley (#247, 30/12): si la primera escritura de un entorno nuevo cortó el tramo fuera de pantalla (o mantuvo la auto-pausa) tras un hueco de más de 60 s, el primer `active` de la app decide una sola vez: hasta 10 s (`<=`) desde el arranque del entorno JS, la carrera queda interrumpida con «Tu carrera quedó en pausa»; más tarde, sigue grabando. Se evalúa en `recordingTaskEntry.ts`, no al abrir P-08. `RECOVERY_COLD_START_MAX_S` = 10 s, provisional y sin medir. Commit `57ab15f`: `key` distintas por estado en «Pausar», «Reanudar» y «Terminar» de P-08, para que React no reutilice el botón al cambiar «Pausar» por «Reanudar» (hipótesis de Ashley sobre «Terminar» cortado con letra grande, sin confirmar). No cambian el relleno, `Button`, la altura ni la escala de fuente.
 - Evidencia: lint, tsc estricto y Prettier en verde; Jest completo 73/73 suites y 682/682 pruebas. Arranque en frío: el bloque nuevo de `runtimeOrigin.test.ts` (8 pruebas) sustituye al `it.todo`; antes del código fallaban las 4 que piden comportamiento nuevo, y cinco mutaciones (el `<=` de los 10 s, no anotar la carrera, quitar el tope de 10 s, quitar la evaluación única y guardar puntos tras la interrupción) las detecta una prueba. Keys: la prueba nueva de `RecordScreen.test.tsx` fallaba antes del cambio (el botón de «Reanudar» era el mismo que el de «Pausar»). Sin probar todavía en el teléfono.

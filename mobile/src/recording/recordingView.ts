@@ -14,8 +14,8 @@ import {
  * - `checking`: the location permission is still being read.
  * - `ready` (state 1), `noPermission` (state 6) and `servicesDisabled`: no unfinished run; the
  *   permission is granted, missing, or the phone's GPS is off.
- * - `searching` (state 5): recording with no point yet (from Start to the first point), or with
- *   the phone's GPS off in the middle of a run.
+ * - `searching` (state 5): recording with no point yet in the segment (from Start or Resume to the
+ *   first point), or with the phone's GPS off in the middle of a run.
  * - `recording` (2), `paused` (3), `autoPaused` (4) and `recovered` (7): the stored session, with
  *   pause reasons `manual`, `auto` and `interrupted`. State 8 (confirm the end) is the dialog.
  */
@@ -92,7 +92,7 @@ function activeKind(
   permission: LocationPermissionSnapshot,
 ): RunViewKind {
   if (session.state === 'recording') {
-    return session.nextSeq === 0 || permission.level === 'services_disabled'
+    return session.lastPoint === null || permission.level === 'services_disabled'
       ? 'searching'
       : 'recording';
   }

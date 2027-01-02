@@ -6,6 +6,7 @@ import {
   finishRun,
   pauseRun,
   recoverRun,
+  restartForegroundService,
   resumeRun,
   startRun,
   type RecordingActionDependencies,
@@ -247,6 +248,18 @@ describe('P-08 actions on the stored run (CTZ-33)', () => {
     });
   });
 
+  it('the first active does not bring the service back for an interrupted run', async () => {
+    const { location, deps } = setup();
+    await startRun(deps, runnerId, autoPause);
+    location.running = false;
+    await recoverRun(deps, runnerId);
+    location.running = true;
+
+    await restartForegroundService(deps, runnerId);
+
+    expect(location.starts).toBe(1);
+  });
+
   describe('recovery on opening P-08', () => {
     it('marks the run as interrupted only when the location task is not running', async () => {
       const { store, location, deps } = setup();
@@ -282,6 +295,28 @@ describe('P-08 actions on the stored run (CTZ-33)', () => {
       await startRun(deps, runnerId, autoPause);
 
       await expect(recoverRun(deps, 'another-runner')).resolves.toEqual({ kind: 'none' });
+    });
+
+    it('never stops the updates of an interrupted run, and Resume keeps storing points', async () => {
+      const { store, location, deps, clock } = setup();
+      await startRun(deps, runnerId, autoPause);
+      processLocationBatch(store, id, [fixAt(2, 0), fixAt(6, 1)], () => at(6));
+      // A forced stop: a new runtime, with the location task restored by Android.
+      const reopened = { ...deps, runtime: createRuntimeOrigin(at(100)) };
+      clock.now = at(101);
+
+      await expect(recoverRun(reopened, runnerId)).resolves.toMatchObject({ kind: 'recovered' });
+      await expect(recoverRun(reopened, runnerId)).resolves.toMatchObject({
+        kind: 'already_recovered',
+      });
+      expect(location).toMatchObject({ stops: 0, running: true, starts: 1 });
+
+      clock.now = at(110);
+      await resumeRun(reopened, id);
+      processLocationBatch(store, id, [fixAt(112, 2), fixAt(140, 9)], () => at(140));
+
+      expect(location).toMatchObject({ stops: 0, starts: 2 });
+      expect(store.get(id)!.session).toMatchObject({ segment: 1, nextSeq: 4 });
     });
 
     it('resumes a recovered run by starting the location updates again', async () => {

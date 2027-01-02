@@ -18,9 +18,9 @@ import { APP_RUNTIME } from './runtimeOrigin';
 
 /**
  * Receives what each wake-up of the task did. Intentionally empty for now: where the outcomes and
- * errors are recorded (a log file, the screen, the upload queue) is still to be decided and is
- * listed under "Pendiente" in #247. The batch itself never throws, so ignoring an outcome loses
- * the report, never a point already stored.
+ * errors are recorded is still to be decided ("Pendiente" in #247). The batch never throws, so
+ * ignoring an outcome loses the report, never a point already stored. A batch that interrupts the
+ * run does not stop the location updates either: see `recoverRun`.
  */
 function ignoreOutcome(outcome: RecordingTaskOutcome): void {
   void outcome;
@@ -47,5 +47,6 @@ watchFirstActive(AppState, () => {
     isAppActive: () => AppState.currentState === 'active',
     now: Date.now(),
     maxDelayS: RECOVERY_COLD_START_MAX_S,
+    maxGapS: RECOVERY_MAX_GAP_S,
   });
 });
