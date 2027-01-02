@@ -212,7 +212,7 @@ describe('P-24 achievements screen security and router flows (CTZ-72)', () => {
     view.unmount();
   });
 
-  it('renders XP bar, streaks, earned and in-progress achievements, filters by category, and purges cache on logout', async () => {
+  it('renders streaks, earned and in-progress achievements, filters by category, and purges cache on logout', async () => {
     await act(async () => {
       await sessionStore.getState().setSession(makeSession('rowlis'));
     });
@@ -233,9 +233,22 @@ describe('P-24 achievements screen security and router flows (CTZ-72)', () => {
     });
 
     expect(screen.getByTestId('achievements-current-streak')).toHaveTextContent('4 sem.');
-    expect(screen.getByTestId('achievements-longest-streak')).toHaveTextContent('7 sem.');
+    expect(screen.getByTestId('achievements-longest-streak')).toHaveTextContent(
+      'Racha semanal · mejor racha: 7 sem.',
+    );
     expect(screen.getByText('Bandera plantada')).toBeTruthy();
-    expect(screen.getByText('25.0 km / 50.0 km')).toBeTruthy();
+
+    // A pending one says how much is missing, and an earned one when it was
+    fireEvent.press(screen.getByTestId('achievement-card-distance_50k'));
+    expect(screen.getByText('Acumula 50 km corriendo.')).toBeTruthy();
+    expect(screen.getByTestId('achievement-sheet-progress')).toHaveTextContent('25.0 km / 50.0 km');
+    fireEvent.press(screen.getByTestId('achievement-sheet-done'));
+    fireEvent.press(screen.getByTestId('achievement-card-first_territory'));
+    expect(screen.getByTestId('achievement-sheet-status')).toHaveTextContent(
+      'Desbloqueado · 10 dic 2026',
+    );
+    expect(screen.queryByTestId('achievement-sheet-progress')).toBeNull();
+    fireEvent.press(screen.getByTestId('achievement-sheet-done'));
 
     fireEvent.press(screen.getByTestId('achievements-filter-territory'));
 

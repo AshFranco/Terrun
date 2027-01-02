@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { layout, opacity, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
@@ -14,6 +14,8 @@ export type PillSelectorProps<TValue extends string> = {
   value: TValue | null;
   onChange: (next: TValue) => void;
   disabled?: boolean;
+  /** One line that scrolls to the side, for more choices than fit. */
+  scrolls?: boolean;
   /** Prefix of the `testID` of every pill: `<prefix>-<value>`. */
   testIDPrefix: string;
 };
@@ -25,12 +27,17 @@ export function PillSelector<TValue extends string>({
   value,
   onChange,
   disabled = false,
+  scrolls = false,
   testIDPrefix,
 }: PillSelectorProps<TValue>): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  return (
-    <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
+  const row = (
+    <View
+      style={[styles.row, scrolls && styles.rowScrolls]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -51,11 +58,27 @@ export function PillSelector<TValue extends string>({
       })}
     </View>
   );
+  return scrolls ? (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      // The touch area of a pill is taller than the pill.
+      style={styles.scroll}
+      contentContainerStyle={styles.scrollContent}
+    >
+      {row}
+    </ScrollView>
+  ) : (
+    row
+  );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    rowScrolls: { flexWrap: 'nowrap' },
+    scroll: { flexGrow: 0, marginVertical: -TOUCH_MARGIN },
+    scrollContent: { paddingVertical: TOUCH_MARGIN },
     pill: {
       minHeight: PILL_HEIGHT,
       minWidth: layout.minTouchTargetSize,

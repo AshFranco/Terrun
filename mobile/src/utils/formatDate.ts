@@ -29,6 +29,21 @@ export function formatCalendarDate(isoDate: string): string {
   return t('dates.date', { day, month: t(monthKey), year });
 }
 
+/** Calendar day on this phone of an instant: `29 dic 2026`. */
+export function formatLocalDate(isoDateTime: string): string {
+  const date = new Date(isoDateTime);
+  return Number.isNaN(date.getTime())
+    ? t('activities.noValue')
+    : t('dates.date', {
+        day: date.getDate(),
+        month: t(MONTH_KEYS[date.getMonth()]!),
+        year: date.getFullYear(),
+      });
+}
+
+/** Older than this, a date says its year. */
+const MAX_AGE_WITHOUT_YEAR_MS = 300 * 24 * 3_600_000;
+
 /** Day and month of an instant, for names that do not need the year: `30 dic`. */
 export function formatDayMonth(isoDateTime: string): string {
   const date = new Date(isoDateTime);
@@ -38,8 +53,8 @@ export function formatDayMonth(isoDateTime: string): string {
 }
 
 /**
- * Instant as people say it: `Hoy, 06:42`, `Ayer, 18:20`, `30 dic, 09:00`, or with the year when it
- * is another one.
+ * Instant as people say it: `Hoy, 06:42`, `Ayer, 18:20`, `30 dic, 09:00`, or with the year when
+ * the day and the month are not enough.
  */
 export function formatRecentDateTime(isoDateTime: string, now: Date = new Date()): string {
   const date = new Date(isoDateTime);
@@ -56,7 +71,8 @@ export function formatRecentDateTime(isoDateTime: string, now: Date = new Date()
   if (isDaysAgo(1)) {
     return t('dates.yesterday', time);
   }
-  if (date.getFullYear() !== now.getFullYear()) {
+  const age = now.getTime() - date.getTime();
+  if (age < 0 || age > MAX_AGE_WITHOUT_YEAR_MS) {
     return formatActivityDateTime(isoDateTime);
   }
   return t('dates.dayTime', {

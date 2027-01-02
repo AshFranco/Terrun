@@ -4,6 +4,26 @@ export const BOUNDARY_VIEWBOX_WIDTH = 240;
 export const BOUNDARY_VIEWBOX_HEIGHT = 136;
 const VIEWBOX_PADDING = 14;
 
+/** `[west, south, east, north]`. */
+export type NeighborhoodBounds = [number, number, number, number];
+
+/** Box around a neighborhood, or `null` when its geometry has no area to show. */
+export function computeNeighborhoodBounds(
+  geometry: NeighborhoodGeometry | null | undefined,
+): NeighborhoodBounds | null {
+  const points = (geometry?.coordinates ?? [])
+    .flat(2)
+    .filter(([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat));
+  if (points.length < 3) {
+    return null;
+  }
+  const lons = points.map(([lon]) => lon!);
+  const lats = points.map(([, lat]) => lat!);
+  const least = (values: number[]) => values.reduce((a, b) => Math.min(a, b));
+  const most = (values: number[]) => values.reduce((a, b) => Math.max(a, b));
+  return [least(lons), least(lats), most(lons), most(lats)];
+}
+
 /**
  * Projects a GeoJSON `MultiPolygon` (`[lon, lat]` rings) into a normalized SVG path string inside
  * `BOUNDARY_VIEWBOX_WIDTH × BOUNDARY_VIEWBOX_HEIGHT`, applying cosine latitude scaling so
@@ -12,41 +32,11 @@ const VIEWBOX_PADDING = 14;
 export function buildNeighborhoodSvgPath(
   geometry: NeighborhoodGeometry | null | undefined,
 ): string | null {
-  if (!geometry || geometry.coordinates.length === 0) {
+  const bounds = computeNeighborhoodBounds(geometry);
+  if (!geometry || !bounds) {
     return null;
   }
-
-  let minLon = Number.POSITIVE_INFINITY;
-  let maxLon = Number.NEGATIVE_INFINITY;
-  let minLat = Number.POSITIVE_INFINITY;
-  let maxLat = Number.NEGATIVE_INFINITY;
-  let pointCount = 0;
-
-  for (const polygon of geometry.coordinates) {
-    for (const ring of polygon) {
-      for (const coord of ring) {
-        const lon = coord[0];
-        const lat = coord[1];
-        if (
-          typeof lon !== 'number' ||
-          typeof lat !== 'number' ||
-          !Number.isFinite(lon) ||
-          !Number.isFinite(lat)
-        ) {
-          continue;
-        }
-        minLon = Math.min(minLon, lon);
-        maxLon = Math.max(maxLon, lon);
-        minLat = Math.min(minLat, lat);
-        maxLat = Math.max(maxLat, lat);
-        pointCount++;
-      }
-    }
-  }
-
-  if (pointCount < 3 || !Number.isFinite(minLon) || !Number.isFinite(minLat)) {
-    return null;
-  }
+  const [minLon, minLat, maxLon, maxLat] = bounds;
 
   const midLatRad = (((minLat + maxLat) / 2) * Math.PI) / 180;
   const lonScaleFactor = Math.max(0.2, Math.cos(midLatRad));

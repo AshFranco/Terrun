@@ -55,6 +55,7 @@ export default function TabsLayout(): React.JSX.Element {
         name="feed"
         options={{
           title: t('tabs.feed'),
+          headerShown: false,
           tabBarAccessibilityLabel: t('tabs.accessibility.feed'),
           tabBarIcon: ({ color }) => <Icon name="news" color={color} />,
         }}

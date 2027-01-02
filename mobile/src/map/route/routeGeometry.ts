@@ -38,3 +38,47 @@ export function toRouteShape(route: ActivityRoute | undefined): RouteShape | nul
     bounds: [centerLon - halfLon, centerLat - halfLat, centerLon + halfLon, centerLat + halfLat],
   };
 }
+
+/** Side in dp of the whole world at zoom 0, as MapLibre draws it. */
+const WORLD_SIZE = 512;
+/** Closer than this the streets of a short route say nothing. */
+const MAX_FIT_ZOOM = 16.5;
+
+export type RouteFit = {
+  center: LngLat;
+  zoom: number;
+  /** Every point of the route in the picture, from its top left corner. */
+  points: [x: number, y: number][];
+};
+
+/** Position in the web Mercator square, from 0 to 1. */
+function project([lon, lat]: readonly [number, number]): [number, number] {
+  const sine = Math.sin((lat * Math.PI) / 180);
+  return [(lon + 180) / 360, 0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)];
+}
+
+/** Camera that frames the route in a picture, and where the picture shows each of its points. */
+export function fitRoute(
+  { coordinates, bounds: [west, south, east, north] }: RouteShape,
+  { width, height, padding }: { width: number; height: number; padding: number },
+): RouteFit {
+  const [left, top] = project([west, north]);
+  const [right, bottom] = project([east, south]);
+  const scale = Math.min(
+    (width - padding * 2) / (right - left),
+    (height - padding * 2) / (bottom - top),
+  );
+  const zoom = Math.min(MAX_FIT_ZOOM, Math.max(0, Math.log2(scale / WORLD_SIZE)));
+  const size = WORLD_SIZE * 2 ** zoom;
+  const middle = [(left + right) / 2, (top + bottom) / 2] as const;
+  const centerLat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * middle[1]))) * 180) / Math.PI;
+
+  return {
+    center: [middle[0] * 360 - 180, centerLat],
+    zoom,
+    points: coordinates.map(([lon, lat]) => {
+      const [x, y] = project([lon, lat]);
+      return [(x - middle[0]) * size + width / 2, (y - middle[1]) * size + height / 2];
+    }),
+  };
+}

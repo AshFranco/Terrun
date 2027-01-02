@@ -13,6 +13,7 @@ export {
   formatActivityDateTime,
   formatCalendarDate,
   formatDayMonth,
+  formatLocalDate,
   formatRecentDateTime,
 } from './formatDate';
 export { formatWholeNumber } from './formatRanking';

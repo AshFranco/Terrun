@@ -33,6 +33,7 @@ export { SevenCells } from './SevenCells';
 export type { SevenCellsProps } from './SevenCells';
 export { Skeleton } from './Skeleton';
 export type { SkeletonProps } from './Skeleton';
+export { STANDING_BADGE_SIZE, StandingRow, type StandingRowProps } from './StandingRow';
 export { StatGrid, StatTile } from './StatTile';
 export type { StatTileProps } from './StatTile';
 export { SwitchRow } from './SwitchRow';

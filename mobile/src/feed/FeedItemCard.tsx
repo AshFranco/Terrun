@@ -1,248 +1,166 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { activityTypeLabel } from '@/activities';
 import { isValidActivityId, type FeedItem } from '@/api';
-import { Card } from '@/components';
+import { Card, Chip, HexBadge, Notice, StatGrid, StatTile } from '@/components';
 import { t } from '@/i18n';
-import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
-import {
-  formatActivityDateTime,
-  formatDistanceKm,
-  formatDuration,
-  formatPaceMinPerKm,
-} from '@/utils';
+import { RoutePreview } from '@/map/route';
+import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { formatClock, formatDistanceKm, formatPaceMinPerKm, formatRecentDateTime } from '@/utils';
 
-import { formatFeedHeadline, formatFeedKindBadge, formatFeedRoutePrivacy } from './labels';
+import {
+  feedKindIcon,
+  formatFeedHeadline,
+  formatFeedKindBadge,
+  formatFeedRoutePrivacy,
+} from './labels';
+
+const AVATAR_SIZE = 42;
 
 export type FeedItemCardProps = {
   item: FeedItem;
   onOpenActivity?: (activityId: string) => void;
 };
 
+/** One publication of P-14: who did what, and the route and numbers when it is a run. */
 export function FeedItemCard({ item, onOpenActivity }: FeedItemCardProps): React.JSX.Element {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const activity = item.activity;
-  const canOpenActivity =
-    Boolean(onOpenActivity) && activity !== null && isValidActivityId(activity.id);
+  const { activity } = item;
+  const headline = formatFeedHeadline(item);
+  const detail = [formatRecentDateTime(item.occurredAt), activity?.title?.trim()]
+    .filter(Boolean)
+    .join(' · ');
+  const noValue = t('activities.noValue');
+  const metrics = activity
+    ? [
+        {
+          key: 'distance',
+          label: t('myProfile.metrics.distance'),
+          value: activity.distanceM === null ? noValue : formatDistanceKm(activity.distanceM),
+        },
+        {
+          key: 'time',
+          label: t('activities.summary.time'),
+          value: activity.movingTimeS === null ? noValue : formatClock(activity.movingTimeS),
+        },
+        {
+          key: 'pace',
+          label: t('activities.summary.pace'),
+          value: formatPaceMinPerKm(activity.avgPaceSPerKm),
+        },
+      ]
+    : [];
+  const routeText = activity ? formatFeedRoutePrivacy(activity) : null;
+  const hasRoute = (activity?.route.geometry?.coordinates.length ?? 0) > 1;
+  const xp = activity?.xpEarned ?? item.achievement?.xp ?? 0;
+  const newZones = activity?.newZones ?? 0;
 
-  return (
-    <Card style={styles.card} testID={`feed-item-${item.id}`}>
-      <View style={styles.topRow}>
-        <View style={styles.kindBadge}>
-          <Text style={styles.kindBadgeText}>{formatFeedKindBadge(item.kind)}</Text>
+  const content = (
+    <>
+      <View style={styles.header}>
+        <HexBadge size={AVATAR_SIZE} color={colors.progress}>
+          <Text style={styles.initial}>{item.runner.handle.charAt(0).toUpperCase()}</Text>
+        </HexBadge>
+        <View style={styles.names}>
+          <Text style={styles.headline}>{headline}</Text>
+          <Text style={styles.detail}>{detail}</Text>
         </View>
-        <Text style={styles.timestampText}>{formatActivityDateTime(item.occurredAt)}</Text>
       </View>
 
-      <Text style={styles.headlineText}>{formatFeedHeadline(item)}</Text>
-
       {activity ? (
-        <View style={styles.activityBody}>
-          <Text style={styles.activityTitle}>
-            {activity.title && activity.title.trim().length > 0
-              ? activity.title.trim()
-              : activityTypeLabel(activity.type)}
-          </Text>
-
-          <View style={styles.metricsRow}>
-            <View style={styles.metricCell}>
-              <Text style={styles.metricLabel}>{t('myProfile.metrics.distance')}</Text>
-              <Text style={styles.metricValue}>
-                {activity.distanceM !== null ? formatDistanceKm(activity.distanceM) : '—'}
-              </Text>
-            </View>
-            <View style={styles.metricCell}>
-              <Text style={styles.metricLabel}>{t('myProfile.metrics.movingTime')}</Text>
-              <Text style={styles.metricValue}>
-                {activity.movingTimeS !== null ? formatDuration(activity.movingTimeS) : '—'}
-              </Text>
-            </View>
-            <View style={styles.metricCell}>
-              <Text style={styles.metricLabel}>{t('myProfile.metrics.avgPace')}</Text>
-              <Text style={styles.metricValue}>{formatPaceMinPerKm(activity.avgPaceSPerKm)}</Text>
-            </View>
+        <>
+          <View
+            accessible
+            accessibilityLabel={routeText ?? undefined}
+            testID={`feed-activity-route-slot-${item.id}`}
+          >
+            {hasRoute ? (
+              <RoutePreview route={activity.route} />
+            ) : (
+              <Notice
+                icon={activity.route.properties.isTrimmed ? 'shield-lock' : 'route'}
+                variant="inset"
+                message={routeText ?? ''}
+              />
+            )}
           </View>
+          <StatGrid>
+            {metrics.map((metric) => (
+              <StatTile
+                key={metric.key}
+                compact
+                variant="inset"
+                label={metric.label}
+                value={metric.value}
+              />
+            ))}
+          </StatGrid>
+        </>
+      ) : null}
 
-          <View style={styles.routePrivacyBox} testID={`feed-activity-route-slot-${item.id}`}>
-            <Text style={styles.routePrivacyText}>{formatFeedRoutePrivacy(activity)}</Text>
-          </View>
-
-          <View style={styles.badgesRow}>
-            {activity.newZones > 0 ? (
-              <View style={styles.highlightBadge}>
-                <Text style={styles.highlightBadgeText}>
-                  {t('feed.newZonesBadge', { count: activity.newZones })}
-                </Text>
-              </View>
-            ) : null}
-            {activity.xpEarned > 0 ? (
-              <View style={styles.secondaryBadge}>
-                <Text style={styles.secondaryBadgeText}>
-                  {t('feed.xpBadge', { xp: activity.xpEarned })}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          {canOpenActivity && activity ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onOpenActivity?.(activity.id)}
-              style={styles.detailButton}
-              testID={`feed-open-activity-${activity.id}`}
-            >
-              <Text style={styles.detailButtonText}>{t('feed.openActivityAction')}</Text>
-            </Pressable>
+      {!activity || newZones > 0 || xp > 0 ? (
+        <View style={styles.chips}>
+          {activity ? null : (
+            <Chip icon={feedKindIcon(item.kind)} label={formatFeedKindBadge(item.kind)} />
+          )}
+          {newZones > 0 ? (
+            <Chip
+              icon="flag"
+              label={
+                newZones === 1
+                  ? t('feed.newZoneBadge')
+                  : t('feed.newZonesBadge', { count: newZones })
+              }
+            />
           ) : null}
+          {xp > 0 ? <Chip label={t('feed.xpBadge', { xp })} /> : null}
         </View>
       ) : null}
+    </>
+  );
 
-      {item.zone ? (
-        <View style={styles.metaRow}>
-          <Text style={styles.metaText}>{t('feed.zoneLabel', { h3: item.zone.h3 })}</Text>
-        </View>
-      ) : null}
+  if (!activity || !onOpenActivity || !isValidActivityId(activity.id)) {
+    return (
+      <Card style={styles.card} testID={`feed-item-${item.id}`}>
+        {content}
+      </Card>
+    );
+  }
 
-      {item.achievement ? (
-        <View style={styles.badgesRow}>
-          <View style={styles.highlightBadge}>
-            <Text style={styles.highlightBadgeText}>{item.achievement.name}</Text>
-          </View>
-          {item.achievement.xp > 0 ? (
-            <View style={styles.secondaryBadge}>
-              <Text style={styles.secondaryBadgeText}>
-                {t('feed.xpBadge', { xp: item.achievement.xp })}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-    </Card>
+  return (
+    <View testID={`feed-item-${item.id}`}>
+      <Card
+        style={styles.card}
+        onPress={() => onOpenActivity(activity.id)}
+        accessibilityLabel={[
+          headline,
+          detail,
+          ...metrics.map((metric) => `${metric.label}: ${metric.value}`),
+          routeText,
+          t('feed.openActivityAction'),
+        ].join('. ')}
+        testID={`feed-open-activity-${activity.id}`}
+      >
+        {content}
+      </Card>
+    </View>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    card: {
-      padding: spacing.lg,
-      gap: spacing.sm,
-    },
-    topRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-    },
-    kindBadge: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.sm,
-      backgroundColor: colors.background.elevated,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-    },
-    kindBadgeText: {
-      ...typography.scale.caption,
-      color: colors.brand.primary,
-    },
-    timestampText: {
-      ...typography.scale.caption,
+    card: { padding: spacing.md + 2, gap: spacing.md - 1 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md - 1 },
+    initial: { ...typography.scale.titleSm, color: colors.text.primary },
+    names: { flex: 1 },
+    headline: { ...typography.scale.titleSm, color: colors.text.primary },
+    detail: {
+      ...typography.scale.note,
       ...typography.tabularNumbers,
       color: colors.text.secondary,
     },
-    headlineText: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    activityBody: {
-      gap: spacing.sm,
-    },
-    activityTitle: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    metricsRow: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-    },
-    metricCell: {
-      flex: 1,
-      padding: spacing.sm,
-      borderRadius: radius.sm,
-      backgroundColor: colors.background.primary,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-      gap: 2,
-    },
-    metricLabel: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    metricValue: {
-      ...typography.scale.label,
-      ...typography.tabularNumbers,
-      color: colors.text.primary,
-    },
-    routePrivacyBox: {
-      padding: spacing.sm,
-      borderRadius: radius.sm,
-      backgroundColor: colors.background.primary,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-    },
-    routePrivacyText: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    badgesRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.xs,
-    },
-    highlightBadge: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.full,
-      backgroundColor: colors.brand.primary,
-    },
-    highlightBadgeText: {
-      ...typography.scale.caption,
-      color: colors.brand.onPrimary,
-      ...typography.tabularNumbers,
-    },
-    secondaryBadge: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.full,
-      backgroundColor: colors.background.elevated,
-      borderWidth: 1,
-      borderColor: colors.border.subtle,
-    },
-    secondaryBadgeText: {
-      ...typography.scale.caption,
-      color: colors.text.primary,
-      ...typography.tabularNumbers,
-    },
-    detailButton: {
-      minHeight: layout.minTouchTargetSize,
-      justifyContent: 'center',
-      alignSelf: 'flex-start',
-      paddingHorizontal: spacing.xs,
-    },
-    detailButtonText: {
-      ...typography.scale.label,
-      color: colors.brand.primary,
-    },
-    metaRow: {
-      paddingTop: spacing.xs,
-    },
-    metaText: {
-      ...typography.scale.caption,
-      ...typography.tabularNumbers,
-      color: colors.text.secondary,
-    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   });
 }

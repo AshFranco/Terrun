@@ -511,7 +511,6 @@
     "notifyChallenges": "Retos deportivos"
   },
   "feed": {
-    "subtitle": "Actividad, conquistas, dominios y logros recientes de la comunidad.",
     "notificationsButton": "Notificaciones",
     "notificationsButtonWithCount": "Notificaciones ({{count}})",
     "loading": "Cargando muro de actividad…",
@@ -522,7 +521,6 @@
     "loadMore": "Cargar más publicaciones",
     "loadingMore": "Cargando más…",
     "openActivityAction": "Ver detalle de actividad",
-    "zoneLabel": "Zona {{h3}}",
     "newZonesBadge": "+{{count}} zonas nuevas",
     "xpBadge": "+{{xp}} XP",
     "kinds": {
@@ -548,7 +546,8 @@
       "hiddenByPrivacy": "Ruta corta oculta por privacidad (recorte automático de {{meters}} m)",
       "fullOwnerRoute": "Tu ruta completa ({{points}} puntos)",
       "unavailable": "Ruta sin trazo disponible"
-    }
+    },
+    "newZoneBadge": "+1 zona nueva"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -580,15 +579,14 @@
       "challengeNew": "Nuevo reto",
       "club": "Club",
       "system": "Sistema"
-    }
+    },
+    "unreadSubtitleOne": "Tienes 1 aviso sin leer.",
+    "markAllShort": "Marcar todas"
   },
   "achievements": {
     "title": "Logros y racha",
     "back": "Volver",
     "summary": "{{earned}} de {{total}} logros desbloqueados",
-    "streakTitle": "Racha semanal",
-    "currentStreakLabel": "Racha actual",
-    "longestStreakLabel": "Mejor racha",
     "xpBadge": "+{{xp}} XP",
     "earnedStatus": "Desbloqueado",
     "earnedOn": "Desbloqueado · {{date}}",
@@ -604,18 +602,19 @@
       "consistency": "Constancia",
       "social": "Social",
       "special": "Especial"
-    }
+    },
+    "streakLine": "Racha semanal · mejor racha: {{longest}}",
+    "categoryLabel": "Categoría de los logros",
+    "loadError": "No pudimos cargar tus logros.",
+    "close": "Cerrar"
   },
   "challenges": {
     "title": "Retos deportivos",
-    "subtitle": "Inscríbete a retos activos y suma progreso automáticamente tras cada carrera.",
     "back": "Volver",
     "xpBadge": "+{{xp}} XP",
-    "enrolledBadge": "Inscrito",
     "completedBadge": "Completado",
     "goalLabel": "Meta",
     "goalLine": "Meta: {{goal}}",
-    "participantsLabel": "Participantes",
     "participantsLineOne": "1 participante",
     "participantsLine": "{{count}} participantes",
     "datesRange": "Del {{start}} al {{end}}",
@@ -643,7 +642,13 @@
       "zonesConquered": "{{count}} zonas conquistadas",
       "zonesOwnedOne": "1 zona dominada",
       "zonesOwned": "{{count}} zonas dominadas"
-    }
+    },
+    "datesChip": "{{start}} al {{end}}",
+    "rewardLabel": "Recompensa",
+    "backToList": "Volver a los retos",
+    "loadError": "No pudimos cargar los retos.",
+    "detailLoadError": "No pudimos cargar este reto.",
+    "progressLine": "{{progress}} de {{goal}}"
   },
   "ranking": {
     "title": "Rankings",
@@ -869,7 +874,6 @@
     "date": "{{day}} {{month}} {{year}}"
   },
   "neighborhood": {
-    "eyebrow": "BARRIO",
     "back": "Volver",
     "backToMap": "Volver al mapa",
     "loading": "Cargando el barrio…",
@@ -878,22 +882,18 @@
     "location": "{{city}}, {{country}}",
     "boundaryLabel": "Límite del barrio {{name}}. {{crownState}}",
     "crown": {
-      "activeBadge": "♛ CORONA DEL BARRIO",
-      "vacantBadge": "CORONA VACANTE",
-      "mineBadge": "♛ TU CORONA",
-      "handleWithYou": "@{{handle}} (tú)",
-      "handle": "@{{handle}}",
       "zonesOne": "1 zona dominada",
       "zonesMany": "{{count}} zonas dominadas",
-      "since": "Lleva la corona desde el {{date}}.",
-      "vacantBody": "Nadie lleva la corona todavía. Domina al menos {{minZones}} zonas de este barrio para ganarla.",
-      "accessibilityActive": "Corona activa en manos de @{{handle}} con {{count}} zonas dominadas.",
-      "accessibilityVacant": "Corona vacante. Se requieren {{minZones}} zonas dominadas."
+      "vacantBody": "Domina al menos {{minZones}} zonas de este barrio para ganarla.",
+      "vacantTitle": "Corona vacante",
+      "mineTitle": "Llevas la corona",
+      "rulerTitle": "@{{handle}} lleva la corona",
+      "detail": "{{zones}} · desde el {{date}}",
+      "markLabel": "Lleva la corona"
     },
     "mine": {
-      "title": "Tu posición en el barrio",
-      "zonesLabel": "Zonas dominadas",
-      "rankLabel": "Posición",
+      "zonesLabel": "Tus zonas dominadas",
+      "rankLabel": "Tu posición",
       "rankValue": "#{{rank}}",
       "unranked": "Sin puesto",
       "hintRuler": "Llevas la corona de este barrio. Defiende tus zonas para conservarla.",
@@ -904,8 +904,6 @@
     },
     "standings": {
       "title": "Tabla de dominio del barrio",
-      "crownTag": "♛ CORONA",
-      "youTag": "(tú)",
       "zonesShortOne": "1 zona",
       "zonesShortMany": "{{count}} zonas",
       "empty": "Nadie domina zonas en este barrio todavía. Corre una calle aquí para abrir la tabla."
@@ -913,9 +911,9 @@
     "otherMine": {
       "title": "Otros barrios donde dominas zonas",
       "rowSummary": "Puesto #{{rank}} · {{zones}}",
-      "crownTag": "♛ Corona"
+      "rowSummaryRuler": "Llevas la corona · {{zones}}"
     },
-    "date": "{{day}} {{month}} {{year}}"
+    "loadError": "No pudimos cargar este barrio."
   },
   "onboarding": {
     "permissions": {
@@ -1274,5 +1272,9 @@
     "DJ": "Yibuti",
     "ZM": "Zambia",
     "ZW": "Zimbabue"
+  },
+  "standings": {
+    "runner": "{{rank}}. @{{handle}}",
+    "mine": "{{rank}}. @{{handle}} (tú)"
   }
 }

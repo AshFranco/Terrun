@@ -13,6 +13,8 @@ export type ScreenHeaderProps = {
   backLabel?: string;
   backDisabled?: boolean;
   backTestID?: string;
+  /** Bigger title for the main screens, the ones of the tabs. */
+  isLarge?: boolean;
   /** Buttons on the right (`IconButton`). */
   children?: React.ReactNode;
 };
@@ -24,6 +26,7 @@ export function ScreenHeader({
   backLabel,
   backDisabled,
   backTestID,
+  isLarge = false,
   children,
 }: ScreenHeaderProps): React.JSX.Element {
   const { colors } = useTheme();
@@ -39,7 +42,11 @@ export function ScreenHeader({
           testID={backTestID}
         />
       ) : null}
-      <Text style={styles.title} accessibilityRole={title ? 'header' : undefined} numberOfLines={1}>
+      <Text
+        style={[styles.title, isLarge && styles.titleLarge]}
+        accessibilityRole={title ? 'header' : undefined}
+        numberOfLines={1}
+      >
         {title}
       </Text>
       {children}
@@ -58,5 +65,6 @@ function createStyles(colors: ColorPalette) {
       marginHorizontal: -(spacing.sm + 2),
     },
     title: { ...typography.scale.titleMd, color: colors.text.primary, flex: 1 },
+    titleLarge: { ...typography.scale.titleTab, marginLeft: spacing.sm + 2 },
   });
 }

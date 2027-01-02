@@ -41,7 +41,9 @@ export function PageScreen({
       testID={testID}
     >
       <View style={styles.header}>
-        <ScreenHeader {...header}>{headerActions}</ScreenHeader>
+        <ScreenHeader {...header} isLarge={isTab}>
+          {headerActions}
+        </ScreenHeader>
       </View>
       {scrolls ? (
         <ScrollView
