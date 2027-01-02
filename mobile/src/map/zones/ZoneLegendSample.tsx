@@ -51,7 +51,10 @@ function patternTile(status: ZoneStatus, color: string): React.JSX.Element | nul
   return null;
 }
 
-/** One state of the map, drawn with the colors, opacities and widths of `ZonesLayer`. */
+/**
+ * One state of the map, drawn with the colors, fills and widths of `ZonesLayer`. The outlines are
+ * fully opaque, as in the approved drawing.
+ */
 export function ZoneLegendSample({ status }: { status: ZoneStatus }): React.JSX.Element {
   const { colors } = useTheme();
   const fill = zoneFill(status, colors);
@@ -70,7 +73,6 @@ export function ZoneLegendSample({ status }: { status: ZoneStatus }): React.JSX.
         fill="none"
         stroke={isFree ? colors.text.secondary : line.color}
         strokeWidth={isFree ? LEGEND_FREE_LINE_WIDTH : line.width}
-        strokeOpacity={isFree ? 1 : line.opacity}
         strokeDasharray={status === 'in_progress' ? [...IN_PROGRESS_DASH_PX] : undefined}
         strokeLinejoin="round"
       />
