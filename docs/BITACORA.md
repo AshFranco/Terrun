@@ -14,6 +14,11 @@ Formato:
 
 ---
 
+## 2027-01-01 — Ashley — CTZ-54 Leyenda del mapa e historial de la zona
+- Hecho: botón y tarjeta con los cinco estados en P-07, e historial de la zona en P-13 con `GET /zones/{h3}/events` (agrupa las defensas seguidas y muestra 5). El mapa y la leyenda usan las mismas medidas (`zoneMapStyle.ts`); el dibujo de las zonas en el mapa no cambia. Los avisos del mapa bajan para dejar sitio al botón.
+- Evidencia: pruebas de la app y emulador Android 11 con la API local y datos de ejemplo: los cinco estados de cerca y de lejos, una zona robada y letra a 2,0. Sin probar en un teléfono.
+- Siguiente paso: revisión de Jorge y visto bueno de Diana a las capturas; probar el robo en campo (CTZ-60).
+
 ## 2027-01-01 — Ashley — CTZ-63 Google en el perfil `prod` de EAS
 - Hecho: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en el perfil `prod` de `mobile/eas.json`, con el mismo Client ID web de `qa`. El próximo APK `prod` mostrará «Continuar con Google».
 - Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.
