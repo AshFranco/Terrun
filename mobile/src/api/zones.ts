@@ -14,9 +14,13 @@ export type ZoneStatus = components['schemas']['ZoneStatus'];
 export type ZoneRunner = components['schemas']['ZoneRunnerResponse'];
 export type ZoneSubCell = components['schemas']['SubCellResponse'];
 export type ZoneGeometry = components['schemas']['ZoneGeometry'];
+export type ZoneEvent = components['schemas']['ZoneEventResponse'];
 
 /** A zone travels as its H3 index in lowercase hexadecimal (LLD §3.3), 15 characters. */
 const ZONE_H3_PATTERN = /^[0-9a-f]{15}$/i;
+
+/** P-13 groups repeated defenses and shows a few rows, so it asks for the API maximum (LLD §3.3). */
+export const ZONE_EVENTS_LIMIT = 50;
 
 /** Keep bbox responses fresh for 30 s to avoid redundant fetches while panning back and forth. */
 export const ZONES_BBOX_STALE_MS = 30_000;
@@ -31,6 +35,10 @@ export function isValidZoneH3(value: unknown): value is string {
 
 export function zoneDetailQueryKey(h3: string) {
   return ['zones', h3] as const;
+}
+
+export function zoneEventsQueryKey(h3: string) {
+  return ['zones', h3, 'events'] as const;
 }
 
 export function zonesByBboxQueryKey(bbox: string) {
@@ -48,6 +56,18 @@ export function fetchZoneDetail(
   signal?: AbortSignal,
 ): Promise<ZoneDetail> {
   return client.get<ZoneDetail>(`/api/v1/zones/${encodeURIComponent(h3.toLowerCase())}`, {
+    signal,
+  });
+}
+
+/** P-13 (CTZ-54, RF-22): ownership changes of a zone, newest first. */
+export function fetchZoneEvents(
+  h3: string,
+  client: ApiClient = apiClient,
+  signal?: AbortSignal,
+): Promise<ZoneEvent[]> {
+  return client.get<ZoneEvent[]>(`/api/v1/zones/${encodeURIComponent(h3.toLowerCase())}/events`, {
+    query: { limit: ZONE_EVENTS_LIMIT },
     signal,
   });
 }
@@ -71,6 +91,17 @@ export function useZoneDetailQuery(h3: string | undefined) {
   return useQuery({
     queryKey: zoneDetailQueryKey(safeH3 ?? 'invalid'),
     queryFn: ({ signal }) => fetchZoneDetail(safeH3!, apiClient, signal),
+    enabled: isAuthenticated && safeH3 !== undefined,
+  });
+}
+
+/** P-13 (CTZ-54): history of the zone. Its own query, so a failure never hides the zone. */
+export function useZoneEventsQuery(h3: string | undefined) {
+  const isAuthenticated = useSessionStore((state) => state.status === 'authenticated');
+  const safeH3 = isValidZoneH3(h3) ? h3.toLowerCase() : undefined;
+  return useQuery({
+    queryKey: zoneEventsQueryKey(safeH3 ?? 'invalid'),
+    queryFn: ({ signal }) => fetchZoneEvents(safeH3!, apiClient, signal),
     enabled: isAuthenticated && safeH3 !== undefined,
   });
 }

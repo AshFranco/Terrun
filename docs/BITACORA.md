@@ -14,6 +14,13 @@ Formato:
 
 ---
 
+## 2027-01-01 — Rowlis — CTZ-54 Leyenda, historial de la zona y estados que se distinguen de lejos
+- Hecho: (1) **leyenda** en P-07 con los cinco estados, los mismos colores y patrones del mapa; se cierra con su botón o con el de atrás de Android; (2) **historial** en P-13 con `GET /zones/{h3}/events`: robos, defensas, dominios y pérdidas; muestra hasta 5 movimientos, agrupa las defensas seguidas de la misma persona y, si falla, el resto de la ficha sigue a la vista; (3) al alejar el mapa, «La dominas» se ve más llena y con el borde grueso, y «Conquistada por ti», tenue y con el borde fino. De cerca no cambia nada (D-69) y las zonas libres quedan como estaban: su ajuste va con #298, después de la entrega. Textos y dibujos: los aprobados en #322; las muestras de la leyenda usan las medidas del dibujo.
+- También: por acuerdo del equipo (1/1) esta rama es la base y suma lo que tenía la de Ashley (#323): las medidas de los cinco estados viven en `zoneMapStyle.ts` y las usan el mapa y la leyenda, el botón usa el icono del dibujo, la leyenda se adapta al alto de la pantalla y «Reintentar» muestra que está cargando.
+- Evidencia: rama `feat/CTZ-54-zone-legend`, sobre `development` y sin #298, como pidió Diana en #319; `tsc` y `eslint` limpios y 461 pruebas de la app en verde. Visto en el emulador (Android, API falsa local) con datos inventados alrededor del Centro Olímpico: de lejos, a media distancia y de cerca, leyenda e historial, en oscuro y en claro, y la leyenda con letra a 2,0. Capturas en `docs/producto/capturas/05-*`. Sin probar en un teléfono.
+- Revisión de completitud (D-23): los seis tipos de `zone_event` tienen texto, salvo `ruler_gained` y `ruler_lost`, que son del barrio y el endpoint no los devuelve; umbral y días salen de `/settings/public`; los robos entre dos personas reales los prueba CTZ-60. «En riesgo» en el mapa queda fuera: va con el rediseño, después del 20/1.
+- Siguiente paso: revisión de Jorge (4/1) y visto bueno de Diana a las capturas; verlo en un teléfono con el APK completo.
+
 ## 2027-01-01 — Ashley — CTZ-63 Google en el perfil `prod` de EAS
 - Hecho: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en el perfil `prod` de `mobile/eas.json`, con el mismo Client ID web de `qa`. El próximo APK `prod` mostrará «Continuar con Google».
 - Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.

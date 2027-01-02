@@ -1,12 +1,20 @@
+import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
 import type { LngLatBounds, PressEventWithFeatures } from '@maplibre/maplibre-react-native';
 import React, { useCallback, useMemo } from 'react';
 import type { ImageRequireSource, NativeSyntheticEvent } from 'react-native';
 
-import type { ZoneFeatureCollection } from '@/api';
+import type { ZoneFeatureCollection, ZoneStatus } from '@/api';
 import { loadMapLibreModule } from '@/map/base';
-import { opacity, useTheme, type ColorSchemeName } from '@/theme';
+import { opacity, useTheme, type ColorPalette, type ColorSchemeName } from '@/theme';
 
 import { buildOwnedZoneDecorations, extractPressedZoneH3, toZonesGeoJson } from './zoneMapData';
+import {
+  IN_PROGRESS_DASH_PX,
+  OWNED_INNER_LINE_WIDTH,
+  ZONE_LINE_WIDTH,
+  zoneFill,
+  zoneLine,
+} from './zoneMapStyle';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const ZONE_PATTERN_ASSETS: Record<
@@ -30,17 +38,87 @@ const PATTERN_DOTS_ID = 'terrun-zone-dots';
 const PATTERN_STRIPES_ID = 'terrun-zone-stripes';
 const ICON_CLOCK_ID = 'terrun-zone-clock';
 
-/** Line width (px) for `in_progress` dashed outlines (D-69). */
-const IN_PROGRESS_LINE_WIDTH = 2.6;
-
 /**
- * MapLibre multiplies `line-dasharray` by `line-width`. Dividing the D-69 7 px dash / 5 px gap
- * by `2.6` keeps the rendered dash pattern at the exact 7/5 px design proportions.
+ * MapLibre multiplies `line-dasharray` by `line-width`. Dividing the D-69 7 px dash / 5 px gap by
+ * the width keeps the rendered dash pattern at the exact 7/5 px design proportions.
  */
 const IN_PROGRESS_DASH_ARRAY: [number, number] = [
-  7 / IN_PROGRESS_LINE_WIDTH,
-  5 / IN_PROGRESS_LINE_WIDTH,
+  IN_PROGRESS_DASH_PX[0] / ZONE_LINE_WIDTH.in_progress,
+  IN_PROGRESS_DASH_PX[1] / ZONE_LINE_WIDTH.in_progress,
 ];
+
+/**
+ * Curves that tell `owned_by_me` from `conquered` at city zoom (`CTZ-54`, `RF-19`). Both are green,
+ * and below `zoom ~14` the hexagons are too small for the dots, the inner border and the clock to
+ * read. From afar, owned zones are solid with a thick border and conquered ones stay light with a
+ * thin border. At street level (`zoom >= 14.5`) both keep the exact `D-69` values.
+ */
+export const CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11.5,
+  0.8,
+  13,
+  1.4,
+  14.5,
+  ZONE_LINE_WIDTH.conquered,
+];
+
+export const OWNED_ZONE_FILL_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11.5,
+  0.75,
+  13,
+  0.6,
+  14.5,
+  opacity.fillZoneOwned,
+];
+
+/** The inner border would merge with the outer one while the hexagon is small. */
+export const OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  12.5,
+  0,
+  13.5,
+  opacity.strokeZoneOwned,
+];
+
+/** The clock is a fixed-size icon: it shows only once it fits inside the hexagon. */
+export const OWNED_ZONE_CLOCK_SIZE_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  12.5,
+  0.5,
+  14,
+  0.85,
+];
+
+export const OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  12.5,
+  0,
+  13,
+  1,
+];
+
+/** Paints built from the measures the legend also uses (`zoneMapStyle`). */
+function fillPaint(status: ZoneStatus, colors: ColorPalette) {
+  const fill = zoneFill(status, colors);
+  return { 'fill-color': fill.color, 'fill-opacity': fill.opacity };
+}
+
+function linePaint(status: ZoneStatus, colors: ColorPalette) {
+  const line = zoneLine(status, colors);
+  return { 'line-color': line.color, 'line-width': line.width, 'line-opacity': line.opacity };
+}
 
 export type ZonesLayerProps = {
   collection: ZoneFeatureCollection | undefined;
@@ -64,6 +142,9 @@ export type ZonesLayerProps = {
  * - `conquered`: own green fill (24 %) + dots pattern + outline (2.6).
  * - `owned_by_me`: own green fill (30 %) + outer border (3 @ 100 %) + inner border (1.6) + clock.
  * - `owned_by_other`: other violet fill (22 %) + 45° diagonal stripes + outline (2.6).
+ *
+ * These are the street-level values: the `*_BY_ZOOM` curves adapt conquered and owned zones
+ * to the city zoom.
  */
 export function ZonesLayer({
   collection,
@@ -126,28 +207,19 @@ export function ZonesLayer({
           id="terrun-zones-fill-free"
           type="fill"
           filter={['==', ['get', 'status'], 'free']}
-          paint={{
-            'fill-color': colors.territory.free,
-            'fill-opacity': opacity.fillZoneFree,
-          }}
+          paint={fillPaint('free', colors)}
         />
         <Layer
           id="terrun-zones-fill-progress"
           type="fill"
           filter={['==', ['get', 'status'], 'in_progress']}
-          paint={{
-            'fill-color': colors.background.elevated,
-            'fill-opacity': opacity.fillZoneProgress,
-          }}
+          paint={fillPaint('in_progress', colors)}
         />
         <Layer
           id="terrun-zones-fill-conquered"
           type="fill"
           filter={['==', ['get', 'status'], 'conquered']}
-          paint={{
-            'fill-color': colors.territory.own,
-            'fill-opacity': opacity.fillTerritory,
-          }}
+          paint={fillPaint('conquered', colors)}
         />
         <Layer
           id="terrun-zones-pattern-conquered"
@@ -162,18 +234,15 @@ export function ZonesLayer({
           type="fill"
           filter={['==', ['get', 'status'], 'owned_by_me']}
           paint={{
-            'fill-color': colors.territory.own,
-            'fill-opacity': opacity.fillZoneOwned,
+            ...fillPaint('owned_by_me', colors),
+            'fill-opacity': OWNED_ZONE_FILL_OPACITY_BY_ZOOM,
           }}
         />
         <Layer
           id="terrun-zones-fill-other"
           type="fill"
           filter={['==', ['get', 'status'], 'owned_by_other']}
-          paint={{
-            'fill-color': colors.territory.other,
-            'fill-opacity': opacity.fillZoneOther,
-          }}
+          paint={fillPaint('owned_by_other', colors)}
         />
         <Layer
           id="terrun-zones-pattern-other"
@@ -189,21 +258,15 @@ export function ZonesLayer({
           id="terrun-zones-outline-free"
           type="line"
           filter={['==', ['get', 'status'], 'free']}
-          paint={{
-            'line-color': colors.territory.free,
-            'line-width': 1.2,
-            'line-opacity': opacity.strokeZoneFree,
-          }}
+          paint={linePaint('free', colors)}
         />
         <Layer
           id="terrun-zones-outline-progress"
           type="line"
           filter={['==', ['get', 'status'], 'in_progress']}
           paint={{
-            'line-color': colors.territory.progress,
-            'line-width': IN_PROGRESS_LINE_WIDTH,
+            ...linePaint('in_progress', colors),
             'line-dasharray': IN_PROGRESS_DASH_ARRAY,
-            'line-opacity': opacity.strokeTerritory,
           }}
         />
         <Layer
@@ -211,30 +274,21 @@ export function ZonesLayer({
           type="line"
           filter={['==', ['get', 'status'], 'conquered']}
           paint={{
-            'line-color': colors.territory.own,
-            'line-width': 2.6,
-            'line-opacity': opacity.strokeTerritory,
+            ...linePaint('conquered', colors),
+            'line-width': CONQUERED_ZONE_LINE_WIDTH_BY_ZOOM,
           }}
         />
         <Layer
           id="terrun-zones-outline-other"
           type="line"
           filter={['==', ['get', 'status'], 'owned_by_other']}
-          paint={{
-            'line-color': colors.territory.other,
-            'line-width': 2.6,
-            'line-opacity': opacity.strokeTerritory,
-          }}
+          paint={linePaint('owned_by_other', colors)}
         />
         <Layer
           id="terrun-zones-outline-owned"
           type="line"
           filter={['==', ['get', 'status'], 'owned_by_me']}
-          paint={{
-            'line-color': colors.territory.own,
-            'line-width': 3,
-            'line-opacity': opacity.strokeZoneOwned,
-          }}
+          paint={linePaint('owned_by_me', colors)}
         />
 
         {/* High-contrast selection halo without replacing the zone's D-62 pattern (D-69) */}
@@ -263,8 +317,8 @@ export function ZonesLayer({
           type="line"
           paint={{
             'line-color': colors.territory.own,
-            'line-width': 1.6,
-            'line-opacity': opacity.strokeZoneOwned,
+            'line-width': OWNED_INNER_LINE_WIDTH,
+            'line-opacity': OWNED_ZONE_INNER_LINE_OPACITY_BY_ZOOM,
           }}
         />
       </GeoJSONSource>
@@ -280,9 +334,10 @@ export function ZonesLayer({
           type="symbol"
           layout={{
             'icon-image': clockImageName,
-            'icon-size': 0.85,
+            'icon-size': OWNED_ZONE_CLOCK_SIZE_BY_ZOOM,
             'icon-allow-overlap': true,
           }}
+          paint={{ 'icon-opacity': OWNED_ZONE_CLOCK_OPACITY_BY_ZOOM }}
         />
       </GeoJSONSource>
     </>

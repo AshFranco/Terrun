@@ -252,16 +252,20 @@ export {
 } from './neighborhoods';
 
 export {
+  ZONE_EVENTS_LIMIT,
   fetchZoneDetail,
+  fetchZoneEvents,
   fetchZonesByBbox,
   isBboxTooLargeError,
   isValidZoneH3,
   useZoneDetailQuery,
+  useZoneEventsQuery,
   useZonesByBboxQuery,
   ZONES_BBOX_STALE_MS,
   zoneDetailQueryKey,
   zonesByBboxQueryKey,
   type ZoneDetail,
+  type ZoneEvent,
   type ZoneFeature,
   type ZoneFeatureCollection,
   type ZoneGeometry,
