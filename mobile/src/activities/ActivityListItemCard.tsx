@@ -2,15 +2,10 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { ActivityListItem } from '@/api';
-import { Card } from '@/components';
+import { Card, Chip, Icon } from '@/components';
 import { t } from '@/i18n';
-import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
-import {
-  formatActivityDateTime,
-  formatDistanceKm,
-  formatDuration,
-  formatPaceMinPerKm,
-} from '@/utils';
+import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { formatActivityDateTime, formatClock, formatDistanceKm, formatPaceMinPerKm } from '@/utils';
 
 import { activityDisplayTitle, activityStatusLabel, activityTypeLabel } from './labels';
 
@@ -19,6 +14,7 @@ export type ActivityListItemCardProps = {
   onPress: (activityId: string) => void;
 };
 
+/** One activity of the history: the distance first, and the zones it gave after. */
 export function ActivityListItemCard({
   activity,
   onPress,
@@ -28,6 +24,10 @@ export function ActivityListItemCard({
   const title = activityDisplayTitle(activity);
   const noValue = t('activities.noValue');
   const isProcessed = activity.status === 'processed';
+  // A title of the runner does not say what kind of activity it was.
+  const hasOwnTitle = Boolean(activity.title?.trim());
+  const [distance, unit] =
+    activity.distanceM === null ? [noValue] : formatDistanceKm(activity.distanceM).split(' ');
 
   return (
     <Card
@@ -36,79 +36,88 @@ export function ActivityListItemCard({
       accessibilityLabel={t('activities.history.openDetail', { title })}
       style={styles.card}
     >
-      <View style={styles.headerRow}>
-        <Text style={styles.title} numberOfLines={2}>
-          {title}
-        </Text>
-        {!isProcessed ? (
-          <View style={styles.statusBadge}>
-            <Text style={styles.statusBadgeText}>{activityStatusLabel(activity.status)}</Text>
-          </View>
-        ) : null}
+      <View style={styles.header}>
+        <View style={styles.names}>
+          <Text style={styles.title} numberOfLines={2}>
+            {title}
+          </Text>
+          <Text style={styles.date}>
+            {hasOwnTitle ? `${activityTypeLabel(activity.type)} · ` : ''}
+            {formatActivityDateTime(activity.startedAt)}
+          </Text>
+        </View>
+        <Icon name="chevron-right" color={colors.text.secondary} />
       </View>
-      <Text style={styles.caption}>
-        {activityTypeLabel(activity.type)} · {formatActivityDateTime(activity.startedAt)}
-      </Text>
-      <View style={styles.metricsRow}>
-        <Text style={styles.metric}>
-          {activity.distanceM === null ? noValue : formatDistanceKm(activity.distanceM)}
+      <View style={styles.metrics}>
+        <Text style={styles.distance}>
+          {distance}
+          {unit ? <Text style={styles.unit}> {unit}</Text> : null}
         </Text>
         <Text style={styles.metric}>
-          {activity.movingTimeS === null ? noValue : formatDuration(activity.movingTimeS)}
+          {activity.movingTimeS === null ? noValue : formatClock(activity.movingTimeS)}
         </Text>
         <Text style={styles.metric}>{formatPaceMinPerKm(activity.avgPaceSPerKm)}</Text>
       </View>
-      {activity.newZones > 0 ? (
-        <Text style={styles.caption}>
-          {t('activities.history.newZonesLine', { count: activity.newZones })}
-        </Text>
+      {activity.newZones > 0 || !isProcessed ? (
+        <View style={styles.chips}>
+          {activity.newZones > 0 ? (
+            <Chip
+              icon="flag"
+              label={
+                activity.newZones === 1
+                  ? t('activities.history.newZoneLine')
+                  : t('activities.history.newZonesLine', { count: activity.newZones })
+              }
+            />
+          ) : null}
+          {!isProcessed ? (
+            <Chip
+              icon="alert-circle"
+              variant="outline"
+              label={activityStatusLabel(activity.status)}
+            />
+          ) : null}
+        </View>
       ) : null}
     </Card>
   );
 }
 
+const DISTANCE_SIZE = { fontSize: 24, lineHeight: 28 } as const;
+
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     card: {
-      padding: spacing.lg,
+      paddingHorizontal: spacing.md + 2,
+      paddingVertical: spacing.md,
       gap: spacing.sm,
     },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-    },
-    title: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-      flex: 1,
-    },
-    statusBadge: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: colors.border.strong,
-      backgroundColor: colors.background.primary,
-    },
-    statusBadgeText: {
-      ...typography.scale.caption,
-      color: colors.text.primary,
-    },
-    caption: {
-      ...typography.scale.caption,
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    names: { flex: 1 },
+    title: { ...typography.scale.titleMd, color: colors.text.primary },
+    date: {
+      ...typography.scale.note,
+      ...typography.tabularNumbers,
       color: colors.text.secondary,
     },
-    metricsRow: {
+    metrics: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      columnGap: spacing.lg,
     },
+    distance: {
+      ...typography.font.extrabold,
+      ...typography.tabularNumbers,
+      ...DISTANCE_SIZE,
+      color: colors.text.primary,
+    },
+    unit: { ...typography.font.medium, fontSize: typography.size.sm },
     metric: {
       ...typography.scale.body,
       ...typography.tabularNumbers,
       color: colors.text.primary,
     },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   });
 }

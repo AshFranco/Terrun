@@ -315,12 +315,12 @@ describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
     fireEvent.press(screen.getByTestId('google-consent-submit-button'));
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/onboarding/permissions');
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/profile');
     });
     expect(postSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('shows Law 172-13 unchecked consents on 400 CONSENT_REQUIRED and routes first-time Google users to P-06', async () => {
+  it('shows Law 172-13 unchecked consents on 400 CONSENT_REQUIRED and routes first-time Google users to the profile step', async () => {
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-id.apps.googleusercontent.com';
 
     mockSignIn.mockResolvedValue(makeSuccessResponse('google-first-signup-jwt'));
@@ -346,7 +346,7 @@ describe('CTZ-56 native Google Sign-In on P-03 (RF-04, D-85)', () => {
     fireEvent.press(screen.getByTestId('google-consent-submit-button'));
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/onboarding/permissions');
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/profile');
     });
     expect(postSpy).toHaveBeenLastCalledWith(
       '/api/v1/auth/google',

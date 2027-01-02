@@ -123,10 +123,11 @@ describe('auth flow with the real router and AuthNavigationGate', () => {
     mockApi(false);
     const view = renderRouter(routes, { initialUrl: '/register' });
 
+    fireEvent.changeText(await screen.findByTestId('register-email-input'), 'corredor@terrun.test');
+    fireEvent.changeText(screen.getByTestId('register-password-input'), 'una-clave-larga-1');
+    fireEvent.press(screen.getByTestId('register-continue-button'));
     fireEvent.changeText(await screen.findByTestId('register-display-name-input'), 'Corredor');
     fireEvent.changeText(screen.getByTestId('register-handle-input'), '@Corredor');
-    fireEvent.changeText(screen.getByTestId('register-email-input'), 'corredor@terrun.test');
-    fireEvent.changeText(screen.getByTestId('register-password-input'), 'una-clave-larga-1');
     fireEvent.press(await screen.findByTestId('register-terms-checkbox'));
     fireEvent.press(screen.getByTestId('register-privacy-checkbox'));
     await act(async () => {
@@ -181,10 +182,6 @@ describe('auth flow with the real router and AuthNavigationGate', () => {
     fireEvent.changeText(await screen.findByTestId('forgot-password-code-input'), '847261');
     fireEvent.changeText(
       screen.getByTestId('forgot-password-new-password-input'),
-      'Nueva-Clave-Segura-2026!',
-    );
-    fireEvent.changeText(
-      screen.getByTestId('forgot-password-confirm-password-input'),
       'Nueva-Clave-Segura-2026!',
     );
     await act(async () => {

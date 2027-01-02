@@ -1,10 +1,10 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import React from 'react';
 import { Text } from 'react-native';
 
-import { queryClient, type PublicSettings, type ZoneDetail } from '@/api';
+import { queryClient, type PublicSettings, type ZoneDetail, type ZoneEvent } from '@/api';
 import { sessionStore, type AuthResponse } from '@/state';
 import { colorPalettes } from '@/theme';
 
@@ -79,6 +79,8 @@ type FakeServer = {
   zone: ZoneDetail;
   zoneStatus: number;
   settingsStatus: number;
+  events: ZoneEvent[];
+  eventsStatus: number;
   paths: string[];
 };
 
@@ -98,6 +100,11 @@ function installFakeServer(server: FakeServer): void {
         ? json(200, SETTINGS)
         : json(server.settingsStatus, { status: server.settingsStatus, code: 'INTERNAL_ERROR' });
     }
+    if (url.pathname === `/api/v1/zones/${ZONE_H3}/events`) {
+      return server.eventsStatus === 200
+        ? json(200, server.events)
+        : json(server.eventsStatus, { status: server.eventsStatus, code: 'INTERNAL_ERROR' });
+    }
     if (url.pathname === `/api/v1/zones/${ZONE_H3}`) {
       return server.zoneStatus === 200
         ? json(200, server.zone)
@@ -112,7 +119,15 @@ function installFakeServer(server: FakeServer): void {
 }
 
 function makeServer(overrides: Partial<FakeServer> = {}): FakeServer {
-  return { zone: makeZone(), zoneStatus: 200, settingsStatus: 200, paths: [], ...overrides };
+  return {
+    zone: makeZone(),
+    zoneStatus: 200,
+    settingsStatus: 200,
+    events: [],
+    eventsStatus: 200,
+    paths: [],
+    ...overrides,
+  };
 }
 
 const routes = {
@@ -175,6 +190,75 @@ describe('P-13 zone detail with the real router (CTZ-44)', () => {
     );
     // Phase 1: no "Correr aquí" until CTZ-33.
     expect(screen.queryByText('Correr aquí')).toBeNull();
+  });
+
+  it('shows the new owner and the theft when a zone was stolen (CTZ-54, RF-22)', async () => {
+    const ana = { id: 'u-ana', handle: 'ana_corre' };
+    installFakeServer(
+      makeServer({
+        zone: makeZone({ status: 'owned_by_other', owner: { ...ana, points: 42 } }),
+        events: [
+          {
+            type: 'stolen',
+            user: ana,
+            previousOwner: { id: ME, handle: 'jorge' },
+            points: 42,
+            occurredAt: '2026-12-28T15:00:00Z',
+          },
+          {
+            type: 'lost_inactivity',
+            user: null,
+            previousOwner: { id: ME, handle: 'jorge' },
+            points: 0,
+            occurredAt: '2026-12-12T15:00:00Z',
+          },
+        ],
+      }),
+    );
+    await openZone();
+
+    const theft = await screen.findByTestId('zone-history-row-1');
+    expect(theft.props.accessibilityLabel).toBe('@ana_corre te robó la zona. 42 pts 28 dic 2026');
+    expect(screen.getByText('@ana_corre te robó la zona.')).toBeTruthy();
+    expect(screen.getByText('28 dic 2026')).toBeTruthy();
+    expect(screen.getByTestId('zone-status-label')).toHaveTextContent('La domina @ana_corre');
+    expect(screen.getByTestId('zone-history-row-2').props.accessibilityLabel).toBe(
+      'Perdiste el dominio. 12 dic 2026',
+    );
+  });
+
+  it('hides the history of a zone without movements', async () => {
+    const server = makeServer();
+    installFakeServer(server);
+    await openZone();
+
+    await screen.findByTestId('zone-progress');
+    await waitFor(() => expect(screen.queryByTestId('zone-history')).toBeNull());
+    expect(server.paths).toContain(`/api/v1/zones/${ZONE_H3}/events`);
+  });
+
+  it('a failure of the history keeps the zone on screen and can be retried', async () => {
+    const server = makeServer({ eventsStatus: 500 });
+    installFakeServer(server);
+    await openZone();
+
+    expect(await screen.findByTestId('zone-history-error')).toHaveTextContent(
+      /No pudimos cargar el historial\./,
+    );
+    expect(screen.getByTestId('zone-progress')).toBeTruthy();
+
+    server.eventsStatus = 200;
+    server.events = [
+      {
+        type: 'defended',
+        user: { id: ME, handle: 'jorge' },
+        previousOwner: null,
+        points: 20,
+        occurredAt: '2026-12-20T15:00:00Z',
+      },
+    ];
+    fireEvent.press(screen.getByTestId('zone-history-retry'));
+    expect(await screen.findByText('Defendiste la zona.')).toBeTruthy();
   });
 
   it('a free zone shows only the count, the API threshold and no conquerors line', async () => {

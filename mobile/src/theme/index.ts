@@ -22,5 +22,5 @@ export type {
 } from './tokens';
 export { brandFontSources, useBrandFonts } from './brandFonts';
 export type { BrandFontsState } from './brandFonts';
-export { followSystemScheme, resolveColorScheme, useTheme } from './useTheme';
+export { resolveColorScheme, useTheme } from './useTheme';
 export type { Theme } from './useTheme';

@@ -25,6 +25,15 @@ export type ColorPalette = {
   /** Route line on the map: a graphic, never text. */
   route: string;
   routeCasing: string;
+  /** Errors and destructive actions, always next to an icon or text. */
+  danger: string;
+  onDanger: string;
+  /** Player progress (XP, badges, avatars): a neighbor of the accent that is not a territory. */
+  progress: string;
+  /** Confirmation icon of a finished step. */
+  success: string;
+  /** Dims the screen behind a bottom sheet. */
+  scrim: string;
 };
 
 export const darkColors: ColorPalette = {
@@ -35,6 +44,11 @@ export const darkColors: ColorPalette = {
   territory: { own: '#3FBF6F', other: '#A08CF5', free: '#6B7794', progress: '#DDE3EE' },
   route: '#19C6FF',
   routeCasing: '#0B0D12',
+  danger: '#FF8A80',
+  onDanger: '#0B0D12',
+  progress: '#7C9CFF',
+  success: '#3CD6C2',
+  scrim: 'rgba(5, 7, 11, 0.66)',
 };
 
 export const lightColors: ColorPalette = {
@@ -45,6 +59,11 @@ export const lightColors: ColorPalette = {
   territory: { own: '#1E8F4A', other: '#5B4BD6', free: '#6F7A92', progress: '#0B0D12' },
   route: '#0A86B8',
   routeCasing: '#F2F4F8',
+  danger: '#B3261E',
+  onDanger: '#FFFFFF',
+  progress: '#3F56C9',
+  success: '#0F7F72',
+  scrim: 'rgba(5, 7, 11, 0.66)',
 };
 
 export const colorPalettes: Readonly<Record<ColorSchemeName, ColorPalette>> = {
@@ -131,6 +150,18 @@ export const typography = {
     caption: textStyle('regular', 11, 15),
     /** Visited-cell count in the P-13 progress card (v2 proposal, D-69): Saira 800 at 40. */
     heroNumber: textStyle('extrabold', 40, 44),
+    /** Headline of the welcome screen. */
+    headline: textStyle('extrabold', 30, 34),
+    /** Title of a screen or a sheet. */
+    titleXl: textStyle('bold', 26, 31),
+    /** Title of a tab. */
+    titleTab: textStyle('bold', 24, 30),
+    titleSm: textStyle('bold', 15, 20),
+    bodyLg: textStyle('regular', 15, 22),
+    bodySm: textStyle('regular', 13, 18),
+    /** Smallest text with information in it. */
+    note: textStyle('regular', 12, 16),
+    button: textStyle('bold', 16, 20),
   },
   tabularNumbers,
 } as const;
@@ -140,12 +171,15 @@ export function uppercaseTracking(fontSize: number): number {
   return Math.round(fontSize * 0.08 * 100) / 100;
 }
 
-/** `card` is the P-13 zone card (D-69). The sheet radius (26) comes with the map in CTZ-43. */
+/** `card` is the P-13 zone card (D-69) and the buttons. */
 export const radius = {
   sm: 8,
   md: 12,
   card: 14,
+  tile: 16,
   lg: 20,
+  /** Sheet over a map. */
+  sheet: 26,
   full: 999,
 } as const;
 
@@ -158,6 +192,8 @@ export const progressHero = { cellRadius: 17 } as const;
 // Minimum touch target required by docs/04-ESTANDARES-DESARROLLO.md §5 (44x44 pt)
 export const layout = {
   minTouchTargetSize: 44,
+  /** Buttons and text fields. */
+  controlHeight: 52,
   tabBarHeight: 64,
 } as const;
 
@@ -167,13 +203,24 @@ export const motion = { fast: 160, base: 280, slow: 600 } as const;
 export const opacity = {
   fillTerritory: 0.24,
   fillZoneFree: 0.08,
-  fillZoneProgress: 0.85,
-  fillZoneOwned: 0.3,
-  fillZoneOther: 0.22,
+  fillZoneProgress: 0.6,
+  /** Green fill of a zone in progress, which grows with the visited cells. */
+  fillZoneLevel: 0.18,
+  fillZoneOwned: 0.36,
+  fillZoneAtRisk: 0.07,
+  fillZoneOther: 0.26,
+  patternZone: 0.6,
+  /** Line between two zones of the same group. */
+  seamZone: 0.4,
   strokeTerritory: 0.9,
   strokeZoneFree: 0.6,
   strokeZoneOwned: 1,
   disabled: 0.4,
+  pressed: 0.8,
+  /** A field that only receives touches and text; something else draws its value. */
+  touchOnly: 0.02,
+  /** Zones drawn over the header map. */
+  fillHeaderZone: 0.34,
 } as const;
 
 /** Tabler Icons: 24 grid, stroke 2. Icon-only buttons always carry an accessibilityLabel. */

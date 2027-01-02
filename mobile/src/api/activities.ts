@@ -18,6 +18,7 @@ export type ActivityListItem = components['schemas']['ActivityListItem'];
 export type ActivityPage = components['schemas']['ActivityPage'];
 export type ActivityResponse = components['schemas']['ActivityResponse'];
 export type ActivityRoute = components['schemas']['RouteResponse'];
+export type ActivityZone = components['schemas']['ActivityZoneResponse'];
 export type ActivitySplit = components['schemas']['SplitResponse'];
 export type ActivityUploadResponse = components['schemas']['ActivityUploadResponse'];
 export type CreateActivityRequest = components['schemas']['CreateActivityRequest'];

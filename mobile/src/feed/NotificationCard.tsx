@@ -2,12 +2,16 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { NotificationResponse } from '@/api';
-import { Card } from '@/components';
+import { Icon } from '@/components';
 import { t } from '@/i18n';
-import { layout, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
-import { formatActivityDateTime } from '@/utils';
+import { opacity, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { formatRecentDateTime } from '@/utils';
 
-import { formatNotificationTypeLabel } from './labels';
+import { formatNotificationTypeLabel, notificationTypeIcon } from './labels';
+
+const ICON_CIRCLE = 40;
+const ICON_SIZE = 20;
+const UNREAD_DOT = 9;
 
 export type NotificationCardProps = {
   notification: NotificationResponse;
@@ -15,6 +19,7 @@ export type NotificationCardProps = {
   disabled?: boolean;
 };
 
+/** One row of P-27. An unread one has a bold title, a dot and the words «Sin leer». */
 export function NotificationCard({
   notification,
   onPress,
@@ -23,92 +28,73 @@ export function NotificationCard({
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isUnread = notification.readAt === null;
+  const date = formatRecentDateTime(notification.createdAt);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${notification.title}. ${
-        isUnread ? t('notifications.unreadBadge') : t('notifications.readBadge')
-      }`}
+      accessibilityLabel={[
+        formatNotificationTypeLabel(notification.type),
+        notification.title,
+        notification.body,
+        date,
+        isUnread ? t('notifications.unreadBadge') : t('notifications.readBadge'),
+      ].join('. ')}
       onPress={() => onPress(notification)}
       disabled={disabled}
-      style={styles.pressable}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       testID={`notification-item-${notification.id}`}
     >
-      <Card style={[styles.card, isUnread ? styles.unreadCard : undefined]}>
-        <View style={styles.topRow}>
-          <View style={styles.typeRow}>
-            {isUnread ? (
-              <View
-                style={styles.unreadDot}
-                testID={`notification-unread-dot-${notification.id}`}
-              />
-            ) : null}
-            <Text style={styles.typeLabel}>{formatNotificationTypeLabel(notification.type)}</Text>
-          </View>
-          <Text style={styles.statusText}>
-            {isUnread ? t('notifications.unreadBadge') : t('notifications.readBadge')}
-          </Text>
-        </View>
-
-        <Text style={styles.titleText}>{notification.title}</Text>
-        <Text style={styles.bodyText}>{notification.body}</Text>
-        <Text style={styles.timestampText}>{formatActivityDateTime(notification.createdAt)}</Text>
-      </Card>
+      <View style={styles.icon}>
+        <Icon name={notificationTypeIcon(notification.type)} size={ICON_SIZE} />
+      </View>
+      <View style={styles.texts}>
+        <Text style={[styles.title, isUnread && styles.titleUnread]}>{notification.title}</Text>
+        <Text style={styles.body}>{notification.body}</Text>
+        <Text style={styles.date}>
+          {isUnread ? `${date} · ${t('notifications.unreadBadge')}` : date}
+        </Text>
+      </View>
+      {isUnread ? (
+        <View style={styles.dot} testID={`notification-unread-dot-${notification.id}`} />
+      ) : null}
     </Pressable>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    pressable: {
-      minHeight: layout.minTouchTargetSize,
-    },
-    card: {
-      padding: spacing.lg,
-      gap: spacing.xs,
-    },
-    unreadCard: {
-      borderColor: colors.brand.primary,
-    },
-    topRow: {
+    row: {
       flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
+      alignItems: 'flex-start',
+      gap: spacing.md,
+      paddingVertical: spacing.md,
     },
-    typeRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-    },
-    unreadDot: {
-      width: 8,
-      height: 8,
+    pressed: { opacity: opacity.pressed },
+    icon: {
+      width: ICON_CIRCLE,
+      height: ICON_CIRCLE,
       borderRadius: radius.full,
-      backgroundColor: colors.brand.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.background.elevated,
     },
-    typeLabel: {
-      ...typography.scale.caption,
-      color: colors.brand.primary,
-    },
-    statusText: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    titleText: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    bodyText: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    timestampText: {
+    texts: { flex: 1 },
+    title: { ...typography.scale.body, ...typography.font.medium, color: colors.text.primary },
+    titleUnread: { ...typography.font.bold },
+    body: { ...typography.scale.bodySm, color: colors.text.secondary },
+    date: {
       ...typography.scale.caption,
       ...typography.tabularNumbers,
-      color: colors.text.muted,
-      paddingTop: spacing.xs,
+      color: colors.text.secondary,
+      marginTop: spacing.xs,
+    },
+    dot: {
+      width: UNREAD_DOT,
+      height: UNREAD_DOT,
+      borderRadius: radius.full,
+      backgroundColor: colors.brand.primary,
+      marginTop: spacing.sm - 1,
     },
   });
 }

@@ -229,7 +229,7 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
     view.unmount();
   });
 
-  it('polls GET /activities/{id} from pending -> processing -> processed, refreshes XP and renders XpProgressBar + newZones slot', async () => {
+  it('polls GET /activities/{id} from pending -> processing -> processed, refreshes XP and renders XpProgressBar + the zones', async () => {
     jest.useFakeTimers();
     await act(async () => {
       await sessionStore.getState().setSession(SESSION);
@@ -300,14 +300,14 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
     expect(await screen.findByTestId('activity-summary-header')).toBeTruthy();
     expect(await screen.findByTestId('activity-summary-xp')).toBeTruthy();
     expect(screen.getByTestId('activity-summary-xp-earned-badge')).toBeTruthy();
-    expect(screen.getByTestId('activity-summary-new-zones-slot')).toBeTruthy();
+    expect(screen.getByTestId('activity-summary-territory-card')).toBeTruthy();
     expect(screen.getByTestId('activity-summary-new-zones-count').props.children).toBe(
       'Zonas nuevas conquistadas: 2',
     );
     expect(screen.getByTestId('activity-summary-visited-zones-count').props.children).toBe(
       'Zonas recorridas en esta actividad: 3',
     );
-    expect(await screen.findByTestId('activity-summary-route-summary')).toBeTruthy();
+    expect(await screen.findByTestId('activity-route-summary')).toBeTruthy();
 
     // Verify polling stops once processed
     const callsAfterProcessed = activityReads;
@@ -315,6 +315,12 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
       jest.advanceTimersByTime(ACTIVITY_PROCESSING_POLL_MS * 2);
     });
     expect(activityReads).toBe(callsAfterProcessed);
+
+    // Zones of the activity, the conquered ones first, and each one opens its detail
+    fireEvent.press(screen.getByTestId('activity-summary-territory-card'));
+    expect(screen.getByTestId('activity-zones-sheet')).toBeTruthy();
+    expect(screen.getByTestId('activity-zone-1')).toHaveTextContent(/^Conquista nueva/);
+    fireEvent.press(screen.getByTestId('activity-zones-sheet-close'));
 
     // Navigate to full P-11 detail
     fireEvent.press(screen.getByTestId('activity-summary-detail-button'));
@@ -346,7 +352,7 @@ describe('P-09 ActivitySummaryScreen (CTZ-34, RF-18)', () => {
     const notice = await screen.findByTestId('activity-summary-status-notice');
     expect(notice).toBeTruthy();
     expect(screen.queryByText(/INTERNAL_RAW_ANTICHEAT_RULE_99/)).toBeNull();
-    expect(screen.getByText(new RegExp(es.activities.status.in_review))).toBeTruthy();
+    expect(notice).toHaveTextContent(es.activities.statusReason.unknown);
     expect(screen.queryByTestId('activity-summary-xp-card')).toBeNull();
     expect(screen.queryByTestId('activity-summary-territory-card')).toBeNull();
     expect(screen.getByTestId('activity-summary-heading')).toHaveTextContent(

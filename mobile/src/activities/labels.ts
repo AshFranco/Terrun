@@ -1,6 +1,12 @@
-import type { ActivityListItem, ActivityStatus, ActivityType, ActivityVisibility } from '@/api';
+import type {
+  ActivityRoute,
+  ActivityListItem,
+  ActivityStatus,
+  ActivityType,
+  ActivityVisibility,
+} from '@/api';
 import { t } from '@/i18n';
-import { formatActivityDateTime } from '@/utils';
+import { formatDayMonth } from '@/utils';
 
 export function activityTypeLabel(type: ActivityType): string {
   return t(`activities.types.${type}`);
@@ -38,6 +44,22 @@ export function activityDisplayTitle(
 
   return t('activities.untitled', {
     type: activityTypeLabel(activity.type),
-    date: formatActivityDateTime(activity.startedAt),
+    date: formatDayMonth(activity.startedAt),
   });
+}
+
+/** Why the top of an activity has no map: it is loading, it failed, it is hidden or there is none. */
+export function routeEmptyText(
+  query: { data: ActivityRoute | undefined; isPending: boolean; isError: boolean },
+  isProcessed: boolean,
+): string {
+  if (isProcessed && query.isPending) {
+    return t('activities.detail.routeLoading');
+  }
+  if (query.isError) {
+    return t('activities.detail.routeLoadError');
+  }
+  return query.data?.properties.isTrimmed
+    ? t('activities.detail.routeHidden')
+    : t('activities.detail.routeUnavailable');
 }

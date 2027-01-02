@@ -1,4 +1,5 @@
 import type { ChallengeMetric, ChallengeStatus } from '@/api';
+import type { IconName } from '@/components';
 import { t } from '@/i18n';
 import { formatDistanceKm } from '@/utils';
 
@@ -42,6 +43,30 @@ export function formatChallengeMetricValue(metric: ChallengeMetric, value: numbe
         ? t('challenges.metrics.zonesOwnedOne')
         : t('challenges.metrics.zonesOwned', { count: rounded });
   }
+}
+
+const METRIC_ICONS: Record<ChallengeMetric, IconName> = {
+  distance_m: 'route',
+  activities: 'run',
+  zones_conquered: 'map',
+  zones_owned: 'hexagon',
+};
+
+export function challengeMetricIcon(metric: ChallengeMetric): IconName {
+  return METRIC_ICONS[metric] ?? 'target';
+}
+
+/** `2 de 4 carreras`, `12.5 de 25.0 km`: the unit goes once, with the goal. */
+export function formatChallengeProgress(
+  metric: ChallengeMetric,
+  progress: number,
+  goal: number,
+): string {
+  const [amount = ''] = formatChallengeMetricValue(metric, progress).split(' ');
+  return t('challenges.progressLine', {
+    progress: amount,
+    goal: formatChallengeMetricValue(metric, goal),
+  });
 }
 
 export function computeChallengeRatio(progress: number, goal: number): number {

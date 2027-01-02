@@ -1,4 +1,5 @@
 import type { AchievementCategory, AchievementResponse } from '@/api';
+import type { IconName } from '@/components';
 import { t } from '@/i18n';
 import { formatDistanceKm } from '@/utils';
 
@@ -28,6 +29,35 @@ export function formatAchievementCategoryLabel(category: AchievementFilterCatego
     case 'special':
       return t('achievements.categories.special');
   }
+}
+
+/** The server names the icons of another set; these are ours. */
+const ACHIEVEMENT_ICONS: Readonly<Record<string, IconName>> = {
+  footsteps: 'run',
+  pulse: 'stopwatch',
+  repeat: 'refresh',
+  flame: 'flame',
+  calendar: 'calendar',
+  flag: 'flag',
+  map: 'map',
+  compass: 'map-pin',
+  globe: 'world',
+  shield: 'target',
+  'shield-checkmark': 'circle-check',
+  'swap-horizontal': 'swords',
+  'trail-sign': 'route',
+  'trending-up': 'trending-up',
+  star: 'star',
+  sunny: 'bolt',
+  medal: 'medal',
+  ribbon: 'medal',
+  diamond: 'sparkles',
+  trophy: 'trophy',
+};
+
+/** Icon of an achievement; one that this version does not know gets the trophy. */
+export function achievementIcon(serverIcon: string): IconName {
+  return ACHIEVEMENT_ICONS[serverIcon.replace(/-outline$/, '')] ?? 'trophy';
 }
 
 export function computeAchievementRatio(progress: number | null, target: number): number | null {

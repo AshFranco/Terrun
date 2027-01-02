@@ -25,6 +25,7 @@ import {
   type ColorPalette,
 } from '@/theme';
 
+import { ZoneHistory } from './ZoneHistory';
 import { ZoneProgress } from './ZoneProgress';
 import { toSvgPoints } from './zoneGeometry';
 import { pointyHexagon } from './zoneProgressLayout';
@@ -254,6 +255,8 @@ export function ZoneDetailScreen(): React.JSX.Element {
             })
           )}
         </View>
+
+        <ZoneHistory h3={zone.h3} currentUserId={currentUserId} />
       </ScrollView>
     </SafeAreaView>
   );

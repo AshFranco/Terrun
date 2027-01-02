@@ -1,7 +1,16 @@
-import React, { useMemo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import React, { useId } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { ClipPath, Defs, Image as SvgImage, Polygon } from 'react-native-svg';
 
-import { typography, useTheme, type ColorPalette } from '@/theme';
+import { HexBadge, hexBadgeHeight } from '@/components';
+import { typography, useTheme } from '@/theme';
+
+/** Hexagon of the photo, in the same box as `HexBadge` and inside its border. */
+const PHOTO_BOX = { width: 112, height: 100 } as const;
+const PHOTO_HEXAGON = '104,50 80,91.6 32,91.6 8,50 32,8.4 80,8.4';
+const BORDER = 3;
+/** Letter size for an avatar of 96 dp; it grows with the avatar. */
+const LETTER_RATIO = 0.32;
 
 export type AvatarBadgeProps = {
   photoUrl: string | null;
@@ -18,10 +27,10 @@ export function extractInitials(displayName: string): string {
   if (parts.length === 0) {
     return 'TR';
   }
-  if (parts.length === 1) {
-    return parts[0]!.slice(0, 2).toUpperCase();
-  }
-  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+  const first = parts[0]![0] ?? '';
+  return (
+    parts.length === 1 ? first : `${first}${parts[parts.length - 1]![0] ?? ''}`
+  ).toUpperCase();
 }
 
 export function isSafeAvatarUrl(photoUrl: string | null): photoUrl is string {
@@ -36,56 +45,66 @@ export function isSafeAvatarUrl(photoUrl: string | null): photoUrl is string {
   }
 }
 
+/** Photo or initials of a runner inside a hexagon. */
 export function AvatarBadge({
   photoUrl,
   displayName,
-  size = 80,
+  size = 96,
   testID,
 }: AvatarBadgeProps): React.JSX.Element {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors, size), [colors, size]);
+  const clipId = useId();
 
   if (isSafeAvatarUrl(photoUrl)) {
     return (
-      <Image
-        testID={testID ? `${testID}-image` : undefined}
-        source={{ uri: photoUrl }}
+      <View
+        accessible
+        accessibilityRole="image"
         accessibilityLabel={displayName}
-        style={styles.image}
-      />
+        testID={testID ? `${testID}-image` : undefined}
+      >
+        <HexBadge size={size} color={colors.progress} strokeWidth={BORDER}>
+          <Svg
+            width={size}
+            height={hexBadgeHeight(size)}
+            viewBox={`0 0 ${PHOTO_BOX.width} ${PHOTO_BOX.height}`}
+          >
+            <Defs>
+              <ClipPath id={clipId}>
+                <Polygon points={PHOTO_HEXAGON} />
+              </ClipPath>
+            </Defs>
+            <SvgImage
+              href={{ uri: photoUrl }}
+              width={PHOTO_BOX.width}
+              height={PHOTO_BOX.height}
+              preserveAspectRatio="xMidYMid slice"
+              clipPath={`url(#${clipId})`}
+            />
+          </Svg>
+        </HexBadge>
+      </View>
     );
   }
 
   return (
-    <View testID={testID ? `${testID}-initials` : undefined} style={styles.placeholder}>
-      <Text style={styles.initials}>{extractInitials(displayName)}</Text>
-    </View>
+    <HexBadge
+      size={size}
+      color={colors.progress}
+      strokeWidth={BORDER}
+      testID={testID ? `${testID}-initials` : undefined}
+    >
+      <Text
+        style={[
+          styles.initials,
+          { fontSize: Math.round(size * LETTER_RATIO), color: colors.text.primary },
+        ]}
+        allowFontScaling={false}
+      >
+        {extractInitials(displayName)}
+      </Text>
+    </HexBadge>
   );
 }
 
-function createStyles(colors: ColorPalette, size: number) {
-  return StyleSheet.create({
-    image: {
-      width: size,
-      height: size,
-      borderRadius: size / 2,
-      borderWidth: 2,
-      borderColor: colors.brand.primary,
-      backgroundColor: colors.background.elevated,
-    },
-    placeholder: {
-      width: size,
-      height: size,
-      borderRadius: size / 2,
-      borderWidth: 2,
-      borderColor: colors.brand.primary,
-      backgroundColor: colors.background.elevated,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    initials: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-  });
-}
+const styles = StyleSheet.create({ initials: typography.font.bold });

@@ -136,12 +136,9 @@ export type ResetPasswordFormValues = {
   email: string;
   code: string;
   newPassword: string;
-  confirmPassword: string;
 };
 
-export type ResetPasswordFieldErrors = Partial<
-  Record<'email' | 'code' | 'newPassword' | 'confirmPassword', string>
->;
+export type ResetPasswordFieldErrors = Partial<Record<'email' | 'code' | 'newPassword', string>>;
 
 export function validateResetPasswordForm(
   values: ResetPasswordFormValues,
@@ -166,12 +163,6 @@ export function validateResetPasswordForm(
     values.newPassword.length > PASSWORD_MAX_LENGTH
   ) {
     errors.newPassword = t('auth.validation.passwordLength');
-  }
-
-  if (values.confirmPassword.length === 0) {
-    errors.confirmPassword = t('auth.validation.confirmPasswordRequired');
-  } else if (values.confirmPassword !== values.newPassword) {
-    errors.confirmPassword = t('auth.validation.passwordsDoNotMatch');
   }
 
   return errors;

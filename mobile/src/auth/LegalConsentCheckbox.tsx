@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components';
 import { layout, opacity, radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 export type LegalConsentCheckboxProps = {
@@ -12,6 +13,8 @@ export type LegalConsentCheckboxProps = {
   disabled?: boolean;
   testID?: string;
 };
+
+const BOX_SIZE = 24;
 
 export function LegalConsentCheckbox({
   checked,
@@ -30,7 +33,7 @@ export function LegalConsentCheckbox({
   };
 
   return (
-    <View style={styles.wrapper}>
+    <View>
       <Pressable
         testID={testID}
         onPress={onToggle}
@@ -41,7 +44,9 @@ export function LegalConsentCheckbox({
         style={[styles.checkboxRow, disabled && styles.disabled]}
       >
         <View style={[styles.box, checked && styles.boxChecked]}>
-          {checked ? <Text style={styles.checkMark}>✓</Text> : null}
+          {checked ? (
+            <Icon name="check" size={16} strokeWidth={3} color={colors.brand.onPrimary} />
+          ) : null}
         </View>
         <Text style={styles.label}>{label}</Text>
       </Pressable>
@@ -60,23 +65,20 @@ export function LegalConsentCheckbox({
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    wrapper: {
-      gap: spacing.xs,
-    },
     checkboxRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: spacing.md,
       minHeight: layout.minTouchTargetSize,
-      paddingVertical: spacing.xs,
+      paddingTop: spacing.xs,
     },
     box: {
-      width: 24,
-      height: 24,
+      width: BOX_SIZE,
+      height: BOX_SIZE,
       borderRadius: radius.sm,
-      borderWidth: 2,
+      borderWidth: 1.5,
       borderColor: colors.border.strong,
-      backgroundColor: colors.background.surface,
+      backgroundColor: colors.background.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -84,30 +86,19 @@ function createStyles(colors: ColorPalette) {
       borderColor: colors.brand.primary,
       backgroundColor: colors.brand.primary,
     },
-    checkMark: {
-      ...typography.scale.label,
-      color: colors.brand.onPrimary,
-      ...typography.font.bold,
-    },
-    label: {
-      ...typography.scale.body,
-      color: colors.text.primary,
-      flex: 1,
-    },
+    label: { ...typography.scale.bodySm, color: colors.text.primary, flex: 1 },
     linkButton: {
       alignSelf: 'flex-start',
       minHeight: layout.minTouchTargetSize,
       justifyContent: 'center',
-      paddingHorizontal: spacing.xs,
-      marginLeft: 24 + spacing.md,
+      marginLeft: BOX_SIZE + spacing.md,
+      marginTop: -spacing.sm,
     },
     linkText: {
       ...typography.scale.label,
-      color: colors.brand.primary,
+      color: colors.text.primary,
       textDecorationLine: 'underline',
     },
-    disabled: {
-      opacity: opacity.disabled,
-    },
+    disabled: { opacity: opacity.disabled },
   });
 }

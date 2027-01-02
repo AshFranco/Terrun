@@ -1,7 +1,11 @@
 import type { LngLat, LngLatBounds } from '@maplibre/maplibre-react-native';
+import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { Platform, TurboModuleRegistry } from 'react-native';
 
 import type { ColorSchemeName } from '@/theme';
+
+import terrunDarkStyle from '../../../assets/map/terrun-dark-style.json';
+import terrunLightStyle from '../../../assets/map/terrun-light-style.json';
 
 export type MapLibreModule = typeof import('@maplibre/maplibre-react-native');
 
@@ -75,6 +79,34 @@ export function resolveMapStyleUrl(
   }
 
   return readValidHttpsUrl(rawDarkOverride) ?? DEFAULT_DARK_MAP_STYLE_URL;
+}
+
+/** Layers of the Terrun style that mark where the zones go (`scripts/buildMapStyles.mjs`). */
+export const MAP_LAYER_ANCHORS = {
+  /** Fills go under the streets. */
+  zoneFills: 'highway_path',
+  /** Borders go above the small streets and under the water, which cuts them at the shore. */
+  zoneBorders: 'water',
+  /** From afar the joined zones go above the streets and under the names. */
+  zonesFromAfar: 'terrun-sea-from-afar',
+} as const;
+
+/** A style set at build time replaces the Terrun style of that scheme. */
+export function hasTerrunMapStyle(
+  scheme: ColorSchemeName,
+  rawDarkOverride: string | undefined = process.env.EXPO_PUBLIC_MAP_STYLE_DARK_URL,
+  rawLightOverride: string | undefined = process.env.EXPO_PUBLIC_MAP_STYLE_LIGHT_URL,
+): boolean {
+  return readValidHttpsUrl(scheme === 'light' ? rawLightOverride : rawDarkOverride) === undefined;
+}
+
+/** What `<Map mapStyle>` gets: the bundled Terrun style, or the URL of any other. */
+export function resolveMapStyle(scheme: ColorSchemeName): string | StyleSpecification {
+  if (!hasTerrunMapStyle(scheme)) {
+    return resolveMapStyleUrl(scheme);
+  }
+  const style = scheme === 'light' ? terrunLightStyle : terrunDarkStyle;
+  return style as unknown as StyleSpecification;
 }
 
 /**

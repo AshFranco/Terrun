@@ -14,6 +14,27 @@ Formato:
 
 ---
 
+## 2027-01-02 — Rowlis — Rediseño: condiciones de Diana para fusionar (D-109)
+- Hecho: (1) **enlaces de Términos y Política de la bienvenida** (`RF-12`): en una pantalla baja el mapa cede alto y los enlaces quedan a la vista; con letra grande, la atribución del mapa ya no crece hasta tapar el logo; (2) en «Completa tu perfil» y «Editar perfil» va primero el país y después la ciudad, que sigue como texto; (3) el aviso principal de ubicación (P-06) lleva el texto que Diana aprobó el 29/12 en #247, en `es.json` y en `docs/producto/legal/README.md` §3.2; (4) D-109 con la fecha, las condiciones y lo de «Repetir contraseña».
+- Evidencia: PR #326; `tsc` y `eslint` limpios y 522 pruebas de la app en verde, una nueva. En el emulador, a 360 × 640 dp con la navegación de 3 botones y letra a 1,0, 1,3 y 2,0, los dos enlaces quedan enteros por encima de la barra: `docs/producto/capturas/rediseno/p01-bienvenida-pantalla-pequena.jpg`. Capturas nuevas de P-06 y de los dos perfiles. Sin probar en un teléfono.
+- Siguiente paso: Ashley une el rediseño con el grabador y CTZ-34 en una rama de prueba y conserva la tarjeta de carreras pendientes en el historial. Jorge revisa el código y las capturas.
+
+## 2027-01-02 — Rowlis — Rediseño y modo claro
+- Hecho: (1) rediseño de mapa, acceso, permiso de ubicación, perfil, historial, actividad, resumen, Muro, notificaciones, logros, retos y barrio, con las piezas comunes en `mobile/src/components`; (2) **modo claro**: la app sigue el tema del teléfono y el mapa tiene su propio estilo claro (`terrun-light-style.json`), generado con el mismo script y las mismas capas que el oscuro; (3) pantallas nuevas «Completa tu perfil» (CTZ-107) y «Ajustes» (CTZ-108). Sin cambios en la API.
+- También: al cambiar el tema con el mapa abierto se perdían los puntos y las rayas de las zonas; ahora el mapa se crea de nuevo y conserva la vista. De paso se corrigieron dos fallos: el aviso «No pudimos cargar el mapa» podía quedarse puesto con el mapa ya cargado, y las zonas libres podían no volver a dibujarse. El ejemplo de nombre y usuario del registro ya no es el de una persona del equipo.
+- Evidencia: rama `feat/redesign-app`; `tsc`, `eslint` y `prettier` limpios y 521 pruebas de la app en verde. Visto en el emulador (Android, API falsa local) con datos inventados, cada pantalla en oscuro y en claro: `docs/producto/capturas/rediseno/`. Sin probar en iOS ni en un teléfono; sin ver en pantalla: perfil sin carreras, foto de perfil real, carrera «calculando», algunos errores de carga y letra grande en claro.
+- Incluye #298, #309, #318, #296 y #324, integrados con el rediseño.
+- Revisión de completitud (D-23): los colores de los dos temas salen de `mobile/src/theme`; umbral y días, de `/settings/public`; LLD §5.2 y §10 al día. Quedan sin rediseñar P-13 (salvo su historial), P-08 y Rankings.
+- Decisiones: D-109.
+- Siguiente paso: Jorge revisa las capturas el 3/1 y el código; probarlo en un teléfono con el próximo APK `qa`.
+
+## 2027-01-01 — Rowlis — CTZ-54 Leyenda, historial de la zona y estados que se distinguen de lejos
+- Hecho: (1) **leyenda** en P-07 con los cinco estados, los mismos colores y patrones del mapa; se cierra con su botón o con el de atrás de Android; (2) **historial** en P-13 con `GET /zones/{h3}/events`: robos, defensas, dominios y pérdidas; muestra hasta 5 movimientos, agrupa las defensas seguidas de la misma persona y, si falla, el resto de la ficha sigue a la vista; (3) al alejar el mapa, «La dominas» se ve más llena y con el borde grueso, y «Conquistada por ti», tenue y con el borde fino. De cerca no cambia nada (D-69) y las zonas libres quedan como estaban: su ajuste va con #298, después de la entrega. Textos y dibujos: los aprobados en #322; las muestras de la leyenda usan las medidas del dibujo.
+- También: por acuerdo del equipo (1/1) esta rama es la base y suma lo que tenía la de Ashley (#323): las medidas de los cinco estados viven en `zoneMapStyle.ts` y las usan el mapa y la leyenda, el botón usa el icono del dibujo, la leyenda se adapta al alto de la pantalla y «Reintentar» muestra que está cargando.
+- Evidencia: rama `feat/CTZ-54-zone-legend`, sobre `development` y sin #298, como pidió Diana en #319; `tsc` y `eslint` limpios y 461 pruebas de la app en verde. Visto en el emulador (Android, API falsa local) con datos inventados alrededor del Centro Olímpico: de lejos, a media distancia y de cerca, leyenda e historial, en oscuro y en claro, y la leyenda con letra a 2,0. Capturas en `docs/producto/capturas/05-*`. Sin probar en un teléfono.
+- Revisión de completitud (D-23): los seis tipos de `zone_event` tienen texto, salvo `ruler_gained` y `ruler_lost`, que son del barrio y el endpoint no los devuelve; umbral y días salen de `/settings/public`; los robos entre dos personas reales los prueba CTZ-60. «En riesgo» en el mapa queda fuera: va con el rediseño, después del 20/1.
+- Siguiente paso: revisión de Jorge (4/1) y visto bueno de Diana a las capturas; verlo en un teléfono con el APK completo.
+
 ## 2027-01-01 — Ashley — CTZ-63 Google en el perfil `prod` de EAS
 - Hecho: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en el perfil `prod` de `mobile/eas.json`, con el mismo Client ID web de `qa`. El próximo APK `prod` mostrará «Continuar con Google».
 - Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.
@@ -26,17 +47,48 @@ Formato:
 - Decisiones: Diana respondió las dos dudas y pidió tres ajustes a la lista en #317 → D-104.
 - Siguiente paso: acordar esas fechas en el grupo; Diana revisa el P0 el 5/1.
 
+## 2027-01-01 — Ashley — CTZ-44 Celdas por zona en el resumen de la carrera (P-09)
+- Hecho: P-09 lista las zonas de la carrera con las celdas que visitó en cada una («5 de 7 celdas en esta actividad»), primero las conquistas nuevas y, en cada grupo, las de más celdas; al tocar una se abre P-13. Con más de 5 zonas, el resto sale con «Ver las N zonas». Cumple el criterio de `criterios-S2-S3.md` que faltaba en CTZ-44. Diseño validado por Jorge y textos aprobados por Diana («Conquista nueva» y «Zona recorrida», 1/1, #318).
+- Evidencia: `TerritoryZoneList.tsx` y sus pruebas; `tsc`, `eslint` y la suite de la app en verde, en local (432 pruebas). Emulador (Android 17, API local, junto con #309): carrera sintética de 6 km con 18 zonas, 5 conquistadas; lista, «Ver las 18 zonas», salto a P-13 y vuelta, y letra a 1,3 y 2,0. Sin probar en un teléfono.
+- Siguiente paso: Rowlis revisa el código; verlo en el APK completo.
+
 ## 2027-01-01 — Diana — Reparto de las decisiones de producto
 - Hecho: guía §3 ajustada con lo acordado en el grupo el 31/12 y las aclaraciones confirmadas en #315. Jorge o Ashley deciden lo que se pueda corregir después; el P0, los textos legales, los requisitos del HLD y las prioridades esperan a Diana.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
 - Decisiones: D-103 (ajusta D-97 y reemplaza D-102).
 - Siguiente paso: Diana revisa el P0 (CTZ-58) el 5/1.
 
+## 2026-12-31 — Ashley — CTZ-43 Las zonas desaparecían al alejar el mapa (#298)
+- Hecho: al escribir las pruebas cerca del límite de 2000 zonas que pidió Jorge, apareció un error de la precarga: la app calculaba las zonas con el área promedio mundial de una celda y el servidor usa la de la celda del centro, que en Santo Domingo es cerca de 25 % menor. Con unas 450 zonas a la vista, la precarga pasaba del límite, el servidor respondía `422` y el mapa quedaba sin zonas. `estimateZonesInBounds` usa ahora la misma área que el servidor.
+- Evidencia: 11 pruebas nuevas en `zonesLayer.test.tsx` (10 fallan con el código anterior); `tsc`, `eslint` y 442 pruebas de la app en verde. En el emulador, con la misma vista: antes, sin zonas y con «Acerca el mapa para ver las zonas»; ahora, completas. Diana mantiene la aprobación del aspecto con el contraste corregido (D-99).
+- Siguiente paso: Jorge lee el código; fluidez al alejar el mapa en un teléfono con el próximo APK `qa`.
+
+## 2026-12-30 — Ashley — CTZ-43 Borde de los hexágonos libres más visible de lejos
+- Hecho: en #298, por relevo de Rowlis, subida la opacidad del borde de los hexágonos libres (`FREE_ZONE_LINE_OPACITY_BY_ZOOM`): de 0.18 a 0.35 en zoom 11.5 y de 0.3 a 0.45 en zoom 13.5. De cerca sigue como en D-69.
+- Evidencia: en el emulador, en modo oscuro y zoom 13, el contraste del borde sube de 2.24 a 2.99 (3.35 con el estilo actual; medido sobre el mar). **Corrección del 31/12, por una pregunta de Jorge:** esas cifras estaban infladas; las correctas sobre el mar son 1,82, 2,44 y 2,90 (D-99). `tsc`, `eslint` y 97 pruebas de `src/map` en verde.
+- Siguiente paso: Diana revisa las capturas; si las aprueba, se registra en `DECISIONES.md`. La fluidez se prueba en un teléfono con el próximo APK `qa`.
+
+## 2026-12-30 — Rowlis — CTZ-43 Precarga espacial (*overscan*), caché de sectores/vértices H3 e interpolación por zoom en `P-07`
+- Hecho: optimizada la carga y presentación visual de la capa de hexágonos H3 en `mobile/src/map/zones/zoneMapData.ts`, `mobile/src/map/zones/useViewportZones.ts`, `mobile/src/map/zones/ZonesLayer.tsx` y `mobile/app/(tabs)/map.tsx`: (1) *overscan* fuera de pantalla (`~2,1× × 2,1×`, acotado dinámicamente con la misma estimación esférica de `H3Grid.EstimateZonesInBox` bajo el tope de `2.000` zonas para no inducir falsos `422 BBOX_TOO_LARGE`); (2) reducción del *debounce* tras el gesto de `350 ms` a `90 ms`, omitiendo consultas redundantes solo mientras una petición en vuelo (`query.isFetching`) o un sector fresco (`< 30 s`) ya cubren la vista y refrescando al vencer los `30 s`; (3) retención en memoria de los últimos sectores confirmados (`200 OK`, TTL `30 s`) y caché de polígonos `cellToBoundary(h3)` manteniendo la invariante anti-parpadeo de `#276`; y (4) curvas GPU `interpolate` sobre `['zoom']` + transiciones de opacidad en MapLibre para celdas `free` (sin relleno gris y con trazo más fino al alejar, y tokens exactos de `D-69` de cerca).
+- Evidencia: PR #298 (rama `perf/CTZ-43-zones-prefetch-and-zoom-polish`); `npm run typecheck`, `npm run lint` y `npm test` en verde (incluidas pruebas de carga lenta de `300 ms` y refresco tras `30 s`).
+- Siguiente paso: visto bueno visual de Diana con capturas en modo oscuro (lejos, media distancia y cerca) para registrar la decisión en `DECISIONES.md`, y verificación de fluidez en el próximo APK `qa`.
+
+## 2026-12-31 — Ashley — CTZ-35 y CTZ-34 Mapa del recorrido en P-11 y P-09
+- Hecho: `RouteMap` dibuja la ruta oficial sobre el mapa base, encuadrada, con el inicio (punto hueco) y el final (punto lleno). Es una imagen fija: los gestos están apagados para que la página se desplace. La usan P-11 (detalle) y P-09 (resumen), porque los criterios de las dos la piden. Sin conexión muestra «No pudimos cargar el mapa…» y, sin el mapa nativo, el número de puntos.
+- Evidencia: `tsc`, `eslint` y 438 pruebas de la app en verde. En el emulador, con tres recorridos inventados: una vuelta de varios km, una recta de 60 m y un trazo de norte a sur.
+- Siguiente paso: revisa Jorge, que tenía asignado el mapa de P-11. Falta verlo con una carrera real en un teléfono.
+
 ## 2026-12-31 — Ashley — Jorge valida lo que le toca a la Product Owner
 - Hecho: guía §3 actualizada. Jorge valida diseños, textos, cierre de historias, alcance, prioridades y la aceptación del P0 (CTZ-58) hasta la entrega; lo de Jorge lo valida Ashley.
 - Evidencia: `docs/00-GUIA-DE-TRABAJO.md` §3.
 - Decisiones: D-102 (amplía D-97).
 - Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
+
+## 2026-12-29 — Ashley — CTZ-63 Quitar el permiso de mostrar sobre otras apps
+- Hecho: `app.json` bloquea `SYSTEM_ALERT_WINDOW`, que venía de la plantilla de Expo y la app no usa (aviso de Jorge). `VIBRATE` y los de almacenamiento no cambian: los de almacenamiento también los declaran `expo-image-picker` y `expo-file-system`, y se revisan aparte.
+- Evidencia: prueba nueva en `appPermissions.security.test.ts`, que falla sin el cambio; `tsc`, ESLint y Prettier en verde.
+- Decisiones: ninguna nueva; aplica la minimización de permisos de D-55.
+- Siguiente paso: confirmar en el próximo APK `qa` que el permiso no aparece en el manifiesto fusionado (Ashley).
 
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.

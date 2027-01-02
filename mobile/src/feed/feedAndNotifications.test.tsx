@@ -540,9 +540,9 @@ describe('P-14 feed and P-27 notifications real-router security and integration 
       expect(screen.getByText('@ana.run completó una salida')).toBeTruthy();
     });
 
-    expect(screen.getByText('Fondo en el Mirador')).toBeTruthy();
+    expect(screen.getByText(/ · Fondo en el Mirador$/)).toBeTruthy();
     expect(
-      screen.getByText(
+      screen.getByLabelText(
         'Ruta recortada por privacidad (200 m ocultos al inicio y final · 3 puntos)',
       ),
     ).toBeTruthy();
@@ -550,12 +550,12 @@ describe('P-14 feed and P-27 notifications real-router security and integration 
     expect(screen.getByText('@sofia.run tomó el dominio de una zona')).toBeTruthy();
     expect(screen.getByText('@luis.run le robó una zona a @maria.run')).toBeTruthy();
     expect(screen.getByText('@pedro.run desbloqueó «Primeros 10 km»')).toBeTruthy();
-    expect(screen.getByText('Notificaciones (2)')).toBeTruthy();
+    expect(screen.getByLabelText('Notificaciones (2)')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('feed-load-more-button'));
 
     await waitFor(() => {
-      expect(screen.getByText('Actividad con ID corrupto')).toBeTruthy();
+      expect(screen.getByText(/ · Actividad con ID corrupto$/)).toBeTruthy();
     });
 
     expect(getSpy).toHaveBeenCalledWith(
@@ -620,7 +620,7 @@ describe('P-14 feed and P-27 notifications real-router security and integration 
     const view = renderFeedApp('/feed');
 
     await waitFor(() => {
-      expect(screen.getByText('Notificaciones (2)')).toBeTruthy();
+      expect(screen.getByLabelText('Notificaciones (2)')).toBeTruthy();
     });
 
     fireEvent.press(screen.getByTestId('feed-notifications-button'));

@@ -64,7 +64,7 @@ export function Card({
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     base: {
-      borderRadius: radius.md,
+      borderRadius: radius.tile,
       borderWidth: 1,
       borderColor: colors.border.subtle,
       padding: spacing.lg,

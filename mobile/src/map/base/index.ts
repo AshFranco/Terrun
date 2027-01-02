@@ -1,4 +1,4 @@
-export { BaseMap, type BaseMapProps, type MapViewport } from './BaseMap';
+export { BaseMap, MapButton, type BaseMapProps, type MapViewport } from './BaseMap';
 export {
   BALANCED_POSITION_TIMEOUT_MS,
   CURRENT_POSITION_TIMEOUT_MS,
@@ -7,15 +7,18 @@ export {
   DEFAULT_LIGHT_MAP_STYLE_URL,
   DEFAULT_MAP_CENTER,
   LAST_KNOWN_LOCATION_MAX_AGE_MS,
+  MAP_LAYER_ANCHORS,
   MAP_NATIVE_MODULE_NAME,
   MAP_STYLE_LOAD_TIMEOUT_MS,
   MAX_MAP_ZOOM,
   MIN_MAP_ZOOM,
   USER_LOCATION_ZOOM,
   formatBboxParam,
+  hasTerrunMapStyle,
   isNativeMapLibreAvailable,
   isValidCoordinate,
   loadMapLibreModule,
+  resolveMapStyle,
   resolveMapStyleUrl,
   type MapLibreModule,
 } from './mapConfig';

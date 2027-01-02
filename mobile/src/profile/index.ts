@@ -4,11 +4,20 @@ export {
   isSafeAvatarUrl,
   type AvatarBadgeProps,
 } from './AvatarBadge';
-export { PeriodComparisonCard, type PeriodComparisonCardProps } from './PeriodComparisonCard';
+export { BirthDateWheels, birthDateOrDefault, type BirthDateWheelsProps } from './BirthDateWheels';
+export { countryName, searchCountries, type CountryOption } from './countries';
+export { CountrySheet, type CountrySheetProps } from './CountrySheet';
+export { EditablePhoto, type EditablePhotoProps } from './EditablePhoto';
+export { ProfileProgressTab } from './ProfileProgressTab';
+export { ProfileSummaryTab } from './ProfileSummaryTab';
+export { ProfileTerritoryTab } from './ProfileTerritoryTab';
+export { COMPLETION_TOTAL, getProfileCompletion } from './profileCompletion';
+export { useProfilePhoto, type ProfilePhotoActions } from './useProfilePhoto';
 export {
   computeLevelProgress,
   formatSignedXp,
   formatXpReasonLabel,
+  LevelHeading,
   XpProgressBar,
   type LevelProgressSummary,
   type XpProgressBarProps,

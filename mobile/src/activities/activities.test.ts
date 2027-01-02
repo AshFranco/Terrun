@@ -68,13 +68,12 @@ describe('buildHistoryFilters (P-10, LLD §3.3)', () => {
     );
   });
 
-  it('rejects malformed, impossible and reversed dates without building a query', () => {
+  it('leaves out a date that is not real and rejects a reversed range', () => {
     const malformed = buildHistoryFilters({ type: 'walk', fromText: '1/12/2026', toText: '' });
-    expect(malformed.errors.from).toBe(es.activities.filters.dateFormatError);
-    expect(malformed.filters).toEqual({});
+    expect(malformed.filters).toEqual({ type: 'walk' });
 
     const impossible = buildHistoryFilters({ type: null, fromText: '', toText: '2026-02-30' });
-    expect(impossible.errors.to).toBe(es.activities.filters.dateFormatError);
+    expect(impossible.filters).toEqual({});
 
     const reversed = buildHistoryFilters({
       type: null,
@@ -144,7 +143,7 @@ describe('activity labels and dates', () => {
       'Mi salida',
     );
     expect(activityDisplayTitle({ title: null, type: 'walk', startedAt })).toBe(
-      'Caminata del 2 dic 2026 · 18:05',
+      'Caminata del 2 dic',
     );
   });
 

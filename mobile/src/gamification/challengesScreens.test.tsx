@@ -258,7 +258,12 @@ describe('P-25 and P-26 challenges security and real-router flows (CTZ-72)', () 
     await waitFor(() => {
       expect(postSpy).toHaveBeenCalledWith(`/api/v1/challenges/${CHALLENGE_UUID}/enrollment`);
       expect(screen.getByTestId('challenge-leave-button')).toBeTruthy();
-      expect(screen.getByTestId('challenge-detail-participants')).toHaveTextContent('15');
+      expect(screen.getByTestId('challenge-detail-participants')).toHaveTextContent(
+        '15 participantes',
+      );
+      expect(screen.getByText('12.5 de 25.0 km')).toBeTruthy();
+      expect(screen.getByText('1. @ana.run')).toBeTruthy();
+      expect(screen.getByText('2. @rowlis.run (tú)')).toBeTruthy();
     });
 
     // Leave -> returns to enroll button
@@ -338,8 +343,8 @@ describe('P-25 and P-26 challenges security and real-router flows (CTZ-72)', () 
     await waitFor(() => {
       expect(screen.getByText('Desafío de Arranque')).toBeTruthy();
     });
-    expect(screen.getByText('1 carrera / 4 carreras')).toBeTruthy();
-    expect(screen.getByText('1 participante')).toBeTruthy();
+    expect(screen.getByText('1 de 4 carreras')).toBeTruthy();
+    expect(screen.getByText(/ · 1 participante$/)).toBeTruthy();
     expect(screen.queryByText(/1 carreras/)).toBeNull();
     expect(screen.queryByText(/1 participantes/)).toBeNull();
 

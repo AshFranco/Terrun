@@ -6,6 +6,7 @@ import {
   type NotificationResponse,
   type NotificationType,
 } from '@/api';
+import type { IconName } from '@/components';
 import { t } from '@/i18n';
 
 const H3_INDEX_PATTERN = /^[0-9a-f]{15}$/i;
@@ -30,6 +31,19 @@ export function formatFeedKindBadge(kind: FeedItemKind): string {
     case 'ruler_gained':
       return t('feed.kinds.rulerGained');
   }
+}
+
+const FEED_KIND_ICONS: Record<FeedItemKind, IconName> = {
+  activity: 'run',
+  conquest: 'flag',
+  ownership_gained: 'clock',
+  zone_stolen: 'swords',
+  achievement: 'trophy',
+  ruler_gained: 'crown',
+};
+
+export function feedKindIcon(kind: FeedItemKind): IconName {
+  return FEED_KIND_ICONS[kind];
 }
 
 export function formatFeedHeadline(item: FeedItem): string {
@@ -111,6 +125,27 @@ export function formatNotificationTypeLabel(type: NotificationType): string {
     case 'system':
       return t('notifications.types.system');
   }
+}
+
+const NOTIFICATION_ICONS: Record<NotificationType, IconName> = {
+  zone_stolen: 'swords',
+  zone_owned: 'clock',
+  neighborhood_ruler_gained: 'crown',
+  neighborhood_ruler_lost: 'crown',
+  kudos: 'sparkles',
+  comment: 'news',
+  new_follower: 'users',
+  follow_request: 'users',
+  achievement: 'trophy',
+  challenge_completed: 'circle-check',
+  challenge_new: 'target',
+  club: 'users',
+  system: 'bell',
+};
+
+/** A type that this version of the app does not know gets the bell. */
+export function notificationTypeIcon(type: NotificationType): IconName {
+  return NOTIFICATION_ICONS[type] ?? 'bell';
 }
 
 export type NotificationNavigationTarget =

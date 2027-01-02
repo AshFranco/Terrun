@@ -13,7 +13,6 @@ export type HistoryFilterInput = {
 };
 
 export type HistoryFilterErrors = {
-  from?: string;
   to?: string;
 };
 
@@ -48,9 +47,14 @@ function gameMidnightIso({ year, month, day }: DateParts, dayOffset: number): st
   return new Date(Date.UTC(year, month - 1, day + dayOffset, GAME_UTC_OFFSET_HOURS)).toISOString();
 }
 
+/** Today in the game calendar, as `AAAA-MM-DD`. */
+export function gameToday(now: Date = new Date()): string {
+  return new Date(now.getTime() - GAME_UTC_OFFSET_HOURS * 3_600_000).toISOString().slice(0, 10);
+}
+
 /**
- * Turns the typed filters into the query of `GET /me/activities` (LLD §3.3): `from` is inclusive and
- * `to` is exclusive, so the last typed day is included by sending the midnight after it.
+ * Turns the chosen filters into the query of `GET /me/activities` (LLD §3.3): `from` is inclusive and
+ * `to` is exclusive, so the last chosen day is included by sending the midnight after it.
  */
 export function buildHistoryFilters(input: HistoryFilterInput): BuiltHistoryFilters {
   const errors: HistoryFilterErrors = {};
@@ -64,13 +68,6 @@ export function buildHistoryFilters(input: HistoryFilterInput): BuiltHistoryFilt
   const toText = input.toText.trim();
   const from = fromText.length > 0 ? parseDateText(fromText) : null;
   const to = toText.length > 0 ? parseDateText(toText) : null;
-
-  if (fromText.length > 0 && !from) {
-    errors.from = t('activities.filters.dateFormatError');
-  }
-  if (toText.length > 0 && !to) {
-    errors.to = t('activities.filters.dateFormatError');
-  }
 
   if (from && to && fromText > toText) {
     errors.to = t('activities.filters.dateRangeError');

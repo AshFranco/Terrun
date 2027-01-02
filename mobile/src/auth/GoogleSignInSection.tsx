@@ -18,12 +18,16 @@ import {
   signOutNativeGoogleSession,
   type GoogleClientConfig,
 } from './googleSignIn';
+import { GoogleLogo } from './GoogleLogo';
 import { LegalConsentCheckbox } from './LegalConsentCheckbox';
 
 export type GoogleSignInSectionProps = {
   config: GoogleClientConfig;
   disabled?: boolean;
-  onSignedIn: (session: AuthResponse) => void | Promise<void>;
+  /** Where the line that separates Google from the email form goes. Defaults to `before`. */
+  divider?: 'before' | 'after';
+  /** `isNewAccount` when the runner has just accepted the legal documents to create it. */
+  onSignedIn: (session: AuthResponse, isNewAccount: boolean) => void | Promise<void>;
   onError: (message: string) => void;
   onClearFeedback: () => void;
 };
@@ -36,6 +40,7 @@ export type GoogleSignInSectionProps = {
 export function GoogleSignInSection({
   config,
   disabled = false,
+  divider = 'before',
   onSignedIn,
   onError,
   onClearFeedback,
@@ -74,7 +79,7 @@ export function GoogleSignInSection({
       setAcceptedTerms(false);
       setAcceptedPrivacy(false);
       setConsentError(null);
-      await onSignedIn(session);
+      await onSignedIn(session, acceptedLegalDocumentIds !== undefined);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'CONSENT_REQUIRED') {
         setPendingIdToken(idToken);
@@ -144,13 +149,19 @@ export function GoogleSignInSection({
     void signOutNativeGoogleSession();
   };
 
+  const dividerRow = (
+    <View style={styles.dividerRow}>
+      <View style={styles.dividerLine} />
+      <Text style={styles.dividerText}>
+        {divider === 'before' ? t('auth.login.googleDivider') : t('auth.register.emailDivider')}
+      </Text>
+      <View style={styles.dividerLine} />
+    </View>
+  );
+
   return (
     <View style={styles.container}>
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>{t('auth.login.googleDivider')}</Text>
-        <View style={styles.dividerLine} />
-      </View>
+      {divider === 'before' ? dividerRow : null}
 
       {pendingIdToken ? (
         <View style={styles.consentBox} testID="google-consent-card">
@@ -163,7 +174,7 @@ export function GoogleSignInSection({
 
           {legalQuery.isPending ? (
             <View style={styles.legalLoadingRow}>
-              <ActivityIndicator size="small" color={colors.brand.primary} />
+              <ActivityIndicator size="small" color={colors.text.primary} />
               <Text style={styles.consentSubtitle}>{t('auth.register.loadingLegal')}</Text>
             </View>
           ) : legalQuery.isError || !termsDoc || !privacyDoc ? (
@@ -221,6 +232,7 @@ export function GoogleSignInSection({
           <Button
             label={t('auth.login.googleConsentCancel')}
             variant="ghost"
+            tone="neutral"
             onPress={handleConsentCancel}
             disabled={isBusy}
             fullWidth
@@ -231,6 +243,7 @@ export function GoogleSignInSection({
         <Button
           label={t('auth.login.googleButton')}
           variant="secondary"
+          leading={<GoogleLogo />}
           onPress={() => void handleGooglePress()}
           loading={isPrompting || googleLoginMutation.isPending}
           disabled={isBusy || !config.webClientId}
@@ -238,56 +251,28 @@ export function GoogleSignInSection({
           testID="login-google-button"
         />
       )}
+
+      {divider === 'after' ? dividerRow : null}
     </View>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    container: {
+    container: { gap: spacing.md + 2 },
+    dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    dividerLine: { flex: 1, height: 1, backgroundColor: colors.border.subtle },
+    dividerText: { ...typography.scale.bodySm, color: colors.text.secondary },
+    consentBox: {
+      padding: spacing.lg,
+      borderRadius: radius.tile,
+      backgroundColor: colors.background.primary,
       gap: spacing.md,
     },
-    dividerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      marginVertical: spacing.xs,
-    },
-    dividerLine: {
-      flex: 1,
-      height: 1,
-      backgroundColor: colors.border.subtle,
-    },
-    dividerText: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-    },
-    consentBox: {
-      padding: spacing.md,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.border.strong,
-      backgroundColor: colors.background.primary,
-      gap: spacing.sm,
-    },
-    consentTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    consentSubtitle: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    legalLoadingRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    legalErrorBox: {
-      gap: spacing.sm,
-    },
-    checkboxGroup: {
-      gap: spacing.xs,
-    },
+    consentTitle: { ...typography.scale.titleMd, color: colors.text.primary },
+    consentSubtitle: { ...typography.scale.body, color: colors.text.secondary },
+    legalLoadingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    legalErrorBox: { gap: spacing.sm },
+    checkboxGroup: { gap: spacing.xs },
   });
 }

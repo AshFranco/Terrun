@@ -1,7 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import React, { useMemo } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import {
   getUserErrorMessage,
@@ -10,12 +9,15 @@ import {
   useUnreadNotificationsCountQuery,
   type FeedItem,
 } from '@/api';
-import { AuthBanner } from '@/auth';
-import { Button, Card } from '@/components';
+import { Button, Card, EmptyState, IconButton, PageScreen, Skeleton } from '@/components';
 import { FeedItemCard } from '@/feed';
 import { t } from '@/i18n';
-import { spacing, typography, useTheme, type ColorPalette } from '@/theme';
+import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
+const SKELETON_CARDS = [0, 1, 2];
+const MAX_BADGE_COUNT = 99;
+
+/** P-14. */
 export default function FeedScreen(): React.JSX.Element {
   const router = useRouter();
   const { colors } = useTheme();
@@ -28,7 +30,6 @@ export default function FeedScreen(): React.JSX.Element {
     () => feedQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [feedQuery.data],
   );
-
   const unreadCount = unreadQuery.data?.count ?? 0;
 
   const handleLoadMore = () => {
@@ -38,96 +39,114 @@ export default function FeedScreen(): React.JSX.Element {
   };
 
   const handleOpenActivity = (activityId: string) => {
-    if (!isValidActivityId(activityId)) {
-      return;
+    if (isValidActivityId(activityId)) {
+      router.push({ pathname: '/activity/[id]', params: { id: activityId, from: 'feed' } });
     }
-    router.push({ pathname: '/activity/[id]', params: { id: activityId, from: 'feed' } });
   };
 
-  const renderHeader = () => (
-    <View style={styles.headerBlock}>
-      <View style={styles.headerTopRow}>
-        <View style={styles.headerTitleCol}>
-          <Text style={styles.screenHeading}>{t('screens.feed.title')}</Text>
-          <Text style={styles.subtitleText}>{t('feed.subtitle')}</Text>
-        </View>
-      </View>
-
-      <Button
-        label={
-          unreadCount > 0
-            ? t('feed.notificationsButtonWithCount', { count: unreadCount })
-            : t('feed.notificationsButton')
-        }
-        variant="secondary"
-        onPress={() => router.push('/notifications' as Href)}
-        fullWidth
-        testID="feed-notifications-button"
-      />
-    </View>
-  );
-
-  const renderEmpty = () => {
+  const empty = (() => {
     if (feedQuery.isPending) {
       return (
-        <View style={styles.centeredBox} testID="feed-loading">
-          <ActivityIndicator size="large" color={colors.brand.primary} />
-          <Text style={styles.secondaryText}>{t('feed.loading')}</Text>
+        <View
+          style={styles.loading}
+          accessible
+          accessibilityLabel={t('feed.loading')}
+          testID="feed-loading"
+        >
+          {SKELETON_CARDS.map((card) => (
+            <Card key={card} style={styles.skeletonCard}>
+              <View style={styles.skeletonHeader}>
+                <Skeleton
+                  width={SKELETON_AVATAR}
+                  height={SKELETON_AVATAR}
+                  borderRadius={radius.full}
+                />
+                <View style={styles.skeletonLines}>
+                  <Skeleton width="80%" height={14} />
+                  <Skeleton width="45%" height={11} />
+                </View>
+              </View>
+              <Skeleton height={96} borderRadius={radius.md} />
+            </Card>
+          ))}
         </View>
       );
     }
-
     if (feedQuery.isError) {
       return (
-        <Card style={styles.stateCard} testID="feed-error">
-          <AuthBanner message={getUserErrorMessage(feedQuery.error)} tone="error" />
+        <EmptyState
+          icon="alert-circle"
+          title={t('feed.loadError')}
+          message={getUserErrorMessage(feedQuery.error)}
+          testID="feed-error"
+        >
           <Button
             label={t('feed.retry')}
             onPress={() => void feedQuery.refetch()}
             fullWidth
             testID="feed-retry-button"
           />
-        </Card>
+        </EmptyState>
       );
     }
-
     return (
-      <Card style={styles.stateCard} testID="feed-empty">
-        <Text style={styles.emptyTitle}>{t('feed.emptyTitle')}</Text>
-        <Text style={styles.secondaryText}>{t('feed.emptySubtitle')}</Text>
-      </Card>
+      <EmptyState
+        icon="news"
+        title={t('feed.emptyTitle')}
+        message={t('feed.emptySubtitle')}
+        testID="feed-empty"
+      />
     );
-  };
-
-  const renderFooter = () => {
-    if (!feedQuery.hasNextPage) {
-      return null;
-    }
-
-    return (
-      <View style={styles.footerBox}>
-        <Button
-          label={feedQuery.isFetchingNextPage ? t('feed.loadingMore') : t('feed.loadMore')}
-          variant="secondary"
-          onPress={handleLoadMore}
-          loading={feedQuery.isFetchingNextPage}
-          fullWidth
-          testID="feed-load-more-button"
-        />
-      </View>
-    );
-  };
+  })();
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <PageScreen
+      title={t('tabs.feed')}
+      isTab
+      scrolls={false}
+      headerActions={
+        <View>
+          <IconButton
+            icon="bell"
+            label={
+              unreadCount > 0
+                ? t('feed.notificationsButtonWithCount', { count: unreadCount })
+                : t('feed.notificationsButton')
+            }
+            onPress={() => router.push('/notifications' as Href)}
+            testID="feed-notifications-button"
+          />
+          {unreadCount > 0 ? (
+            <View
+              style={styles.badge}
+              pointerEvents="none"
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+            >
+              <Text style={styles.badgeText}>{Math.min(unreadCount, MAX_BADGE_COUNT)}</Text>
+            </View>
+          ) : null}
+        </View>
+      }
+    >
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <FeedItemCard item={item} onOpenActivity={handleOpenActivity} />}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmpty}
-        ListFooterComponent={renderFooter}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          feedQuery.hasNextPage ? (
+            <Button
+              label={feedQuery.isFetchingNextPage ? t('feed.loadingMore') : t('feed.loadMore')}
+              variant="secondary"
+              onPress={handleLoadMore}
+              loading={feedQuery.isFetchingNextPage}
+              fullWidth
+              testID="feed-load-more-button"
+            />
+          ) : null
+        }
+        style={styles.list}
         contentContainerStyle={styles.listContent}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.4}
@@ -138,64 +157,44 @@ export default function FeedScreen(): React.JSX.Element {
         }}
         testID="feed-list"
       />
-    </SafeAreaView>
+    </PageScreen>
   );
 }
 
+const SKELETON_AVATAR = 42;
+const BADGE_SIZE = 18;
+
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.primary,
-    },
+    list: { flex: 1 },
     listContent: {
-      padding: spacing.lg,
-      paddingBottom: spacing.xxl,
-    },
-    headerBlock: {
+      flexGrow: 1,
       gap: spacing.md,
-      marginBottom: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.lg,
     },
-    headerTopRow: {
-      flexDirection: 'row',
+    loading: { gap: spacing.md },
+    skeletonCard: { padding: spacing.md + 2, gap: spacing.md },
+    skeletonHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    skeletonLines: { flex: 1, gap: spacing.sm },
+    badge: {
+      position: 'absolute',
+      top: 2,
+      right: 2,
+      minWidth: BADGE_SIZE,
+      height: BADGE_SIZE,
+      paddingHorizontal: spacing.xs,
+      borderRadius: radius.full,
       alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.md,
+      justifyContent: 'center',
+      backgroundColor: colors.text.primary,
     },
-    headerTitleCol: {
-      flex: 1,
-      gap: spacing.xs,
-    },
-    screenHeading: {
-      ...typography.scale.titleLg,
-      color: colors.text.primary,
-    },
-    subtitleText: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    separator: {
-      height: spacing.md,
-    },
-    centeredBox: {
-      paddingVertical: spacing.xxl,
-      alignItems: 'center',
-      gap: spacing.md,
-    },
-    stateCard: {
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    emptyTitle: {
-      ...typography.scale.titleMd,
-      color: colors.text.primary,
-    },
-    secondaryText: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-    },
-    footerBox: {
-      marginTop: spacing.md,
+    badgeText: {
+      ...typography.scale.caption,
+      ...typography.font.bold,
+      ...typography.tabularNumbers,
+      lineHeight: BADGE_SIZE,
+      color: colors.background.primary,
     },
   });
 }

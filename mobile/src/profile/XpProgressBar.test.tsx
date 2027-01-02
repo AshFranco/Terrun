@@ -98,7 +98,7 @@ describe('CTZ-57 XP progress calculations and XpProgressBar', () => {
     expect(formatSignedXp(-50)).toBe('-50 XP');
   });
 
-  it('renders accessible progress bar with optional P-09 xpEarned highlight badge', () => {
+  it('renders accessible progress bar with the XP of one activity (P-09)', () => {
     const view = render(
       <XpProgressBar
         level={4}
@@ -135,6 +135,8 @@ describe('CTZ-57 XP progress calculations and XpProgressBar', () => {
         testID="summary-xp"
       />,
     );
-    expect(screen.queryByTestId('summary-xp-earned-badge')).toBeNull();
+    expect(screen.getByTestId('summary-xp-earned-badge')).toHaveTextContent(
+      'Esta actividad no sumó XP',
+    );
   });
 });

@@ -28,6 +28,7 @@ fecha: 30 de diciembre de 2026
 | 1.50 | 26/12/2026 | §5.1: la notificación de Android lleva texto fijo («Grabando carrera»), sin avance, y necesita `POST_NOTIFICATIONS` desde Android 13 (CTZ-33, D-88). §5.2: P-08 se llama «Grabar», P-14 «Muro» y la pestaña de P-20 queda oculta hasta después del 6/1 (decisión de Diana del 26/12, PR #279) | Ashley |
 | 1.53 | 30/12/2026 | Precisión máxima del GPS para la app (#220, D-98): `anticheat.max_accuracy_m` pasa a público y `/settings/public` la expone como `activity.maxAccuracyM`, en metros; regla de la distancia en vivo en §5.1 | Ashley |
 | 1.54 | 30/12/2026 | Distancia oficial sobre el recorrido suavizado (#220, `RNF-01`, D-100): parámetro privado `activity.distance_smoothing_m2s3`, apagado de inicio; §2.4, §4.1 y caso MT-22 | Ashley |
+| 1.56 | 02/01/2027 | Rediseño (D-109): los parciales se ven en P-11 y ya no en P-09 (§10); §5.2 suma «Completa tu perfil» (`onboarding/profile`) y «Ajustes» (`settings/index`), y P-30 se abre desde «Ajustes». El contrato no cambia | Rowlis |
 | 1.52 | 30/12/2026 | §3.3: significado de `points`, `user` y `previousOwner` por tipo de evento en `GET /zones/{h3}/events` (CTZ-54). El contrato no cambia | Ashley |
 | 1.45 | 20/12/2026 | Clubes básicos (CTZ-69): columna única `club.invite_code` (§2.3, visible solo para miembros activos y rotada al expulsar a un miembro), endpoint `POST /clubs/join` (§3.2; total de 121 operaciones), rol `admin` restringido a miembros `active` y nota en `zone_ownership.owner_club_id` (§2.2, diferido a CTZ-100 en P2 porque un corredor puede pertenecer a varios clubes y el territorio del club se calcula sobre `zone_ownership` de sus miembros activos) | Rowlis |
 | 1.44 | 20/12/2026 | `bbox` opcional en `GET /neighborhoods`: sin él vuelven todos los barrios, para el selector de barrio de P-23 (CTZ-45, pedido de Jorge en #232) | Ashley |
@@ -922,11 +923,13 @@ uploading ──error──▶ queued (exponential backoff: 5 s, 30 s, 2 min, 10
 | P-27 | Notificaciones (`notifications`) | `/me/notifications`, `/unread-count`, `/read`, `/read-all` | Rowlis | P1 |
 | P-28 | Zapatillas (`settings/shoes`) | `/me/shoes` | Rowlis | P2 |
 | P-29 | Récords y estadísticas (`profile/records`) | `/me/personal-records`, `/me/summary` | Rowlis | P2 |
-| P-30 | Preferencias (`settings/preferences`), con acceso desde P-15 (D-64) | `PUT /me/preferences` | Rowlis | P1 |
+| P-30 | Preferencias (`settings/preferences`), con acceso desde P-15 → «Ajustes» (D-64, D-109) | `PUT /me/preferences` | Rowlis | P1 |
 | P-31 | Privacidad y zonas de privacidad (`settings/privacy-zones`) | `/me/privacy-zones`, `/me/blocked-users` | Jorge | P2 |
 | P-32 | Cuenta (`settings/account`) | `/me/password`, `/me/export`, `DELETE /me`, `/me/consents` | Rowlis | P2 |
 | P-33 | Reportar, modal (`report`) | `/reports` | Rowlis | P2 |
 | P-34 | Detalle de barrio (`neighborhood/[id]`) y capa de barrios en P-07 | `/neighborhoods`, `/neighborhoods/{id}`, `/me/neighborhoods` | Jorge (capa del mapa) / Rowlis (pantalla) | P1 |
+| — | «Completa tu perfil» (`onboarding/profile`): opcional, después de verificar el correo (CTZ-107) | `/me`, `PATCH /me/profile`, `/me/photo` | Rowlis | P2 |
+| — | «Ajustes» (`settings/index`): editar perfil, permisos, preferencias y cerrar sesión (CTZ-108) | `/auth/logout` | Rowlis | P2 |
 | ADM | Moderación y administración | `/admin/*` (vía Swagger en QA; en producción, `scripts/moderation/reviews.sh` para las revisiones, D-70, y `scripts/admin/delete-account.sh` para borrar cuentas, D-73) | Ashley | P1 |
 
 # 6. Trabajos en segundo plano
@@ -1066,7 +1069,7 @@ Ninguna tabla queda sin uso: cada una se escribe o se lee desde al menos un endp
 | `user_stats` | `ActivityProcessorJob`, `StreakJob` | `/me`, `/users/{id}`, `/leaderboards` | P-15, P-16, P-23, P-24 |
 | `activity` | `POST`/`PATCH`/`DELETE /activities`, `ActivityProcessorJob` | `/activities/{id}`, `/me/activities`, `/feed` | P-09, P-10, P-11, P-12, P-14 |
 | `gps_point` | `POST /activities` | `ActivityProcessorJob`, `/activities/{id}/gpx`, `/me/export` | P-12 (GPX), P-32 |
-| `split` | `ActivityProcessorJob` | `/activities/{id}/splits` | P-09, P-11 |
+| `split` | `ActivityProcessorJob` | `/activities/{id}/splits` | P-11 |
 | `personal_record` | `ActivityProcessorJob` | `/me/personal-records`, `/users/{id}` | P-15, P-29 |
 | `shoe` | `/me/shoes`, `ActivityProcessorJob` (km acumulados) | `/me/shoes`, `/activities/{id}` | P-08, P-12, P-28 |
 | `zone` | `ActivityProcessorJob` (bajo demanda, con su barrio), `/admin/neighborhoods/import` (barrio, ciudad y país) | `/zones`, `/zones/{h3}` | P-07, P-13 |

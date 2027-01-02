@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import * as apiModule from '@/api';
 import {
@@ -104,15 +104,26 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
     expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_DOCS[1]!.url);
   });
 
+  it('P-01 WelcomeScreen gives up map height before pushing the legal links off the screen', () => {
+    renderWithQuery(<WelcomeScreen />);
+
+    const top = StyleSheet.flatten(screen.getByTestId('welcome-screen-top').props.style);
+    expect(top.flexShrink).toBe(0);
+    expect(top.flexGrow).toBeGreaterThan(1);
+    expect(top.height).toBeUndefined();
+    expect(top.minHeight).toBeLessThan(top.maxHeight / 2);
+  });
+
   it('P-02 RegisterScreen requires both separate legal checkboxes and registers into P-04', async () => {
     const postSpy = jest.spyOn(apiModule.apiClient, 'post').mockResolvedValue(makeSession(false));
 
     renderWithQuery(<RegisterScreen />);
 
-    fireEvent.changeText(screen.getByTestId('register-display-name-input'), 'Rowlis Trinidad');
-    fireEvent.changeText(screen.getByTestId('register-handle-input'), '@Rowlis.Run');
     fireEvent.changeText(screen.getByTestId('register-email-input'), 'corredor@terrun.test');
     fireEvent.changeText(screen.getByTestId('register-password-input'), 'Corre-Piantini-2026!');
+    fireEvent.press(screen.getByTestId('register-continue-button'));
+    fireEvent.changeText(screen.getByTestId('register-display-name-input'), 'Rowlis Trinidad');
+    fireEvent.changeText(screen.getByTestId('register-handle-input'), '@Rowlis.Run');
 
     // Check only terms first -> must block submission (Law 172-13 requires both checkboxes)
     fireEvent.press(screen.getByTestId('register-terms-checkbox'));
@@ -149,10 +160,11 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
 
     renderWithQuery(<RegisterScreen />);
 
-    fireEvent.changeText(screen.getByTestId('register-display-name-input'), 'Rowlis');
-    fireEvent.changeText(screen.getByTestId('register-handle-input'), 'ashley');
     fireEvent.changeText(screen.getByTestId('register-email-input'), 'rowlis@terrun.test');
     fireEvent.changeText(screen.getByTestId('register-password-input'), 'Corre-Piantini-2026!');
+    fireEvent.press(screen.getByTestId('register-continue-button'));
+    fireEvent.changeText(screen.getByTestId('register-display-name-input'), 'Rowlis');
+    fireEvent.changeText(screen.getByTestId('register-handle-input'), 'ashley');
     fireEvent.press(screen.getByTestId('register-terms-checkbox'));
     fireEvent.press(screen.getByTestId('register-privacy-checkbox'));
     fireEvent.press(screen.getByTestId('register-submit-button'));
@@ -160,6 +172,51 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
     await waitFor(() => {
       expect(screen.getByText(es.errors.HANDLE_TAKEN)).toBeTruthy();
     });
+  });
+
+  it('P-02 RegisterScreen asks for the access data first and goes back without losing it', () => {
+    renderWithQuery(<RegisterScreen />);
+
+    fireEvent.press(screen.getByTestId('register-continue-button'));
+    expect(screen.getByText(es.auth.validation.emailRequired)).toBeTruthy();
+    expect(screen.queryByTestId('register-handle-input')).toBeNull();
+
+    fireEvent.changeText(screen.getByTestId('register-email-input'), 'corredor@terrun.test');
+    fireEvent.changeText(screen.getByTestId('register-password-input'), 'Corre-Piantini-2026!');
+    fireEvent.press(screen.getByTestId('register-continue-button'));
+    expect(screen.getByText('2 de 2')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('register-back-button'));
+    expect(screen.getByText('1 de 2')).toBeTruthy();
+    expect(screen.getByTestId('register-email-input').props.value).toBe('corredor@terrun.test');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('P-02 RegisterScreen returns to the step of the field that the server rejects', async () => {
+    jest.spyOn(apiModule.apiClient, 'post').mockRejectedValue(
+      parseApiProblem(
+        {
+          status: 400,
+          code: 'VALIDATION_ERROR',
+          traceId: 't-email',
+          errors: { email: ['Invalid email.'] },
+        },
+        400,
+      ),
+    );
+    renderWithQuery(<RegisterScreen />);
+
+    fireEvent.changeText(screen.getByTestId('register-email-input'), 'corredor@terrun.test');
+    fireEvent.changeText(screen.getByTestId('register-password-input'), 'Corre-Piantini-2026!');
+    fireEvent.press(screen.getByTestId('register-continue-button'));
+    fireEvent.changeText(screen.getByTestId('register-display-name-input'), 'Corredor');
+    fireEvent.changeText(screen.getByTestId('register-handle-input'), 'corredor');
+    fireEvent.press(screen.getByTestId('register-terms-checkbox'));
+    fireEvent.press(screen.getByTestId('register-privacy-checkbox'));
+    fireEvent.press(screen.getByTestId('register-submit-button'));
+
+    expect(await screen.findByTestId('register-email-input')).toBeTruthy();
+    expect(screen.getByText('1 de 2')).toBeTruthy();
   });
 
   it('P-03 LoginScreen shows Spanish alert on 401 INVALID_CREDENTIALS and routes verified users to map', async () => {
@@ -227,7 +284,7 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
     fireEvent.press(screen.getByTestId('verify-email-submit-button'));
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/onboarding/permissions');
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding/profile');
     });
     expect(sessionStore.getState().user?.isEmailVerified).toBe(true);
     expect(postSpy).toHaveBeenCalledTimes(3);
@@ -236,7 +293,7 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
     jest.useRealTimers();
   });
 
-  it('P-05 ForgotPasswordScreen sends code, enforces cooldown, validates confirmation, hides raw server detail, and resets password', async () => {
+  it('P-05 ForgotPasswordScreen sends code, enforces cooldown, hides raw server detail, and resets password', async () => {
     jest.useFakeTimers();
     mockSearchParams = { email: '  corredor@terrun.test  ' };
 
@@ -279,23 +336,16 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
       expect(screen.getByText('Reenviar código (60 s)')).toBeTruthy();
     });
 
-    // Mismatched confirmation blocks network call
+    // The email is only in the first step, and the confirmation is the eye button
+    expect(screen.queryByTestId('forgot-password-email-input')).toBeNull();
     fireEvent.changeText(screen.getByTestId('forgot-password-code-input'), '12x34y569');
-    fireEvent.changeText(screen.getByTestId('forgot-password-new-password-input'), '1234567890');
-    fireEvent.changeText(
-      screen.getByTestId('forgot-password-confirm-password-input'),
-      'OtraClave-2026!',
-    );
     fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
-
-    expect(screen.getByText(es.auth.validation.passwordsDoNotMatch)).toBeTruthy();
+    expect(screen.getByText(es.auth.validation.passwordRequired)).toBeTruthy();
     expect(postSpy).toHaveBeenCalledTimes(1);
 
-    // Matching common password maps server `newPassword` error in Spanish without leaking raw detail
-    fireEvent.changeText(
-      screen.getByTestId('forgot-password-confirm-password-input'),
-      '1234567890',
-    );
+    fireEvent.changeText(screen.getByTestId('forgot-password-new-password-input'), '1234567890');
+
+    // A common password maps server `newPassword` error in Spanish without leaking raw detail
     fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
 
     await waitFor(() => {
@@ -306,10 +356,6 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
     // Strong password with wrong code maps VERIFICATION_CODE_INVALID to code field
     fireEvent.changeText(
       screen.getByTestId('forgot-password-new-password-input'),
-      'Nueva-Clave-Mirador-2026!',
-    );
-    fireEvent.changeText(
-      screen.getByTestId('forgot-password-confirm-password-input'),
       'Nueva-Clave-Mirador-2026!',
     );
     fireEvent.press(screen.getByTestId('forgot-password-reset-button'));
@@ -349,10 +395,6 @@ describe('CTZ-23 Auth screens (P-01 to P-04)', () => {
     fireEvent.changeText(screen.getByTestId('forgot-password-code-input'), '314159');
     fireEvent.changeText(
       screen.getByTestId('forgot-password-new-password-input'),
-      'Clave-Fuerte-Directa-2026!',
-    );
-    fireEvent.changeText(
-      screen.getByTestId('forgot-password-confirm-password-input'),
       'Clave-Fuerte-Directa-2026!',
     );
     fireEvent.press(screen.getByTestId('forgot-password-reset-button'));

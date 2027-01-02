@@ -11,7 +11,7 @@ import {
   type MyNeighborhoodItem,
   type NeighborhoodDetail,
 } from '@/api';
-import { buildNeighborhoodSvgPath } from '@/neighborhoods';
+import { buildNeighborhoodSvgPath, computeNeighborhoodBounds } from '@/neighborhoods';
 import { sessionStore, type AuthResponse } from '@/state';
 
 import AuthLayout from '../../app/(auth)/_layout';
@@ -122,6 +122,9 @@ describe('P-34 neighborhood detail screen (CTZ-95)', () => {
 
     const path = buildNeighborhoodSvgPath(makeNeighborhood().geometry);
     expect(path).toMatch(/^M[\d.,]+ L[\d.,]+ .* Z$/);
+    expect(computeNeighborhoodBounds(makeNeighborhood().geometry)).toEqual([
+      -69.941, 18.468, -69.929, 18.479,
+    ]);
   });
 
   it('shows active crown, boundary silhouette, personal position and standings with non-color markers', async () => {
@@ -174,24 +177,27 @@ describe('P-34 neighborhood detail screen (CTZ-95)', () => {
 
     expect(await screen.findByTestId('neighborhood-name')).toHaveTextContent('Piantini');
     expect(screen.getByTestId('neighborhood-boundary-drawing')).toBeTruthy();
-    expect(screen.getByTestId('neighborhood-crown-badge')).toHaveTextContent('♛ CORONA DEL BARRIO');
-    expect(screen.getByTestId('neighborhood-ruler-handle')).toHaveTextContent('@ana_corre');
-    expect(screen.getByTestId('neighborhood-ruler-zones')).toHaveTextContent('5 zonas dominadas');
-    expect(screen.getByTestId('neighborhood-my-zones')).toHaveTextContent('3');
-    expect(screen.getByTestId('neighborhood-my-rank')).toHaveTextContent('#2');
+    expect(screen.getByTestId('neighborhood-crown-title')).toHaveTextContent(
+      '@ana_corre lleva la corona',
+    );
+    expect(screen.getByTestId('neighborhood-crown-detail')).toHaveTextContent(
+      '5 zonas dominadas · desde el 18 dic 2026',
+    );
+    expect(screen.getByTestId('neighborhood-my-zones-value')).toHaveTextContent('3');
+    expect(screen.getByTestId('neighborhood-my-rank-value')).toHaveTextContent('#2');
     expect(screen.getByTestId('neighborhood-my-hint')).toHaveTextContent(
       'Te faltan 3 zonas dominadas para superar la corona actual.',
     );
 
-    // Crown and "(tú)" markers are shown as text, not only by color (D-52)
+    // The crown has an icon that is read aloud, and the runner a "(tú)": never color alone (D-52)
+    expect(screen.getByLabelText('1. @ana_corre. Lleva la corona. 5 zonas')).toBeTruthy();
     expect(screen.getByTestId('neighborhood-top-crown-1')).toBeTruthy();
     expect(screen.getByTestId('neighborhood-top-row-2')).toHaveTextContent(/@rowlis\.run \(tú\)/);
 
     // Tapping another neighborhood where the runner owns zones navigates to it and marks own crown
     fireEvent.press(screen.getByTestId('neighborhood-other-item-naco'));
     expect(await screen.findByTestId('neighborhood-name')).toHaveTextContent('Naco');
-    expect(screen.getByTestId('neighborhood-crown-badge')).toHaveTextContent('♛ TU CORONA');
-    expect(screen.getByTestId('neighborhood-ruler-handle')).toHaveTextContent('@rowlis.run (tú)');
+    expect(screen.getByTestId('neighborhood-crown-title')).toHaveTextContent('Llevas la corona');
     expect(screen.getByTestId('neighborhood-my-hint')).toHaveTextContent(
       /Llevas la corona de este barrio\./,
     );
@@ -220,16 +226,15 @@ describe('P-34 neighborhood detail screen (CTZ-95)', () => {
     });
     const view = renderRouter(routes, { initialUrl: `/neighborhood/${PIANTINI_ID}` });
 
-    expect(await screen.findByTestId('neighborhood-crown-badge')).toHaveTextContent(
-      'CORONA VACANTE',
+    expect(await screen.findByTestId('neighborhood-crown-title')).toHaveTextContent(
+      'Corona vacante',
     );
-    expect(screen.getByTestId('neighborhood-crown-vacant-body')).toHaveTextContent(
-      'Nadie lleva la corona todavía. Domina al menos 4 zonas de este barrio para ganarla.',
+    expect(screen.getByTestId('neighborhood-crown-detail')).toHaveTextContent(
+      'Domina al menos 4 zonas de este barrio para ganarla.',
     );
-    expect(screen.getByTestId('neighborhood-my-rank')).toHaveTextContent('Sin puesto');
-    expect(screen.getByTestId('neighborhood-my-hint')).toHaveTextContent(
-      'Te faltan 4 zonas dominadas para reclamar la corona.',
-    );
+    expect(screen.getByTestId('neighborhood-my-rank-value')).toHaveTextContent('Sin puesto');
+    // The card of the crown already says how many zones are missing
+    expect(screen.queryByTestId('neighborhood-my-hint')).toBeNull();
     expect(screen.getByTestId('neighborhood-standings-empty')).toBeTruthy();
     view.unmount();
   });

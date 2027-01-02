@@ -1,13 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import {
-  colorPalettes,
-  colors,
-  followSystemScheme,
-  resolveColorScheme,
-  typography,
-  uppercaseTracking,
-} from '@/theme';
+import { colorPalettes, colors, resolveColorScheme, typography, uppercaseTracking } from '@/theme';
 
 function relativeLuminance(hex: string): number {
   const linear = (start: number): number => {
@@ -55,6 +48,19 @@ describe.each(['dark', 'light'] as const)('%s palette', (scheme) => {
     },
   );
 
+  it.each(['primary', 'surface', 'elevated'] as const)(
+    'errors, progress and confirmations are AA on background.%s',
+    (bg) => {
+      expect(contrastRatio(c.danger, c.background[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+      expect(contrastRatio(c.progress, c.background[bg])).toBeGreaterThanOrEqual(AA_NON_TEXT);
+      expect(contrastRatio(c.success, c.background[bg])).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    },
+  );
+
+  it('text on a destructive button is AA', () => {
+    expect(contrastRatio(c.onDanger, c.danger)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
   it('the route casing is the base background', () => {
     expect(c.routeCasing).toBe(c.background.primary);
   });
@@ -65,16 +71,11 @@ it('the default colors export is the dark palette', () => {
 });
 
 describe('resolveColorScheme', () => {
-  it('when following the system, uses dark unless it explicitly asks for light', () => {
-    expect(resolveColorScheme('light', true)).toBe('light');
-    expect(resolveColorScheme('dark', true)).toBe('dark');
-    expect(resolveColorScheme(null, true)).toBe('dark');
-    expect(resolveColorScheme(undefined, true)).toBe('dark');
-  });
-
-  it('stays dark until the shared layouts follow the scheme', () => {
-    expect(followSystemScheme).toBe(false);
-    expect(resolveColorScheme('light')).toBe('dark');
+  it('follows the system, and is dark unless it explicitly asks for light', () => {
+    expect(resolveColorScheme('light')).toBe('light');
+    expect(resolveColorScheme('dark')).toBe('dark');
+    expect(resolveColorScheme(null)).toBe('dark');
+    expect(resolveColorScheme(undefined)).toBe('dark');
   });
 });
 

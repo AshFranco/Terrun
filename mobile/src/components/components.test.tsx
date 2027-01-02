@@ -71,17 +71,18 @@ describe('Button', () => {
     expect(flatStyle(labelNode).textAlign).toBe('center');
   });
 
-  // The system scheme is ignored until the shared layouts follow it (followSystemScheme).
   it.each(['dark', 'light'] as const)(
-    'uses the dark accent with onPrimary text when the system is %s',
+    'uses the accent of the scheme with onPrimary text when the system is %s',
     (scheme) => {
       useScheme(scheme);
       render(<Button label="Correr" onPress={jest.fn()} testID="run" />);
 
       expect(flatStyle(screen.getByTestId('run')).backgroundColor).toBe(
-        colorPalettes.dark.brand.primary,
+        colorPalettes[scheme].brand.primary,
       );
-      expect(flatStyle(screen.getByText('Correr')).color).toBe(colorPalettes.dark.brand.onPrimary);
+      expect(flatStyle(screen.getByText('Correr')).color).toBe(
+        colorPalettes[scheme].brand.onPrimary,
+      );
     },
   );
 });
@@ -142,7 +143,8 @@ describe('TextField', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('La contraseña es muy corta');
     expect(screen.queryByText('Mínimo 8 caracteres')).toBeNull();
-    expect(flatStyle(screen.getByTestId('password')).borderWidth).toBe(2);
+    expect(flatStyle(screen.getByTestId('password-box')).borderWidth).toBe(2);
+    expect(screen.getByTestId('icon-alert-circle', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('marks the focused field with a thicker accent border', () => {
@@ -151,7 +153,7 @@ describe('TextField', () => {
 
     fireEvent(screen.getByTestId('name'), 'focus');
 
-    const style = flatStyle(screen.getByTestId('name'));
+    const style = flatStyle(screen.getByTestId('name-box'));
     expect(style.borderWidth).toBe(2);
     expect(style.borderColor).toBe(colorPalettes.dark.brand.primary);
   });
@@ -160,10 +162,8 @@ describe('TextField', () => {
     render(<TextField label="Correo" editable={false} testID="locked" />);
 
     const input = screen.getByTestId('locked');
-    const style = flatStyle(input);
-    expect(style.opacity).toBe(opacity.disabled);
-    expect(style.color).toBe(colorPalettes.dark.text.secondary);
-    expect(style.borderStyle).toBeUndefined();
+    expect(flatStyle(screen.getByTestId('locked-box')).opacity).toBe(opacity.disabled);
+    expect(flatStyle(input).color).toBe(colorPalettes.dark.text.secondary);
     expect(input.props.accessibilityState).toMatchObject({ disabled: true });
   });
 });

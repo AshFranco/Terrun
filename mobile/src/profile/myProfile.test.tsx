@@ -15,14 +15,18 @@ import { es } from '@/i18n';
 import { sessionStore } from '@/state';
 
 import ProfileScreen from '../../app/(tabs)/profile';
+import SettingsScreen from '../../app/settings';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockNavigate = jest.fn();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
+    navigate: mockNavigate,
+    canGoBack: () => false,
   }),
 }));
 
@@ -234,9 +238,14 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
       expect(screen.getByText('Rowlis Trinidad')).toBeTruthy();
     });
 
-    expect(screen.getByText('@rowlis.run')).toBeTruthy();
-    expect(screen.getByTestId('my-profile-level')).toHaveTextContent('4');
-    expect(screen.getByTestId('my-profile-xp')).toHaveTextContent('1450');
+    expect(screen.getByText('@rowlis.run · Santo Domingo')).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId('my-profile-tab-progress'));
+    expect(screen.getByTestId('my-profile-xp-progress-level')).toHaveTextContent('Nivel 4');
+    expect(screen.getByTestId('my-profile-xp-progress-total')).toHaveTextContent(
+      '1450 XP en total',
+    );
+    expect(screen.getByTestId('my-profile-streak')).toHaveTextContent('3 sem.');
     await waitFor(() => {
       expect(screen.getByTestId('my-profile-xp-progress-fraction')).toHaveTextContent(
         '250 / 500 XP',
@@ -249,39 +258,51 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
     expect(screen.getByText('+50 XP')).toBeTruthy();
     expect(screen.getByText('Ajuste de XP')).toBeTruthy();
     expect(screen.getByText('-50 XP')).toBeTruthy();
-    expect(screen.getByTestId('my-profile-total-activities')).toHaveTextContent('8');
-    expect(screen.getByTestId('my-profile-total-distance')).toHaveTextContent('42.2 km');
-    expect(screen.getByTestId('my-profile-total-time')).toHaveTextContent('3 h 30 min');
-    expect(screen.getByTestId('my-profile-zones-conquered')).toHaveTextContent('14');
+
+    fireEvent.press(screen.getByTestId('my-profile-tab-territory'));
+    await waitFor(() => {
+      expect(screen.getByTestId('my-profile-zones-progress-value')).toHaveTextContent('3');
+    });
+    expect(screen.getByTestId('my-profile-zones-conquered-value')).toHaveTextContent('14');
     expect(screen.getByTestId('my-profile-zones-owned')).toHaveTextContent('5');
-    expect(screen.getByTestId('my-profile-zones-progress')).toHaveTextContent('3');
-    expect(screen.getByTestId('my-profile-zones-risk')).toHaveTextContent('1');
+    expect(screen.getByTestId('my-profile-zones-risk-value')).toHaveTextContent('1');
+    expect(screen.getByTestId('my-profile-total-steals-value')).toHaveTextContent('2');
+
+    fireEvent.press(screen.getByTestId('my-profile-tab-summary'));
+    expect(screen.getByTestId('my-profile-total-activities-value')).toHaveTextContent('8');
+    expect(screen.getByTestId('my-profile-total-distance-value')).toHaveTextContent('42.2 km');
+    expect(screen.getByTestId('my-profile-total-time-value')).toHaveTextContent('3 h 30 min');
 
     // Default period: week (15.0 km vs 10.0 km -> +5.0 km)
     await waitFor(() => {
       expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('15.0 km');
     });
-    expect(screen.getByText('Diferencia de distancia: +5.0 km')).toBeTruthy();
+    expect(screen.getByText('+5.0 km · +1 carrera')).toBeTruthy();
 
     // Switch to month -> 60.0 km vs 40.0 km -> +20.0 km
     fireEvent.press(screen.getByTestId('my-profile-period-month'));
     await waitFor(() => {
       expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('60.0 km');
     });
-    expect(screen.getByText('Diferencia de distancia: +20.0 km')).toBeTruthy();
+    expect(screen.getByText('+20.0 km · +4 carreras')).toBeTruthy();
 
     // Switch to year -> 300.0 km vs 200.0 km -> +100.0 km
     fireEvent.press(screen.getByTestId('my-profile-period-year'));
     await waitFor(() => {
       expect(screen.getByTestId('summary-current-distance')).toHaveTextContent('300.0 km');
     });
-    expect(screen.getByText('Diferencia de distancia: +100.0 km')).toBeTruthy();
-    expect(requestedPeriods).toEqual(['week', 'month', 'year']);
+    expect(screen.getByText('+100.0 km · +20 carreras')).toBeTruthy();
+    expect([...new Set(requestedPeriods)]).toEqual(['week', 'month', 'year']);
+
+    // The chosen period is still there after visiting another tab.
+    fireEvent.press(screen.getByTestId('my-profile-tab-territory'));
+    fireEvent.press(screen.getByTestId('my-profile-tab-summary'));
+    expect(screen.getByText('+100.0 km · +20 carreras')).toBeTruthy();
 
     view.unmount();
   });
 
-  it('shows Spanish empty states, unverified email banner, and navigates to P-10, P-17, P-30 and logout', async () => {
+  it('shows Spanish empty states, the unverified email notice, and navigates to every screen of the profile', async () => {
     jest.spyOn(apiModule.apiClient, 'get').mockImplementation(async (path) => {
       if (path === '/api/v1/me') {
         return makeMeFixture({ isEmailVerified: false, totalActivities: 0 });
@@ -301,8 +322,6 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
       }
       return makeSummaryFixture('week', true);
     });
-    const logoutSpy = jest.spyOn(apiModule.apiClient, 'logout').mockResolvedValue(undefined);
-
     const view = renderProfileScreen();
 
     await waitFor(() => {
@@ -310,7 +329,9 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
     });
 
     expect(screen.getByText(es.myProfile.emptyCareer)).toBeTruthy();
-    expect(screen.getByTestId('my-profile-empty-period')).toBeTruthy();
+    expect(screen.queryByTestId('summary-current-distance')).toBeNull();
+    fireEvent.press(screen.getByTestId('my-profile-record-button'));
+    expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/record');
     expect(screen.getByTestId('my-profile-unverified-card')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('my-profile-verify-email-button'));
@@ -319,22 +340,27 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
       params: { email: 'corredor@terrun.test' },
     });
 
-    fireEvent.press(screen.getByTestId('my-profile-rankings-button'));
-    expect(mockPush).toHaveBeenCalledWith('/leaderboards');
-
     fireEvent.press(screen.getByTestId('my-profile-history-button'));
     expect(mockPush).toHaveBeenCalledWith('/profile/activities');
 
     fireEvent.press(screen.getByTestId('my-profile-edit-button'));
     expect(mockPush).toHaveBeenCalledWith('/settings/profile');
 
-    fireEvent.press(screen.getByTestId('my-profile-preferences-button'));
-    expect(mockPush).toHaveBeenCalledWith('/settings/preferences');
+    fireEvent.press(screen.getByTestId('my-profile-settings-button'));
+    expect(mockPush).toHaveBeenCalledWith('/settings');
 
-    fireEvent.press(screen.getByTestId('my-profile-logout-button'));
-    await waitFor(() => {
-      expect(logoutSpy).toHaveBeenCalledTimes(1);
-    });
+    fireEvent.press(screen.getByTestId('my-profile-tab-territory'));
+    fireEvent.press(screen.getByTestId('my-profile-rankings-button'));
+    expect(mockPush).toHaveBeenCalledWith('/leaderboards');
+    fireEvent.press(screen.getByTestId('my-profile-map-button'));
+    expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/map');
+
+    fireEvent.press(screen.getByTestId('my-profile-tab-progress'));
+    expect(await screen.findByTestId('my-profile-xp-empty')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('my-profile-achievements-button'));
+    expect(mockPush).toHaveBeenCalledWith('/achievements');
+    fireEvent.press(screen.getByTestId('my-profile-challenges-button'));
+    expect(mockPush).toHaveBeenCalledWith('/challenges');
 
     view.unmount();
   });
@@ -361,9 +387,12 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
 
     const view = renderProfileScreen();
 
+    fireEvent.press(await screen.findByTestId('my-profile-tab-progress'));
     await waitFor(() => {
       expect(screen.getByTestId('my-profile-xp-error')).toBeTruthy();
     });
+    // The level of `GET /me` stays on screen.
+    expect(screen.getByTestId('my-profile-xp-progress-level')).toHaveTextContent('Nivel 4');
     expect(screen.getByText('Rowlis Trinidad')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('my-profile-xp-retry-button'));
@@ -374,5 +403,44 @@ describe('CTZ-36 ProfileScreen (P-15)', () => {
     });
 
     view.unmount();
+  });
+
+  it('tells a period without activities from an error that can be retried', async () => {
+    let attempts = 0;
+    jest.spyOn(apiModule.apiClient, 'get').mockImplementation(async (path) => {
+      if (path === '/api/v1/me') {
+        return makeMeFixture();
+      }
+      attempts += 1;
+      if (attempts === 1) {
+        throw new Error('Summary unavailable');
+      }
+      return makeSummaryFixture('week', true);
+    });
+
+    renderProfileScreen();
+
+    fireEvent.press(await screen.findByTestId('my-profile-summary-retry'));
+    expect(await screen.findByTestId('my-profile-empty-period')).toBeTruthy();
+    expect(screen.getByText('0.0 km · 0 carreras')).toBeTruthy();
+  });
+
+  it('signs out from the settings', async () => {
+    const logoutSpy = jest.spyOn(apiModule.apiClient, 'logout').mockResolvedValue(undefined);
+    render(
+      <QueryClientProvider client={createAppQueryClient()}>
+        <SettingsScreen />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.press(screen.getByTestId('settings-profile-button'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/profile');
+    fireEvent.press(screen.getByTestId('settings-permissions-button'));
+    expect(mockPush).toHaveBeenCalledWith('/onboarding/permissions?from=profile');
+    fireEvent.press(screen.getByTestId('settings-preferences-button'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/preferences');
+
+    fireEvent.press(screen.getByTestId('settings-logout-button'));
+    await waitFor(() => expect(logoutSpy).toHaveBeenCalledTimes(1));
   });
 });

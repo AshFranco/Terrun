@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import type {
   CameraRef,
   LngLat,
@@ -18,13 +17,14 @@ import {
   View,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card } from '@/components';
+import { Card, Icon, Notice } from '@/components';
 import { t } from '@/i18n';
 import {
-  icon,
   layout,
   motion,
+  opacity,
   radius,
   spacing,
   typography,
@@ -42,7 +42,7 @@ import {
   formatBboxParam,
   isNativeMapLibreAvailable,
   loadMapLibreModule,
-  resolveMapStyleUrl,
+  resolveMapStyle,
 } from './mapConfig';
 import { useMapLocation } from './useMapLocation';
 
@@ -58,8 +58,12 @@ export type MapViewport = {
 export type BaseMapProps = {
   /** Native MapLibre children (e.g. `<GeoJSONSource>` + `<Layer>` for CTZ-43 and CTZ-95). */
   children?: React.ReactNode;
-  /** React Native UI overlays rendered above the map canvas (e.g. bottom cards or filter chips). */
-  overlay?: React.ReactNode;
+  /** Title over the map. It gives its place to the notices, so the map keeps its space. */
+  title?: string;
+  /** Notices of the screen, below the ones of the base map (`<Notice variant="floating">`). */
+  notices?: React.ReactNode;
+  /** Round buttons to the left of the recenter button (`<MapButton>`). */
+  controls?: React.ReactNode;
   /** Whether the Map tab is currently focused; disables native GPS tracking on other tabs. */
   isFocused?: boolean;
   /** Bumped when the screen regains focus so passive GPS permissions refresh after P-06. */
@@ -113,7 +117,9 @@ function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
  */
 export function BaseMap({
   children,
-  overlay,
+  title,
+  notices,
+  controls,
   isFocused = true,
   refreshTrigger = 0,
   locationTimeoutMs,
@@ -129,7 +135,8 @@ export function BaseMap({
 }: BaseMapProps): React.JSX.Element {
   const router = useRouter();
   const { colors, scheme } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
+  const styles = useMemo(() => createStyles(colors, insets.top), [colors, insets.top]);
 
   const nativeAvailable = isNativeMapLibreAvailable();
 
@@ -164,9 +171,18 @@ export function BaseMap({
     [cameraRef],
   );
 
-  const [isMapReady, setIsMapReady] = useState(false);
+  const [readyMapKey, setReadyMapKey] = useState<string | null>(null);
   const [styleLoadError, setStyleLoadError] = useState(false);
   const [styleReloadKey, setStyleReloadKey] = useState(0);
+  // A new map for each scheme: changing the style of a mounted one drops the zone patterns and puts
+  // the location under the zones.
+  const mapKey = `${scheme}-${styleReloadKey}`;
+  const isMapReady = readyMapKey === mapKey;
+  const loadedMapKeyRef = useRef<string | null>(null);
+  const lastViewRef = useRef<{ center: LngLat; zoom: number }>({
+    center: DEFAULT_MAP_CENTER,
+    zoom: DEFAULT_CITY_ZOOM,
+  });
 
   useEffect(() => {
     onStyleErrorChange?.(styleLoadError);
@@ -181,13 +197,16 @@ export function BaseMap({
     }
 
     const timer = setTimeout(() => {
-      setStyleLoadError(true);
+      // The style can finish loading just before this runs, with `isMapReady` still to be rendered.
+      if (loadedMapKeyRef.current !== mapKey) {
+        setStyleLoadError(true);
+      }
     }, styleLoadTimeoutMs);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [isFocused, isMapReady, nativeAvailable, styleLoadError, styleLoadTimeoutMs, styleReloadKey]);
+  }, [isFocused, isMapReady, mapKey, nativeAvailable, styleLoadError, styleLoadTimeoutMs]);
 
   const {
     permissionSnapshot,
@@ -201,7 +220,7 @@ export function BaseMap({
     promptEnableDeviceLocation,
   } = useMapLocation(refreshTrigger, nativeAvailable && isFocused, locationTimeoutMs);
 
-  const styleUrl = useMemo(() => resolveMapStyleUrl(scheme), [scheme]);
+  const mapStyle = useMemo(() => resolveMapStyle(scheme), [scheme]);
   const isLocationGranted = permissionSnapshot.level === 'granted';
   const isServicesDisabledWithPermission =
     permissionSnapshot.level === 'services_disabled' && permissionSnapshot.foregroundGranted;
@@ -349,12 +368,13 @@ export function BaseMap({
         hasUserInteractedRef.current = true;
       }
 
+      const { center, zoom, bearing, pitch, bounds } = event.nativeEvent;
+      lastViewRef.current = { center, zoom };
       if (!onViewportChange) {
         return;
       }
 
       hasEmittedInitialViewportRef.current = true;
-      const { center, zoom, bearing, pitch, bounds } = event.nativeEvent;
       onViewportChange({
         center,
         zoom,
@@ -379,8 +399,9 @@ export function BaseMap({
   );
 
   const handleStyleLoaded = useCallback(() => {
+    loadedMapKeyRef.current = mapKey;
     setStyleLoadError(false);
-    setIsMapReady(true);
+    setReadyMapKey(mapKey);
 
     if (!onViewportChange || hasEmittedInitialViewportRef.current) {
       return;
@@ -410,7 +431,7 @@ export function BaseMap({
       .catch(() => {
         // Ignore if native view is still attaching; subsequent onRegionDidChange will emit.
       });
-  }, [onViewportChange]);
+  }, [mapKey, onViewportChange]);
 
   const handleStyleFailed = useCallback(() => {
     setStyleLoadError(true);
@@ -421,7 +442,8 @@ export function BaseMap({
     hasUserInteractedRef.current = false;
     hasEmittedInitialViewportRef.current = false;
     setStyleLoadError(false);
-    setIsMapReady(false);
+    setReadyMapKey(null);
+    lastViewRef.current = { center: DEFAULT_MAP_CENTER, zoom: DEFAULT_CITY_ZOOM };
     setStyleReloadKey((current) => current + 1);
     onRetryStyle?.();
   }, [onRetryStyle]);
@@ -430,7 +452,7 @@ export function BaseMap({
     return (
       <View style={styles.fallbackContainer} testID="map-unsupported-fallback">
         <Card style={styles.fallbackCard}>
-          <Ionicons name="map-outline" size={icon.size} color={colors.brand.primary} />
+          <Icon name="map" />
           <Text style={styles.fallbackTitle}>{t('map.unsupported.title')}</Text>
           <Text style={styles.fallbackBody}>{t('map.unsupported.body')}</Text>
         </Card>
@@ -446,6 +468,8 @@ export function BaseMap({
       permissionSnapshot.level === 'undetermined' ||
       permissionSnapshot.level === 'services_disabled');
 
+  const showLocationError = !styleLoadError && !showLocationBanner && Boolean(locationError);
+
   const bannerTitle = isServicesDisabledWithPermission
     ? t('map.locationBanner.servicesTitle')
     : t('map.locationBanner.permissionTitle');
@@ -457,16 +481,21 @@ export function BaseMap({
   return (
     <View style={styles.container} testID="map-screen-root">
       <Map
-        key={styleReloadKey}
+        key={mapKey}
         ref={handleMapRef}
         testID="map-native-view"
         style={styles.map}
-        mapStyle={styleUrl}
+        mapStyle={mapStyle}
         attribution
         logo={false}
         compass
         compassHiddenFacingNorth
-        tintColor={colors.brand.primary}
+        compassPosition={{
+          top: insets.top + layout.minTouchTargetSize + spacing.lg,
+          right: spacing.md,
+        }}
+        attributionPosition={{ bottom: spacing.sm, left: spacing.sm }}
+        tintColor={colors.text.secondary}
         onRegionDidChange={handleRegionDidChange}
         onPress={handleMapPress}
         onDidFinishLoadingStyle={handleStyleLoaded}
@@ -476,10 +505,7 @@ export function BaseMap({
         <Camera
           ref={handleCameraRef}
           testID="map-camera"
-          initialViewState={{
-            center: DEFAULT_MAP_CENTER,
-            zoom: DEFAULT_CITY_ZOOM,
-          }}
+          initialViewState={lastViewRef.current}
           minZoom={MIN_MAP_ZOOM}
           maxZoom={MAX_MAP_ZOOM}
         />
@@ -499,121 +525,120 @@ export function BaseMap({
         />
       ) : null}
 
-      {styleLoadError ? (
-        <View style={styles.topOverlay} pointerEvents="box-none">
-          <Card style={styles.bannerCard} testID="map-style-error-banner">
-            <Text style={styles.bannerBody}>{t('map.errors.styleLoadFailed')}</Text>
-            <Button
-              label={t('map.errors.retry')}
-              variant="secondary"
-              onPress={handleRetryStyle}
-              testID="map-style-retry-button"
-            />
-          </Card>
-        </View>
-      ) : null}
+      <View style={styles.topOverlay} pointerEvents="box-none">
+        {styleLoadError ? (
+          <Notice
+            icon="wifi-off"
+            message={t('map.errors.styleLoadFailed')}
+            variant="floating"
+            action={{
+              label: t('map.errors.retry'),
+              onPress: handleRetryStyle,
+              testID: 'map-style-retry-button',
+            }}
+            testID="map-style-error-banner"
+          />
+        ) : null}
 
-      {showLocationBanner ? (
-        <View style={styles.topOverlay} pointerEvents="box-none">
+        {showLocationBanner ? (
           <Pressable
             onPress={handleLocationBannerPress}
             disabled={isEnablingServices}
             accessibilityRole="button"
             accessibilityLabel={`${bannerTitle}. ${bannerBody}`}
+            style={({ pressed }) => pressed && styles.noticePressed}
             testID="map-enable-location-button"
           >
-            {({ pressed }) => (
-              <Card
-                style={[
-                  styles.clickableBannerCard,
-                  isServicesDisabledWithPermission && styles.servicesWarningBannerCard,
-                  pressed && styles.clickableBannerPressed,
-                ]}
-                testID="map-location-banner"
-              >
-                <View style={styles.bannerIconBadge}>
-                  <Ionicons
-                    name="location-outline"
-                    size={spacing.lg + spacing.xs}
-                    color={colors.text.primary}
-                  />
-                  {isServicesDisabledWithPermission ? (
-                    <View
-                      pointerEvents="none"
-                      style={styles.iconSlash}
-                      testID="map-location-off-slash"
-                    />
-                  ) : null}
-                </View>
-
-                <View style={styles.bannerTextGroup}>
-                  <Text style={styles.bannerTitle}>{bannerTitle}</Text>
-                  <Text style={styles.bannerSubtitle}>{bannerBody}</Text>
-                </View>
-
-                <View style={styles.bannerTrailing}>
-                  {isEnablingServices ? (
-                    <ActivityIndicator size="small" color={colors.text.primary} />
-                  ) : (
-                    <Ionicons
-                      name="chevron-forward"
-                      size={spacing.lg + spacing.xs}
-                      color={colors.text.primary}
-                    />
-                  )}
-                </View>
-              </Card>
-            )}
+            <Notice
+              icon="map-pin-off"
+              title={bannerTitle}
+              message={bannerBody}
+              variant="floating"
+              testID="map-location-banner"
+            />
           </Pressable>
-        </View>
-      ) : null}
+        ) : null}
 
-      {!styleLoadError && !showLocationBanner && locationError ? (
-        <View style={styles.topOverlay} pointerEvents="box-none">
-          <Card style={styles.errorRowCard} testID="map-location-error-banner">
-            <Text style={styles.bannerBody}>{t('map.errors.locationUnavailable')}</Text>
-            <Pressable
-              onPress={clearLocationError}
-              accessibilityRole="button"
-              accessibilityLabel={t('map.errors.dismiss')}
-              style={styles.dismissButton}
-              testID="map-location-error-dismiss"
-            >
-              <Ionicons name="close" size={icon.size} color={colors.text.secondary} />
-            </Pressable>
-          </Card>
-        </View>
-      ) : null}
-
-      {overlay}
-
-      <Pressable
-        onPress={() => {
-          void handleRecenterPress();
-        }}
-        disabled={isLocating || isEnablingServices}
-        accessibilityRole="button"
-        accessibilityLabel={
-          isLocating || isEnablingServices ? t('map.recentering') : t('map.recenterLabel')
-        }
-        style={({ pressed }) => [styles.recenterButton, pressed && styles.recenterButtonPressed]}
-        testID="map-recenter-button"
-      >
-        {isLocating || isEnablingServices ? (
-          <ActivityIndicator size="small" color={colors.brand.primary} />
-        ) : (
-          <Ionicons
-            name={isLocationGranted ? 'locate' : 'locate-outline'}
-            size={icon.size}
-            color={isLocationGranted ? colors.brand.primary : colors.text.primary}
+        {showLocationError ? (
+          <Notice
+            icon="alert-circle"
+            message={t('map.errors.locationUnavailable')}
+            variant="floating"
+            action={{
+              label: t('map.errors.dismiss'),
+              onPress: clearLocationError,
+              testID: 'map-location-error-dismiss',
+            }}
+            testID="map-location-error-banner"
           />
-        )}
-      </Pressable>
+        ) : null}
+
+        {notices}
+
+        {title && !styleLoadError && !showLocationBanner && !showLocationError && !notices ? (
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.controls} pointerEvents="box-none">
+        {controls}
+        <MapButton
+          label={isLocating || isEnablingServices ? t('map.recentering') : t('map.recenterLabel')}
+          onPress={() => {
+            void handleRecenterPress();
+          }}
+          disabled={isLocating || isEnablingServices}
+          testID="map-recenter-button"
+        >
+          {isLocating || isEnablingServices ? (
+            <ActivityIndicator size="small" color={colors.text.primary} />
+          ) : (
+            <Icon name="current-location" />
+          )}
+        </MapButton>
+      </View>
     </View>
   );
 }
 
-function createStyles(colors: ColorPalette) {
+export type MapButtonProps = {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  isExpanded?: boolean;
+  children: React.ReactNode;
+  testID?: string;
+};
+
+/** Round button over the map. */
+export function MapButton({
+  label,
+  onPress,
+  disabled = false,
+  isExpanded,
+  children,
+  testID,
+}: MapButtonProps): React.JSX.Element {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors, 0), [colors]);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, expanded: isExpanded }}
+      style={({ pressed }) => [styles.mapButton, pressed && styles.mapButtonPressed]}
+      testID={testID}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+function createStyles(colors: ColorPalette, topInset: number) {
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -629,95 +654,36 @@ function createStyles(colors: ColorPalette) {
     },
     topOverlay: {
       position: 'absolute',
-      top: spacing.md,
-      left: spacing.md,
-      right: spacing.md,
-    },
-    bannerCard: {
+      top: topInset + spacing.sm,
+      left: spacing.lg,
+      right: spacing.lg,
       gap: spacing.sm,
-      borderColor: colors.border.strong,
     },
-    clickableBannerCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-      borderColor: colors.border.strong,
-    },
-    servicesWarningBannerCard: {
-      backgroundColor: colors.background.surface,
-      borderColor: colors.text.secondary,
-    },
-    clickableBannerPressed: {
-      backgroundColor: colors.background.elevated,
-    },
-    bannerIconBadge: {
-      width: spacing.xxl,
-      height: spacing.xxl,
-      borderRadius: radius.full,
-      backgroundColor: colors.background.elevated,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    iconSlash: {
-      position: 'absolute',
-      width: spacing.lg + spacing.xs,
-      height: icon.stroke,
-      borderRadius: radius.full,
-      backgroundColor: colors.text.primary,
-      transform: [{ rotate: '45deg' }],
-    },
-    bannerTextGroup: {
-      flex: 1,
-      gap: spacing.xs / 2,
-    },
-    bannerTrailing: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    bannerTitle: {
-      ...typography.scale.label,
+    title: {
+      ...typography.scale.titleTab,
       color: colors.text.primary,
-      ...typography.font.bold,
+      textShadowColor: colors.background.primary,
+      textShadowRadius: spacing.sm,
     },
-    bannerSubtitle: {
-      ...typography.scale.caption,
-      color: colors.text.secondary,
-      flexShrink: 1,
-    },
-    bannerBody: {
-      ...typography.scale.body,
-      color: colors.text.secondary,
-      flexShrink: 1,
-    },
-    errorRowCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-      borderColor: colors.border.strong,
-    },
-    dismissButton: {
-      minWidth: layout.minTouchTargetSize,
-      minHeight: layout.minTouchTargetSize,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    recenterButton: {
+    noticePressed: { opacity: opacity.pressed },
+    controls: {
       position: 'absolute',
       right: spacing.lg,
       bottom: spacing.lg,
+      flexDirection: 'row',
+      gap: spacing.sm + 2,
+    },
+    mapButton: {
       width: layout.minTouchTargetSize,
       height: layout.minTouchTargetSize,
       borderRadius: radius.full,
       backgroundColor: colors.background.surface,
       borderWidth: 1,
-      borderColor: colors.border.strong,
+      borderColor: colors.border.subtle,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    recenterButtonPressed: {
-      backgroundColor: colors.background.elevated,
-    },
+    mapButtonPressed: { backgroundColor: colors.background.elevated },
     fallbackContainer: {
       flex: 1,
       backgroundColor: colors.background.primary,

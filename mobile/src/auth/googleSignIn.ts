@@ -159,10 +159,18 @@ export async function signOutNativeGoogleSession(): Promise<void> {
 /**
  * Chooses the destination after Google Sign-In: skips P-06 (`/onboarding/permissions`) when the
  * runner already completed it or already granted OS foreground location permission + GPS.
+ * A new account goes first through the optional profile step, which leads to P-06.
  */
-export async function resolvePostGoogleSignInRoute(session: AuthResponse): Promise<Href> {
+export async function resolvePostGoogleSignInRoute(
+  session: AuthResponse,
+  isNewAccount = false,
+): Promise<Href> {
   if (!session.user.isEmailVerified) {
     return '/(auth)/verify-email';
+  }
+
+  if (isNewAccount) {
+    return '/onboarding/profile' as Href;
   }
 
   if (await hasCompletedPermissionsOnboarding()) {
