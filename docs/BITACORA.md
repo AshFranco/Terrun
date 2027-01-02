@@ -17,6 +17,7 @@ Formato:
 ## 2026-12-31 — Ashley — #219 y CTZ-69 Salida de los clubes al borrar una cuenta
 - Hecho: la purga de una cuenta dejaba a la persona como miembro de su club, incluso como única administradora. Ahora `AccountDeletionJob` la saca de sus clubes; si era la única administradora, pasa a serlo el miembro activo más antiguo, y un club sin miembros activos se elimina. LLD v1.55 (§4.5), que ya lo pedía.
 - Evidencia: rama `fix/219-club-membership-on-account-purge`; 628 pruebas del backend en verde (476 de la API y 152 del motor). La prueba nueva falla sin el arreglo.
+- Ajuste por la revisión de Rowlis (1/1): la administración pasa primero a una cuenta activa, no a una suspendida más antigua. Falta que Diana apruebe la regla y registrarla en `DECISIONES.md`.
 - Siguiente paso: Jorge revisa el PR. Las cuentas purgadas antes de este cambio no se corrigen solas: Ashley revisa si hay alguna en QA o producción.
 
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)

@@ -238,6 +238,29 @@ public sealed class AccountDeletionTests(MigratedDatabaseFixture database, S3Fix
         Assert.False(await _app.QueryAsync(db => db.Clubs.AnyAsync(c => c.Id == alone, Ct)));
     }
 
+    // A suspended account cannot manage the club, so the next active one takes over
+    [Fact]
+    public async Task Purge_GivesTheClubToAnActiveAccountBeforeAnOlderSuspendedOne()
+    {
+        var (admin, suspended, active) = (await RunnerAsync(), await RunnerAsync(), await RunnerAsync());
+        var club = await CreateClubAsync(admin);
+        foreach (var runner in new[] { suspended, active })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, $"/api/v1/clubs/{club}/members", runner.Token)).StatusCode);
+            _app.Clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        await _app.QueryAsync(db => db.Users.Where(u => u.Id == suspended.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.Status, UserStatus.Suspended), Ct));
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PostAsync(_adminToken, new { email = admin.Email })).StatusCode);
+        await RunJobAsync();
+
+        var left = await _app.QueryAsync(db => db.ClubMembers.AsNoTracking().Where(m => m.ClubId == club).ToListAsync(Ct));
+        Assert.Equal(2, left.Count);
+        Assert.Equal(active.Id, left.Single(m => m.Role == ClubRole.Admin).UserId);
+    }
+
     private async Task<Guid> CreateClubAsync(Runner runner)
     {
         var response = await SendAsync(HttpMethod.Post, "/api/v1/clubs", runner.Token, new { name = $"Club {Guid.NewGuid():N}"[..20] });

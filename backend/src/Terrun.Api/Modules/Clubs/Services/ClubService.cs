@@ -8,6 +8,7 @@ using Terrun.Api.Modules.Clubs.Validators;
 using Terrun.Api.Modules.Territory.Contracts;
 using Terrun.Domain.Clubs;
 using Terrun.Domain.Errors;
+using Terrun.Domain.Identity;
 using Terrun.Domain.Leaderboards;
 using Terrun.Engine.Territory;
 using Terrun.Infrastructure.Persistence;
@@ -331,7 +332,8 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
     }
 
     // LLD §4.5: a deleted account leaves its clubs, inside the transaction of the purge. If it was the only admin, the
-    // member who has been there the longest takes over; a club without members goes away
+    // member who has been there the longest takes over, active accounts before suspended or deleted ones; a club without
+    // members goes away
     public async Task RemoveDeletedRunnerAsync(Guid userId, CancellationToken cancellationToken)
     {
         var clubIds = await db.ClubMembers.AsNoTracking().Where(m => m.UserId == userId).Select(m => m.ClubId).Order().ToListAsync(cancellationToken);
@@ -355,7 +357,12 @@ public sealed class ClubService(TerrunDbContext db, TimeProvider clock)
             club.MemberCount = active.Count;
             if (active.All(m => m.Role != ClubRole.Admin))
             {
-                active[0].Role = ClubRole.Admin;
+                var memberIds = active.Select(m => m.UserId).ToList();
+                var activeAccounts = await db.Users.AsNoTracking()
+                    .Where(u => memberIds.Contains(u.Id) && u.Status == UserStatus.Active)
+                    .Select(u => u.Id)
+                    .ToListAsync(cancellationToken);
+                (active.FirstOrDefault(m => activeAccounts.Contains(m.UserId)) ?? active[0]).Role = ClubRole.Admin;
             }
         }
 
