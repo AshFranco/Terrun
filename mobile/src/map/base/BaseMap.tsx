@@ -178,6 +178,7 @@ export function BaseMap({
   // the location under the zones.
   const mapKey = `${scheme}-${styleReloadKey}`;
   const isMapReady = readyMapKey === mapKey;
+  const loadedMapKeyRef = useRef<string | null>(null);
   const lastViewRef = useRef<{ center: LngLat; zoom: number }>({
     center: DEFAULT_MAP_CENTER,
     zoom: DEFAULT_CITY_ZOOM,
@@ -196,13 +197,16 @@ export function BaseMap({
     }
 
     const timer = setTimeout(() => {
-      setStyleLoadError(true);
+      // The style can finish loading just before this runs, with `isMapReady` still to be rendered.
+      if (loadedMapKeyRef.current !== mapKey) {
+        setStyleLoadError(true);
+      }
     }, styleLoadTimeoutMs);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [isFocused, isMapReady, nativeAvailable, styleLoadError, styleLoadTimeoutMs, styleReloadKey]);
+  }, [isFocused, isMapReady, mapKey, nativeAvailable, styleLoadError, styleLoadTimeoutMs]);
 
   const {
     permissionSnapshot,
@@ -395,6 +399,7 @@ export function BaseMap({
   );
 
   const handleStyleLoaded = useCallback(() => {
+    loadedMapKeyRef.current = mapKey;
     setStyleLoadError(false);
     setReadyMapKey(mapKey);
 

@@ -548,6 +548,25 @@ describe('BaseMap P-07 (CTZ-21, RF-19, D-87)', () => {
     expect(screen.queryByTestId('map-loading-backdrop')).toBeNull();
   });
 
+  it('does not show the retry banner when the style loads just before the time runs out', () => {
+    setPermission(Location.PermissionStatus.UNDETERMINED);
+    jest.useFakeTimers();
+    try {
+      render(<BaseMap styleLoadTimeoutMs={8_000} />);
+      const onLoaded = mockMapProps.current?.onDidFinishLoadingStyle as () => void;
+      // Both in the same batch: the timer runs before the loaded state is rendered.
+      act(() => {
+        onLoaded();
+        jest.advanceTimersByTime(8_000);
+      });
+
+      expect(screen.queryByTestId('map-style-error-banner')).toBeNull();
+      expect(screen.queryByTestId('map-loading-backdrop')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('re-enables the recenter button and shows an error when getCurrentPositionAsync times out', async () => {
     setPermission(Location.PermissionStatus.GRANTED);
     mockedLocation.getCurrentPositionAsync.mockImplementation(

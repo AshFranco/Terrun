@@ -879,3 +879,23 @@ describe('P-07 MapScreen with CTZ-43 zones layer integration', () => {
     qc.clear();
   });
 });
+
+describe('First appearance of the zones', () => {
+  const bounds: [number, number, number, number] = [-69.95, 18.44, -69.88, 18.5];
+  const isWholeStateShown = () =>
+    JSON.stringify(capturedLayers['terrun-zones-outline-free']?.filter) ===
+    JSON.stringify(['==', ['get', 'state'], 'free']);
+
+  beforeEach(resetCaptures);
+
+  it('goes in steps when the first zones arrive', () => {
+    const { rerender } = render(<ZonesLayer collection={undefined} bounds={null} />);
+    rerender(<ZonesLayer collection={SAMPLE_COLLECTION} bounds={bounds} />);
+    expect(isWholeStateShown()).toBe(false);
+  });
+
+  it('shows every zone at once when the map is created again', () => {
+    render(<ZonesLayer collection={SAMPLE_COLLECTION} bounds={bounds} />);
+    expect(isWholeStateShown()).toBe(true);
+  });
+});

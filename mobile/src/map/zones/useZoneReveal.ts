@@ -9,7 +9,8 @@ const WAVE_INTERVAL_MS = 75;
 /**
  * The first zones of the session appear in steps from the center of the screen. Later areas are
  * already loaded outside the screen, so they are drawn at once. Nothing is animated when the phone
- * asks for reduced motion.
+ * asks for reduced motion, nor when the zones are already there on mount: that is a map created again
+ * after a change of scheme, and steps sent before its style loads get lost, leaving zones hidden.
  */
 export function useZoneReveal(bounds: LngLatBounds | null): {
   /** Last step on screen, or `null` when everything is visible. */
@@ -17,8 +18,8 @@ export function useZoneReveal(bounds: LngLatBounds | null): {
   revealFrom: LngLatBounds | null;
 } {
   const [revealFrom, setRevealFrom] = useState<LngLatBounds | null>(null);
-  const [wave, setWave] = useState<number | null>(0);
-  const hasStarted = useRef(false);
+  const [wave, setWave] = useState<number | null>(bounds ? null : 0);
+  const hasStarted = useRef(bounds !== null);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   useEffect(() => {

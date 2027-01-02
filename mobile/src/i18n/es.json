@@ -34,9 +34,9 @@
     "register": {
       "title": "Crear cuenta",
       "displayNameLabel": "Nombre visible",
-      "displayNamePlaceholder": "Ej. Rowlis Trinidad",
+      "displayNamePlaceholder": "Ej. Ana Pérez",
       "handleLabel": "Usuario",
-      "handlePlaceholder": "ej. rowlis.run",
+      "handlePlaceholder": "ej. ana.corre",
       "handleHelper": "De 3 a 30 letras minúsculas, números, guion bajo o punto.",
       "emailLabel": "Correo electrónico",
       "emailPlaceholder": "tu@correo.com",
