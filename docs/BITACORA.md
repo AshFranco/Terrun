@@ -14,11 +14,14 @@ Formato:
 
 ---
 
-## 2027-01-01 — Rowlis — Rediseño de sus pantallas, guardado para después del 20/1
-- Hecho: programado en local el rediseño de mapa, acceso, permiso de ubicación, perfil, historial, actividad, resumen, Muro, notificaciones, logros, retos y barrio, con las piezas comunes en `mobile/src/components`. El texto principal del aviso de ubicación queda igual, palabra por palabra, y las zonas libres respetan D-99. Sin cambios en la API.
-- Evidencia: ramas locales `feat/redesign-map`, `feat/redesign-access`, `feat/redesign-profile` y `feat/redesign-activities`, una encima de otra; `tsc` y `eslint` limpios y 515 pruebas de la app en verde. Visto en el emulador (Android, modo oscuro) con datos inventados. Sin probar en iOS ni en un teléfono; sin ver en pantalla: perfil sin carreras, foto de perfil real, carrera «calculando» y algunos errores de carga.
-- Decisiones: ninguna nueva. D-105 deja el rediseño para después de la entrega.
-- Siguiente paso: después del 20/1, aprobar los textos nuevos, integrar CTZ-54 y #298 como queden en `development`, ajustar el LLD §10 (los parciales dejan de mostrarse en P-09) y abrir un PR por pantalla.
+## 2027-01-02 — Rowlis — Rediseño y modo claro
+- Hecho: (1) rediseño de mapa, acceso, permiso de ubicación, perfil, historial, actividad, resumen, Muro, notificaciones, logros, retos y barrio, con las piezas comunes en `mobile/src/components`; (2) **modo claro**: la app sigue el tema del teléfono y el mapa tiene su propio estilo claro (`terrun-light-style.json`), generado con el mismo script y las mismas capas que el oscuro; (3) pantallas nuevas «Completa tu perfil» (CTZ-107) y «Ajustes» (CTZ-108). Sin cambios en la API.
+- También: al cambiar el tema con el mapa abierto se perdían los puntos y las rayas de las zonas; ahora el mapa se crea de nuevo y conserva la vista. De paso se corrigieron dos fallos: el aviso «No pudimos cargar el mapa» podía quedarse puesto con el mapa ya cargado, y las zonas libres podían no volver a dibujarse. El ejemplo de nombre y usuario del registro ya no es el de una persona del equipo.
+- Evidencia: rama `feat/redesign-app`; `tsc`, `eslint` y `prettier` limpios y 521 pruebas de la app en verde. Visto en el emulador (Android, API falsa local) con datos inventados, cada pantalla en oscuro y en claro: `docs/producto/capturas/rediseno/`. Sin probar en iOS ni en un teléfono; sin ver en pantalla: perfil sin carreras, foto de perfil real, carrera «calculando», algunos errores de carga y letra grande en claro.
+- Incluye #298, #309, #318, #296 y #324, integrados con el rediseño.
+- Revisión de completitud (D-23): los colores de los dos temas salen de `mobile/src/theme`; umbral y días, de `/settings/public`; LLD §5.2 y §10 al día. Quedan sin rediseñar P-13 (salvo su historial), P-08 y Rankings.
+- Decisiones: D-109.
+- Siguiente paso: Jorge revisa las capturas el 3/1 y el código; probarlo en un teléfono con el próximo APK `qa`.
 
 ## 2027-01-01 — Rowlis — CTZ-54 Leyenda, historial de la zona y estados que se distinguen de lejos
 - Hecho: (1) **leyenda** en P-07 con los cinco estados, los mismos colores y patrones del mapa; se cierra con su botón o con el de atrás de Android; (2) **historial** en P-13 con `GET /zones/{h3}/events`: robos, defensas, dominios y pérdidas; muestra hasta 5 movimientos, agrupa las defensas seguidas de la misma persona y, si falla, el resto de la ficha sigue a la vista; (3) al alejar el mapa, «La dominas» se ve más llena y con el borde grueso, y «Conquistada por ti», tenue y con el borde fino. De cerca no cambia nada (D-69) y las zonas libres quedan como estaban: su ajuste va con #298, después de la entrega. Textos y dibujos: los aprobados en #322; las muestras de la leyenda usan las medidas del dibujo.
