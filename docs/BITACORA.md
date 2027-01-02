@@ -38,6 +38,34 @@ Formato:
 - Decisiones: D-102 (amplía D-97).
 - Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
 
+## 2026-12-31 — Ashley — 🔴 RIESGO ALTO: cerrar el código del P0 antes del lunes 4/1
+- **Riesgo (alto):** el P0 venció el 11/12 y el congelamiento es el 6/1. El 31/12 y el 1/1 son festivos, y casi todo depende de que #247 entre el sábado 2/1. Si no entra, la meta pasa al 4/1 en la noche.
+- **Meta:** el domingo 3/1 en la noche, el código del P0 fusionado, liberado a producción y con APK `prod`. La aceptación de Diana (CTZ-58) sigue el 5/1.
+- **Mínimo de cada día.** Si se puede adelantar algo del día siguiente, mejor:
+  - **Jueves 31/12:** Ashley prepara en local el permiso de notificaciones, el mapa del recorrido en P-11 (CTZ-35) y el arreglo del aviso tras forzar la detención, por si hace falta. Ashley y Rangelis cierran CTZ-48.
+  - **Viernes 1/1:** Jaime y Rangelis terminan las pruebas en teléfono con el build 14. Jorge deja #247 sin conflictos y fuera de borrador, con los botones apilados, y abre el PR de las dos condiciones de D-93. En la noche se decide si #247 entra o necesita el arreglo.
+  - **Sábado 2/1:** entran #247, las dos condiciones, CTZ-34, notificaciones, #298, #296, #286, el mapa de P-11 y CTZ-54 (Jorge). Ashley cuenta las cuentas y libera a producción, antes de los Términos v1.1 (3/1, 8:00 p. m.); verifica Rangelis, que además mide las rutas de 1 km y 5 km. En la noche, APK `qa` build 15.
+  - **Domingo 3/1:** Jaime prueba en la calle (CTZ-39, CTZ-49 y CTZ-82) y, con Rangelis, el robo de una zona (CTZ-60). Corredores externos prueban el segundo plano (CTZ-29). Rangelis hace la regresión (CTZ-59). Ashley y Diana deciden el suavizado de la distancia (D-100). En la noche, solo defectos altos, segunda liberación y APK `prod`.
+- **Si algo se atrasa, se recorta en este orden:** (1) #298, #296, #286 y la distancia en vivo; (2) el mapa de P-11 y la parte visual de CTZ-54, solo si Diana lo acepta. No se recortan #247, la subida, las dos condiciones, las notificaciones ni las pruebas en la calle.
+- **Por confirmar:** con Diana, adelantar la segunda liberación al 3/1 (propuso el 4/1 en la noche); con Jorge, que Ashley tome las notificaciones y el mapa de P-11; con Jaime y Rangelis, el reparto del domingo.
+- **Cierre del 31/12:**
+  - Hecho: Ashley dejó en ramas sin PR las notificaciones y la subida (CTZ-34), y abrió #309 (mapa de P-11), #310 (cierre de CTZ-48, en revisión) y #314 (cierre de `DEF-001`, probado por Jorge).
+  - #247 no puede entrar todavía: en el A21s (build 14) el hueco sumó tiempo en 2 de 3 cierres forzados. El arreglo está en #313, con el APK `qa` build 15 para repetir la prueba.
+  - Cambios al plan: #298 y las 8 pantallas P2 (CTZ-79) pasan a después de la entrega. El APK `qa` completo previsto como build 15 será uno posterior.
+  - Las pruebas de relanzamiento y Doze las hace Rangelis, con el build 15.
+- Siguiente paso: anotar aquí, al cerrar cada día, qué se cumplió y qué no.
+
+## 2026-12-30 — Ashley — CTZ-33 APK `qa` build 13 y botones de P-08 con letra grande
+- Hecho: generado el APK `qa` build 13 (perfil `qa`, rama de #247, commit `f5b29b6`). Repetida en el emulador la medición de los botones de P-08, con una compilación local del mismo commit y reiniciando la app en cada tamaño de letra.
+- Evidencia: EAS `2301625c`; instalado sobre el build 11 en un emulador con Android 17, abre sin fallos y conserva la sesión. A 393 dp el reparto es 50/50 con letra 1.0, 1.3, 1.5 y 2.0 (con el build 11 era 64,9/35,1 a 1.0). Con letra 2.0 aún se corta «Reanudar» en pausa (393 dp) y «Terminar» grabando (360 dp).
+- Siguiente paso: Jorge y Jaime prueban el build 13 en sus teléfonos; Jorge apila los botones con letra grande y declara el permiso de notificaciones, que este APK no lleva.
+
+## 2026-12-30 — Ashley — Preparación de la weekly del S7
+- Hecho: resultados, métricas, resumen para el profesor y puntos por decidir en `docs/sprints/S7.md`. En `03-BACKLOG.md`, CTZ-55, CTZ-64, CTZ-68 y la voz de CTZ-78 pasan a P2, como decidió Diana en D-95.
+- Evidencia: #293 y #294 para QA; en la base de QA se comprobó, solo con lectura, que el reto de CTZ-73 está activo y que no quedan clubes ni actividades de prueba de CTZ-74.
+- Decisiones: D-101 (recorte de Diana).
+- Siguiente paso: confirmar las fechas con Jorge, Rangelis y Jaime, completar la demo, y después planificar el S8 y rehacer `ESTADO.md`.
+
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
 - Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.
