@@ -477,7 +477,7 @@
       "close": "Cerrar resumen"
     },
     "zones": {
-      "conquered": "Zona conquistada",
+      "conquered": "Conquista nueva",
       "visited": "Zona recorrida",
       "cells": "{{visited}} de {{total}} celdas en esta actividad",
       "openAction": "{{zone}}. {{cells}}. Ver zona"
