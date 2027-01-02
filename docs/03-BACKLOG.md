@@ -186,5 +186,5 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-101 | Planes de entrenamiento guiados: rutinas por objetivo (5K, 10K, 21K) integradas con conquista | Diana + Jorge | P2 | CTZ-33 | Calendario semanal de sesiones con indicaciones por voz |
 | CTZ-102 | Suscripción Terrun Pro: mapas de calor personales, analítica avanzada y personalización | Ashley + Diana | P2 | CTZ-58 | Suscripción sin volver *pay-to-win* la disputa de territorio |
 | CTZ-103 | Panel web de administración: dashboard visual para moderación de rutas, barrios y retos | Rowlis + Ashley | P2 | CTZ-77 | Interfaz web conectada a los módulos de administración (M12 y M13) |
-| CTZ-107 | «Completa tu perfil»: paso opcional después de verificar el correo (D-105) | Rowlis | P2 | CTZ-23, CTZ-24 | Se puede omitir y completar después desde el perfil; diseño y textos aprobados por Diana |
-| CTZ-108 | «Ajustes»: reúne editar perfil, permisos, preferencias y cerrar sesión (D-105) | Rowlis | P2 | CTZ-36, CTZ-78 | Ninguna opción actual se pierde; diseño y textos aprobados por Diana |
+| CTZ-107 | «Completa tu perfil»: paso opcional después de verificar el correo (D-105, D-109) | Rowlis | P2 | CTZ-23, CTZ-24 | Se puede omitir y completar después desde el perfil; diseño y textos aprobados por Diana |
+| CTZ-108 | «Ajustes»: reúne editar perfil, permisos, preferencias y cerrar sesión (D-105, D-109) | Rowlis | P2 | CTZ-36, CTZ-78 | Ninguna opción actual se pierde; diseño y textos aprobados por Diana |
