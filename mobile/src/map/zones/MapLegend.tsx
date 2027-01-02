@@ -18,22 +18,13 @@ const LEGEND_ROWS: readonly { status: ZoneStatus; label: TranslationKey }[] = [
   { status: 'owned_by_other', label: 'map.legend.ownedByOther' },
 ];
 
-/** With large text the rows scroll instead of covering the whole map. */
-const MAX_ROWS_HEIGHT = 300;
-
-/** Three pointy-top hexagons on the 24 grid (approved drawing of P-07; Ionicons has none). */
-const ICON_CENTRES = [
-  { x: 12, y: 6.5 },
-  { x: 6.8, y: 15.5 },
-  { x: 17.2, y: 15.5 },
-];
-
-function iconHexagon({ x, y }: { x: number; y: number }): string {
-  return Array.from({ length: 6 }, (_, side) => {
-    const angle = (side * Math.PI) / 3 - Math.PI / 2;
-    return `${(x + 4.8 * Math.cos(angle)).toFixed(2)},${(y + 4.8 * Math.sin(angle)).toFixed(2)}`;
-  }).join(' ');
-}
+/** Three hexagons of the button, in its 44 x 44 box (approved drawing of P-07; Ionicons has none). */
+const BUTTON_HEXAGONS = [
+  '28.24,18.6 22,22.2 15.76,18.6 15.76,11.4 22,7.8 28.24,11.4',
+  '20.24,31.6 14,35.2 7.76,31.6 7.76,24.4 14,20.8 20.24,24.4',
+  '36.24,31.6 30,35.2 23.76,31.6 23.76,24.4 30,20.8 36.24,24.4',
+] as const;
+const BUTTON_STROKE = 1.8;
 
 export type MapLegendButtonProps = { isOpen: boolean; onPress: () => void };
 
@@ -51,14 +42,18 @@ export function MapLegendButton({ isOpen, onPress }: MapLegendButtonProps): Reac
       style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       testID="map-legend-button"
     >
-      <Svg width={icon.size} height={icon.size}>
-        {ICON_CENTRES.map((centre) => (
+      <Svg
+        width={layout.minTouchTargetSize}
+        height={layout.minTouchTargetSize}
+        style={styles.buttonIcon}
+      >
+        {BUTTON_HEXAGONS.map((points) => (
           <Polygon
-            key={`${centre.x}`}
-            points={iconHexagon(centre)}
+            key={points}
+            points={points}
             fill="none"
             stroke={colors.text.primary}
-            strokeWidth={icon.stroke * 0.8}
+            strokeWidth={BUTTON_STROKE}
             strokeLinejoin="round"
           />
         ))}
@@ -120,13 +115,13 @@ function createStyles(colors: ColorPalette) {
       backgroundColor: colors.background.surface,
       borderWidth: 1,
       borderColor: colors.border.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     buttonPressed: { backgroundColor: colors.background.elevated },
-    card: { borderColor: colors.border.strong, paddingTop: spacing.sm, gap: 0 },
+    /** The icon fills the whole box, so the border must not push it. */
+    buttonIcon: { position: 'absolute', top: -1, left: -1 },
+    card: { flexShrink: 1, borderColor: colors.border.strong, paddingTop: spacing.sm, gap: 0 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { ...typography.scale.titleMd, color: colors.text.primary },
+    title: { ...typography.scale.titleMd, color: colors.text.primary, flexShrink: 1 },
     close: {
       width: layout.minTouchTargetSize,
       height: layout.minTouchTargetSize,
@@ -134,7 +129,8 @@ function createStyles(colors: ColorPalette) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    rows: { flexGrow: 0, maxHeight: MAX_ROWS_HEIGHT },
+    /** Scrolls only when large text leaves no room for the five rows. */
+    rows: { flexGrow: 0 },
     rowsContent: { gap: spacing.sm },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     label: { ...typography.scale.body, color: colors.text.primary, flex: 1 },

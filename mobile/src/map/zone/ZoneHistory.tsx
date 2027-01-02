@@ -72,7 +72,7 @@ export function ZoneHistory({ h3, currentUserId }: ZoneHistoryProps): React.JSX.
             </View>
           );
         })
-      ) : query.isError ? (
+      ) : query.isError && !query.isFetching ? (
         <View style={styles.error} testID="zone-history-error">
           <Text style={styles.body} accessibilityRole="alert">
             {t('zone.history.loadError')}

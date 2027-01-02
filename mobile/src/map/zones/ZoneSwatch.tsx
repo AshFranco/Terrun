@@ -2,7 +2,15 @@ import React from 'react';
 import Svg, { Circle, ClipPath, Defs, G, Line, Polygon } from 'react-native-svg';
 
 import type { ZoneStatus } from '@/api';
-import { opacity, useTheme, type ColorPalette } from '@/theme';
+import { useTheme } from '@/theme';
+
+import {
+  IN_PROGRESS_DASH_PX,
+  LEGEND_FREE_LINE_WIDTH,
+  OWNED_INNER_LINE_WIDTH,
+  zoneFill,
+  zoneLine,
+} from './zoneMapStyle';
 
 /** Drawing box: a flat-top hexagon like the ones H3 draws on the map. */
 const BOX = { width: 36, height: 32 } as const;
@@ -19,60 +27,18 @@ function hexagon(radius: number): string {
   }).join(' ');
 }
 
-type SwatchStyle = { fill: string; fillOpacity: number; stroke: string; strokeWidth: number };
-
-/**
- * Tokens of `ZonesLayer` with the widths of the approved drawing (`P-07-mapa-*`), which has «Libre»
- * with a full outline so it reads at this size.
- */
-function swatchStyle(status: ZoneStatus, colors: ColorPalette): SwatchStyle {
-  const { territory, background, text } = colors;
-  switch (status) {
-    case 'free':
-      return {
-        fill: territory.free,
-        fillOpacity: opacity.fillZoneFree,
-        stroke: text.secondary,
-        strokeWidth: 1.8,
-      };
-    case 'in_progress':
-      return {
-        fill: background.elevated,
-        fillOpacity: opacity.fillZoneProgress,
-        stroke: territory.progress,
-        strokeWidth: 2.6,
-      };
-    case 'conquered':
-      return {
-        fill: territory.own,
-        fillOpacity: opacity.fillTerritory,
-        stroke: territory.own,
-        strokeWidth: 2.6,
-      };
-    case 'owned_by_me':
-      return {
-        fill: territory.own,
-        fillOpacity: opacity.fillZoneOwned,
-        stroke: territory.own,
-        strokeWidth: 3,
-      };
-    case 'owned_by_other':
-      return {
-        fill: territory.other,
-        fillOpacity: opacity.fillZoneOther,
-        stroke: territory.other,
-        strokeWidth: 2.6,
-      };
-  }
-}
-
 const DOTS = [-6, 0, 6].flatMap((x) => [-6, 0, 6].map((y) => ({ x, y })));
 const STRIPES = [-18, -12, -6, 0, 6, 12, 18];
 
-/** Small hexagon that shows how a zone status looks on the map (legend of P-07, CTZ-54). */
+/**
+ * Small hexagon that shows how a zone status looks on the map (legend of P-07, CTZ-54), with the
+ * measures of `ZonesLayer`. «Libre» has a full outline, as in the approved drawing (`P-07-mapa-*`).
+ */
 export function ZoneSwatch({ status }: { status: ZoneStatus }): React.JSX.Element {
   const { colors } = useTheme();
-  const style = swatchStyle(status, colors);
+  const fill = zoneFill(status, colors);
+  const line = zoneLine(status, colors);
+  const isFree = status === 'free';
   const cx = BOX.width / 2;
   const cy = BOX.height / 2;
   const shapeId = `${SHAPE_ID}-${status}`;
@@ -84,11 +50,11 @@ export function ZoneSwatch({ status }: { status: ZoneStatus }): React.JSX.Elemen
           <Polygon points={hexagon(RADIUS)} />
         </ClipPath>
       </Defs>
-      <Polygon points={hexagon(RADIUS)} fill={style.fill} fillOpacity={style.fillOpacity} />
+      <Polygon points={hexagon(RADIUS)} fill={fill.color} fillOpacity={fill.opacity} />
 
       {status === 'conquered'
         ? DOTS.map(({ x, y }) => (
-            <Circle key={`${x}:${y}`} cx={cx + x} cy={cy + y} r={1.1} fill={style.stroke} />
+            <Circle key={`${x}:${y}`} cx={cx + x} cy={cy + y} r={1.1} fill={line.color} />
           ))
         : null}
 
@@ -101,7 +67,7 @@ export function ZoneSwatch({ status }: { status: ZoneStatus }): React.JSX.Elemen
               y1={BOX.height}
               x2={cx + x + cy}
               y2={0}
-              stroke={style.stroke}
+              stroke={line.color}
               strokeWidth={1.6}
             />
           ))}
@@ -111,9 +77,9 @@ export function ZoneSwatch({ status }: { status: ZoneStatus }): React.JSX.Elemen
       <Polygon
         points={hexagon(RADIUS)}
         fill="none"
-        stroke={style.stroke}
-        strokeWidth={style.strokeWidth}
-        strokeDasharray={status === 'in_progress' ? '7 5' : undefined}
+        stroke={isFree ? colors.text.secondary : line.color}
+        strokeWidth={isFree ? LEGEND_FREE_LINE_WIDTH : line.width}
+        strokeDasharray={status === 'in_progress' ? [...IN_PROGRESS_DASH_PX] : undefined}
         strokeLinejoin="round"
       />
 
@@ -122,13 +88,13 @@ export function ZoneSwatch({ status }: { status: ZoneStatus }): React.JSX.Elemen
           <Polygon
             points={hexagon(INNER_RADIUS)}
             fill="none"
-            stroke={style.stroke}
-            strokeWidth={1.6}
+            stroke={line.color}
+            strokeWidth={OWNED_INNER_LINE_WIDTH}
             strokeLinejoin="round"
           />
-          <Circle cx={cx} cy={cy} r={5} fill="none" stroke={style.stroke} strokeWidth={1.4} />
-          <Line x1={cx} y1={cy - 2.8} x2={cx} y2={cy} stroke={style.stroke} strokeWidth={1.4} />
-          <Line x1={cx} y1={cy} x2={cx + 2} y2={cy + 1} stroke={style.stroke} strokeWidth={1.4} />
+          <Circle cx={cx} cy={cy} r={5} fill="none" stroke={line.color} strokeWidth={1.4} />
+          <Line x1={cx} y1={cy - 2.8} x2={cx} y2={cy} stroke={line.color} strokeWidth={1.4} />
+          <Line x1={cx} y1={cy} x2={cx + 2} y2={cy + 1} stroke={line.color} strokeWidth={1.4} />
         </>
       ) : null}
     </Svg>

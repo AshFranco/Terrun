@@ -128,11 +128,14 @@ function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     screen: { flex: 1 },
     legendButton: { position: 'absolute', top: spacing.md, right: spacing.lg },
+    /** From below the button to the bottom, so the card never covers the button. */
     legend: {
       position: 'absolute',
+      top: LEGEND_ROW_HEIGHT + spacing.md,
       left: spacing.lg,
       right: spacing.lg,
       bottom: spacing.lg,
+      justifyContent: 'flex-end',
     },
     bottomOverlay: {
       position: 'absolute',
