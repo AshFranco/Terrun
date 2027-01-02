@@ -13,7 +13,7 @@ function padTwoDigits(value: number): string {
  * Formats a non-negative number in `es-DO` style (comma for thousands, dot for decimals) without
  * relying on `Intl`, so Hermes and Jest always produce the exact same string.
  */
-function formatEsDoNumber(value: number, decimals: number): string {
+export function formatEsDoNumber(value: number, decimals: number): string {
   const fixed = value.toFixed(decimals);
   const [integerPart, fractionalPart] = fixed.split('.');
   const groupedInteger = (integerPart ?? '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');

@@ -158,6 +158,24 @@ function runContractSuite(
       });
     });
 
+    it('queues only the finished runs of that runner that are not queued yet', () => {
+      fixture.store.enqueue({ clientId: RUN_1, userId: USER_A, activityType: 'walk' }, 1_000);
+      const defaults = { userId: USER_A, activityType: 'run', device: 'android 35' } as const;
+
+      expect(fixture.store.enqueueMissingFinished(defaults, 2_000)).toBe(1);
+      expect(fixture.store.enqueueMissingFinished(defaults, 3_000)).toBe(0);
+
+      expect(fixture.store.get(RUN_1)).toMatchObject({ activityType: 'walk', createdAt: 1_000 });
+      expect(fixture.store.get(RUN_2)).toMatchObject({
+        userId: USER_A,
+        activityType: 'run',
+        device: 'android 35',
+        status: 'queued',
+        nextAttemptAt: 2_000,
+      });
+      expect(fixture.store.get(RUN_B)).toBeNull();
+    });
+
     it('marks permanent failures and removes entries cleanly', () => {
       fixture.store.enqueue({ clientId: RUN_2, userId: USER_A, activityType: 'walk' }, 1_000);
       fixture.store.markFailed(RUN_2, {
@@ -180,7 +198,7 @@ function runContractSuite(
 }
 
 runContractSuite('memory', () => ({
-  store: createMemoryUploadQueueStore(),
+  store: createMemoryUploadQueueStore((userId) => (userId === USER_A ? [RUN_1, RUN_2] : [RUN_B])),
   seedRecording: () => undefined,
   cleanup: () => undefined,
 }));

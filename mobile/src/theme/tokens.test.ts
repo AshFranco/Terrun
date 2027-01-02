@@ -1,6 +1,13 @@
 import { StyleSheet } from 'react-native';
 
-import { colorPalettes, colors, resolveColorScheme, typography, uppercaseTracking } from '@/theme';
+import {
+  colorPalettes,
+  colors,
+  overlay,
+  resolveColorScheme,
+  typography,
+  uppercaseTracking,
+} from '@/theme';
 
 function relativeLuminance(hex: string): number {
   const linear = (start: number): number => {
@@ -119,5 +126,13 @@ describe('typography', () => {
       metric: { ...typography.scale.body, ...typography.tabularNumbers },
     });
     expect(styles.metric.fontVariant).toEqual(['tabular-nums']);
+  });
+});
+
+describe('overlay', () => {
+  it('is the same black veil in both schemes, so a light screen also dims behind a dialog', () => {
+    expect(overlay).toEqual({ scrim: '#000000', scrimOpacity: 0.55 });
+    expect(Object.keys(colorPalettes.light)).not.toContain('overlay');
+    expect(Object.keys(colorPalettes.dark)).not.toContain('overlay');
   });
 });

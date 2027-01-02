@@ -223,5 +223,11 @@ export const opacity = {
   fillHeaderZone: 0.34,
 } as const;
 
+/**
+ * Veil behind a dialog (P-08 state 8): black at 55 % in both schemes, so a light screen also
+ * dims. Apply `scrim` as the color of a full-screen layer with `scrimOpacity` as its opacity.
+ */
+export const overlay = { scrim: '#000000', scrimOpacity: 0.55 } as const;
+
 /** Tabler Icons: 24 grid, stroke 2. Icon-only buttons always carry an accessibilityLabel. */
 export const icon = { size: 24, stroke: 2 } as const;

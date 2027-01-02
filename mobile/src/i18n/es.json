@@ -918,8 +918,8 @@
   "onboarding": {
     "permissions": {
       "title": "Activa tu ubicación para conquistar zonas",
-      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
-      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso, y lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app, la carrera se pausa y puedes reanudarla al volver. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
+      "disclosureBody": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso y, si permites las notificaciones, lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app sin terminar la carrera, puede seguir grabando o interrumpirse. Vuelve a abrir Terrun para continuarla o terminarla. Nadie ve tu posición en vivo, y al compartir una ruta recortamos los primeros y los últimos {{trimM}} m.",
+      "disclosureBodyNoTrim": "Terrun recopila tu ubicación para grabar el recorrido de tus carreras y calcular las zonas que conquistas, incluso cuando no estás usando la app: minimizada o con la pantalla bloqueada. Solo lo hace mientras tienes una actividad en curso y, si permites las notificaciones, lo verás en una notificación fija. Con la app abierta, también la usamos para centrar el mapa donde estás. Si cierras la app sin terminar la carrera, puede seguir grabando o interrumpirse. Vuelve a abrir Terrun para continuarla o terminarla. Nadie ve tu posición en vivo, y al compartir una ruta recortamos el inicio y el final.",
       "status": {
         "grantedTitle": "Ubicación activada, también con la pantalla bloqueada",
         "grantedBody": "Ya puedes grabar tus carreras y conquistar zonas aunque bloquees la pantalla.",
@@ -927,6 +927,18 @@
         "deniedBody": "Sin permiso de ubicación no podrás grabar carreras ni conquistar zonas, pero la app sigue funcionando con normalidad para ver tu perfil, logros, retos y comunidad. Puedes activarlo cuando quieras.",
         "servicesDisabledTitle": "GPS del teléfono apagado",
         "servicesDisabledBody": "Los servicios de ubicación del teléfono están desactivados. Actívalos en los ajustes del sistema para poder grabar carreras, o continúa explorando la app por ahora."
+      },
+      "notifications": {
+        "title": "Activa las notificaciones",
+        "body": "Mientras grabas, Terrun muestra una notificación fija para que veas que tu carrera se sigue grabando con la pantalla bloqueada.",
+        "allow": "Permitir notificaciones",
+        "later": "Más tarde",
+        "grantedTitle": "Notificaciones activadas",
+        "grantedBody": "Verás la notificación fija mientras grabas.",
+        "deniedTitle": "Notificaciones desactivadas",
+        "deniedBody": "Tu carrera se graba igual, pero no verás la notificación fija en el panel.",
+        "blockedTitle": "Activa las notificaciones en Ajustes",
+        "blockedBody": "Tu carrera se graba igual, pero no verás la notificación fija en el panel. Puedes activarlas desde los ajustes del teléfono."
       },
       "actions": {
         "allowLocation": "Permitir ubicación",
@@ -947,6 +959,12 @@
       "subtitle": "Es opcional. Puedes cambiarlo cuando quieras.",
       "save": "Guardar y continuar",
       "skip": "Ahora no"
+    }
+  },
+  "recording": {
+    "notification": {
+      "title": "Grabando carrera",
+      "body": "Tu recorrido se está guardando."
     }
   },
   "map": {
@@ -998,18 +1016,18 @@
   "uploadQueue": {
     "pendingTitleOne": "1 actividad pendiente de subida",
     "pendingTitleMany": "{{count}} actividades pendientes de subida",
-    "waitingConnectionBody": "Guardada en este teléfono. Se subirá automáticamente al volver la conexión.",
-    "uploadingBody": "Subiendo tu actividad al servidor…",
+    "waitingConnectionBody": "Tus datos están a salvo en este teléfono. Reintentaremos subirlos automáticamente.",
+    "uploadingBody": "Subiendo…",
     "retryNow": "Reintentar ahora",
     "failedTitle": "No pudimos subir una actividad",
-    "failedDefaultReason": "El servidor rechazó esta actividad y no se puede reintentar automáticamente.",
+    "failedDefaultReason": "Esta actividad no se puede subir. Seguirá en este teléfono hasta que la descartes.",
     "discard": "Descartar",
     "discardConfirmTitle": "¿Descartar esta actividad?",
     "discardConfirmMessage": "Se eliminará de este teléfono de forma permanente y no se subirá a tu perfil.",
     "discardCancelAction": "Cancelar",
     "discardConfirmAction": "Descartar",
     "errors": {
-      "tooFewPoints": "La actividad no tiene suficientes puntos GPS para guardarse.",
+      "tooFewPoints": "No se grabó ningún recorrido. Puede que no hubiera señal GPS.",
       "invalidData": "Los datos de esta actividad no son válidos y no se pueden subir."
     }
   },
@@ -1276,5 +1294,49 @@
   "standings": {
     "runner": "{{rank}}. @{{handle}}",
     "mine": "{{rank}}. @{{handle}} (tú)"
+  },
+  "run": {
+    "title": "Grabar",
+    "ready": "Listo para grabar",
+    "searching": "Buscando señal…",
+    "noPermission": {
+      "title": "Sin permiso de ubicación",
+      "help": "Sin este permiso no podemos grabar tu carrera.",
+      "action": "Permitir ubicación"
+    },
+    "servicesDisabled": {
+      "title": "GPS del teléfono apagado",
+      "help": "Enciéndelo para grabar tu carrera."
+    },
+    "recording": "Grabando",
+    "paused": "En pausa",
+    "autoPaused": {
+      "title": "Pausa automática",
+      "help": "Se reanuda sola al moverte."
+    },
+    "distance": "Distancia",
+    "time": "Tiempo en movimiento",
+    "pace": "Ritmo",
+    "start": "Iniciar carrera",
+    "notifications": {
+      "title": "Activa las notificaciones",
+      "help": "Para ver el aviso mientras grabas.",
+      "hint": "Abre los permisos de la app"
+    },
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "finish": {
+      "action": "Terminar",
+      "confirm": {
+        "title": "¿Terminar la carrera?",
+        "body": "Se guarda lo que llevas: {{distance}} en {{time}}.",
+        "ok": "Terminar y guardar",
+        "cancel": "Seguir grabando"
+      }
+    },
+    "recovered": {
+      "title": "Tu carrera quedó en pausa",
+      "body": "La app se cerró mientras grababas. Llevas {{distance}} en {{time}}."
+    }
   }
 }

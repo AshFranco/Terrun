@@ -12,7 +12,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,json,mjs}\"",
     "typecheck": "tsc --noEmit",
     "test": "jest --ci",
-    "api:types": "node scripts/generateApiTypes.mjs"
+    "api:types": "node scripts/generateApiTypes.mjs",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@expo-google-fonts/saira": "^0.4.2",
@@ -57,6 +58,7 @@
     "jest": "^29.7.0",
     "jest-expo": "~54.0.18",
     "openapi-typescript": "^7.6.1",
+    "patch-package": "^8.0.1",
     "prettier": "^3.5.3",
     "react-test-renderer": "19.1.0",
     "typescript": "~5.9.2",
@@ -70,5 +72,15 @@
     "glob@>=13.0.5 <14.0.6": "^14.0.6",
     "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
     "tar": "^7.5.24"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-task-manager",
+          "unimodules-app-loader"
+        ]
+      }
+    }
   }
 }

@@ -12,6 +12,7 @@ import {
 } from '@/activities';
 import { Button, EmptyState, IconButton, Notice, PageScreen, Skeleton } from '@/components';
 import { t } from '@/i18n';
+import { getActivityUploadQueue, PendingUploadsCard, usePendingUploads } from '@/recording/upload';
 import { radius, spacing, typography, useTheme, type ColorPalette } from '@/theme';
 
 const SKELETON_CARDS = [0, 1, 2, 3];
@@ -27,6 +28,7 @@ export default function ActivityHistoryScreen(): React.JSX.Element {
   const appliedFilters = useMemo(() => buildHistoryFilters(filters).filters, [filters]);
   const filtersText = describeHistoryFilters(filters);
 
+  const uploads = usePendingUploads(getActivityUploadQueue());
   const query = useMyActivitiesQuery(appliedFilters);
   const items = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
 
@@ -174,6 +176,13 @@ export default function ActivityHistoryScreen(): React.JSX.Element {
         renderItem={({ item }) => (
           <ActivityListItemCard activity={item} onPress={handleOpenActivity} />
         )}
+        ListHeaderComponent={
+          <PendingUploadsCard
+            entries={uploads.entries}
+            onRetryNow={uploads.retryNow}
+            onDiscardFailed={uploads.discardFailed}
+          />
+        }
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
         onEndReached={handleEndReached}

@@ -24,6 +24,15 @@ export async function invalidateCachesAfterActivityUpload(
   ]);
 }
 
+/** A general SQLite error must not take the screen down: the next queue change reads again. */
+function listOrEmpty(queue: ActivityUploadQueue, userId: string): UploadQueueEntry[] {
+  try {
+    return queue.listForUser(userId);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Subscribes a screen to the signed-in runner's pending/failed uploads without exposing another
  * account's runs (`D-86`).
@@ -38,7 +47,7 @@ export function usePendingUploads(queue: ActivityUploadQueue | null): {
   const activeUserId = status === 'authenticated' ? userId : null;
 
   const [entries, setEntries] = useState<UploadQueueEntry[]>(() =>
-    queue && activeUserId ? queue.listForUser(activeUserId) : [],
+    queue && activeUserId ? listOrEmpty(queue, activeUserId) : [],
   );
 
   useEffect(() => {
@@ -48,7 +57,7 @@ export function usePendingUploads(queue: ActivityUploadQueue | null): {
     }
 
     const sync = () => {
-      setEntries(queue.listForUser(activeUserId));
+      setEntries(listOrEmpty(queue, activeUserId));
     };
 
     sync();
@@ -59,7 +68,9 @@ export function usePendingUploads(queue: ActivityUploadQueue | null): {
     if (!queue || !activeUserId) {
       return;
     }
-    void queue.retryNowForUser(activeUserId);
+    queue.retryNowForUser(activeUserId).catch(() => {
+      // The lifecycle hook retries with its own wait.
+    });
   }, [activeUserId, queue]);
 
   const discardFailed = useCallback(
