@@ -76,6 +76,12 @@ Formato:
 - Decisiones: D-102 (amplía D-97).
 - Siguiente paso: Jorge resuelve lo que esperaba a Diana, empezando por las fechas de la S7 (#305).
 
+## 2026-12-29 — Ashley — CTZ-63 Quitar el permiso de mostrar sobre otras apps
+- Hecho: `app.json` bloquea `SYSTEM_ALERT_WINDOW`, que venía de la plantilla de Expo y la app no usa (aviso de Jorge). `VIBRATE` y los de almacenamiento no cambian: los de almacenamiento también los declaran `expo-image-picker` y `expo-file-system`, y se revisan aparte.
+- Evidencia: prueba nueva en `appPermissions.security.test.ts`, que falla sin el cambio; `tsc`, ESLint y Prettier en verde.
+- Decisiones: ninguna nueva; aplica la minimización de permisos de D-55.
+- Siguiente paso: confirmar en el próximo APK `qa` que el permiso no aparece en el manifiesto fusionado (Ashley).
+
 ## 2026-12-30 — Ashley — CTZ-39 Suavizado de la distancia oficial (#220)
 - Hecho: `DistanceSmoother` en el motor y el parámetro `activity.distance_smoothing_m2s3`, con la migración `AddDistanceSmoothingSetting`. Queda apagado (`0`): hasta encenderlo, ninguna métrica cambia. LLD v1.54 (§2.4, §4.1 y §9) y caso MT-22.
 - Evidencia: rama local `feat/CTZ-39-smooth-official-distance`; 627 pruebas del backend en verde (475 de la API y 152 del motor, con las que sugirió Jorge en #308: circuito de 400 m, tramo inválido solo por ruido, precisión ausente o 0, segmentos de 2 puntos y hueco largo). No está probado con una ruta de distancia conocida.
