@@ -16,11 +16,11 @@ Reúne los requisitos P0 del HLD (`01-HLD.md`) y los criterios ya escritos en `0
 
 | # | Qué falta | Requisito | Quién |
 |---|---|---|---|
-| 1 | El tracker no está integrado: #313 espera los cierres en el A21s con el build 16, y después entra #247 | RF-13, RF-14 | Jorge; fusiona Ashley |
+| 1 | El tracker no está integrado. El arreglo de los puntos perdidos va en el build 17: #313 entra en #247 si pasa en el Galaxy A14 y Jorge revisa el código. Falta además repetirlo en el A21s, a más tardar el 4/1, antes del APK `prod` y de la aceptación | RF-13, RF-14 | Rangelis (A14) y Jorge (A21s y código); fusiona Ashley |
 | 2 | La conexión de la subida con «Grabar» está en una rama local; el PR espera a #247 | RF-16 | Ashley; revisa Jorge |
-| 3 | El mapa del recorrido en P-11 y P-09 está en #309, sin fusionar | RF-18 | Ashley; revisa Jorge |
-| 4 | Robos en P-13 y colores de zona propia y ajena (CTZ-54), sin PR | RF-19, RF-22 | Jorge |
-| 5 | **P-09 no muestra el avance de sub-celdas de la carrera.** Lo pide `criterios-S2-S3.md` (CTZ-44). Solo salen las zonas nuevas y cuántas se recorrieron; la API ya entrega el dato | RF-18, RF-21 | Por asignar |
+| 3 | El mapa del recorrido en P-11 y P-09 está en #309, sin fusionar | RF-18 | Ashley; revisa Rowlis |
+| 4 | Robos en P-13, leyenda y colores de zona propia y ajena (CTZ-54), sin PR | RF-19, RF-22 | Rowlis; revisa Jorge |
+| 5 | El avance de sub-celdas de la carrera en P-09 (CTZ-44) está en #318, sin fusionar | RF-18, RF-21 | Ashley; revisa Rowlis |
 | 6 | **Tres pruebas de campo sin fecha:** conquistar 3 zonas (CTZ-49), vehículo (CTZ-82) y robo entre 2 usuarios (CTZ-60) | RF-20, RF-22, RF-28 | Jaime; fechas por acordar |
 | 7 | **Falta 1 hora con la pantalla bloqueada usando «Grabar»** (CTZ-39). La del 13/12 se hizo con la pantalla de prueba, no con P-08 | RNF-02 | Jaime; fecha por acordar |
 | 8 | Precisión menor al 3 %: faltan medir las rutas (2/1) y recorrerlas (3/1) | RNF-01 | Rangelis y Jaime |
@@ -52,7 +52,7 @@ Usar una sola cuenta de aceptación: en producción no se crean cuentas de prueb
 | RF-08, RNF-10 | Desde el mapa, tocar «Grabar» e «Iniciar carrera» | Empieza en 2 toques; todo en español | 🟡 Pestañas en el build 12; «Grabar», en los builds 13 a 16. El resumen del corredor está en «Perfil» (D-104) | | |
 | RF-13 | Caminar 5 minutos, 2 con la pantalla bloqueada | Tiempo, distancia y ritmo avanzan; con el permiso dado, se ve la notificación «Grabando carrera» | 🟡 Probado con APK `qa`; sin integrar | | |
 | RF-14 | Pausar y reanudar; después, quedarse quieto con la Auto-pausa encendida | En pausa no suma; la automática entra a los 10 s y se reanuda al moverse | 🟡 Igual que RF-13 | | |
-| CTZ-33 | **3 veces:** forzar la detención, esperar más de 60 s, reabrir, «Reanudar» y caminar | Las 3 veces abre en «Grabar» (D-93), conserva lo grabado, avisa, no suma el hueco y **sigue sumando después de «Reanudar»** | 🔴 En el A21s falló con el build 15; arreglo en el build 16, por probar. Abrir en «Grabar» todavía no está (condición 1 de D-93, Jorge, 3/1) | | |
+| CTZ-33 | **3 veces:** forzar la detención, esperar más de 60 s, reabrir, «Reanudar» y caminar | Las 3 veces abre en «Grabar» (D-93), conserva lo grabado, avisa, no suma el hueco y **sigue sumando después de «Reanudar»** | 🔴 En el A21s falló con los builds 15 y 16; arreglo en el build 17, comprobado en emulador y por probar en el A14 y el A21s. Abrir en «Grabar» todavía no está (condición 1 de D-93, Jorge, 3/1) | | |
 | RF-16 | Terminar en modo avión, **cerrar la app**, reabrirla y después volver a conectar | La carrera sigue en cola al reabrir, se sube sola y aparece una sola vez | 🟡 Bien en el emulador el 1/1; sin PR | | |
 
 ### 3. Resultado de la carrera

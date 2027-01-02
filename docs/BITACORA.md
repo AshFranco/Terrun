@@ -14,6 +14,18 @@ Formato:
 
 ---
 
+## 2027-01-02 — Ashley — El rediseño entra en esta entrega (D-105 y plan del S8)
+- Hecho: a pedido de Rowlis y de Diana, D-105 indica que D-109 (#326) reemplaza su punto (1), y el plan del S8 incluye el rediseño con su límite (3/1 por la noche) y sus riesgos. Actualizado también el estado de CTZ-54 (#324) y de #298. Solo documentación.
+- Evidencia: `docs/DECISIONES.md` y `docs/sprints/S8.md`.
+- Decisiones: ninguna nueva; D-109 se registra en #326 y Diana la confirmó en #319 y #326 el 2/1.
+- Siguiente paso: Diana vuelve a aprobar #319, porque el cambio anula su aprobación anterior.
+
+## 2027-01-01 — Ashley — Solo P0 hasta el 5/1 y CTZ-54 pasa a Rowlis
+- Hecho: plan del S8 al día con lo que Diana decidió en el grupo. El rediseño espera a después del 20/1, CTZ-54 pasa a Rowlis y «Completa tu perfil» (CTZ-107) y «Ajustes» (CTZ-108) entran al backlog como P2. Solo documentación.
+- Evidencia: `docs/sprints/S8.md`, `docs/03-BACKLOG.md` y `docs/qa/07-ACEPTACION-P0.md`.
+- Decisiones: D-105.
+- Siguiente paso: Rangelis prueba el build 17 y con eso se deciden las fechas de #247; Jaime da fecha a CTZ-49, CTZ-60, CTZ-82 y la hora con «Grabar».
+
 ## 2027-01-01 — Ashley — CTZ-63 Google en el perfil `prod` de EAS
 - Hecho: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` en el perfil `prod` de `mobile/eas.json`, con el mismo Client ID web de `qa`. El próximo APK `prod` mostrará «Continuar con Google».
 - Evidencia: `eas.json` es JSON válido y el valor coincide con el de `qa`. Sin probar en un APK `prod`: todavía no se ha generado con este cambio.

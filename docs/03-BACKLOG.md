@@ -99,7 +99,7 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-52 | `POST /auth/google` (`RF-04`) | Rowlis (revisa Ashley) | P1 | CTZ-14 | Token de otra audiencia → 401; vincula con una cuenta verificada del mismo correo |
 | CTZ-53 | Producción: Render `prod` + Neon `main`, promoción controlada desde QA | Ashley | P0 | CTZ-18 | URL de producción estable; procedimiento en `docs/` |
 | CTZ-63 | Perfiles de compilación EAS (`qa` y `prod`, ícono, splash) y generación de instalador móvil para pruebas y demo (`D-02`) | Ashley + Jorge | P0 | CTZ-04, CTZ-09 | El equipo instala el binario compilado directamente en los teléfonos de prueba |
-| CTZ-54 | Estados `owned_by_me` / `owned_by_other` en el mapa y eventos de robo en P-13 (`RF-22`) | Jorge | P0 | CTZ-50 | Colores y leyenda aprobados por Diana |
+| CTZ-54 | Estados `owned_by_me` / `owned_by_other` en el mapa, con leyenda, y eventos de robo en P-13 (`RF-22`) | Rowlis (antes Jorge, D-105) | P0 | CTZ-50 | Los cinco estados se distinguen de lejos y de cerca; colores y leyenda aprobados por Diana |
 | CTZ-55 | Registro del token push en P-06 (preparación para S5) | Jorge | P1 | CTZ-46 | Token guardado tras conceder el permiso |
 | CTZ-56 | Google Sign-In en P-03 (`RF-04`) | Rowlis | P1 | CTZ-52 | Funciona en Android (e iOS si cuenta disponible) |
 | CTZ-57 | Nivel y XP en P-15 y en P-09 (`RF-24`) | Rowlis | P1 | CTZ-51 | Barra de progreso al siguiente nivel |
@@ -186,3 +186,5 @@ Regla de recorte (`01-HLD-v1.2-post-MVP.md`, Anexo C, riesgo R-03): si al 11 de 
 | CTZ-101 | Planes de entrenamiento guiados: rutinas por objetivo (5K, 10K, 21K) integradas con conquista | Diana + Jorge | P2 | CTZ-33 | Calendario semanal de sesiones con indicaciones por voz |
 | CTZ-102 | Suscripción Terrun Pro: mapas de calor personales, analítica avanzada y personalización | Ashley + Diana | P2 | CTZ-58 | Suscripción sin volver *pay-to-win* la disputa de territorio |
 | CTZ-103 | Panel web de administración: dashboard visual para moderación de rutas, barrios y retos | Rowlis + Ashley | P2 | CTZ-77 | Interfaz web conectada a los módulos de administración (M12 y M13) |
+| CTZ-107 | «Completa tu perfil»: paso opcional después de verificar el correo (D-105, D-109) | Rowlis | P2 | CTZ-23, CTZ-24 | Se puede omitir y completar después desde el perfil; diseño y textos aprobados por Diana |
+| CTZ-108 | «Ajustes»: reúne editar perfil, permisos, preferencias y cerrar sesión (D-105, D-109) | Rowlis | P2 | CTZ-36, CTZ-78 | Ninguna opción actual se pierde; diseño y textos aprobados por Diana |
